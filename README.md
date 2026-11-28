@@ -1,6 +1,6 @@
 # ACKDeck
 
-**Güncel sürüm: 1.8.2** · Uygulama kimliği: `com.alican.ackdeck` · Görsel marka işareti: **ACK**
+Uygulama kimliği: `com.alican.ackdeck` · Görsel marka işareti: **ACK**
 
 **ACKDeck**, Windows masaüstü (**Tauri 2 + Rust + React + TypeScript**) ve mobil **PWA** (**Cloudflare Workers + D1 + Web Push**) olarak çalışan, yerel öncelikli kişisel çalışma ve yaşam merkezidir. Güncellemeler mevcut yerel kayıtları sıfırlamaz ve imzalı paketlerle (`latest.json` + `.sig`) doğrulanır.
 
@@ -9,7 +9,7 @@
 ## Öne Çıkan Özellikler
 
 ### Masaüstü Çalışma Merkezi
-- **Ana Sayfa (Bugün):** Günün görevleri ve dersleri, il/ilçe bazlı **Namaz Vakitleri** geri sayımı, otomatik yenilenen **Yurt Yemek Listesi** (sabah/akşam menüsü ve bildirimleri) ve hızlı özet kartları.
+- **Ana Sayfa (Bugün):** Günün görevleri ve dersleri, **Pomodoro Odak Sayacı & Geçmişi**, **Maç Takvimi**, il/ilçe bazlı **Namaz Vakitleri** (ve Aylık Namaz Çetelesi), otomatik yenilenen **Yurt Yemek Listesi** ve canlı özet kartları.
 - **Görevler & 3 Durumlu Ders Takibi:** Tarih, saat, öncelik ve hatırlatma destekli görevler; planlanan derslerin doğrudan **Görevler** listesinde yuvarlak durum butonuyla takibi (**1. tık:** *Çalışıldı ✓*, **2. tık:** *Çalışılmadı ✕*, **3. tık:** *Bekliyor ○*).
 - **Aylık & Haftalık Plan:** Tekrarlanan ders programları, görevler ve hatırlatmalar için birleşik takvim görünümü.
 - **Notlar & Satır Bazlı Otomatik Birleştirme:** Zengin içerikli yerel notlar, sabitleme, ek dosyalar, anlık arama ve çevrimdışı düzenlemelerde farklı satırlardaki değişiklikleri veri kaybı olmadan birleştiren **3 yönlü satır birleştirme (3-way line merge)** motoru.
@@ -19,7 +19,7 @@
 - **Projeler, Çalışma Alanları & Araçlar:**
   - Kayıtlı proje klasörlerini doğrudan **File Explorer** veya **VS Code** içinde açma.
   - **Çalışma Alanları & Kısayollar:** Projeleri, yerel dosya/uygulamaları (`.exe`) ve web adreslerini tek tıkla birlikte başlatma.
-  - **Dahili Araçlar:** Dosya Dönüştürücü, QR Kod Oluşturucu, IP Bilgisi, Cloudflare Hız Testi, gerçek zamanlı PC Sistem Durumu (CPU/RAM/disk/ağ) ve Arşiv.
+  - **Dahili Araçlar:** Dosya Dönüştürücü, QR Kod Oluşturucu, IP Bilgisi ve Cloudflare Hız Testi.
 - **Özel Pencere Deneyimi & Alt Bilgi Bandı (Footer Ticker):**
   - Çoklu ekran sürükleme ve çift tık büyütme/küçültme destekli çerçevesiz özel üst bar.
   - Alt bantta canlı **TCMB döviz kurları** (`USD`, `EUR`, `GBP`), **Gram Altın** (`GRA`), **BIST 100** (`XU100`), **Kripto** (`BTC`, `ETH`) ve saatlik **Open-Meteo hava durumu**.
@@ -44,7 +44,7 @@
 
 İsteğe bağlı **ACKDeck Mobile**, iOS ve Android ana ekranına eklenebilen gerçek mobil uygulama düzeninde bir **PWA** eşlikçisidir (**Cloudflare Worker + D1 + Web Push**):
 
-- **Çift Yönlü Eşitleme (`Schema v5`) & Otomatik Satır Birleştirme:** Görevler, Notlar, Ders Programları, Ders Tamamlama Durumları (`studyAttendance`) ve Koleksiyon (`mediaItems`) kayıtları masaüstü ile mobil arasında iki yönlü eşitlenir; çevrimdışı not düzenlemeleri satır bazında otomatik birleştirilir.
+- **Çift Yönlü Eşitleme (`Schema v6`) & Otomatik Birleştirme:** Görevler, Notlar, Ders Programları, Ders Tamamlama Durumları (`studyAttendance`), Namaz Kayıtları (`prayerLogs`), Pomodoro Odak Geçmişi (`pomodoroLogs`) ve Koleksiyon (`mediaItems`) kayıtları masaüstü ile mobil arasında iki yönlü eşitlenir; çevrimdışı not düzenlemeleri satır bazında otomatik birleştirilir.
 - **Doğrudan Mobil ACK AI Sohbeti:** Telefondan soru sorup cevabı doğrudan telefonda okuyabileceğiniz tam teşekküllü mobil AI sohbeti — ister PC açıkken canlı köprü üzerinden sıfır kurulumla, ister şifreli bulut kasasıyla **PC kapalıyken 7/24** kesintisiz çalışır.
 - **PC Kapalıyken Tam Web Push Bildirimleri:** Bilgisayar tamamen kapalıyken bile **Görev alarmları**, **Ders Programı hatırlatmaları**, **12:30 Yurt Yemek Menüsü**, **Abonelik ödeme günleri** ve **Namaz vakitleri** doğrudan telefona Web Push olarak düşer.
 - **Gelenler (`Inbox`) & Komutlar:** Telefondan bilgisayara metin, bağlantı, sesli not, dosya/görsel veya AI taslağı gönderme; kayıtlı çalışma alanlarını uzaktan tetikleme.
