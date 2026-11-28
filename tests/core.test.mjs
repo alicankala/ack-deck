@@ -663,7 +663,7 @@ test('monthly prayer summary computes weekday offset, leap years, elapsed counts
 
   assert.equal(monthModalSrc.includes('Aylık Namaz Çetelesi'), true);
   assert.equal(monthModalSrc.includes('pm-calendar-grid'), true);
-  assert.equal(monthModalSrc.includes('pm-ledger-list'), true);
+  assert.equal(monthModalSrc.includes('pm-prayer-grid'), true);
 });
 
 test('PhoneInbox helpers and modern grid layout support smart tabs, filtering, expiry and copy state', () => {

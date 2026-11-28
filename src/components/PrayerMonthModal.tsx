@@ -1,4 +1,5 @@
 import { useEffect, useId, useMemo, useState } from "react";
+import { createPortal } from "react-dom";
 import {
   TRACKED_PRAYERS,
   buildPrayerMonthSummary,
@@ -6,16 +7,9 @@ import {
   type PrayerLogDay,
   type TrackedPrayerName,
 } from "../../shared/prayerTimes";
+import "./prayerMonthModal.css";
 
 const WEEKDAY_HEADERS = ["Pzt", "Sal", "Çar", "Per", "Cum", "Cmt", "Paz"];
-
-const SHORT_PRAYER_LABELS: Record<TrackedPrayerName, string> = {
-  fajr: "Sab",
-  dhuhr: "Öğl",
-  asr: "İkn",
-  maghrib: "Akş",
-  isha: "Yat",
-};
 
 type Props = {
   logs: PrayerLogDay[];
@@ -25,6 +19,37 @@ type Props = {
   onJumpToDate?: (dateStr: string) => void;
   onClose: () => void;
 };
+
+function shiftDateKey(dateStr: string, deltaDays: number): string {
+  const d = new Date(`${dateStr}T12:00:00`);
+  d.setDate(d.getDate() + deltaDays);
+  return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, "0")}-${String(d.getDate()).padStart(2, "0")}`;
+}
+
+function prayerLevel(prayedCount: number): 0 | 1 | 2 | 3 {
+  if (prayedCount <= 0) return 0;
+  if (prayedCount <= 2) return 1;
+  if (prayedCount <= 4) return 2;
+  return 3;
+}
+
+function computeFullDayStreak(logs: PrayerLogDay[], todayDate: string): number {
+  const fullDates = new Set<string>();
+  for (const log of logs) {
+    const count = TRACKED_PRAYERS.reduce((acc, p) => acc + (log.prayers[p.name] === "prayed" ? 1 : 0), 0);
+    if (count === TRACKED_PRAYERS.length) fullDates.add(log.date);
+  }
+  let streak = 0;
+  let cursor = todayDate;
+  if (!fullDates.has(cursor)) {
+    cursor = shiftDateKey(todayDate, -1);
+  }
+  while (fullDates.has(cursor) && streak < 365) {
+    streak++;
+    cursor = shiftDateKey(cursor, -1);
+  }
+  return streak;
+}
 
 export function PrayerMonthModal({
   logs,
@@ -38,8 +63,6 @@ export function PrayerMonthModal({
   const clampedInitialDate = initialDate > todayDate ? todayDate : initialDate;
   const [viewMonth, setViewMonth] = useState<string>(() => clampedInitialDate.slice(0, 7));
   const [activeDate, setActiveDate] = useState<string>(() => clampedInitialDate);
-  const [mobileTab, setMobileTab] = useState<"calendar" | "ledger">("calendar");
-  const [ledgerFilter, setLedgerFilter] = useState<"all" | "incomplete">("all");
   const titleId = useId();
 
   useEffect(() => {
@@ -55,8 +78,29 @@ export function PrayerMonthModal({
 
   const summary = useMemo(
     () => buildPrayerMonthSummary(viewMonth, logs, todayDate),
-    [viewMonth, logs, todayDate]
+    [viewMonth, logs, todayDate],
   );
+
+  const fullDayStreak = useMemo(
+    () => computeFullDayStreak(logs, todayDate),
+    [logs, todayDate],
+  );
+
+  const elapsedDaysDesc = useMemo(
+    () => summary.days.filter(d => !d.isFuture).reverse(),
+    [summary.days],
+  );
+
+  const incompleteDaysDesc = useMemo(
+    () => elapsedDaysDesc.filter(d => d.prayedCount < TRACKED_PRAYERS.length),
+    [elapsedDaysDesc],
+  );
+
+  const selectedDayCell =
+    summary.days.find(d => d.date === activeDate) ??
+    summary.days.find(d => d.isToday) ??
+    elapsedDaysDesc[0] ??
+    summary.days[0];
 
   function changeMonth(delta: number) {
     const nextMonth = shiftYearMonth(viewMonth, delta);
@@ -70,55 +114,40 @@ export function PrayerMonthModal({
     setActiveDate(todayDate);
   }
 
-  const elapsedDaysDesc = useMemo(
-    () => summary.days.filter(d => !d.isFuture).reverse(),
-    [summary.days]
-  );
+  function jumpToNextIncomplete() {
+    if (incompleteDaysDesc.length === 0) return;
+    const currentIdx = incompleteDaysDesc.findIndex(d => d.date === selectedDayCell?.date);
+    const nextIdx = currentIdx >= 0 ? (currentIdx + 1) % incompleteDaysDesc.length : 0;
+    setActiveDate(incompleteDaysDesc[nextIdx].date);
+  }
 
-  const selectedDayCell =
-    summary.days.find(d => d.date === activeDate) ??
-    summary.days.find(d => d.isToday) ??
-    elapsedDaysDesc[0] ??
-    summary.days[0];
+  const selectedDateFullLabel = useMemo(() => {
+    if (!selectedDayCell) return "";
+    const d = new Date(`${selectedDayCell.date}T12:00:00`);
+    return d.toLocaleDateString("tr-TR", { day: "numeric", month: "long", weekday: "long" });
+  }, [selectedDayCell]);
 
-  const visibleLedgerRows = useMemo(
-    () =>
-      ledgerFilter === "incomplete"
-        ? elapsedDaysDesc.filter(d => d.prayedCount < TRACKED_PRAYERS.length)
-        : elapsedDaysDesc,
-    [elapsedDaysDesc, ledgerFilter]
-  );
-
-  const shortMonthName = useMemo(() => {
-    const first = new Date(summary.year, summary.month - 1, 1, 12, 0, 0);
-    return first.toLocaleDateString("tr-TR", { month: "short" });
-  }, [summary.year, summary.month]);
-
-  return (
+  const modalNode = (
     <div
-      className="prayer-guide-overlay prayer-month-overlay"
+      className="pm-overlay"
       onClick={onClose}
       role="dialog"
       aria-modal="true"
       aria-labelledby={titleId}
     >
-      <div className="prayer-guide-modal prayer-month-modal" onClick={e => e.stopPropagation()}>
+      <div className="pm-modal" onClick={e => e.stopPropagation()}>
         {/* Header */}
-        <div className="prayer-guide-header">
-          <div className="prayer-guide-title-box">
-            <span className="prayer-guide-icon" aria-hidden="true">📅</span>
+        <div className="pm-header">
+          <div className="pm-title-box">
+            <span className="pm-icon" aria-hidden="true">🕌</span>
             <div>
-              <h2 id={titleId} className="prayer-guide-title">
-                Aylık Namaz Çetelesi
-              </h2>
-              <p className="prayer-guide-subtitle">
-                Ay boyunca kılınan ve eksik kalan vakitleri incele veya tamamla
-              </p>
+              <h2 id={titleId} className="pm-title">Aylık Namaz Çetelesi</h2>
+              <p className="pm-subtitle">Ay boyunca kılınan vakitleri incele ve tamamla</p>
             </div>
           </div>
           <button
             type="button"
-            className="prayer-guide-close"
+            className="pm-close"
             onClick={onClose}
             aria-label="Kapat"
           >
@@ -129,247 +158,164 @@ export function PrayerMonthModal({
           </button>
         </div>
 
-        {/* Month Navigation + Summary Strip */}
-        <div className="prayer-month-toolbar">
-          <div className="prayer-month-switcher">
-            <button
-              type="button"
-              className="prayer-month-nav-btn"
-              onClick={() => changeMonth(-1)}
-              aria-label="Önceki ay"
-            >
-              ‹
-            </button>
-            <strong className="prayer-month-label">{summary.monthLabel}</strong>
-            <button
-              type="button"
-              className="prayer-month-nav-btn"
-              onClick={() => changeMonth(1)}
-              disabled={viewMonth >= todayMonth}
-              aria-label="Sonraki ay"
-            >
-              ›
-            </button>
-            {viewMonth !== todayMonth && (
+        {/* 4'lü Özet Kartları (Odak Geçmişi ile aynı dil) */}
+        <div className="pm-kpis" aria-label="Aylık özet">
+          <div className="pm-kpi">
+            <span className="pm-kpi-label">Kılınan</span>
+            <strong className="pm-kpi-val">{summary.totalPrayed}/{summary.totalExpected}</strong>
+          </div>
+          <div className="pm-kpi">
+            <span className="pm-kpi-label">Tam Gün</span>
+            <strong className="pm-kpi-val">{summary.fullDaysCount}/{summary.elapsedDaysCount}</strong>
+          </div>
+          <div className="pm-kpi">
+            <span className="pm-kpi-label">Eksik</span>
+            <strong className="pm-kpi-val">{summary.totalMissed}</strong>
+          </div>
+          <div className="pm-kpi">
+            <span className="pm-kpi-label">Tam Gün Serisi</span>
+            <strong className="pm-kpi-val">{fullDayStreak} gün</strong>
+          </div>
+        </div>
+
+        {/* Aylık Takvim Kartı */}
+        <section className="pm-section" aria-label="Aylık takvim">
+          <div className="pm-cal-toolbar">
+            <div className="pm-month-switcher">
               <button
                 type="button"
-                className="prayer-month-today-pill"
-                onClick={jumpToCurrentMonth}
+                className="pm-nav-btn"
+                onClick={() => changeMonth(-1)}
+                aria-label="Önceki ay"
               >
-                Bu Ay
+                ‹
+              </button>
+              <strong className="pm-month-label">{summary.monthLabel}</strong>
+              <button
+                type="button"
+                className="pm-nav-btn"
+                onClick={() => changeMonth(1)}
+                disabled={viewMonth >= todayMonth}
+                aria-label="Sonraki ay"
+              >
+                ›
+              </button>
+              {viewMonth !== todayMonth && (
+                <button
+                  type="button"
+                  className="pm-pill-btn"
+                  onClick={jumpToCurrentMonth}
+                >
+                  Bu Ay
+                </button>
+              )}
+            </div>
+
+            {incompleteDaysDesc.length > 0 && (
+              <button
+                type="button"
+                className="pm-pill-btn"
+                onClick={jumpToNextIncomplete}
+                title="Eksik vakti olan günler arasında geçiş yap"
+              >
+                Eksik gün ({incompleteDaysDesc.length})
               </button>
             )}
           </div>
 
-          <div className="prayer-month-stats" aria-label="Aylık özet">
-            <span className="pm-stat-chip is-prayed">
-              Kılınan <strong>{summary.totalPrayed}/{summary.totalExpected}</strong>
-            </span>
-            <span className="pm-stat-chip is-full">
-              Tam Gün <strong>{summary.fullDaysCount}/{summary.elapsedDaysCount}</strong>
-            </span>
-            <span className={`pm-stat-chip ${summary.totalMissed > 0 ? "is-missed" : "is-clean"}`}>
-              {summary.totalMissed > 0 ? (
-                <>Eksik <strong>{summary.totalMissed}</strong></>
-              ) : (
-                <strong>Eksik yok ✓</strong>
-              )}
-            </span>
+          <div className="pm-weekdays" aria-hidden="true">
+            {WEEKDAY_HEADERS.map(w => (
+              <span key={w} className="pm-weekday">{w}</span>
+            ))}
           </div>
-        </div>
 
-        {/* Mobile / Narrow Switcher Tabs (hidden on wide desktop) */}
-        <div className="prayer-month-mobile-tabs" role="tablist" aria-label="Görünüm seçimi">
-          <button
-            type="button"
-            role="tab"
-            aria-selected={mobileTab === "calendar"}
-            className={`prayer-tab-btn ${mobileTab === "calendar" ? "is-active" : ""}`}
-            onClick={() => setMobileTab("calendar")}
-          >
-            📅 Takvim
-          </button>
-          <button
-            type="button"
-            role="tab"
-            aria-selected={mobileTab === "ledger"}
-            className={`prayer-tab-btn ${mobileTab === "ledger" ? "is-active" : ""}`}
-            onClick={() => setMobileTab("ledger")}
-          >
-            📋 Çetele {summary.incompleteDaysCount > 0 ? `(${summary.incompleteDaysCount} eksik gün)` : ""}
-          </button>
-        </div>
+          <div className="pm-calendar-grid">
+            {Array.from({ length: summary.leadingEmptyDays }).map((_, i) => (
+              <span key={`empty-${i}`} className="pm-day-empty" aria-hidden="true" />
+            ))}
+            {summary.days.map(day => {
+              const isSelected = selectedDayCell?.date === day.date;
+              const lvl = day.isFuture ? 0 : prayerLevel(day.prayedCount);
+              return (
+                <button
+                  key={day.date}
+                  type="button"
+                  disabled={day.isFuture}
+                  className={`pm-day-cell level-${lvl} ${day.isToday ? "is-today" : ""} ${isSelected ? "is-selected" : ""} ${day.isFuture ? "is-future" : ""}`}
+                  onClick={() => setActiveDate(day.date)}
+                  title={`${day.date}: ${day.prayedCount}/5 vakit kılındı`}
+                  aria-label={`${day.dayOfMonth} ${summary.monthLabel}, ${day.prayedCount}/5 kılındı`}
+                >
+                  <span className="pm-day-num">{day.dayOfMonth}</span>
+                  {!day.isFuture && (
+                    <span className="pm-day-count" aria-hidden="true">
+                      {day.prayedCount}/5
+                    </span>
+                  )}
+                </button>
+              );
+            })}
+          </div>
 
-        {/* Hybrid Split Body */}
-        <div className={`prayer-month-body mobile-tab-${mobileTab}`}>
-          {/* Left Panel: Calendar Grid + Selected Day Quick Editor */}
-          <section className="prayer-month-calendar-panel" aria-label="Aylık takvim görünümü">
-            <div className="pm-weekdays-row" aria-hidden="true">
-              {WEEKDAY_HEADERS.map(day => (
-                <span key={day}>{day}</span>
-              ))}
+          <div className="pm-cal-footer">
+            <span className="pm-cal-hint">Güne tıklayıp alttan vakitleri işaretle</span>
+            <div className="pm-legend" aria-hidden="true">
+              <span>0/5</span>
+              <i className="pm-swatch level-0" />
+              <i className="pm-swatch level-1" />
+              <i className="pm-swatch level-2" />
+              <i className="pm-swatch level-3" />
+              <span>5/5</span>
+            </div>
+          </div>
+        </section>
+
+        {/* Seçili Gün 5 Vakit İşaretleme Kartı */}
+        {selectedDayCell && !selectedDayCell.isFuture && (
+          <section className="pm-section pm-day-editor" aria-label="Seçili gün vakitleri">
+            <div className="pm-editor-head">
+              <div className="pm-editor-title">
+                <strong>{selectedDateFullLabel}</strong>
+                <span className={`pm-editor-badge ${selectedDayCell.prayedCount === 5 ? "is-full" : ""}`}>
+                  {selectedDayCell.prayedCount}/5 kılındı
+                </span>
+              </div>
+              {onJumpToDate && (
+                <button
+                  type="button"
+                  className="pm-jump-btn"
+                  onClick={() => {
+                    onJumpToDate(selectedDayCell.date);
+                    onClose();
+                  }}
+                >
+                  Ana kartta aç →
+                </button>
+              )}
             </div>
 
-            <div className="pm-calendar-grid">
-              {Array.from({ length: summary.leadingEmptyDays }).map((_, i) => (
-                <div key={`empty-${i}`} className="pm-day-spacer" aria-hidden="true" />
-              ))}
-
-              {summary.days.map(day => {
-                const isSelected = selectedDayCell?.date === day.date;
-                const isFull = !day.isFuture && day.prayedCount === TRACKED_PRAYERS.length;
+            <div className="pm-prayer-grid">
+              {TRACKED_PRAYERS.map(p => {
+                const isPrayed = selectedDayCell.prayers[p.name] === "prayed";
                 return (
                   <button
-                    key={day.date}
+                    key={p.name}
                     type="button"
-                    disabled={day.isFuture}
-                    className={`pm-day-cell ${isSelected ? "is-selected" : ""} ${day.isToday ? "is-today" : ""} ${isFull ? "is-full" : ""} ${day.isFuture ? "is-future" : ""}`}
-                    onClick={() => setActiveDate(day.date)}
-                    aria-label={`${day.fullLabel}${day.isFuture ? " (gelecek gün)" : `: ${day.prayedCount}/5 kılındı`}`}
-                    aria-pressed={isSelected}
+                    className={`pm-prayer-btn ${isPrayed ? "is-prayed" : ""}`}
+                    onClick={() => onTogglePrayer(selectedDayCell.date, p.name)}
+                    aria-pressed={isPrayed}
                   >
-                    <span className="pm-day-num">{day.dayOfMonth}</span>
-                    <span className="pm-day-dots" aria-hidden="true">
-                      {TRACKED_PRAYERS.map(tp => {
-                        const prayed = !day.isFuture && day.prayers[tp.name] === "prayed";
-                        return (
-                          <span
-                            key={tp.name}
-                            className={`pm-dot ${day.isFuture ? "is-future" : prayed ? "is-prayed" : "is-missed"}`}
-                          />
-                        );
-                      })}
-                    </span>
+                    <span className="pm-prayer-mark" aria-hidden="true">{isPrayed ? "✓" : "○"}</span>
+                    <span>{p.label}</span>
                   </button>
                 );
               })}
             </div>
-
-            {/* Selected Day Check-in Editor */}
-            {selectedDayCell && !selectedDayCell.isFuture && (
-              <div className="pm-day-editor">
-                <div className="pm-day-editor-head">
-                  <div>
-                    <strong>{selectedDayCell.fullLabel}</strong>
-                    <small>{selectedDayCell.prayedCount}/5 kılındı</small>
-                  </div>
-                  {onJumpToDate && (
-                    <button
-                      type="button"
-                      className="pm-jump-card-btn"
-                      onClick={() => {
-                        onJumpToDate(selectedDayCell.date);
-                        onClose();
-                      }}
-                    >
-                      Ana kartta aç →
-                    </button>
-                  )}
-                </div>
-
-                <div className="pm-day-editor-grid" role="group" aria-label={`${selectedDayCell.fullLabel} namaz durumu`}>
-                  {TRACKED_PRAYERS.map(tp => {
-                    const isPrayed = selectedDayCell.prayers[tp.name] === "prayed";
-                    return (
-                      <button
-                        key={tp.name}
-                        type="button"
-                        className={`pm-prayer-toggle-btn ${isPrayed ? "is-prayed" : "is-missed"}`}
-                        onClick={() => onTogglePrayer(selectedDayCell.date, tp.name)}
-                        aria-pressed={isPrayed}
-                        aria-label={`${selectedDayCell.fullLabel} ${tp.label}: ${isPrayed ? "Kılındı" : "Kılınmadı"}`}
-                      >
-                        <span className="pm-toggle-mark">{isPrayed ? "✓" : "○"}</span>
-                        <span className="pm-toggle-name">{tp.label}</span>
-                      </button>
-                    );
-                  })}
-                </div>
-              </div>
-            )}
           </section>
-
-          {/* Right Panel: Day-by-Day Çetele Table */}
-          <section className="prayer-month-ledger-panel" aria-label="Günlük çetele tablosu">
-            <div className="pm-ledger-head">
-              <h3>Günlük Çetele</h3>
-              <div className="pm-ledger-filters" role="group" aria-label="Gün filtresi">
-                <button
-                  type="button"
-                  className={`pm-filter-btn ${ledgerFilter === "all" ? "is-active" : ""}`}
-                  onClick={() => setLedgerFilter("all")}
-                >
-                  Tümü ({summary.elapsedDaysCount})
-                </button>
-                <button
-                  type="button"
-                  className={`pm-filter-btn ${ledgerFilter === "incomplete" ? "is-active" : ""}`}
-                  onClick={() => setLedgerFilter("incomplete")}
-                >
-                  Eksikler ({summary.incompleteDaysCount})
-                </button>
-              </div>
-            </div>
-
-            {visibleLedgerRows.length === 0 ? (
-              <div className="pm-ledger-empty">
-                {ledgerFilter === "incomplete"
-                  ? "Bu ayda eksik vakit görünmüyor."
-                  : "Bu ay için gösterilecek gün henüz başlamadı."}
-              </div>
-            ) : (
-              <div className="pm-ledger-list">
-                {visibleLedgerRows.map(row => {
-                  const isSelected = selectedDayCell?.date === row.date;
-                  return (
-                    <div
-                      key={row.date}
-                      className={`pm-ledger-row ${row.prayedCount === 5 ? "is-full" : ""} ${isSelected ? "is-focused" : ""}`}
-                    >
-                      <div className="pm-ledger-row-top">
-                        <button
-                          type="button"
-                          className="pm-ledger-date-btn"
-                          onClick={() => setActiveDate(row.date)}
-                          title={row.fullLabel}
-                        >
-                          <strong>
-                            {row.dayOfMonth} {shortMonthName}
-                          </strong>
-                          <span>{row.isToday ? "Bugün" : row.weekdayShort}</span>
-                        </button>
-                        <span className={`pm-ledger-score ${row.prayedCount === 5 ? "is-full" : row.prayedCount === 0 ? "is-zero" : ""}`}>
-                          {row.prayedCount}/5
-                        </span>
-                      </div>
-
-                      <div className="pm-ledger-pills" role="group" aria-label={`${row.dayOfMonth} ${shortMonthName} vakitleri`}>
-                        {TRACKED_PRAYERS.map(tp => {
-                          const isPrayed = row.prayers[tp.name] === "prayed";
-                          return (
-                            <button
-                              key={tp.name}
-                              type="button"
-                              className={`pm-ledger-pill ${isPrayed ? "is-prayed" : "is-missed"}`}
-                              onClick={() => onTogglePrayer(row.date, tp.name)}
-                              aria-pressed={isPrayed}
-                              aria-label={`${row.dayOfMonth} ${shortMonthName} ${tp.label}: ${isPrayed ? "Kılındı" : "Kılınmadı"}`}
-                              title={`${row.fullLabel} · ${tp.label}: ${isPrayed ? "Kılındı" : "Kılınmadı"}`}
-                            >
-                              <span className="pm-pill-icon">{isPrayed ? "✓" : "○"}</span>
-                              <span>{SHORT_PRAYER_LABELS[tp.name]}</span>
-                            </button>
-                          );
-                        })}
-                      </div>
-                    </div>
-                  );
-                })}
-              </div>
-            )}
-          </section>
-        </div>
+        )}
       </div>
     </div>
   );
+
+  return typeof document !== "undefined" ? createPortal(modalNode, document.body) : modalNode;
 }
