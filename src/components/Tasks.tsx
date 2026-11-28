@@ -56,8 +56,11 @@ export function Tasks({
     };
   }, []);
 
-  function toggleStudyBlock(blockId: string) {
-    const nextStatus = cycleAttendanceStatus(attendance[blockId]?.status);
+  function toggleStudyBlock(blockId: string, desiredStatus?: "attended" | "skipped") {
+    const current = attendance[blockId]?.status;
+    const nextStatus = desiredStatus
+      ? (current === desiredStatus ? null : desiredStatus)
+      : cycleAttendanceStatus(current);
     setAttendance(setStudyBlockStatus(blockId, nextStatus));
   }
 
@@ -75,10 +78,64 @@ export function Tasks({
   const todayLessons = studyBlocks(studyData.entries, new Date(), [todayStr]);
   const weekLessons = studyBlocks(studyData.entries, new Date());
   const shownLessons = filterLessonsForTaskTab(filter, todayLessons, weekLessons, attendance, todayStr);
+  const isLessonsTab = filter === "lessons";
+  const pendingLessons = isLessonsTab ? shownLessons : shownLessons.filter(b => !attendance[b.id]?.status);
+  const markedLessons = isLessonsTab ? [] : shownLessons.filter(b => Boolean(attendance[b.id]?.status));
   const remainingTasks = tasks.filter(task => !isOccurrenceCompleted(task)).length;
   const remainingLessons = todayLessons.filter(b => !attendance[b.id]?.status).length;
   const remaining = remainingTasks + remainingLessons;
   const shown = filterAndSortTasks(tasks, filter, todayStr);
+
+  const renderLessonRow = (block: typeof shownLessons[number]) => {
+    const att = attendance[block.id];
+    const status = att?.status;
+    return (
+      <div
+        className={`task-item study-task-row ${status === "attended" ? "completed is-study-attended" : status === "skipped" ? "is-study-skipped" : ""}`}
+        key={block.id}
+      >
+        <div className="task-text">
+          <div className="task-open">
+            <span>{block.label}{block.topic ? ` · ${block.topic}` : ""}</span>
+            <small className="task-meta">
+              📚 Ders · {block.date === todayStr ? "Bugün" : block.date.split("-").reverse().join(".")} · {block.time} – {block.endTime}
+              {status === "attended" ? (
+                <span className="study-att-inline is-attended">
+                  {" · ✓ Çalışıldı"}{formatCompletedTime(att?.at) ? ` (${formatCompletedTime(att?.at)})` : ""}
+                </span>
+              ) : status === "skipped" ? (
+                <span className="study-att-inline is-skipped">
+                  {" · ✗ Çalışılmadı"}{formatCompletedTime(att?.at) ? ` (${formatCompletedTime(att?.at)})` : ""}
+                </span>
+              ) : null}
+            </small>
+          </div>
+        </div>
+        <div className="study-att-pair" role="group" aria-label={`${block.label} durumu`}>
+          <button
+            type="button"
+            className={`study-att-choice is-attended ${status === "attended" ? "is-active" : ""}`}
+            aria-pressed={status === "attended"}
+            aria-label={`${block.label}: ${status === "attended" ? "Çalışıldı işaretini kaldır" : "Çalışıldı"}`}
+            title={status === "attended" ? "Çalışıldı işaretini kaldır" : "Çalışıldı"}
+            onClick={() => toggleStudyBlock(block.id, "attended")}
+          >
+            <Icon name="check" size={14} />
+          </button>
+          <button
+            type="button"
+            className={`study-att-choice is-skipped ${status === "skipped" ? "is-active" : ""}`}
+            aria-pressed={status === "skipped"}
+            aria-label={`${block.label}: ${status === "skipped" ? "Çalışılmadı işaretini kaldır" : "Çalışılmadı"}`}
+            title={status === "skipped" ? "Çalışılmadı işaretini kaldır" : "Çalışılmadı"}
+            onClick={() => toggleStudyBlock(block.id, "skipped")}
+          >
+            <span className="study-toggle-x" aria-hidden="true">✕</span>
+          </button>
+        </div>
+      </div>
+    );
+  };
 
   return (
     <section className={"section tasks-section " + (fullPage ? "tasks-page" : "")} aria-labelledby="tasks-heading">
@@ -140,50 +197,7 @@ export function Tasks({
           />
         )}
         <div className="task-list">
-          {shownLessons.map(block => {
-            const att = attendance[block.id];
-            const status = att?.status;
-            return (
-              <div
-                className={`task-item study-task-row ${status === "attended" ? "completed is-study-attended" : status === "skipped" ? "is-study-skipped" : ""}`}
-                key={block.id}
-              >
-                <button
-                  className={`task-toggle study-status-toggle ${status === "attended" ? "is-attended" : status === "skipped" ? "is-skipped" : ""}`}
-                  type="button"
-                  onClick={() => toggleStudyBlock(block.id)}
-                  title="1 tık: Çalıştım · 2 tık: Çalışmadım · 3 tık: Sıfırla"
-                  aria-label={`${block.label}: ${status === undefined ? "Çalıştım olarak işaretle" : status === "attended" ? "Çalışmadım olarak işaretle" : "Durumu sıfırla"}`}
-                >
-                  {status === "attended" ? (
-                    <Icon name="check" size={13} />
-                  ) : status === "skipped" ? (
-                    <span className="study-toggle-x" aria-hidden="true">✕</span>
-                  ) : null}
-                </button>
-                <div className="task-text">
-                  <button className="task-open" type="button" onClick={() => toggleStudyBlock(block.id)}>
-                    <span>{block.label}{block.topic ? ` · ${block.topic}` : ""}</span>
-                    <small className="task-meta">
-                      📚 Ders · {block.date === todayStr ? "Bugün" : block.date.split("-").reverse().join(".")} · {block.time} – {block.endTime}
-                      {status === "attended" ? (
-                        <span className="study-att-inline is-attended">
-                          {" · ✓ Çalışıldı"}{formatCompletedTime(att?.at) ? ` (${formatCompletedTime(att?.at)})` : ""}
-                        </span>
-                      ) : status === "skipped" ? (
-                        <span className="study-att-inline is-skipped">
-                          {" · ✗ Çalışılmadı"}{formatCompletedTime(att?.at) ? ` (${formatCompletedTime(att?.at)})` : ""}
-                        </span>
-                      ) : (
-                        <span className="study-att-hint"> · 1 tık ✓ · 2 tık ✕</span>
-                      )}
-                    </small>
-                  </button>
-                </div>
-                <span className="timeline-tag" style={{ flexShrink: 0 }}>Ders</span>
-              </div>
-            );
-          })}
+          {pendingLessons.map(renderLessonRow)}
           {shown.length ? (
             shown.map(task => (
               <div
@@ -302,6 +316,7 @@ export function Tasks({
                 : "Henüz görev yok. Yukarıdan bir görev ekleyebilirsin."}
             </div>
           ) : null}
+          {markedLessons.map(renderLessonRow)}
         </div>
         <div className="task-footer">
           <span className="task-footer-dot" /> {tasks.length} görevden {tasks.length - remainingTasks} tanesi tamamlandı

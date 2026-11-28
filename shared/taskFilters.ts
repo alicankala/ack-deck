@@ -7,11 +7,12 @@ import {
 import type { AttendanceEntry } from "./studyAttendance";
 import type { StudyBlock } from "./studyPrograms";
 
-export type SharedTaskFilter = "all" | "today" | "upcoming" | "undated" | "completed";
+export type SharedTaskFilter = "all" | "today" | "upcoming" | "undated" | "completed" | "lessons";
 
 export const SHARED_TASK_FILTERS: [SharedTaskFilter, string][] = [
   ["all", "Aktif"],
   ["completed", "Tamamlanan"],
+  ["lessons", "Dersler"],
 ];
 
 export type FilterableTask = RecurringFields & {
@@ -27,6 +28,7 @@ export function filterTaskItems<T extends FilterableTask>(
 ): T[] {
   const dayAnchor = new Date(today + "T12:00:00").getTime();
   return tasks.filter((task) => {
+    if (filter === "lessons") return false;
     const isCompleted = isOccurrenceCompleted(task);
     if (filter === "completed") return isCompleted;
     if (isCompleted) return false;
@@ -69,10 +71,16 @@ export function filterLessonsForTaskTab(
 ): StudyBlock[] {
   if (filter === "all" || filter === "today") return todayLessons;
   if (filter === "upcoming") return weekLessons.filter((b) => b.date > today);
-  if (filter === "completed") {
+  if (filter === "lessons") {
     return weekLessons
-      .filter((b) => Boolean(attendance[b.id]?.status))
-      .sort((a, b) => (attendance[b.id]?.at ?? 0) - (attendance[a.id]?.at ?? 0));
+      .filter((b) => b.date <= today || Boolean(attendance[b.id]?.status))
+      .sort((a, b) => {
+        const dateDiff = b.date.localeCompare(a.date);
+        if (dateDiff !== 0) return dateDiff;
+        const atDiff = (attendance[b.id]?.at ?? 0) - (attendance[a.id]?.at ?? 0);
+        if (atDiff !== 0) return atDiff;
+        return b.time.localeCompare(a.time);
+      });
   }
   return [];
 }

@@ -245,8 +245,11 @@ export function useMobileStudyAttendance(params: {
     attendanceSyncTimers.current.set(dateStr, timer);
   }
 
-  function toggleMobileStudyBlock(blockId: string) {
-    const nextStatus = cycleAttendanceStatus(attendance[blockId]?.status);
+  function toggleMobileStudyBlock(blockId: string, desiredStatus?: "attended" | "skipped") {
+    const current = attendance[blockId]?.status;
+    const nextStatus = desiredStatus
+      ? (current === desiredStatus ? null : desiredStatus)
+      : cycleAttendanceStatus(current);
     const dateStr = blockId.slice(-10);
     pendingAttendanceDays.current.add(dateStr);
     const nextMap = setStudyBlockStatus(blockId, nextStatus);

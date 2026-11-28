@@ -265,6 +265,7 @@ export function PomodoroTimer() {
           >
             <svg className="pomodoro-ring-svg" viewBox="0 0 160 160" aria-hidden="true">
               <circle className="pomodoro-ring-track" cx="80" cy="80" r={ringRadius} />
+              <circle className="pomodoro-ring-inner-dial" cx="80" cy="80" r={ringRadius - 11} />
               <circle
                 className={`pomodoro-ring-arc mode-${mode}`}
                 cx="80"

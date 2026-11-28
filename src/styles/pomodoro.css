@@ -14,7 +14,7 @@
 
 .pomodoro-cockpit {
   display: grid;
-  grid-template-columns: auto minmax(0, 1fr) minmax(196px, auto);
+  grid-template-columns: minmax(156px, 0.85fr) minmax(0, 1.15fr) minmax(196px, auto);
   align-items: center;
   gap: 1.1rem;
   flex: 1;
@@ -117,8 +117,9 @@
 
 .pomodoro-ring-slot {
   position: relative;
-  width: 156px;
-  height: 156px;
+  justify-self: center;
+  width: clamp(152px, 19cqi, 196px);
+  height: clamp(152px, 19cqi, 196px);
   flex-shrink: 0;
   display: flex;
   align-items: center;
@@ -128,12 +129,20 @@
 
 .pomodoro-ring-wrap {
   position: relative;
-  width: 156px;
-  height: 156px;
+  width: 100%;
+  height: 100%;
   flex-shrink: 0;
   display: grid;
   place-items: center;
   pointer-events: auto;
+  border-radius: 50%;
+  background: radial-gradient(circle at 50% 42%, rgba(56, 189, 248, 0.09), rgba(10, 15, 24, 0.5) 68%, rgba(10, 15, 24, 0.72));
+  box-shadow: inset 0 0 0 1px rgba(255, 255, 255, 0.06), 0 10px 28px rgba(0, 0, 0, 0.28);
+}
+
+:root[data-theme="light"] .pomodoro-ring-wrap {
+  background: radial-gradient(circle at 50% 42%, rgba(56, 189, 248, 0.1), rgba(241, 245, 249, 0.94));
+  box-shadow: inset 0 0 0 1px rgba(15, 23, 42, 0.08), 0 6px 18px rgba(15, 23, 42, 0.08);
 }
 
 .pomodoro-ring-svg {
@@ -146,19 +155,27 @@
 .pomodoro-ring-track {
   fill: none;
   stroke: var(--app-border, rgba(255, 255, 255, 0.09));
-  stroke-width: 7.5;
+  stroke-width: 9;
+}
+
+.pomodoro-ring-inner-dial {
+  fill: none;
+  stroke: var(--app-border, rgba(255, 255, 255, 0.08));
+  stroke-width: 1.2;
+  stroke-dasharray: 2 5;
+  opacity: 0.75;
 }
 
 .pomodoro-ring-arc {
   fill: none;
-  stroke-width: 7.5;
+  stroke-width: 9.5;
   stroke-linecap: round;
   transition: stroke-dashoffset 0.45s ease, stroke 0.25s ease;
 }
 
 .pomodoro-ring-arc.mode-pomodoro {
   stroke: var(--app-accent, #38bdf8);
-  filter: drop-shadow(0 0 6px rgba(56, 189, 248, 0.32));
+  filter: drop-shadow(0 0 8px rgba(56, 189, 248, 0.46));
 }
 
 .pomodoro-ring-arc.mode-shortBreak {
@@ -298,11 +315,13 @@
 
 .pomodoro-digits {
   font-family: var(--font-mono, monospace);
-  font-size: 2.1rem;
-  font-weight: 750;
-  letter-spacing: -0.03em;
+  font-size: clamp(1.85rem, 2.75cqi, 2.3rem);
+  font-weight: 800;
+  letter-spacing: -0.04em;
   color: var(--app-text);
   line-height: 1;
+  font-variant-numeric: tabular-nums;
+  text-shadow: 0 2px 12px rgba(56, 189, 248, 0.16);
 }
 
 .pomodoro-mode-badge {

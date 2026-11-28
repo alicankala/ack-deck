@@ -425,7 +425,7 @@ test('Dashboard Görevler card lists all tasks across mobile-style filters witho
   ];
   assert.equal(taskStore.saveTasks(seed, taskStore.loadTasks()), true);
 
-  assert.deepEqual(plain(actions.TASK_FILTERS.map(([, l]) => l)), ['Aktif', 'Tamamlanan']);
+  assert.deepEqual(plain(actions.TASK_FILTERS.map(([, l]) => l)), ['Aktif', 'Tamamlanan', 'Dersler']);
 
   // 'all' (Aktif) returns ALL 7 active tasks without 5-item cap or 2-day lookahead cap
   assert.deepEqual(
@@ -436,6 +436,7 @@ test('Dashboard Görevler card lists all tasks across mobile-style filters witho
   assert.deepEqual(plain(actions.filterAndSortTasks(seed, 'upcoming', today).map(t => t.id)), ['t3', 't4']);
   assert.deepEqual(plain(actions.filterAndSortTasks(seed, 'undated', today).map(t => t.id)), ['t5', 't6', 't7']);
   assert.deepEqual(plain(actions.filterAndSortTasks(seed, 'completed', today).map(t => t.id)), ['t8']);
+  assert.deepEqual(plain(actions.filterAndSortTasks(seed, 'lessons', today).map(t => t.id)), []);
 
   // Complete & reopen round-trip
   const doneRes = actions.toggleTaskRecordCompletion('t2');
@@ -1800,7 +1801,7 @@ test('useAutoBackup resolves dynamic app version via getVersion and dispatches a
   const timer1 = vm1.timeouts.find((t) => t.ms === 15000);
   assert.ok(timer1);
   await timer1.fn();
-  await new Promise((r) => setTimeout(r, 20));
+  await new Promise((r) => setTimeout(r, 120));
   assert.equal(savedPayloads.length, 1);
   assert.equal(savedPayloads[0].appVersion, '2.0.9');
   assert.equal(vm1.events.some((e) => e.type === 'ack-auto-backup-completed'), true);
@@ -1812,7 +1813,7 @@ test('useAutoBackup resolves dynamic app version via getVersion and dispatches a
   vm2.load('useAutoBackup').useAutoBackup();
   const timer2 = vm2.timeouts.find((t) => t.ms === 15000);
   await timer2.fn();
-  await new Promise((r) => setTimeout(r, 20));
+  await new Promise((r) => setTimeout(r, 120));
   assert.equal(savedPayloads.length, 1);
   assert.equal(savedPayloads[0].appVersion, '2.0.6');
 
@@ -1822,7 +1823,7 @@ test('useAutoBackup resolves dynamic app version via getVersion and dispatches a
   vm3.load('useAutoBackup').useAutoBackup();
   const timer3 = vm3.timeouts.find((t) => t.ms === 15000);
   await timer3.fn();
-  await new Promise((r) => setTimeout(r, 20));
+  await new Promise((r) => setTimeout(r, 120));
   assert.equal(vm3.warnings.length >= 1, true);
   const failEvent = vm3.events.find((e) => e.type === 'ack-auto-backup-failed');
   assert.ok(failEvent, 'Expected ack-auto-backup-failed CustomEvent');

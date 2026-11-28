@@ -31,7 +31,7 @@ interface MobileTasksCardProps {
   onToggleCollapse: () => void;
   onNewTask: (defaultToday: boolean) => void;
   onOpenTask: (row: CloudRecord) => void;
-  onToggleStudyBlock: (blockId: string) => void;
+  onToggleStudyBlock: (blockId: string, desiredStatus?: "attended" | "skipped") => void;
   onCompleteTask: (row: CloudRecord, finishSeries?: boolean) => void;
   onSnoozeTask: (row: CloudRecord, minutes: number) => void;
   onDeleteTask: (row: CloudRecord) => void;
@@ -67,6 +67,56 @@ export function MobileTasksCard({
     attendance,
     today,
   );
+  const isLessonsTab = mobileTaskFilter === "lessons";
+  const pendingCardLessons = isLessonsTab ? shownCardLessons : shownCardLessons.filter(b => !attendance[b.id]?.status);
+  const markedCardLessons = isLessonsTab ? [] : shownCardLessons.filter(b => Boolean(attendance[b.id]?.status));
+
+  const renderMobileLessonRow = (block: StudyBlock) => {
+    const att = attendance[block.id];
+    const status = att?.status;
+    return (
+      <article
+        className={`mobile-task-item study-task-item ${status === "attended" ? "completed is-study-attended" : status === "skipped" ? "is-study-skipped" : ""}`}
+        key={block.id}
+      >
+        <div className="mobile-task-content">
+          <strong>{block.label}{block.topic ? ` · ${block.topic}` : ""}</strong>
+          <small>
+            📚 Ders · {block.date === today ? "Bugün" : block.date.split("-").reverse().join(".")} · {block.time} – {block.endTime}
+            {status === "attended" ? (
+              <span className="study-att-inline is-attended">
+                {" · ✓ Çalışıldı"}{formatCompletedTime(att?.at) ? ` (${formatCompletedTime(att?.at)})` : ""}
+              </span>
+            ) : status === "skipped" ? (
+              <span className="study-att-inline is-skipped">
+                {" · ✗ Çalışılmadı"}{formatCompletedTime(att?.at) ? ` (${formatCompletedTime(att?.at)})` : ""}
+              </span>
+            ) : null}
+          </small>
+        </div>
+        <div className="mobile-study-att-pair" role="group" aria-label={`${block.label} durumu`}>
+          <button
+            type="button"
+            className={`mobile-study-att-choice is-attended ${status === "attended" ? "is-active" : ""}`}
+            aria-pressed={status === "attended"}
+            aria-label={`${block.label}: ${status === "attended" ? "Çalışıldı işaretini kaldır" : "Çalışıldı"}`}
+            onClick={() => { hapticLight(); onToggleStudyBlock(block.id, "attended"); }}
+          >
+            <Icon name="check" size={14} />
+          </button>
+          <button
+            type="button"
+            className={`mobile-study-att-choice is-skipped ${status === "skipped" ? "is-active" : ""}`}
+            aria-pressed={status === "skipped"}
+            aria-label={`${block.label}: ${status === "skipped" ? "Çalışılmadı işaretini kaldır" : "Çalışılmadı"}`}
+            onClick={() => { hapticLight(); onToggleStudyBlock(block.id, "skipped"); }}
+          >
+            <span className="study-toggle-x" aria-hidden="true">✕</span>
+          </button>
+        </div>
+      </article>
+    );
+  };
 
   const remainingTasksCount = tasks.filter(row => !isOccurrenceCompleted(row.data as PhoneTask)).length;
   const remainingLessonsCount = todayStudyBlocks.filter(b => !attendance[b.id]?.status).length;
@@ -152,52 +202,7 @@ export function MobileTasksCard({
           </div>
         ) : (
           <>
-            {shownCardLessons.map(block => {
-              const att = attendance[block.id];
-              const status = att?.status;
-              return (
-                <article
-                  className={`mobile-task-item study-task-item ${status === "attended" ? "completed is-study-attended" : status === "skipped" ? "is-study-skipped" : ""}`}
-                  key={block.id}
-                >
-                  <button
-                    type="button"
-                    className={`mobile-task-toggle study-status-toggle ${status === "attended" ? "is-attended" : status === "skipped" ? "is-skipped" : ""}`}
-                    onClick={() => { hapticLight(); onToggleStudyBlock(block.id); }}
-                    aria-label={`${block.label}: ${status === undefined ? "Çalıştım olarak işaretle" : status === "attended" ? "Çalışmadım olarak işaretle" : "Durumu sıfırla"}`}
-                    title="1 tık: Çalıştım · 2 tık: Çalışmadım · 3 tık: Sıfırla"
-                  >
-                    {status === "attended" ? (
-                      <Icon name="check" size={12} />
-                    ) : status === "skipped" ? (
-                      <span className="study-toggle-x" aria-hidden="true">✕</span>
-                    ) : null}
-                  </button>
-                  <button
-                    type="button"
-                    className="mobile-task-content"
-                    onClick={() => { hapticLight(); onToggleStudyBlock(block.id); }}
-                  >
-                    <strong>{block.label}{block.topic ? ` · ${block.topic}` : ""}</strong>
-                    <small>
-                      📚 Ders · {block.date === today ? "Bugün" : block.date.split("-").reverse().join(".")} · {block.time} – {block.endTime}
-                      {status === "attended" ? (
-                        <span className="study-att-inline is-attended">
-                          {" · ✓ Çalışıldı"}{formatCompletedTime(att?.at) ? ` (${formatCompletedTime(att?.at)})` : ""}
-                        </span>
-                      ) : status === "skipped" ? (
-                        <span className="study-att-inline is-skipped">
-                          {" · ✗ Çalışılmadı"}{formatCompletedTime(att?.at) ? ` (${formatCompletedTime(att?.at)})` : ""}
-                        </span>
-                      ) : (
-                        <span className="study-att-hint"> · 1 tık ✓ · 2 tık ✕</span>
-                      )}
-                    </small>
-                  </button>
-                  <span className="timeline-badge study-badge" style={{ flexShrink: 0 }}>Ders</span>
-                </article>
-              );
-            })}
+            {pendingCardLessons.map(renderMobileLessonRow)}
             {sortedCardTasks.map(row => {
               const task = row.data as PhoneTask;
               const isTaskDone = isOccurrenceCompleted(task);
@@ -269,6 +274,7 @@ export function MobileTasksCard({
                 </article>
               );
             })}
+            {markedCardLessons.map(renderMobileLessonRow)}
           </>
         )}
       </div>

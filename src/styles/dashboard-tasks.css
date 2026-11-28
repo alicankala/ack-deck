@@ -223,6 +223,53 @@
   color: var(--app-muted, #94a3b8);
 }
 
+.study-att-pair {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.35rem;
+  flex-shrink: 0;
+}
+
+.study-att-choice {
+  width: 1.95rem;
+  height: 1.95rem;
+  min-width: 1.95rem;
+  min-height: 1.95rem !important;
+  padding: 0 !important;
+  border-radius: 0.48rem;
+  border: 1px solid var(--app-border, rgba(255, 255, 255, 0.14));
+  background: var(--app-surface, rgba(255, 255, 255, 0.04));
+  color: var(--app-muted, #94a3b8);
+  display: inline-grid;
+  place-items: center;
+  cursor: pointer;
+  transition: background 140ms ease, border-color 140ms ease, color 140ms ease, transform 120ms ease;
+}
+
+.study-att-choice.is-attended:hover {
+  border-color: rgba(52, 211, 153, 0.55);
+  color: #34d399;
+  background: rgba(16, 185, 129, 0.12);
+}
+
+.study-att-choice.is-skipped:hover {
+  border-color: rgba(248, 113, 113, 0.55);
+  color: #f87171;
+  background: rgba(239, 68, 68, 0.12);
+}
+
+.study-att-choice.is-attended.is-active {
+  background: #10b981;
+  border-color: #10b981;
+  color: #ffffff;
+}
+
+.study-att-choice.is-skipped.is-active {
+  background: #ef4444;
+  border-color: #ef4444;
+  color: #ffffff;
+}
+
 .dashboard-tasks-main {
   flex: 1;
   min-width: 0;

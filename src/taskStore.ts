@@ -53,7 +53,7 @@ export function taskDueAt(task: Task): number | null {
   return Number.isFinite(date.getTime()) && localDateKey(date) === task.dueDate && `${String(date.getHours()).padStart(2, "0")}:${String(date.getMinutes()).padStart(2, "0")}` === task.dueTime ? date.getTime() : null;
 }
 export function reminderKey(task: Task): string | null { const due = taskDueAt(task); return due === null ? null : task.id + "|" + (due-(task.snoozedUntil?0:(task.reminderLeadMinutes??0)*60000)); }
-export type TaskFilter = "all" | "today" | "upcoming" | "undated" | "completed";
+export type TaskFilter = "all" | "today" | "upcoming" | "undated" | "completed" | "lessons";
 export function filterTasks(tasks: Task[], filter: TaskFilter, today = localDateKey()): Task[] {
   return filterTaskItems(tasks, filter, today);
 }

@@ -116,8 +116,11 @@ export function Dashboard({ onNavigate, onAskAi, targetId }: Props) {
       window.removeEventListener("ack-data-changed", handleAtt);
     };
   }, []);
-  function toggleStudyBlock(blockId: string) {
-    const nextStatus = cycleAttendanceStatus(attendance[blockId]?.status);
+  function toggleStudyBlock(blockId: string, desiredStatus?: "attended" | "skipped") {
+    const current = attendance[blockId]?.status;
+    const nextStatus = desiredStatus
+      ? (current === desiredStatus ? null : desiredStatus)
+      : cycleAttendanceStatus(current);
     setAttendance(setStudyBlockStatus(blockId, nextStatus));
   }
   const todayStudyBlocks = allBlocks.filter(b => b.date === todayDateStr);
