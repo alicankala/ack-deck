@@ -82,6 +82,8 @@ import "./components/ackAi.css";
 import "./components/ackAi-messages.css";
 
 const LAST_PAGE_KEY = "ack-deck.last-active-page.v1";
+const KEEP_ALIVE_PAGES: readonly Page[] = ["home", "tasks", "calendar", "notes", "media", "subscriptions", "ai"];
+const KEEP_ALIVE_SET = new Set<Page>(KEEP_ALIVE_PAGES);
 
 function getSavedInitialTarget(): NormalizedNavigationTarget {
   try {
@@ -105,6 +107,17 @@ function App() {
   const { route, navigate } = useNavigationHistory(getSavedInitialTarget(), () => restoring || aiBusy || history.mutating);
   const page = route.target.page;
   const setPage = (nextPage: Page) => navigate({ page: nextPage });
+  const [visitedPages, setVisitedPages] = useState<Page[]>(() => (KEEP_ALIVE_SET.has(page) ? [page] : []));
+  const [tabSerials, setTabSerials] = useState<Partial<Record<Page, number>>>({});
+
+  useEffect(() => {
+    if (KEEP_ALIVE_SET.has(page)) {
+      setVisitedPages(prev => (prev.includes(page) ? prev : [...prev, page]));
+      if (route.target.id || route.target.intent || route.target.date) {
+        setTabSerials(prev => (prev[page] === route.serial ? prev : { ...prev, [page]: route.serial }));
+      }
+    }
+  }, [page, route.serial, route.target.id, route.target.intent, route.target.date]);
 
   useEffect(() => {
     try {
@@ -172,7 +185,7 @@ function App() {
   useDormMealReminder(setNotice);
   useMatchReminder(setNotice);
   usePhoneCompanion(restoring, setNotice, desktop.visible);
-  useEffect(() => { const restored = (event: Event) => { const value = loadProjectSnapshot(); setProjectStorage(value); setProjects(value.entries); setPreferences(loadPreferences());  setAiPrompt(undefined); navigate({ page: "settings" }); void getDesktopStatus().then(desktop.setStatus).catch(() => {}); setNotice((event as CustomEvent).detail === "rollback" ? "Geri yükleme tamamlanamadı; önceki kayıtlar geri getirildi." : "Yedek başarıyla geri yüklendi."); }; window.addEventListener("ack-data-restored", restored); return () => window.removeEventListener("ack-data-restored", restored); }, [navigate, desktop.setStatus]);
+  useEffect(() => { const restored = (event: Event) => { const value = loadProjectSnapshot(); setProjectStorage(value); setProjects(value.entries); setPreferences(loadPreferences()); setAiPrompt(undefined); setVisitedPages([]); setTabSerials({}); navigate({ page: "settings" }); void getDesktopStatus().then(desktop.setStatus).catch(() => {}); setNotice((event as CustomEvent).detail === "rollback" ? "Geri yükleme tamamlanamadı; önceki kayıtlar geri getirildi." : "Yedek başarıyla geri yüklendi."); }; window.addEventListener("ack-data-restored", restored); return () => window.removeEventListener("ack-data-restored", restored); }, [navigate, desktop.setStatus]);
   function changeProjects(next: Project[]) {
     if (!saveProjects(next, loadProjectSnapshot())) { setNotice("Projeler kaydedilemedi. Mevcut veriler korunuyor."); return false; }
     setProjects(next); return true;
@@ -398,7 +411,7 @@ function App() {
   );
 
   const pageViews: Record<Page, ReactNode> = {
-    home: <Dashboard targetId={route.target.id} projects={projects} refreshMs={preferences.pcRefreshMs} onNavigate={navigate} onAskAi={askAi} />,
+    home: <Dashboard targetId={page === "home" ? route.target.id : undefined} projects={projects} refreshMs={preferences.pcRefreshMs} onNavigate={navigate} onAskAi={askAi} />,
     ai: (
       <div className="ai-workspace-page">
         <header className="feature-heading page-header ai-page-header">
@@ -456,13 +469,20 @@ function App() {
     ),
     settings: <Settings preferences={preferences} onPreferencesChange={setPreferences} desktop={desktop.status} onDesktopChange={desktop.setStatus} />,
     inbox: <PhoneInbox initialId={route.target.id} onAiDraft={(text,attachment) => { setAiPrompt(undefined); setPhoneAiDraft({id:crypto.randomUUID(),text,attachment}); navigate({page:"ai"}); }} />,
-    subscriptions: <Subscriptions initialId={route.target.id} />,
+    subscriptions: <Subscriptions initialId={page === "subscriptions" ? route.target.id : undefined} />,
     calendar: <WeeklyPlan onNavigate={navigate} onAskAi={askAi} />,
-    tasks: <Tasks fullPage initialId={route.target.id} focusNew={route.target.intent === "new-task"} initialDate={route.target.date} />,
+    tasks: <Tasks fullPage initialId={page === "tasks" ? route.target.id : undefined} focusNew={page === "tasks" && route.target.intent === "new-task"} initialDate={page === "tasks" ? route.target.date : undefined} />,
     projects: projectsView,
-    notes: <Notes initialId={route.target.id} createNew={route.target.intent === "new-note"} />,
+    notes: <Notes initialId={page === "notes" ? route.target.id : undefined} createNew={page === "notes" && route.target.intent === "new-note"} />,
     media: <MediaTracker />,
   };
+
+  const pageFallback = (
+    <div className="page-skeleton" role="status" aria-label="Sayfa yükleniyor">
+      <div /><div /><div />
+      <span className="sr-only">Sayfa yükleniyor</span>
+    </div>
+  );
 
   return (
     <>
@@ -471,18 +491,22 @@ function App() {
           <Sidebar activePage={page} onNavigate={setPage} />
           <div className="main-column">
             <TitleBar />
-            <UpdateNotice blocked={restoring || aiBusy} hidden={page === "settings"} />
             <main className={"main-content " + (page === "home" ? "dashboard-main" : "")}>
               {(desktopInitialized.current || desktop.visible) && (
                 <>
-                  <div style={{ display: page === "ai" ? "block" : "none", height: "100%" }}>
-                    <Suspense fallback={<div className="page-skeleton" role="status" aria-label="Sayfa yükleniyor"><div/><div/><div/><span className="sr-only">Sayfa yükleniyor</span></div>}>
-                      {pageViews.ai}
-                    </Suspense>
-                  </div>
-                  {page !== "ai" && (
+                  {visitedPages.map(warmPage => (
+                    <div
+                      key={tabSerials[warmPage] ? `${warmPage}-${tabSerials[warmPage]}` : warmPage}
+                      style={{ display: page === warmPage ? "block" : "none", height: warmPage === "ai" ? "100%" : undefined }}
+                    >
+                      <Suspense fallback={pageFallback}>
+                        {pageViews[warmPage] ?? pageViews.home}
+                      </Suspense>
+                    </div>
+                  ))}
+                  {!KEEP_ALIVE_SET.has(page) && (
                     <div key={route.serial}>
-                      <Suspense fallback={<div className="page-skeleton" role="status" aria-label="Sayfa yükleniyor"><div/><div/><div/><span className="sr-only">Sayfa yükleniyor</span></div>}>
+                      <Suspense fallback={pageFallback}>
                         {pageViews[page] ?? pageViews.home}
                       </Suspense>
                     </div>
@@ -493,6 +517,7 @@ function App() {
             {desktop.visible && !restoring && <FooterTicker refreshMs={preferences.pcRefreshMs} hidePomodoro={page === "home"} />}
           </div>
           <PhoneCommands paused={restoring} onNotice={setNotice} />
+          <UpdateNotice blocked={restoring || aiBusy} hidden={page === "settings"} />
           <UndoToast />
           {notice && <div className="toast" role="status"><Icon name="info" size={17} />{notice}</div>}
         </div>

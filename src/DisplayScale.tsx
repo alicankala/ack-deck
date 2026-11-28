@@ -150,31 +150,17 @@ export function DisplayScaleProvider({ children }: { children: ReactNode }) {
 
   useEffect(() => {
     const onWheel = (event: WheelEvent) => {
-      if (!event.ctrlKey || event.altKey || !keyRef.current) return;
+      if (!event.ctrlKey || event.altKey || event.metaKey || !keyRef.current) return;
       if (event.deltaY === 0) return;
       event.preventDefault();
+      event.stopPropagation();
       step(event.deltaY < 0 ? 1 : -1);
     };
-    const onKeyDown = (event: KeyboardEvent) => {
-      if (!event.ctrlKey || event.altKey || event.metaKey || !keyRef.current) return;
-      if (event.key === "+" || event.key === "=" || event.code === "NumpadAdd") {
-        event.preventDefault();
-        step(1);
-      } else if (event.key === "-" || event.key === "_" || event.code === "NumpadSubtract") {
-        event.preventDefault();
-        step(-1);
-      } else if (event.key === "0" || event.code === "Numpad0") {
-        event.preventDefault();
-        if (change(null)) showZoomHud(100);
-      }
-    };
-    window.addEventListener("wheel", onWheel, { passive: false });
-    window.addEventListener("keydown", onKeyDown);
+    window.addEventListener("wheel", onWheel, { passive: false, capture: true });
     return () => {
-      window.removeEventListener("wheel", onWheel);
-      window.removeEventListener("keydown", onKeyDown);
+      window.removeEventListener("wheel", onWheel, { capture: true });
     };
-  }, [change, showZoomHud, step]);
+  }, [step]);
 
   return (
     <DisplayContext.Provider value={{ ...display, scale, change, step }}>
