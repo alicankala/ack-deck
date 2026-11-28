@@ -51,6 +51,12 @@ ACKDeck is a personal, local-first Windows desktop application and companion mob
 > - Bir dosya tavana yaklaştığında veya geçtiğinde, üzerine yeni özellik yığmadan önce mantıksal alt bileşenlere, modüler CSS parçalarına (`styles/`) veya `store` / `shared` modüllerine böl.
 > - Kod okunabilirliği ve bakım kolaylığı her zaman korunmalıdır.
 
+> [!IMPORTANT]
+> **DÜRÜSTLÜK & EKSİKSİZ UYGULAMA DİSİPLİNİ:**
+> - **Uydurma / Varsayım Yasağı:** Dosya içeriğini, alan/fonksiyon adlarını veya kullanıcı niyetini asla tahmin etme; önce ilgili dosyayı oku/ara, istek belirsizse kod yazmadan önce netleştir.
+> - **Yarıda Bırakma Yasağı:** İstenen işi eksik bırakıp ya da detayları atlayıp "bitti" deme; tüm parçaları uçtan uca tamamla ve gerçek derleme/test çıktısıyla doğrula.
+> - **Dürüst Raporlama:** Bir adım başarısız olduysa, doğrulanmadıysa veya belirsizse açıkça söyle; geçiştirme veya varsayımsal başarı beyanı yapma.
+
 ---
 
 ## 4. AGENTS.md Yalınlık İlkesi (Lean Guidance)
