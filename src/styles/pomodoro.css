@@ -9,13 +9,14 @@
   overflow: hidden;
   min-height: var(--pomodoro-synced-height, auto);
   box-sizing: border-box;
+  container-type: inline-size;
 }
 
 .pomodoro-cockpit {
   display: grid;
-  grid-template-columns: auto minmax(0, 1fr) minmax(215px, auto);
+  grid-template-columns: auto minmax(0, 1fr) minmax(196px, auto);
   align-items: center;
-  gap: 1.4rem;
+  gap: 1.1rem;
   flex: 1;
   min-width: 0;
 }
@@ -32,24 +33,24 @@
   display: flex;
   align-items: center;
   justify-content: center;
-  gap: 0.55rem;
-  flex-wrap: wrap;
+  gap: 0.45rem;
+  flex-wrap: nowrap;
 }
 
 .pomodoro-center-col .pomodoro-action-btn {
   flex: 0 0 auto;
-  min-width: 8.5rem;
+  min-width: 6.5rem;
 }
 
 .pomodoro-stats-box {
   display: flex;
   flex-direction: column;
   gap: 0.55rem;
-  padding: 0.85rem 1.05rem;
+  padding: 0.85rem 1rem;
   border-radius: 0.75rem;
   background: var(--app-control, rgba(255, 255, 255, 0.035));
   border: 1px solid var(--app-border, rgba(255, 255, 255, 0.08));
-  min-width: 215px;
+  min-width: 196px;
 }
 
 .pomodoro-stat-row {
@@ -116,8 +117,8 @@
 
 .pomodoro-ring-slot {
   position: relative;
-  width: 152px;
-  height: 152px;
+  width: 156px;
+  height: 156px;
   flex-shrink: 0;
   display: flex;
   align-items: center;
@@ -126,13 +127,12 @@
 }
 
 .pomodoro-ring-wrap {
-  position: absolute;
-  width: 172px;
-  height: 172px;
+  position: relative;
+  width: 156px;
+  height: 156px;
   flex-shrink: 0;
   display: grid;
   place-items: center;
-  transform: translate(28px, -5px);
   pointer-events: auto;
 }
 
@@ -197,9 +197,10 @@
   flex-wrap: wrap;
 }
 
-@media (max-width: 960px) {
+@container (max-width: 780px) {
   .dashboard-pomodoro .dashboard-section-top {
     grid-template-columns: minmax(0, 1fr) auto;
+    row-gap: 0.65rem;
   }
   .dashboard-pomodoro .pomodoro-modes {
     grid-column: 2;
@@ -208,14 +209,18 @@
   .dashboard-pomodoro .pomodoro-header-targets {
     grid-column: 1 / -1;
     grid-row: 2;
-    justify-self: center;
+    justify-self: start;
+    justify-content: flex-start;
   }
 }
 
-@media (max-width: 820px) {
+@container (max-width: 680px) {
   .pomodoro-cockpit {
     grid-template-columns: auto minmax(0, 1fr);
     gap: 1rem;
+  }
+  .pomodoro-center-col .pomodoro-controls {
+    flex-wrap: wrap;
   }
   .pomodoro-stats-box {
     grid-column: 1 / -1;
@@ -223,17 +228,10 @@
   }
 }
 
-@media (max-width: 560px) {
+@container (max-width: 460px) {
   .pomodoro-cockpit {
     grid-template-columns: 1fr;
     justify-items: center;
-  }
-  .pomodoro-ring-slot {
-    width: 172px;
-    height: 172px;
-  }
-  .pomodoro-ring-wrap {
-    transform: none;
   }
   .pomodoro-center-col,
   .pomodoro-stats-box {

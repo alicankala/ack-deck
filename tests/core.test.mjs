@@ -1044,7 +1044,7 @@ test('backupStore round-trips modern startPage and 5 new HUB_BACKUP_KEYS while p
   assert.throws(
     () => backup.parseBackup(JSON.stringify({
       ...baseValid,
-      data: { ...baseValid.data, displayScale: { defaultScale: 120, monitors: {} } },
+      data: { ...baseValid.data, displayScale: { defaultScale: 123, monitors: {} } },
     })),
     /geçersiz/i,
   );
@@ -2165,4 +2165,15 @@ test('resolveDateOnDayChange advances selectedDate on midnight rollover and week
   // Without visibleDates (e.g. PrayerWidget), manual selection of past day is preserved
   assert.equal(resolveDateOnDayChange('2026-11-25', '2026-11-28', '2026-11-29'), '2026-11-25');
   assert.equal(resolveDateOnDayChange('2026-11-28', '2026-11-28', '2026-11-29'), '2026-11-29');
+});
+
+test('stepDisplayScale steps by 5% within 75..150 bounds and clamps cleanly', () => {
+  const env = setupModules();
+  const scaleStore = env.load('displayScaleStore');
+  assert.equal(scaleStore.stepDisplayScale(100, 1), 105);
+  assert.equal(scaleStore.stepDisplayScale(100, -1), 95);
+  assert.equal(scaleStore.stepDisplayScale(75, -1), 75);
+  assert.equal(scaleStore.stepDisplayScale(150, 1), 150);
+  assert.equal(scaleStore.isDisplayScale(120), true);
+  assert.equal(scaleStore.isDisplayScale(123), false);
 });

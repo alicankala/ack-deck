@@ -1,55 +1,62 @@
 import { useState } from "react";
 import { useDisplayScale } from "../DisplayScale";
-import { DISPLAY_SCALES, isDisplayScale } from "../displayScaleStore";
+import { DISPLAY_SCALES } from "../displayScaleStore";
 
 export function DisplayScaleControls() {
   const display = useDisplayScale();
   const [feedback, setFeedback] = useState("");
+  const minScale = DISPLAY_SCALES[0];
+  const maxScale = DISPLAY_SCALES[DISPLAY_SCALES.length - 1];
+
+  function notify(msg: string) {
+    setFeedback(msg);
+    window.setTimeout(() => setFeedback(""), 2400);
+  }
 
   return (
-    <div className="display-scale-embedded" style={{ paddingTop: "0.85rem", borderTop: "1px solid var(--app-border)" }}>
-      <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", marginBottom: "0.5rem" }}>
+    <div className="display-scale-embedded">
+      <div className="display-scale-head">
         <div>
-          <strong style={{ fontSize: "0.95rem", display: "block", color: "var(--app-text)" }}>Arayüz Ölçeği</strong>
-          <small style={{ color: "var(--app-muted)", fontSize: "0.78rem" }}>
-            Geçerli ekran: {display.label || "Birincil Ekran"} (Ölçek pencereyi taşıdığında otomatik uygulanır)
+          <strong>Arayüz Ölçeği</strong>
+          <small>
+            Geçerli ekran: {display.label || "Birincil Ekran"} · Kısayol: Ctrl + Tekerlek veya Ctrl + / − / 0
           </small>
         </div>
       </div>
-      <div className="display-scale-controls" style={{ display: "flex", alignItems: "center", gap: "0.75rem", flexWrap: "wrap" }}>
-        <select
-          id="display-scale"
-          value={display.scale}
-          disabled={!display.key}
-          style={{ fontSize: "14px", padding: "6px 12px", borderRadius: "6px" }}
-          onChange={(event) => {
-            const value = Number(event.target.value);
-            if (isDisplayScale(value)) {
-              setFeedback(display.change(value) ? "Ekran ölçeği kaydedildi." : "Ekran ölçeği kaydedilemedi.");
-              setTimeout(() => setFeedback(""), 3000);
-            }
-          }}
-        >
-          {DISPLAY_SCALES.map((scale) => (
-            <option key={scale} value={scale}>
-              %{scale}
-            </option>
-          ))}
-        </select>
+      <div className="display-scale-controls">
+        <div className="display-scale-stepper" role="group" aria-label="Arayüz ölçeği ayarı">
+          <button
+            type="button"
+            className="button button-secondary display-scale-step-btn"
+            disabled={!display.key || display.scale <= minScale}
+            onClick={() => notify(display.step(-1) ? "Ekran ölçeği güncellendi." : "Ölçek değiştirilemedi.")}
+            aria-label="Ölçeği küçült"
+            title="Küçült (Ctrl -)"
+          >
+            −
+          </button>
+          <span className="display-scale-readout" aria-live="polite">%{display.scale}</span>
+          <button
+            type="button"
+            className="button button-secondary display-scale-step-btn"
+            disabled={!display.key || display.scale >= maxScale}
+            onClick={() => notify(display.step(1) ? "Ekran ölçeği güncellendi." : "Ölçek değiştirilemedi.")}
+            aria-label="Ölçeği büyüt"
+            title="Büyüt (Ctrl +)"
+          >
+            +
+          </button>
+        </div>
         <button
           className="button button-secondary"
           type="button"
-          style={{ fontSize: "0.8rem", padding: "6px 12px" }}
-          disabled={!display.key}
-          onClick={() => {
-            setFeedback(display.change(null) ? "Varsayılan ölçeğe dönüldü." : "Ölçek sıfırlanamadı.");
-            setTimeout(() => setFeedback(""), 3000);
-          }}
+          disabled={!display.key || display.scale === 100}
+          onClick={() => notify(display.change(null) ? "Varsayılan ölçeğe (%100) dönüldü." : "Ölçek sıfırlanamadı.")}
         >
-          Varsayılana Dön
+          %100 Sıfırla
         </button>
       </div>
-      {feedback && <p role="status" className="feedback" style={{ marginTop: "0.4rem", fontSize: "0.78rem" }}>{feedback}</p>}
+      {feedback && <p role="status" className="feedback display-scale-feedback">{feedback}</p>}
     </div>
   );
 }

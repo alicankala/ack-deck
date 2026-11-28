@@ -1,9 +1,15 @@
 export const DISPLAY_SCALE_KEY = "ack-deck.display-scale.v1";
-export const DISPLAY_SCALES = [90, 100, 105, 110, 115, 125] as const;
+export const DISPLAY_SCALES = [75, 80, 85, 90, 95, 100, 105, 110, 115, 120, 125, 130, 135, 140, 145, 150] as const;
 export type DisplayScale = typeof DISPLAY_SCALES[number];
 export type DisplayPreferences = { defaultScale: DisplayScale; monitors: Record<string, DisplayScale> };
 export type DisplayMonitor = { name: string | null; position: { x: number; y: number }; size: { width: number; height: number }; scaleFactor: number };
 export function isDisplayScale(value: unknown): value is DisplayScale { return DISPLAY_SCALES.includes(value as DisplayScale); }
+export function stepDisplayScale(current: DisplayScale, delta: -1 | 1): DisplayScale {
+  const index = DISPLAY_SCALES.indexOf(current);
+  if (index < 0) return 100;
+  const nextIndex = Math.max(0, Math.min(DISPLAY_SCALES.length - 1, index + delta));
+  return DISPLAY_SCALES[nextIndex];
+}
 export function monitorKey(monitor: DisplayMonitor): string {
   // Device names survive DPI/resolution changes. Geometry is a fallback, never a layout input.
   const name = monitor.name?.trim().normalize("NFC");

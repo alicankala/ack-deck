@@ -9,6 +9,7 @@ import {
   setPomodoroAutoBreaks,
   setPomodoroTarget,
   switchPomodoroMode,
+  syncPomodoroDay,
   togglePomodoroPause,
   usePomodoroStore,
   type PomodoroMode,
@@ -28,6 +29,7 @@ function useTodayStudyTargets(): PomodoroTarget[] {
 
   useEffect(() => {
     function refresh() {
+      syncPomodoroDay();
       const today = localDateKey();
       const programs = loadStudyPrograms().entries;
       const attendance = loadStudyAttendance();
@@ -44,14 +46,23 @@ function useTodayStudyTargets(): PomodoroTarget[] {
       );
     }
 
+    const onVisibility = () => {
+      if (document.visibilityState === "visible") refresh();
+    };
     refresh();
     window.addEventListener("ack-data-changed", refresh);
     window.addEventListener("ack-study-attendance-changed", refresh);
     window.addEventListener("ack-study-programs-changed", refresh);
+    window.addEventListener("focus", refresh);
+    document.addEventListener("visibilitychange", onVisibility);
+    const timer = window.setInterval(refresh, 60000);
     return () => {
       window.removeEventListener("ack-data-changed", refresh);
       window.removeEventListener("ack-study-attendance-changed", refresh);
       window.removeEventListener("ack-study-programs-changed", refresh);
+      window.removeEventListener("focus", refresh);
+      document.removeEventListener("visibilitychange", onVisibility);
+      window.clearInterval(timer);
     };
   }, []);
 
@@ -211,7 +222,7 @@ export function PomodoroTimer() {
                 {s.label}{s.durationMinutes ? ` · ${s.durationMinutes} dk` : ""}
               </button>
             ))}
-            {target && !studies.some(s => s.id === target.id) && (
+            {target && !studies.some(s => s.id === target.id) && (target.kind !== "study" || target.id.endsWith(`:${todayKey}`)) && (
               <button
                 type="button"
                 className="pomodoro-target-pill is-active"

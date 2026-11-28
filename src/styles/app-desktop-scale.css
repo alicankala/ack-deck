@@ -17,9 +17,15 @@
 .hub-card, .hub-editor { padding: var(--card-padding); }
 .display-settings h2 { font-size: var(--section-title-size); }
 .display-settings p { margin-top: .6667rem; color: #bdc9d4; overflow-wrap: anywhere; }
-.display-scale-controls { display: flex; flex-wrap: wrap; align-items: center; gap: .8rem; margin-top: 1rem; }
-.display-scale-controls select { font: inherit; min-height: var(--control-height); border: 1px solid #607080; border-radius: .4667rem; padding: .4rem .8rem; background: #151c23; color: #f3f7fb; }
-.display-scale-controls button { white-space: normal; text-align: left; }
+.display-scale-embedded { padding-top: .85rem; border-top: 1px solid var(--app-border); display: flex; flex-direction: column; gap: .55rem; }
+.display-scale-head strong { font-size: .95rem; display: block; color: var(--app-text); }
+.display-scale-head small { color: var(--app-muted); font-size: .78rem; }
+.display-scale-controls { display: flex; flex-wrap: wrap; align-items: center; gap: .75rem; margin-top: .25rem; }
+.display-scale-stepper { display: inline-flex; align-items: center; gap: .35rem; padding: .2rem; border-radius: .6rem; background: var(--app-control); border: 1px solid var(--app-border); }
+.display-scale-step-btn { width: 2.1rem; min-width: 2.1rem !important; min-height: 2rem !important; padding: 0 !important; font-size: 1.05rem; font-weight: 700; display: grid; place-items: center; }
+.display-scale-readout { min-width: 3.4rem; text-align: center; font-size: .88rem; font-weight: 700; color: var(--app-text); font-variant-numeric: tabular-nums; }
+.display-scale-feedback { margin-top: .25rem; font-size: .78rem; color: var(--app-muted); }
+.display-scale-hud { position: fixed; left: 50%; bottom: 3.2rem; transform: translateX(-50%); z-index: 1200; padding: .45rem .95rem; border-radius: 999px; background: var(--app-surface); border: 1px solid var(--app-accent-border); color: var(--app-text); font-size: .84rem; font-weight: 700; font-variant-numeric: tabular-nums; box-shadow: 0 10px 28px rgba(0, 0, 0, 0.35); pointer-events: none; }
 .settings-page, .hub-page, .tasks-page, .archive-page, .tools-page { min-width: 0; }
 .hub-actions label { min-width: min(100%, 10.6667rem); }
 .tools-page .tool-grid { grid-template-columns: repeat(auto-fit, minmax(min(100%, 16rem), 1fr)); }

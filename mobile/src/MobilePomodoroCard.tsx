@@ -9,6 +9,7 @@ import {
   setMobilePomodoroTarget,
   skipMobilePomodoroPhase,
   switchMobilePomodoroMode,
+  syncMobilePomodoroDay,
   toggleMobilePomodoroPause,
   useMobilePomodoroStore,
   type MobilePomodoroTarget,
@@ -93,11 +94,20 @@ export function MobilePomodoroCard({
         deleted: false,
       });
     };
+    const onFocusOrVisible = () => {
+      if (document.visibilityState === "hidden") return;
+      syncMobilePomodoroDay();
+    };
+    syncMobilePomodoroDay();
     window.addEventListener("ack-pomodoro-logs-changed", refreshLocal);
     window.addEventListener("ack-mobile-pomodoro-session-completed", onSessionCompleted);
+    window.addEventListener("focus", onFocusOrVisible);
+    document.addEventListener("visibilitychange", onFocusOrVisible);
     return () => {
       window.removeEventListener("ack-pomodoro-logs-changed", refreshLocal);
       window.removeEventListener("ack-mobile-pomodoro-session-completed", onSessionCompleted);
+      window.removeEventListener("focus", onFocusOrVisible);
+      document.removeEventListener("visibilitychange", onFocusOrVisible);
     };
   }, []);
 
@@ -269,7 +279,7 @@ export function MobilePomodoroCard({
               {s.label}{s.durationMinutes ? ` · ${s.durationMinutes} dk` : ""}
             </button>
           ))}
-          {target && !studyTargets.some(s => s.id === target.id) && (
+          {target && !studyTargets.some(s => s.id === target.id) && (target.kind !== "study" || target.id.endsWith(`:${todayKey}`)) && (
             <button
               type="button"
               className="mobile-pomodoro-target-pill is-active"
