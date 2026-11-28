@@ -23,19 +23,8 @@ import { NoteEditor } from "./NoteEditor";
 import { deriveMobileAppData } from "./mobileAppHelpers";
 import { useCollapsedCards } from "./useCollapsedCards";
 import { useMobileAppController } from "./useMobileAppController";
-import "./style.css";
-import "./styles/prayer.css";
-import "./styles/tasks-inbox.css";
-import "./styles/editor-views.css";
-import "./styles/timeline-settings.css";
-import "./styles/cards-dorm-weather.css";
-import "./styles/media-ai.css";
-import "./styles/prayer-guide.css";
-import "./styles/prayer-guide-details.css";
+import "./styles";
 import "./styles/prayer-month.css";
-import "./styles/lock-pomodoro.css";
-import "./styles/matches.css";
-import "./notes.css";
 
 function App() {
   const { isCollapsed, toggle: toggleCard } = useCollapsedCards();

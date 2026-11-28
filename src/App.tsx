@@ -64,18 +64,22 @@ import { saveInboxIndex, loadInboxIndex, type InboxReference } from "./productIn
 
 import { loadProjectSnapshot, saveProjects, type Project } from "./projectStore";
 import "./App.css";
+import "./styles/app-desktop-scale.css";
 import "./content-polish.css";
 import "./desktop-layout.css";
 import "./styles/light-theme.css";
 import "./styles/dashboard-schedule.css";
 import "./styles/dashboard-tasks.css";
-import "./styles/widgets-titlebar.css";
+import "./styles/pomodoro.css";
+import "./styles/titlebar-converter.css";
+import "./styles/widgets-cards.css";
 import "./styles/media-overview.css";
 import "./styles/media-tracker.css";
 import "./styles/media-showcase.css";
 import "./styles/media-modals.css";
 import "./styles/update-settings.css";
 import "./components/ackAi.css";
+import "./components/ackAi-messages.css";
 
 const LAST_PAGE_KEY = "ack-deck.last-active-page.v1";
 

@@ -47,8 +47,8 @@ ACKDeck is a personal, local-first Windows desktop application and companion mob
 
 > [!WARNING]
 > **MONOLİT VE SPAGETTİ KOD YASAĞI:**
-> - Kodları asla binlerce satırlık tek parça devasa monolitik dosyalara dönüştürme.
-> - Büyük bileşenleri mantıksal alt bileşenlere, CSS'leri modüler parçalara (örneğin `styles/` dizini altına), yardımcı mantıkları `store` veya `shared` modüllerine böl.
+> - **Dosya Satır Tavanları:** `.ts` / `.tsx` dosyaları için tavan **~600 satır**, `.css` dosyaları için **~700 satır** (ve tek dosya = tek özellik/ekran), `.rs` dosyaları için **~800 satır** (testler dahil). Saf statik metin/veri ve test dosyaları hariçtir.
+> - Bir dosya tavana yaklaştığında veya geçtiğinde, üzerine yeni özellik yığmadan önce mantıksal alt bileşenlere, modüler CSS parçalarına (`styles/`) veya `store` / `shared` modüllerine böl.
 > - Kod okunabilirliği ve bakım kolaylığı her zaman korunmalıdır.
 
 ---

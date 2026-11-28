@@ -1,0 +1,352 @@
+/* Mobile Header AI Pill & Direct ACK AI Chat */
+.mobile-ai-header-pill {
+  min-height: 34px;
+  padding: 4px 10px;
+  border-radius: 999px;
+  background: var(--app-accent-soft, rgba(59, 130, 246, 0.16));
+  border: 1px solid var(--app-accent-border, rgba(96, 165, 250, 0.4));
+  color: var(--app-accent, #60a5fa);
+  font-size: 12px;
+  font-weight: 700;
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+}
+.mobile-ai-chat-card {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  background: var(--app-surface, rgba(255, 255, 255, 0.03));
+  border: 1px solid var(--app-border, rgba(255, 255, 255, 0.1));
+  border-radius: 16px;
+  padding: 12px;
+}
+.mobile-ai-topbar {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 5px;
+  flex-wrap: nowrap;
+  min-height: 32px;
+}
+.mobile-ai-topbar::-webkit-scrollbar {
+  display: none;
+}
+.mobile-ai-status-row {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+  flex-shrink: 0;
+}
+.mobile-ai-controls {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+  flex-shrink: 0;
+  margin-left: auto;
+}
+.mobile-ai-mode-badge {
+  font-size: 10.5px;
+  font-weight: 600;
+  padding: 3px 7px;
+  border-radius: 999px;
+  background: var(--app-control);
+  border: 1px solid var(--app-border);
+  color: var(--app-text);
+  white-space: nowrap;
+  flex-shrink: 0;
+}
+.mobile-ai-mode-badge.is-ready {
+  color: var(--app-success);
+  border-color: rgba(52, 211, 153, 0.35);
+  background: rgba(16, 185, 129, 0.12);
+}
+.mobile-ai-mode-badge.is-warn {
+  color: var(--app-warning);
+  border-color: rgba(251, 191, 36, 0.35);
+  background: rgba(234, 179, 8, 0.12);
+}
+.mobile-ai-key-btn,
+.mobile-ai-clear-btn,
+.mobile-ai-history-btn {
+  min-height: 28px;
+  height: 28px;
+  padding: 3px 8px;
+  font-size: 11px;
+  border-radius: 8px;
+  background: var(--app-control);
+  border: 1px solid var(--app-border);
+  color: var(--app-text);
+  white-space: nowrap;
+  flex-shrink: 0;
+  cursor: pointer;
+  display: inline-flex;
+  align-items: center;
+  gap: 3px;
+  box-sizing: border-box;
+}
+.mobile-ai-history-btn.is-active {
+  background: var(--app-accent-soft);
+  border-color: var(--app-accent-border);
+  color: var(--app-accent);
+}
+.mobile-ai-model-select {
+  min-height: 28px;
+  height: 28px;
+  padding: 2px 5px;
+  font-size: 11px;
+  max-width: 82px;
+  border-radius: 8px;
+  background: var(--app-field);
+  border: 1px solid var(--app-border);
+  color: var(--app-text);
+  white-space: nowrap;
+  flex-shrink: 0;
+  box-sizing: border-box;
+}
+.mobile-ai-history-drawer {
+  padding: 12px;
+  border-radius: 14px;
+  background: var(--app-surface-elevated);
+  border: 1px solid var(--app-border-strong);
+  box-shadow: 0 8px 24px rgba(0, 0, 0, 0.35);
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  max-height: 320px;
+}
+.mobile-ai-history-header {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+}
+.mobile-ai-history-header strong {
+  font-size: 13px;
+  color: var(--app-text);
+}
+.mobile-ai-new-thread-btn {
+  padding: 5px 10px;
+  border-radius: 8px;
+  font-size: 12px;
+  font-weight: 600;
+  background: var(--app-accent, #3b82f6);
+  color: var(--app-on-accent);
+  border: none;
+  cursor: pointer;
+  white-space: nowrap;
+}
+.mobile-ai-history-empty {
+  font-size: 12px;
+  color: var(--app-muted);
+  text-align: center;
+  padding: 12px;
+  margin: 0;
+}
+.mobile-ai-history-list {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  overflow-y: auto;
+  padding-right: 2px;
+}
+.mobile-ai-history-item {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  background: var(--app-control);
+  border: 1px solid var(--app-border);
+  border-radius: 10px;
+  padding: 4px 6px 4px 10px;
+}
+.mobile-ai-history-item.is-active {
+  border-color: var(--app-accent-border);
+  background: var(--app-accent-soft);
+}
+.mobile-ai-history-item-main {
+  flex: 1;
+  min-width: 0;
+  text-align: left;
+  background: none;
+  border: none;
+  padding: 6px 0;
+  display: flex;
+  flex-direction: column;
+  gap: 3px;
+  cursor: pointer;
+  color: inherit;
+}
+.mobile-ai-history-item-title {
+  font-size: 13px;
+  font-weight: 600;
+  color: var(--app-text);
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+.mobile-ai-history-item-meta {
+  font-size: 11px;
+  color: var(--app-muted);
+}
+.mobile-ai-history-item-del {
+  background: none;
+  border: none;
+  font-size: 13px;
+  padding: 8px;
+  cursor: pointer;
+  opacity: 0.6;
+  border-radius: 6px;
+  flex-shrink: 0;
+}
+.mobile-ai-history-item-del:active {
+  opacity: 1;
+  background: rgba(239, 68, 68, 0.2);
+}
+.mobile-ai-key-drawer {
+  padding: 10px 12px;
+  border-radius: 12px;
+  background: var(--app-control);
+  border: 1px solid var(--app-border);
+  display: grid;
+  gap: 6px;
+}
+.mobile-ai-status-line {
+  margin: 0;
+  font-size: 12.5px;
+  font-weight: 600;
+  color: var(--app-text);
+}
+.mobile-ai-key-form {
+  display: flex;
+  gap: 6px;
+}
+.mobile-ai-key-form input {
+  flex: 1;
+  min-height: 38px;
+  padding: 6px 10px;
+  border-radius: 10px;
+  font-size: 13px;
+}
+.mobile-ai-key-form button {
+  min-height: 38px;
+  padding: 6px 12px;
+  border-radius: 10px;
+  font-size: 12.5px;
+  font-weight: 600;
+  background: var(--app-accent);
+  color: var(--app-on-accent, #fff);
+  border: none;
+}
+.mobile-ai-messages {
+  min-height: 250px;
+  max-height: 52vh;
+  overflow-y: auto;
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  padding: 4px 2px;
+}
+.mobile-ai-empty {
+  text-align: center;
+  padding: 14px 8px;
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+.mobile-ai-empty strong {
+  font-size: 15px;
+}
+.mobile-ai-empty p {
+  margin: 0;
+  font-size: 12.5px;
+  color: var(--app-muted);
+}
+.mobile-ai-starters {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  margin-top: 12px;
+  width: 100%;
+  box-sizing: border-box;
+}
+.mobile-ai-starter-chip {
+  width: 100%;
+  text-align: left;
+  white-space: normal;
+  min-height: 42px;
+  padding: 10px 14px;
+  border-radius: 12px;
+  font-size: 13px;
+  line-height: 1.4;
+  background: var(--app-control);
+  border: 1px solid var(--app-border);
+  color: var(--app-text);
+  cursor: pointer;
+  box-sizing: border-box;
+  display: flex;
+  align-items: center;
+}
+.mobile-ai-starter-chip:active {
+  background: var(--app-hover);
+}
+.mobile-ai-bubble-row {
+  display: flex;
+}
+.mobile-ai-bubble-row.is-user {
+  justify-content: flex-end;
+}
+.mobile-ai-bubble-row.is-model {
+  justify-content: flex-start;
+}
+.mobile-ai-bubble {
+  max-width: 88%;
+  padding: 9px 12px;
+  border-radius: 14px;
+  font-size: 13.5px;
+  line-height: 1.45;
+  word-break: break-word;
+}
+.mobile-ai-bubble p {
+  margin: 0 0 4px;
+}
+.mobile-ai-bubble p:last-child {
+  margin-bottom: 0;
+}
+.mobile-ai-bubble.is-user {
+  background: var(--app-accent);
+  color: var(--app-on-accent);
+  border-bottom-right-radius: 4px;
+}
+.mobile-ai-bubble.is-model {
+  background: var(--app-control);
+  border: 1px solid var(--app-border);
+  color: var(--app-text);
+  border-bottom-left-radius: 4px;
+}
+.mobile-ai-bubble.is-loading {
+  color: var(--app-muted);
+  font-style: italic;
+}
+.mobile-ai-composer {
+  display: flex;
+  gap: 8px;
+  padding-top: 4px;
+}
+.mobile-ai-composer input {
+  flex: 1;
+  min-height: 44px;
+  padding: 10px 12px;
+  border-radius: 12px;
+  font-size: 16px !important;
+}
+.mobile-ai-composer button {
+  min-height: 44px;
+  padding: 0 14px;
+  border-radius: 12px;
+  font-weight: 700;
+  font-size: 13.5px;
+  background: var(--app-accent);
+  color: var(--app-on-accent, #fff);
+  border: none;
+}
+
+

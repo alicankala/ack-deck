@@ -16,6 +16,7 @@ import { PrayerGuideModal } from "./PrayerGuideModal";
 import { PrayerMonthModal } from "./PrayerMonthModal";
 import "./prayerTimes.css";
 import "./prayerGuideModal.css";
+import "./prayerGuideContent.css";
 import "./prayerMonthModal.css";
 
 function shiftDate(dateStr: string, deltaDays: number): string {

@@ -220,7 +220,7 @@ test("Stage 3: early confirmPomodoroTargetDone credits worked minutes, marks att
 
   // Backup export includes sessionDate and passes backup schema validation on restore
   const exported = backup.createBackup({ closeToTray: true, startInTray: false, autoStart: false }, "2.3.4", env.storage);
-  assert.equal(exported.data.pomodoro.sessionDate, today);
+  assert.equal(exported.data.pomodoro.sessionDate, env.load("taskStore").localDateKey(new Date(after12Min)));
 });
 
 test("finishRecurringSeries permanently completes recurring tasks while keeping valid desktop and cloud task schemas", () => {

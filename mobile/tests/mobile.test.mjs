@@ -628,7 +628,7 @@ test('mobileSecurity persists pinLength for 4-12 digit PINs, clears on disable, 
 });
 
 test('MobileLockScreen supports 8 and 12 digit PINs, compact dots, explicit Onayla confirm, legacy unlock, and single-prompt Face ID', async () => {
-  const css = readFileSync(new URL('../src/styles/lock-pomodoro.css', import.meta.url), 'utf8');
+  const css = readFileSync(new URL('../src/styles/mobile-lock.css', import.meta.url), 'utf8');
   assert.match(css, /\.lock-dots-display\.is-compact/);
   assert.match(css, /\.lock-confirm-btn/);
 
@@ -860,14 +860,22 @@ test('Task 9 Part B: Mobile settings, media, and SendCard remove dark-only inlin
     }
   }
 
-  const timelineCss = readFileSync(new URL('../src/styles/timeline-settings.css', import.meta.url), 'utf8');
+  const timelineCss =
+    readFileSync(new URL('../src/styles/mobile-timeline.css', import.meta.url), 'utf8') +
+    '\n' +
+    readFileSync(new URL('../src/styles/mobile-settings.css', import.meta.url), 'utf8');
   const lightVars = timelineCss.match(/:root\[data-theme="light"\]\s*\{([\s\S]*?)\}/);
   assert.ok(lightVars, 'Expected :root[data-theme="light"] variable block');
   assert.match(lightVars[1], /--app-success:/);
   assert.match(lightVars[1], /--app-warning:/);
   assert.match(lightVars[1], /--app-danger:/);
 
-  const mediaAiCss = readFileSync(new URL('../src/styles/media-ai.css', import.meta.url), 'utf8');
+  const mediaAiCss =
+    readFileSync(new URL('../src/styles/mobile-media-filters.css', import.meta.url), 'utf8') +
+    '\n' +
+    readFileSync(new URL('../src/styles/mobile-ai.css', import.meta.url), 'utf8') +
+    '\n' +
+    readFileSync(new URL('../src/styles/mobile-media-list.css', import.meta.url), 'utf8');
   assert.doesNotMatch(mediaAiCss, /--app-text-muted/);
   assert.match(mediaAiCss, /\.mobile-media-row-title\s*\{[^}]*var\(--app-text\)/);
   assert.match(mediaAiCss, /\.mobile-ai-history-item-title\s*\{[^}]*var\(--app-text\)/);
@@ -928,7 +936,12 @@ test('Task 9 Part B: MobileAiChat removes phone-side api/ai/key forms and shows 
 });
 
 test('Task 9 Fix Round 1: media-ai.css drawers, dropdowns, topbar badges, and surfaces use semantic light-theme tokens', () => {
-  const mediaAiCss = readFileSync(new URL('../src/styles/media-ai.css', import.meta.url), 'utf8');
+  const mediaAiCss =
+    readFileSync(new URL('../src/styles/mobile-media-filters.css', import.meta.url), 'utf8') +
+    '\n' +
+    readFileSync(new URL('../src/styles/mobile-ai.css', import.meta.url), 'utf8') +
+    '\n' +
+    readFileSync(new URL('../src/styles/mobile-media-list.css', import.meta.url), 'utf8');
 
   const getRuleBlock = (selectorPattern) => {
     const match = mediaAiCss.match(new RegExp(`${selectorPattern}\\s*\\{([\\s\\S]*?)\\}`));
@@ -1161,7 +1174,7 @@ test('Task 10 Fix Round 1: useMobileAppController splits cleanly under size limi
 });
 
 test('Final Cleanup Wave: mobile composer input uses 16px !important and dead handleMobileChangeCity is removed', () => {
-  const mediaAiCss = readFileSync(new URL('../src/styles/media-ai.css', import.meta.url), 'utf8');
+  const mediaAiCss = readFileSync(new URL('../src/styles/mobile-ai.css', import.meta.url), 'utf8');
   const composerMatch = mediaAiCss.match(/\.mobile-ai-composer input\s*\{([^}]*)\}/);
   assert.ok(composerMatch, 'Expected .mobile-ai-composer input CSS rule');
   assert.match(composerMatch[1], /font-size:\s*16px\s*!important/);

@@ -2,39 +2,21 @@ import { PrayerWidget } from "./PrayerWidget";
 import { DormMenuCard } from "./DormMenuCard";
 import { DashboardTasksCard } from "./DashboardTasksCard";
 import { loadSubscriptions } from "../subscriptionStore";
-import { monthlyTotals, money, paymentLabel, paymentOccurrence } from "../../shared/subscriptions";
 import { scheduleDate } from "../../shared/recurrence";
 import { loadStudyAttendance, setStudyBlockStatus, cycleAttendanceStatus } from "../../shared/studyAttendance";
 import { useEffect, useRef, useState, type FormEvent } from "react";
 import { Header } from "./Header";
 import { PomodoroTimer } from "./PomodoroTimer";
 import { MatchWidget } from "./MatchWidget";
-import { Icon, type IconName } from "./Icon";
-import { loadDashboardData, relativeUseTime, resolveDateOnDayChange, todayTasks } from "../dashboardData";
+import { Icon } from "./Icon";
+import { loadDashboardData, resolveDateOnDayChange, todayTasks } from "../dashboardData";
+import { buildNextSessionCard, buildRecentContentCard, buildSubscriptionsSummary } from "../dashboardOverview";
 import { localDateKey } from "../taskStore";
 import { loadStudyPrograms } from "../studyProgramStore";
 import { studyBlocks, WEEKDAY_SHORT } from "../../shared/studyPrograms";
 import { weekDates } from "../../shared/weeklyPlan";
-import { MEDIA_STATUS_LABELS, MEDIA_TYPE_ICONS, MEDIA_TYPE_LABELS } from "../../shared/media";
-import { buildMediaSections, seriesCountLabel } from "../../shared/mediaGrouping";
 import type { Project } from "../projectStore";
 import type { NavigationTarget } from "../navigation";
-
-function parseTimeMinutes(hhmm?: string | null): number | null {
-  if (!hhmm || !/^\d{2}:\d{2}$/.test(hhmm)) return null;
-  const [h, m] = hhmm.split(":").map(Number);
-  if (!Number.isFinite(h) || !Number.isFinite(m)) return null;
-  return h * 60 + m;
-}
-
-function formatCountdown(mins: number): string {
-  const safe = Math.max(1, mins);
-  const h = Math.floor(safe / 60);
-  const m = safe % 60;
-  if (h > 0 && m > 0) return `${h} sa ${m} dk`;
-  if (h > 0) return `${h} sa`;
-  return `${m} dk`;
-}
 
 type Props = { projects: Project[]; refreshMs: number; onNavigate: (target: NavigationTarget) => void; onAskAi: (text: string) => void; targetId?: string; };
 function AiStart({ onAskAi }: Pick<Props, "onAskAi">) {
@@ -197,141 +179,16 @@ export function Dashboard({ onNavigate, onAskAi, targetId }: Props) {
     })),
   ].sort((a, b) => (a.time || "99:99").localeCompare(b.time || "99:99"));
 
-  const nowMinutes = now.getHours() * 60 + now.getMinutes();
-
-  const nextSessionCard = ((): {
-    eyebrow: string;
-    badge: string;
-    title: string;
-    meta: string;
-    tone: "live" | "accent" | "warn";
-    icon: IconName;
-    target: NavigationTarget;
-  } => {
-    const activeBlock = todayStudyBlocks.find(b => {
-      if (attendance[b.id]?.status) return false;
-      const start = parseTimeMinutes(b.time);
-      const end = parseTimeMinutes(b.endTime);
-      return start !== null && end !== null && start <= nowMinutes && end > nowMinutes;
-    });
-    if (activeBlock) {
-      const end = parseTimeMinutes(activeBlock.endTime)!;
-      return {
-        eyebrow: "Şu an derstesin",
-        badge: `${formatCountdown(end - nowMinutes)} kaldı`,
-        title: `${activeBlock.label}${activeBlock.topic ? ` · ${activeBlock.topic}` : ""}`,
-        meta: `${activeBlock.time} – ${activeBlock.endTime} · İşaretlemek için tıkla`,
-        tone: "live",
-        icon: "spark",
-        target: { page: "tasks" },
-      };
-    }
-
-    const upcomingToday: {
-      startMins: number;
-      eyebrow: string;
-      title: string;
-      meta: string;
-      target: NavigationTarget;
-    }[] = [];
-
-    for (const b of todayStudyBlocks) {
-      if (attendance[b.id]?.status) continue;
-      const start = parseTimeMinutes(b.time);
-      if (start !== null && start > nowMinutes) {
-        upcomingToday.push({
-          startMins: start,
-          eyebrow: "Sıradaki ders",
-          title: `${b.label}${b.topic ? ` · ${b.topic}` : ""}`,
-          meta: `Bugün · ${b.time} – ${b.endTime}`,
-          target: { page: "tasks" },
-        });
-      }
-    }
-
-    for (const t of getTasksForDate(todayDateStr)) {
-      const start = parseTimeMinutes(t.dueTime);
-      if (start !== null && start > nowMinutes) {
-        upcomingToday.push({
-          startMins: start,
-          eyebrow: "Sıradaki görev",
-          title: t.text,
-          meta: `Bugün · Saat ${t.dueTime}`,
-          target: { page: "tasks", id: t.id },
-        });
-      }
-    }
-
-    upcomingToday.sort((a, b) => a.startMins - b.startMins);
-    if (upcomingToday.length > 0) {
-      const first = upcomingToday[0];
-      return {
-        eyebrow: first.eyebrow,
-        badge: `${formatCountdown(first.startMins - nowMinutes)} sonra`,
-        title: first.title,
-        meta: first.meta,
-        tone: "accent",
-        icon: "check",
-        target: first.target,
-      };
-    }
-
-    const unmarkedEarlierBlock = todayStudyBlocks.find(b => !attendance[b.id]?.status);
-    if (unmarkedEarlierBlock) {
-      return {
-        eyebrow: "Bekleyen ders kaydı",
-        badge: `Bugün ${unmarkedEarlierBlock.time}`,
-        title: `${unmarkedEarlierBlock.label}${unmarkedEarlierBlock.topic ? ` · ${unmarkedEarlierBlock.topic}` : ""}`,
-        meta: "Çalışıldı (✓) veya çalışılmadı (✕) işaretle",
-        tone: "warn",
-        icon: "check",
-        target: { page: "tasks" },
-      };
-    }
-
-    if (daily.length > 0) {
-      const firstTask = daily[0];
-      const isOverdue = firstTask.label === "Zamanı geçti";
-      return {
-        eyebrow: isOverdue ? "Geciken görev" : firstTask.label === "Bugün" ? "Bugünkü görev" : "Yaklaşan görev",
-        badge: firstTask.task.dueTime || (firstTask.label.startsWith("Sıradaki · ") ? firstTask.label.slice(11) : firstTask.label === "Yarın" ? "Yarın" : "Bugün"),
-        title: firstTask.task.text,
-        meta: isOverdue ? "Tamamlanmayı bekliyor" : "Görev detayını aç",
-        tone: isOverdue ? "warn" : "accent",
-        icon: "check",
-        target: { page: "tasks", id: firstTask.task.id },
-      };
-    }
-
-    const nextWeekStudyBlocks = studyBlocks(studyData.entries, new Date(now.getTime() + 7 * 86400000));
-    const futureBlocks = [...allBlocks, ...nextWeekStudyBlocks]
-      .filter(b => b.date > todayDateStr && !attendance[b.id]?.status)
-      .sort((a, b) => (a.date + a.time).localeCompare(b.date + b.time));
-
-    if (futureBlocks.length > 0) {
-      const nextBlock = futureBlocks[0];
-      const dayIdx = (new Date(nextBlock.date + "T12:00:00").getDay() + 6) % 7;
-      return {
-        eyebrow: "Sıradaki ders",
-        badge: `${WEEKDAY_SHORT[dayIdx]} ${nextBlock.time}`,
-        title: `${nextBlock.label}${nextBlock.topic ? ` · ${nextBlock.topic}` : ""}`,
-        meta: `${nextBlock.time} – ${nextBlock.endTime} oturumu`,
-        tone: "accent",
-        icon: "grid",
-        target: { page: "calendar" },
-      };
-    }
-
-    return {
-      eyebrow: "Sıradaki plan",
-      badge: "Açık",
-      title: "Bekleyen ders veya görev yok",
-      meta: "+ Yeni görev eklemek için tıkla",
-      tone: "accent",
-      icon: "plus",
-      target: { page: "tasks", intent: "new-task" },
-    };
-  })();
+  const nextSessionCard = buildNextSessionCard({
+    now,
+    todayDateStr,
+    todayStudyBlocks,
+    allBlocks,
+    studyPrograms: studyData.entries,
+    todayTasksForDate: getTasksForDate(todayDateStr),
+    daily,
+    attendance,
+  });
 
   const hasActiveStudyProgram = studyData.entries.some(p => p.active);
   const totalWeekLessons = allBlocks.length;
@@ -341,100 +198,8 @@ export function Dashboard({ onNavigate, onAskAi, targetId }: Props) {
   const weekProgressPct = totalWeekLessons > 0 ? Math.round((attendedWeekLessons / totalWeekLessons) * 100) : 0;
   const weekSkippedPct = totalWeekLessons > 0 ? Math.min(100 - weekProgressPct, Math.round((skippedWeekLessons / totalWeekLessons) * 100)) : 0;
 
-  const recentContentCard = ((): {
-    eyebrow: string;
-    badge: string;
-    title: string;
-    meta: string;
-    icon: IconName;
-    target: NavigationTarget;
-  } => {
-    const mediaSections = buildMediaSections(data.media, { groupSeries: true });
-    const inProgressSection = mediaSections.find(s => s.status === "in_progress");
-    const activeEntry = inProgressSection?.entries[0];
-
-    if (activeEntry) {
-      if (activeEntry.kind === "series") {
-        const nextItem =
-          activeEntry.items.find(i => i.status === "in_progress") ??
-          activeEntry.items.find(i => i.status === "planned");
-        return {
-          eyebrow: `Devam Eden ${MEDIA_TYPE_LABELS[activeEntry.type]} Serisi`,
-          badge: seriesCountLabel(activeEntry.items),
-          title: `${MEDIA_TYPE_ICONS[activeEntry.type]} ${activeEntry.title}`,
-          meta: nextItem ? `Sıradaki: ${nextItem.title}` : "Koleksiyonu açmak için tıkla",
-          icon: "archive",
-          target: { page: "media" },
-        };
-      }
-      const item = activeEntry.item;
-      const detailParts = [MEDIA_STATUS_LABELS[item.status]];
-      if (item.progress?.trim()) detailParts.push(item.progress.trim());
-      return {
-        eyebrow: `Devam Ediyor · ${MEDIA_TYPE_LABELS[item.type]}`,
-        badge: relativeUseTime(item.updatedAt, now.getTime()),
-        title: `${MEDIA_TYPE_ICONS[item.type]} ${item.title}`,
-        meta: detailParts.join(" · "),
-        icon: "archive",
-        target: { page: "media" },
-      };
-    }
-
-    const latestNote = data.notes.slice().sort((a, b) => b.updatedAt - a.updatedAt)[0];
-    if (latestNote) {
-      const snippet = latestNote.content.replace(/\s+/g, " ").trim().slice(0, 68);
-      return {
-        eyebrow: "Son düzenlenen not",
-        badge: relativeUseTime(latestNote.updatedAt, now.getTime()),
-        title: latestNote.title.trim() || "Başlıksız not",
-        meta: snippet || "Notu açmak için tıkla",
-        icon: "note",
-        target: { page: "notes", id: latestNote.id },
-      };
-    }
-
-    const latestMedia = data.media.slice().sort((a, b) => b.updatedAt - a.updatedAt)[0];
-    if (latestMedia) {
-      const detailParts = [MEDIA_STATUS_LABELS[latestMedia.status]];
-      if (latestMedia.rating) detailParts.push(`★ ${latestMedia.rating}/10`);
-      return {
-        eyebrow: `Koleksiyon · ${MEDIA_TYPE_LABELS[latestMedia.type]}`,
-        badge: relativeUseTime(latestMedia.updatedAt, now.getTime()),
-        title: `${MEDIA_TYPE_ICONS[latestMedia.type]} ${latestMedia.title}`,
-        meta: detailParts.join(" · "),
-        icon: "archive",
-        target: { page: "media" },
-      };
-    }
-
-    return {
-      eyebrow: "Not & Koleksiyon",
-      badge: "Yeni",
-      title: "İlk notunu veya koleksiyonunu ekle",
-      meta: "Notlar sekmesini açmak için tıkla",
-      icon: "note",
-      target: { page: "notes", intent: "new-note" },
-    };
-  })();
-
-  const activeSubs = subsData.entries.filter(s => s.status === "active");
-  const upcomingSub = activeSubs
-    .filter(s => paymentOccurrence(s))
-    .sort((a, b) => paymentOccurrence(a)!.at - paymentOccurrence(b)!.at)[0];
-  const subTotals = monthlyTotals(subsData.entries);
-  const subMonthlyBadge = subTotals.length > 0
-    ? `${subTotals.map(([currency, amount]) => money(amount, currency)).join(" + ")} / ay`
-    : activeSubs.length > 0
-      ? `${activeSubs.length} aktif`
-      : "Aktif yok";
-  const subCardTitle = upcomingSub
-    ? `${upcomingSub.name} · ${paymentLabel(upcomingSub)}`
-    : activeSubs[0]
-      ? activeSubs.slice(0, 2).map(s => s.name).join(", ")
-      : "Abonelik eklenmedi";
-  const subCardMeta = activeSubs.length > 0
-    ? `${activeSubs.length} aktif abonelik`
-    : "Abonelikleri yönetmek için tıkla";
+  const recentContentCard = buildRecentContentCard(data.media, data.notes, now.getTime());
+  const { subMonthlyBadge, subCardTitle, subCardMeta } = buildSubscriptionsSummary(subsData.entries);
 
   return (
     <div className="dashboard work-dashboard">
