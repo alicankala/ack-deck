@@ -16,6 +16,8 @@ import {
 } from "../pomodoroStore";
 import { loadStudyPrograms } from "../studyProgramStore";
 import { loadStudyAttendance } from "../../shared/studyAttendance";
+import { loadPomodoroLogs, mergePomodoroLogLists, type PomodoroLogDay } from "../../shared/pomodoroHistory";
+import { PomodoroHistoryModal } from "../../shared/PomodoroHistoryModal";
 import { studyBlocks } from "../../shared/studyPrograms";
 import { localDateKey } from "../taskStore";
 
@@ -71,6 +73,27 @@ export function PomodoroTimer() {
     manualFreeFocus,
   } = usePomodoroStore();
   const studies = useTodayStudyTargets();
+  const [logs, setLogs] = useState<PomodoroLogDay[]>(() => loadPomodoroLogs().entries);
+  const [showHistory, setShowHistory] = useState(false);
+
+  useEffect(() => {
+    const refreshLogs = () => setLogs(loadPomodoroLogs().entries);
+    window.addEventListener("ack-pomodoro-logs-changed", refreshLogs);
+    window.addEventListener("ack-data-changed", refreshLogs);
+    return () => {
+      window.removeEventListener("ack-pomodoro-logs-changed", refreshLogs);
+      window.removeEventListener("ack-data-changed", refreshLogs);
+    };
+  }, []);
+
+  const todayKey = localDateKey();
+  const todayLiveLogs: PomodoroLogDay[] = completedSessions > 0
+    ? [{ id: todayKey, date: todayKey, sessions: completedSessions, minutes: completedFocusMinutes ?? completedSessions * 25, updatedAt: Date.now() }]
+    : [];
+  const effectiveLogs = mergePomodoroLogLists(logs, todayLiveLogs);
+  const todayLog = effectiveLogs.find(l => l.date === todayKey);
+  const displaySessions = todayLog?.sessions ?? completedSessions;
+  const displayFocusMinutes = todayLog?.minutes ?? (completedFocusMinutes ?? completedSessions * 25);
 
   useEffect(() => {
     if (pendingConfirm) return;
@@ -279,16 +302,16 @@ export function PomodoroTimer() {
 
         {/* Right: Compact Cycle & Stats Card */}
         <div className="pomodoro-stats-box">
-          <div className="pomodoro-stat-row" title={`${completedSessions} seans tamamlandı (Her 4 seansta bir uzun mola)`}>
+          <div className="pomodoro-stat-row" title={`${displaySessions} seans tamamlandı (Her 4 seansta bir uzun mola)`}>
             <span className="pomodoro-stat-key">Döngü</span>
             <div className="pomodoro-sessions-track">
               {Array.from({ length: 4 }).map((_, i) => (
                 <span
                   key={i}
-                  className={`pomodoro-dot ${i < (completedSessions % 4) ? "is-done" : ""}`}
+                  className={`pomodoro-dot ${i < (displaySessions % 4) ? "is-done" : ""}`}
                   aria-hidden="true"
                 >
-                  {i < (completedSessions % 4) ? "🍅" : "○"}
+                  {i < (displaySessions % 4) ? "🍅" : "○"}
                 </span>
               ))}
             </div>
@@ -297,7 +320,7 @@ export function PomodoroTimer() {
           <div className="pomodoro-stat-row">
             <span className="pomodoro-stat-key">Bugün</span>
             <span className="pomodoro-stat-val">
-              {completedSessions} seans · {completedFocusMinutes ?? completedSessions * 25} dk
+              {displaySessions} seans · {displayFocusMinutes} dk
             </span>
           </div>
 
@@ -309,8 +332,25 @@ export function PomodoroTimer() {
             />
             <span>Otomatik molaya geç</span>
           </label>
+
+          <button
+            type="button"
+            className="pomodoro-history-btn"
+            onClick={() => setShowHistory(true)}
+          >
+            <span>Odak Geçmişi</span>
+            <Icon name="arrowRight" size={13} />
+          </button>
         </div>
       </div>
+
+      {showHistory && (
+        <PomodoroHistoryModal
+          logs={effectiveLogs}
+          todayDate={todayKey}
+          onClose={() => setShowHistory(false)}
+        />
+      )}
     </section>
   );
 }

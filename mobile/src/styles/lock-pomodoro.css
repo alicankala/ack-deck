@@ -506,6 +506,27 @@
   cursor: pointer;
 }
 
+.mobile-pomodoro-history-btn {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  width: 100%;
+  margin-top: 8px;
+  padding: 8px 12px;
+  border-radius: 10px;
+  border: 1px solid var(--app-border);
+  background: rgba(59, 130, 246, 0.08);
+  color: #93c5fd;
+  font-size: 12px;
+  font-weight: 600;
+  cursor: pointer;
+}
+
+:root[data-theme="light"] .mobile-pomodoro-history-btn {
+  color: #1d4ed8;
+  background: rgba(59, 130, 246, 0.08);
+}
+
 .mobile-pomodoro-progress-bar {
   position: absolute;
   bottom: 0;

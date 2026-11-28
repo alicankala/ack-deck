@@ -379,3 +379,35 @@ test("editing an active study target duration (e.g. 90 -> 130 or 15) updates tar
   assert.equal(pomodoro.getPomodoroSnapshot().mode, "shortBreak");
   assert.equal(pomodoro.getPomodoroSnapshot().targetRemainingSeconds, 105 * 60);
 });
+
+test("pomodoroHistory records sessions, merges desktop/mobile logs without loss, and computes 7-day & 30-day summary", () => {
+  const env = setupModules([], { react: reactStub });
+  const hist = env.load("../shared/pomodoroHistory");
+
+  const r1 = hist.recordPomodoroSession("2026-11-26", 25, 1000);
+  const r2 = hist.recordPomodoroSession("2026-11-27", 50, 2000);
+  const r3 = hist.recordPomodoroSession("2026-11-28", 25, 3000);
+  const r4 = hist.recordPomodoroSession("2026-11-28", 25, 4000);
+  assert.equal(r1.sessions, 1);
+  assert.equal(r2.minutes, 50);
+  assert.equal(r4.sessions, 2);
+  assert.equal(r4.minutes, 50);
+
+  const merged = hist.mergePomodoroLogDay(
+    { id: "2026-11-28", date: "2026-11-28", sessions: 2, minutes: 50, updatedAt: 4000 },
+    { id: "2026-11-28", date: "2026-11-28", sessions: 3, minutes: 75, updatedAt: 3500 },
+  );
+  assert.equal(merged.sessions, 3);
+  assert.equal(merged.minutes, 75);
+  assert.equal(merged.updatedAt, 4000);
+
+  const summary = hist.buildPomodoroHistorySummary(hist.loadPomodoroLogs().entries, "2026-11-28");
+  assert.equal(summary.weekDays.length, 7);
+  assert.equal(summary.days30.length, 30);
+  assert.equal(summary.weekMinutes, 125);
+  assert.equal(summary.weekSessions, 4);
+  assert.equal(summary.streakDays, 3);
+  assert.equal(hist.formatFocusDuration(125), "2 sa 5 dk");
+  assert.equal(hist.formatFocusDuration(60), "1 sa");
+  assert.equal(hist.formatFocusDuration(0), "0 dk");
+});

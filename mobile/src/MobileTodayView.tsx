@@ -129,6 +129,8 @@ export function MobileTodayView({
         onToggleCollapse={() => toggleCard("pomodoro")}
         todayStudyBlocks={todayStudyBlocks}
         attendance={attendance}
+        records={records}
+        onSave={onSaveMutation}
       />
     </>
   );

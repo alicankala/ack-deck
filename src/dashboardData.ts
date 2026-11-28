@@ -47,3 +47,14 @@ export function relativeUseTime(timestamp: number, now = Date.now()): string {
   const yesterday = new Date(now); yesterday.setDate(yesterday.getDate() - 1); if (localDateKey(date) === localDateKey(yesterday)) return "Dün";
   return date.toLocaleDateString("tr-TR");
 }
+export function resolveDateOnDayChange(
+  selectedDate: string,
+  previousToday: string,
+  nextToday: string,
+  visibleDates?: readonly string[],
+): string {
+  if (previousToday === nextToday) return selectedDate;
+  if (selectedDate === previousToday) return nextToday;
+  if (visibleDates && !visibleDates.includes(selectedDate)) return nextToday;
+  return selectedDate;
+}

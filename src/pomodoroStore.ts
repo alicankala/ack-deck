@@ -2,6 +2,7 @@ import { useEffect, useState } from "react";
 import { invoke, isTauri } from "@tauri-apps/api/core";
 import { loadNotificationPreferences } from "./notificationStore";
 import { setStudyBlockStatus } from "../shared/studyAttendance";
+import { recordPomodoroSession } from "../shared/pomodoroHistory";
 import { loadTasks, localDateKey } from "./taskStore";
 import { isOccurrenceCompleted } from "../shared/recurrence";
 import { toggleTaskRecordCompletion } from "./taskActions";
@@ -143,9 +144,11 @@ export function loadInitialState(now = Date.now()): PomodoroState {
     if (parsed.isRunning && typeof parsed.endTimeMs === "number") {
       if (now >= parsed.endTimeMs) {
         if (mode === "pomodoro") {
-          const finishedToday = localDateKey(new Date(parsed.endTimeMs)) === today;
+          const finishedDate = localDateKey(new Date(parsed.endTimeMs));
+          const finishedToday = finishedDate === today;
           const nextSessions = finishedToday ? completedSessions + 1 : 0;
           const addedMin = Math.max(1, Math.round(totalSeconds / 60));
+          recordPomodoroSession(finishedDate, addedMin, parsed.endTimeMs);
           const nextFocusMinutes = finishedToday ? completedFocusMinutes + addedMin : 0;
           const activeTarget = isStaleStudyTarget(target, today) ? undefined : target;
           const nextRemaining = activeTarget
@@ -286,6 +289,7 @@ function handleSessionComplete() {
     const today = localDateKey();
     const nextSessions = state.completedSessions + 1;
     const addedMinutes = Math.max(1, Math.round(state.totalSeconds / 60));
+    recordPomodoroSession(today, addedMinutes);
     const nextFocusMinutes = (state.completedFocusMinutes ?? state.completedSessions * 25) + addedMinutes;
     const finishedTarget = state.target;
     const nextRemaining = finishedTarget

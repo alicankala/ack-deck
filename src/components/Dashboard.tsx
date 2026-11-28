@@ -10,7 +10,7 @@ import { Header } from "./Header";
 import { PomodoroTimer } from "./PomodoroTimer";
 import { MatchWidget } from "./MatchWidget";
 import { Icon, type IconName } from "./Icon";
-import { loadDashboardData, relativeUseTime, todayTasks } from "../dashboardData";
+import { loadDashboardData, relativeUseTime, resolveDateOnDayChange, todayTasks } from "../dashboardData";
 import { localDateKey } from "../taskStore";
 import { loadStudyPrograms } from "../studyProgramStore";
 import { studyBlocks, WEEKDAY_SHORT } from "../../shared/studyPrograms";
@@ -78,12 +78,20 @@ export function Dashboard({ onNavigate, onAskAi, targetId }: Props) {
     window.addEventListener("ack-data-changed", refresh);
     window.addEventListener("ack-media-changed", refresh);
     window.addEventListener("ack-recents-changed", refresh);
-    const timer = window.setInterval(() => setNow(new Date()), 60000);
+    const syncNow = () => setNow(new Date());
+    const onVisibility = () => {
+      if (document.visibilityState === "visible") syncNow();
+    };
+    window.addEventListener("focus", syncNow);
+    document.addEventListener("visibilitychange", onVisibility);
+    const timer = window.setInterval(syncNow, 60000);
     return () => {
       if (frameId !== null) cancelAnimationFrame(frameId);
       window.removeEventListener("ack-data-changed", refresh);
       window.removeEventListener("ack-media-changed", refresh);
       window.removeEventListener("ack-recents-changed", refresh);
+      window.removeEventListener("focus", syncNow);
+      document.removeEventListener("visibilitychange", onVisibility);
       window.clearInterval(timer);
     };
   }, []);
@@ -91,6 +99,15 @@ export function Dashboard({ onNavigate, onAskAi, targetId }: Props) {
   const allBlocks = studyBlocks(studyData.entries, now);
   const todayDateStr = localDateKey(now);
   const [selectedDate, setSelectedDate] = useState<string>(todayDateStr);
+  const prevTodayRef = useRef<string>(todayDateStr);
+  useEffect(() => {
+    const prevToday = prevTodayRef.current;
+    if (prevToday !== todayDateStr) {
+      prevTodayRef.current = todayDateStr;
+      const nextWeekDates = weekDates(new Date(todayDateStr + "T12:00:00"));
+      setSelectedDate((current) => resolveDateOnDayChange(current, prevToday, todayDateStr, nextWeekDates));
+    }
+  }, [todayDateStr]);
   const [attendance, setAttendance] = useState(() => loadStudyAttendance());
   const bottomSplitRef = useRef<HTMLDivElement | null>(null);
   useEffect(() => {

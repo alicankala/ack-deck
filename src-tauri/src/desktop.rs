@@ -48,6 +48,19 @@ pub fn show_window(app: &tauri::AppHandle, page: Option<&str>) {
         }
     }
 }
+pub fn restore_page_for_hidden_reopen(was_hidden: bool) -> Option<&'static str> {
+    if was_hidden {
+        Some("home")
+    } else {
+        None
+    }
+}
+pub fn show_window_on_relaunch(app: &tauri::AppHandle) {
+    let was_hidden = app
+        .get_webview_window("main")
+        .is_some_and(|window| !window.is_visible().unwrap_or(false));
+    show_window(app, restore_page_for_hidden_reopen(was_hidden));
+}
 #[tauri::command]
 pub fn show_main_window(app: tauri::AppHandle, target: Option<String>) {
     show_window(&app, target.as_deref());
@@ -123,11 +136,8 @@ pub fn setup(app: &mut tauri::App) -> Result<(), Box<dyn std::error::Error>> {
     };
     clear_windows_notifications(&app.config().identifier);
     let open = MenuItem::with_id(app, "open", "ACKDeck'i Aç", true, None::<&str>)?;
-    let ai = MenuItem::with_id(app, "ai", "ACK AI", true, None::<&str>)?;
-    let task = MenuItem::with_id(app, "tasks", "Yeni Görev", true, None::<&str>)?;
-    let note = MenuItem::with_id(app, "notes", "Hızlı Not Al", true, None::<&str>)?;
     let quit = MenuItem::with_id(app, "quit", "Çıkış", true, None::<&str>)?;
-    let menu = Menu::with_items(app, &[&open, &ai, &task, &note, &quit])?;
+    let menu = Menu::with_items(app, &[&open, &quit])?;
     let mut tray = TrayIconBuilder::with_id("ackdeck-tray")
         .tooltip("ACKDeck")
         .menu(&menu)
@@ -137,10 +147,7 @@ pub fn setup(app: &mut tauri::App) -> Result<(), Box<dyn std::error::Error>> {
                 crate::phone::send_offline_beacon(app);
                 app.exit(0);
             }
-            "ai" => show_window(app, Some("ai")),
-            "tasks" => show_window(app, Some("new-task")),
-            "notes" => show_window(app, Some("new-note")),
-            "open" => show_window(app, None),
+            "open" => show_window(app, Some("home")),
             _ => {}
         })
         .on_tray_icon_event(|tray, event| {
@@ -151,7 +158,7 @@ pub fn setup(app: &mut tauri::App) -> Result<(), Box<dyn std::error::Error>> {
                     ..
                 }
             ) {
-                show_window(tray.app_handle(), None);
+                show_window(tray.app_handle(), Some("home"));
             }
         });
     if let Some(icon) = app.default_window_icon() {
@@ -398,5 +405,11 @@ mod tests {
             true,
             &DesktopPreferences::default()
         ));
+    }
+
+    #[test]
+    fn hidden_reopen_navigates_to_home() {
+        assert_eq!(restore_page_for_hidden_reopen(true), Some("home"));
+        assert_eq!(restore_page_for_hidden_reopen(false), None);
     }
 }

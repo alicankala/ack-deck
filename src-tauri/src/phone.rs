@@ -164,7 +164,7 @@ pub(crate) async fn request(
         reqwest::Method::from_bytes(method.as_bytes()).map_err(|_| "Telefon isteği geçersiz.")?;
     let mut req = client
         .request(method.clone(), format!("{}/api/{path}", config.url))
-        .header("X-ACKDeck-Schema", "5")
+        .header("X-ACKDeck-Schema", "6")
         .bearer_auth(&secret);
     if method != reqwest::Method::GET {
         req = req.json(&body);
@@ -333,7 +333,7 @@ pub async fn phone_provision_mobile_ai(
     let base_url = config.url.trim_end_matches('/');
     let response = client
         .post(format!("{base_url}/api/ai/key"))
-        .header("X-ACKDeck-Schema", "5")
+        .header("X-ACKDeck-Schema", "6")
         .bearer_auth(&owner_secret)
         .json(&json!({ "apiKey": gemini_key }))
         .send()
@@ -358,7 +358,7 @@ pub fn send_offline_beacon(app: &tauri::AppHandle) {
     if let Ok(client) = client {
         let req = client
             .post(format!("{base_url}/api/heartbeat"))
-            .header("X-ACKDeck-Schema", "5")
+            .header("X-ACKDeck-Schema", "6")
             .bearer_auth(&secret)
             .json(&json!({ "offline": true }));
         tauri::async_runtime::block_on(async move {

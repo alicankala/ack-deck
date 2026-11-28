@@ -1,0 +1,239 @@
+export type PomodoroLogDay = {
+  id: string; // YYYY-MM-DD
+  date: string; // YYYY-MM-DD
+  sessions: number;
+  minutes: number;
+  updatedAt: number;
+};
+
+export const POMODORO_LOGS_STORAGE_KEY = "ack-deck.pomodoro-logs.v1";
+
+type StorageLike = Pick<Storage, "getItem" | "setItem">;
+
+function getStorage(): StorageLike | null {
+  try {
+    if (typeof window !== "undefined" && window.localStorage) return window.localStorage;
+    if (typeof localStorage !== "undefined") return localStorage;
+  } catch {
+    // Ignore restricted storage access
+  }
+  return null;
+}
+
+const DATE_RE = /^\d{4}-\d{2}-\d{2}$/;
+const SHORT_DAYS_TR = ["Paz", "Pzt", "Sal", "Çar", "Per", "Cum", "Cmt"] as const;
+
+export function isValidDateKey(value: unknown): value is string {
+  if (typeof value !== "string" || !DATE_RE.test(value)) return false;
+  const parsed = new Date(`${value}T00:00:00Z`);
+  return Number.isFinite(parsed.getTime()) && parsed.toISOString().slice(0, 10) === value;
+}
+
+export function validPomodoroLog(value: unknown): value is PomodoroLogDay {
+  if (!value || typeof value !== "object" || Array.isArray(value)) return false;
+  const obj = value as Record<string, unknown>;
+  const keys = Object.keys(obj);
+  const allowed = ["id", "date", "sessions", "minutes", "updatedAt"];
+  if (!keys.every(k => allowed.includes(k)) || !allowed.every(k => k in obj)) return false;
+  if (!isValidDateKey(obj.id) || !isValidDateKey(obj.date) || obj.id !== obj.date) return false;
+  if (typeof obj.sessions !== "number" || !Number.isSafeInteger(obj.sessions) || obj.sessions < 0 || obj.sessions > 1000) return false;
+  if (typeof obj.minutes !== "number" || !Number.isSafeInteger(obj.minutes) || obj.minutes < 0 || obj.minutes > 5760) return false;
+  if (typeof obj.updatedAt !== "number" || !Number.isSafeInteger(obj.updatedAt) || obj.updatedAt < 0 || obj.updatedAt > 8.64e15) return false;
+  return true;
+}
+
+export function mergePomodoroLogDay(a: PomodoroLogDay, b: PomodoroLogDay): PomodoroLogDay {
+  return {
+    id: a.id,
+    date: a.date,
+    sessions: Math.min(1000, Math.max(a.sessions, b.sessions)),
+    minutes: Math.min(5760, Math.max(a.minutes, b.minutes)),
+    updatedAt: Math.max(a.updatedAt, b.updatedAt),
+  };
+}
+
+export function mergePomodoroLogLists(primary: PomodoroLogDay[], secondary: PomodoroLogDay[]): PomodoroLogDay[] {
+  const byDate = new Map<string, PomodoroLogDay>();
+  for (const item of [...primary, ...secondary]) {
+    if (!validPomodoroLog(item)) continue;
+    const prev = byDate.get(item.id);
+    byDate.set(item.id, prev ? mergePomodoroLogDay(prev, item) : item);
+  }
+  return [...byDate.values()].sort((a, b) => b.date.localeCompare(a.date));
+}
+
+export function loadPomodoroLogs(storage: StorageLike | null = getStorage()): { entries: PomodoroLogDay[]; locked: boolean } {
+  try {
+    const raw = storage?.getItem(POMODORO_LOGS_STORAGE_KEY) ?? null;
+    if (raw === null) return { entries: [], locked: false };
+    const parsed = JSON.parse(raw);
+    if (!Array.isArray(parsed) || !parsed.every(validPomodoroLog)) {
+      return { entries: [], locked: true };
+    }
+    return { entries: parsed, locked: false };
+  } catch {
+    return { entries: [], locked: true };
+  }
+}
+
+export function savePomodoroLogs(
+  entries: PomodoroLogDay[],
+  current?: { locked: boolean },
+  storage: StorageLike | null = getStorage(),
+): boolean {
+  if (current?.locked) return false;
+  if (!Array.isArray(entries) || !entries.every(validPomodoroLog)) return false;
+  try {
+    storage?.setItem(POMODORO_LOGS_STORAGE_KEY, JSON.stringify(entries));
+    if (typeof window !== "undefined" && typeof window.dispatchEvent === "function") {
+      window.dispatchEvent(new Event("ack-pomodoro-logs-changed"));
+      window.dispatchEvent(new Event("ack-data-changed"));
+    }
+    return true;
+  } catch {
+    return false;
+  }
+}
+
+export function recordPomodoroSession(
+  dateStr: string,
+  addedMinutes: number,
+  now = Date.now(),
+  storage: StorageLike | null = getStorage(),
+): PomodoroLogDay | null {
+  if (!isValidDateKey(dateStr)) return null;
+  const safeMinutes = Math.max(1, Math.min(240, Math.round(addedMinutes)));
+  const loaded = loadPomodoroLogs(storage);
+  if (loaded.locked) return null;
+  const existing = loaded.entries.find(e => e.id === dateStr);
+  const nextEntry: PomodoroLogDay = {
+    id: dateStr,
+    date: dateStr,
+    sessions: Math.min(1000, (existing?.sessions ?? 0) + 1),
+    minutes: Math.min(5760, (existing?.minutes ?? 0) + safeMinutes),
+    updatedAt: Math.max(Math.floor(now), (existing?.updatedAt ?? 0) + 1),
+  };
+  const nextEntries = existing
+    ? loaded.entries.map(e => (e.id === dateStr ? nextEntry : e))
+    : [nextEntry, ...loaded.entries];
+  if (!savePomodoroLogs(nextEntries, loaded, storage)) return null;
+  return nextEntry;
+}
+
+export function formatFocusDuration(minutes: number): string {
+  const safe = Math.max(0, Math.round(minutes));
+  if (safe === 0) return "0 dk";
+  const h = Math.floor(safe / 60);
+  const m = safe % 60;
+  if (h > 0 && m > 0) return `${h} sa ${m} dk`;
+  if (h > 0) return `${h} sa`;
+  return `${m} dk`;
+}
+
+export type PomodoroHistoryDayCell = {
+  date: string;
+  dayNum: number;
+  shortLabel: string;
+  fullLabel: string;
+  sessions: number;
+  minutes: number;
+  level: 0 | 1 | 2 | 3 | 4;
+  isToday: boolean;
+};
+
+export type PomodoroHistorySummary = {
+  weekDays: PomodoroHistoryDayCell[];
+  days30: PomodoroHistoryDayCell[];
+  weekMinutes: number;
+  weekSessions: number;
+  monthMinutes: number;
+  monthSessions: number;
+  maxWeekMinutes: number;
+  streakDays: number;
+  bestWeekDay: PomodoroHistoryDayCell | null;
+};
+
+function shiftDateKey(dateStr: string, deltaDays: number): string {
+  const d = new Date(`${dateStr}T12:00:00`);
+  d.setDate(d.getDate() + deltaDays);
+  return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, "0")}-${String(d.getDate()).padStart(2, "0")}`;
+}
+
+function intensityLevel(minutes: number): 0 | 1 | 2 | 3 | 4 {
+  if (minutes <= 0) return 0;
+  if (minutes <= 25) return 1;
+  if (minutes <= 60) return 2;
+  if (minutes <= 120) return 3;
+  return 4;
+}
+
+export function buildPomodoroHistorySummary(
+  logs: PomodoroLogDay[],
+  todayDate: string,
+): PomodoroHistorySummary {
+  const map = new Map<string, PomodoroLogDay>();
+  for (const entry of logs) {
+    if (!validPomodoroLog(entry)) continue;
+    const prev = map.get(entry.date);
+    map.set(entry.date, prev ? mergePomodoroLogDay(prev, entry) : entry);
+  }
+
+  const makeCell = (dateStr: string): PomodoroHistoryDayCell => {
+    const d = new Date(`${dateStr}T12:00:00`);
+    const entry = map.get(dateStr);
+    const minutes = entry?.minutes ?? 0;
+    const sessions = entry?.sessions ?? 0;
+    return {
+      date: dateStr,
+      dayNum: d.getDate(),
+      shortLabel: SHORT_DAYS_TR[d.getDay()],
+      fullLabel: d.toLocaleDateString("tr-TR", { day: "numeric", month: "long", weekday: "short" }),
+      sessions,
+      minutes,
+      level: intensityLevel(minutes),
+      isToday: dateStr === todayDate,
+    };
+  };
+
+  const days30: PomodoroHistoryDayCell[] = [];
+  for (let i = 29; i >= 0; i--) {
+    days30.push(makeCell(shiftDateKey(todayDate, -i)));
+  }
+
+  const weekDays = days30.slice(-7);
+  const weekMinutes = weekDays.reduce((acc, d) => acc + d.minutes, 0);
+  const weekSessions = weekDays.reduce((acc, d) => acc + d.sessions, 0);
+  const monthMinutes = days30.reduce((acc, d) => acc + d.minutes, 0);
+  const monthSessions = days30.reduce((acc, d) => acc + d.sessions, 0);
+  const maxWeekMinutes = Math.max(25, ...weekDays.map(d => d.minutes));
+
+  let bestWeekDay: PomodoroHistoryDayCell | null = null;
+  for (const d of weekDays) {
+    if (d.minutes > 0 && (!bestWeekDay || d.minutes > bestWeekDay.minutes)) {
+      bestWeekDay = d;
+    }
+  }
+
+  // Consecutive focus days ending today (or yesterday if today hasn't started yet)
+  let streakDays = 0;
+  let cursor = todayDate;
+  if ((map.get(cursor)?.minutes ?? 0) === 0) {
+    cursor = shiftDateKey(todayDate, -1);
+  }
+  while ((map.get(cursor)?.minutes ?? 0) > 0 && streakDays < 365) {
+    streakDays++;
+    cursor = shiftDateKey(cursor, -1);
+  }
+
+  return {
+    weekDays,
+    days30,
+    weekMinutes,
+    weekSessions,
+    monthMinutes,
+    monthSessions,
+    maxWeekMinutes,
+    streakDays,
+    bestWeekDay,
+  };
+}

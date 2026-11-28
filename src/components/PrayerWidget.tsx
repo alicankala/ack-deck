@@ -1,5 +1,6 @@
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { loadPrayerConfig, getTodayPrayerInfo, loadPrayerLogs, savePrayerLogs } from "../prayerStore";
+import { resolveDateOnDayChange } from "../dashboardData";
 import { localDateKey } from "../taskStore";
 import {
   formatRemainingTime,
@@ -36,9 +37,18 @@ export function PrayerWidget() {
   const [logsState, setLogsState] = useState(loadPrayerLogs);
   const todayStr = localDateKey();
   const [selectedDate, setSelectedDate] = useState(todayStr);
+  const prevTodayRef = useRef(todayStr);
   const [showGuide, setShowGuide] = useState(false);
   const [showMonthModal, setShowMonthModal] = useState(false);
   const [, setTick] = useState(0);
+
+  useEffect(() => {
+    const prevToday = prevTodayRef.current;
+    if (prevToday !== todayStr) {
+      prevTodayRef.current = todayStr;
+      setSelectedDate((current) => resolveDateOnDayChange(current, prevToday, todayStr));
+    }
+  }, [todayStr]);
 
   useEffect(() => {
     const handleConfig = () => {
@@ -58,11 +68,21 @@ export function PrayerWidget() {
   }, []);
 
   useEffect(() => {
-    const timer = setInterval(() => {
+    const refreshNow = () => {
       setInfo(getTodayPrayerInfo(config));
       setTick(t => t + 1);
-    }, 30000);
-    return () => clearInterval(timer);
+    };
+    const onVisibility = () => {
+      if (document.visibilityState === "visible") refreshNow();
+    };
+    const timer = setInterval(refreshNow, 30000);
+    window.addEventListener("focus", refreshNow);
+    document.addEventListener("visibilitychange", onVisibility);
+    return () => {
+      clearInterval(timer);
+      window.removeEventListener("focus", refreshNow);
+      document.removeEventListener("visibilitychange", onVisibility);
+    };
   }, [config]);
 
   const currentLog: PrayerLogDay =

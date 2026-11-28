@@ -4,6 +4,7 @@ import { validStudyProgram } from "../shared/studyPrograms";
 import { validPrayerLog } from "../shared/prayerTimes";
 import { validMediaItem } from "../shared/media";
 import { validAttendanceEntry } from "../shared/studyAttendance";
+import { validPomodoroLog } from "../shared/pomodoroHistory";
 import { hasCredentials } from "../shared/privacy";
 import { validActivity,ACTIVITY_LIMIT } from "./activityStore";
 import { validTemplate } from "./templateStore";
@@ -45,6 +46,7 @@ export const HUB_BACKUP_KEYS = {
   displayScale: "ack-deck.display-scale.v1",
   weatherCity: "ack-deck.weather-city.v1",
   pomodoro: "ack-deck.pomodoro.v1",
+  pomodoroLogs: "ack-deck.pomodoro-logs.v1",
 } as const;
 const JOURNAL_KEY = "ack-deck.restore-journal.v1";
 export type Backup = {
@@ -135,6 +137,7 @@ function validData(data: unknown): boolean {
   if (data.displayScale !== undefined && !validDisplayScale(data.displayScale)) return false;
   if (data.weatherCity !== undefined && !validWeatherCity(data.weatherCity)) return false;
   if (data.pomodoro !== undefined && !validPomodoroState(data.pomodoro)) return false;
+  if (data.pomodoroLogs !== undefined && (!array(data.pomodoroLogs, validPomodoroLog) || (data.pomodoroLogs as unknown[]).length > 50000)) return false;
   return array(data.tasks, (item) => isTask(item) && fields(item, ["id", "text", "completed", "dueDate", "dueTime", "priority", "reminder", "remindedFor", "recurrence", "dueAt", "occurrenceAt", "lastCompletedAt", "snoozedUntil", "timezone", "checklist", "projectId", "workspaceId", "sourceInboxId", "reminderLeadMinutes"])) &&
     array(data.projects, (item) => isProject(item) && fields(item, ["id", "name", "description", "folderPath", "nextStep", "workspaceId", "inboxIds", "shortcutIds", "fileIds"]) && object(item) && typeof item.id === "string" && !!item.id && [item.name, item.description, item.folderPath].every((value) => typeof value === "string")) &&
     array(data.notes, (item) => fields(item, ["id", "title", "content", "updatedAt", "attachments", "projectId", "workspaceId", "sourceInboxId"]) && object(item) && typeof item.id === "string" && !!item.id && typeof item.title === "string" && typeof item.content === "string" && validLinks(item) && dateNumber(item.updatedAt) && (item.attachments === undefined || validNoteAttachments(item.attachments))) &&

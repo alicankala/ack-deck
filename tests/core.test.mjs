@@ -2145,3 +2145,24 @@ test('Final Cleanup Wave: MediaCollectionView single IMDb badge + semantic delet
   assert.match(notifSrc, /clearFeedbackTimer\(\)/);
   assert.doesNotMatch(notifSrc, /return\s*\(\)\s*=>\s*clearTimeout\(timer\)/);
 });
+
+test('resolveDateOnDayChange advances selectedDate on midnight rollover and week change while preserving manual selection', () => {
+  const env = setupModules();
+  const { resolveDateOnDayChange } = env.load('dashboardData');
+  const thisWeek = ['2026-11-23', '2026-11-24', '2026-11-25', '2026-11-26', '2026-11-27', '2026-11-28', '2026-11-29'];
+  const nextWeek = ['2026-11-30', '2026-12-01', '2026-12-02', '2026-12-03', '2026-12-04', '2026-12-05', '2026-12-06'];
+
+  // Same day -> no change
+  assert.equal(resolveDateOnDayChange('2026-11-28', '2026-11-28', '2026-11-28', thisWeek), '2026-11-28');
+  // Midnight passes while viewing today (28 -> 29) -> auto-advance to 29
+  assert.equal(resolveDateOnDayChange('2026-11-28', '2026-11-28', '2026-11-29', thisWeek), '2026-11-29');
+  // Multi-day sleep while viewing today (28 -> 30) -> auto-advance to 30
+  assert.equal(resolveDateOnDayChange('2026-11-28', '2026-11-28', '2026-11-30', nextWeek), '2026-11-30');
+  // User manually selected another day in the same week -> keep selection
+  assert.equal(resolveDateOnDayChange('2026-11-25', '2026-11-28', '2026-11-29', thisWeek), '2026-11-25');
+  // Week rolled over (Sun -> Mon) and manually selected day is no longer in visible week -> advance to new today
+  assert.equal(resolveDateOnDayChange('2026-11-25', '2026-11-29', '2026-11-30', nextWeek), '2026-11-30');
+  // Without visibleDates (e.g. PrayerWidget), manual selection of past day is preserved
+  assert.equal(resolveDateOnDayChange('2026-11-25', '2026-11-28', '2026-11-29'), '2026-11-25');
+  assert.equal(resolveDateOnDayChange('2026-11-28', '2026-11-28', '2026-11-29'), '2026-11-29');
+});

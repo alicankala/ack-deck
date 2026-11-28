@@ -1,5 +1,6 @@
 {
   "name": "ack-deck-cloud",
+  "version": "2.3.7",
   "private": true,
   "type": "module",
   "scripts": {
@@ -18,7 +19,6 @@
     "typescript": "~6.0.3",
     "wrangler": "4.148.0"
   },
-  "version": "2.3.6",
   "overrides": {
     "sharp": "0.35.5"
   }

@@ -28,7 +28,7 @@ pub fn run() {
         .manage(portable_backup::PortableState::default())
         .plugin(tauri_plugin_single_instance::init(|app, args, _| {
             if !args.iter().any(|arg| arg == "--autostart") {
-                desktop::show_window(app, None)
+                desktop::show_window_on_relaunch(app)
             }
         }))
         .plugin(tauri_plugin_autostart::init(

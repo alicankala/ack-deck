@@ -17,6 +17,8 @@ function parseJsonSafe<T>(raw: string | null | undefined): T | null {
 
 function tableNameForKind(kind: string): string {
   switch (kind) {
+    case "pomodoroLogs":
+      return "pomodoro_logs";
     case "mediaItems":
       return "media_items";
     case "studyAttendance":
@@ -219,7 +221,8 @@ export async function handleSyncRoutes(ctx: RouteContext, actor: Actor): Promise
           row.kind !== "studyPrograms" &&
           row.kind !== "prayerLogs" &&
           row.kind !== "mediaItems" &&
-          row.kind !== "studyAttendance",
+          row.kind !== "studyAttendance" &&
+          row.kind !== "pomodoroLogs",
       )
       .map((row) => {
         if (row.deleted || row.kind === "subscriptions") return row;
@@ -228,35 +231,38 @@ export async function handleSyncRoutes(ctx: RouteContext, actor: Actor): Promise
         return { ...row, data };
       });
     const compatible =
-      schema === "5"
+      schema === "6"
         ? views
-        : schema === "4"
-          ? views.filter((row) => row.kind !== "mediaItems" && row.kind !== "studyAttendance")
-          : schema === "3"
-            ? views.filter(
-                (row) =>
-                  row.kind !== "studyPrograms" &&
-                  row.kind !== "prayerLogs" &&
-                  row.kind !== "mediaItems" &&
-                  row.kind !== "studyAttendance",
-              )
-            : schema === "2"
-              ? stripped
-              : stripped
-                  .filter((row) => row.kind !== "subscriptions" && (row.deleted || row.kind !== "tasks" || !row.data?.recurrence))
-                  .map((row) => {
-                    if (row.kind !== "tasks" || row.deleted) return row;
-                    const { recurrence: _rule, occurrenceAt: _occurrence, lastCompletedAt: _completed, snoozedUntil: _snooze, ...data } =
-                      row.data;
-                    return { ...row, data };
-                  });
+        : schema === "5"
+          ? views.filter((row) => row.kind !== "pomodoroLogs")
+          : schema === "4"
+            ? views.filter((row) => row.kind !== "mediaItems" && row.kind !== "studyAttendance" && row.kind !== "pomodoroLogs")
+            : schema === "3"
+              ? views.filter(
+                  (row) =>
+                    row.kind !== "studyPrograms" &&
+                    row.kind !== "prayerLogs" &&
+                    row.kind !== "mediaItems" &&
+                    row.kind !== "studyAttendance" &&
+                    row.kind !== "pomodoroLogs",
+                )
+              : schema === "2"
+                ? stripped
+                : stripped
+                    .filter((row) => row.kind !== "subscriptions" && (row.deleted || row.kind !== "tasks" || !row.data?.recurrence))
+                    .map((row) => {
+                      if (row.kind !== "tasks" || row.deleted) return row;
+                      const { recurrence: _rule, occurrenceAt: _occurrence, lastCompletedAt: _completed, snoozedUntil: _snooze, ...data } =
+                        row.data;
+                      return { ...row, data };
+                    });
     return reply({ records: compatible, cursor: changes.results.at(-1)?.seq ?? cursor, more: changes.results.length === 40 });
   }
 
   if (path === "/api/mutations" && request.method === "POST") {
     const schemaHeader = request.headers.get("X-ACKDeck-Schema");
     const result = await mutate(env, actor, await jsonBody(request), schemaHeader ?? "1");
-    if (!["3", "4", "5"].includes(schemaHeader ?? "") && result.record?.data && ["tasks", "notes"].includes(result.record.kind)) {
+    if (!["3", "4", "5", "6"].includes(schemaHeader ?? "") && result.record?.data && ["tasks", "notes"].includes(result.record.kind)) {
       const { projectId: _p, workspaceId: _w, sourceInboxId: _s, checklist: _c, reminderLeadMinutes: _r, attachments: _a, ...data } =
         result.record.data as Record<string, unknown>;
       return reply({ ...result, record: { ...result.record, data } });

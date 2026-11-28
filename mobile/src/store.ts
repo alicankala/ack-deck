@@ -1,7 +1,8 @@
 import { scrubSync } from "../../shared/privacy";
 import { tryMergeNoteRecords } from "../../shared/textMerge";
+import { mergePomodoroLogDay, type PomodoroLogDay } from "../../shared/pomodoroHistory";
 import { validCloudRecord, validMutation, type CloudRecord, type Mutation, type PhoneNote } from "../../shared/phone";
-export type MobileState = { taskOrder?: string[]; noteOrder?: string[]; baseNotes?: Record<string, PhoneNote>; syncSchema?: 2 | 3 | 4 | 5; token: string | null; name: string; cursor: number; records: CloudRecord[]; queue: Mutation[]; conflicts: { mutation: Mutation; server: CloudRecord | null }[] };
+export type MobileState = { taskOrder?: string[]; noteOrder?: string[]; baseNotes?: Record<string, PhoneNote>; syncSchema?: 2 | 3 | 4 | 5 | 6; token: string | null; name: string; cursor: number; records: CloudRecord[]; queue: Mutation[]; conflicts: { mutation: Mutation; server: CloudRecord | null }[] };
 export const emptyState = (): MobileState => ({token:null,name:"iPhone",cursor:0,records:[],queue:[],conflicts:[]});
 function open(): Promise<IDBDatabase> { return new Promise((resolve,reject) => { const request = indexedDB.open("ack-deck-mobile-v1",1); request.onupgradeneeded = () => request.result.createObjectStore("state"); request.onsuccess = () => resolve(request.result); request.onerror = () => reject(new Error("Telefon kayıtlarına erişilemedi.")); }); }
 export async function readState(): Promise<MobileState> { const db = await open(); try { return await new Promise((resolve,reject) => { const tx = db.transaction("state","readonly"), request = tx.objectStore("state").get("current"); request.onsuccess = () => {const value=request.result??emptyState();if(!value||!Array.isArray(value.records)||!value.records.every(validCloudRecord)||!Array.isArray(value.queue)||!value.queue.every(validMutation)||!Array.isArray(value.conflicts)||!value.conflicts.every((row:MobileState["conflicts"][number])=>row&&validMutation(row.mutation)&&(row.server===null||validCloudRecord(row.server)))||typeof value.name!=="string"||!Number.isSafeInteger(value.cursor)||value.cursor<0||(value.token!==null&&typeof value.token!=="string")||(value.baseNotes!==undefined&&(typeof value.baseNotes!=="object"||value.baseNotes===null||Array.isArray(value.baseNotes)))){reject(new Error("Telefon kayıtları okunamadı. Mevcut veriler korunuyor."));return;}resolve(value);}; request.onerror = () => reject(new Error("Telefon kayıtları okunamadı.")); }); } finally { db.close(); } }
@@ -21,7 +22,7 @@ export function enqueue(state: MobileState, mutation: Mutation): MobileState {
 }
 export async function api<T>(state: MobileState, path: string, options: RequestInit = {}): Promise<T> {
   const headers = new Headers(options.headers); if (state.token) headers.set("Authorization",`Bearer ${state.token}`);
-  headers.set("X-ACKDeck-Schema","5");
+  headers.set("X-ACKDeck-Schema","6");
   let response:Response;try{response=await fetch(`/api/${path}`,{...options,headers,cache:"no-store",signal:AbortSignal.timeout(20000)});}catch{throw new Error("Sunucuya ulaşılamadı. İnternet bağlantısını kontrol edin.");}
   let result:T & {error?:string};try{result=await response.json();}catch{throw new Error("Sunucu yanıtı alınamadı. Daha sonra tekrar deneyin.");} if (!response.ok) throw new Error(result.error || "Sunucuya ulaşılamadı."); return result;
 }
@@ -31,7 +32,7 @@ export async function synchronize(initial: MobileState, request = api, persist =
   if (!state.token) return state;
   // Re-read previously skipped 1.1 kinds on upgrade, retaining queued edits and
   // their versions. This does not clear or replace the paired device token.
-  if(state.syncSchema!==5){state.cursor=0;state.syncSchema=5;}
+  if(state.syncSchema!==6){state.cursor=0;state.syncSchema=6;}
   let attempts = 0;
   while (state.queue.length && attempts++ < 80) {
     const mutation = state.queue[0];
@@ -41,6 +42,31 @@ export async function synchronize(initial: MobileState, request = api, persist =
       const related = state.queue.filter(row => row.kind === mutation.kind && row.id === mutation.id);
       const latestLocal = related.at(-1)!;
       const baseNote = mutation.kind === "notes" ? state.baseNotes?.[mutation.id] : undefined;
+      if (
+        mutation.kind === "pomodoroLogs" &&
+        !latestLocal.deleted &&
+        latestLocal.data &&
+        result.record &&
+        !result.record.deleted &&
+        result.record.data
+      ) {
+        const merged = mergePomodoroLogDay(latestLocal.data as PomodoroLogDay, result.record.data as PomodoroLogDay);
+        const mergedMutation: Mutation = {
+          mutationId: crypto.randomUUID(),
+          kind: "pomodoroLogs",
+          id: mutation.id,
+          baseVersion: result.record.version,
+          data: merged,
+          deleted: false,
+        };
+        state.records = [
+          ...state.records.filter(row => row.kind !== "pomodoroLogs" || row.id !== mutation.id),
+          { kind: "pomodoroLogs", id: mutation.id, version: result.record.version + 1, data: merged, deleted: false, updatedAt: Date.now() },
+        ];
+        state.queue = [mergedMutation, ...state.queue.filter(row => row.kind !== mutation.kind || row.id !== mutation.id)];
+        await persist(state);
+        continue;
+      }
       if (
         mutation.kind === "notes" &&
         !latestLocal.deleted &&

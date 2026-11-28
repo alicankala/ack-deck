@@ -1,4 +1,5 @@
 import { useEffect, useState } from "react";
+import { recordPomodoroSession } from "../../shared/pomodoroHistory";
 import { dateKey } from "../../shared/weeklyPlan";
 
 export type PomodoroMode = "pomodoro" | "shortBreak" | "longBreak";
@@ -117,6 +118,19 @@ function defaultState(today = dateKey(new Date())): MobilePomodoroState {
   };
 }
 
+function emitMobileSessionCompleted(dateStr: string, addedMinutes: number, now = Date.now()) {
+  const entry = recordPomodoroSession(dateStr, addedMinutes, now);
+  try {
+    if (typeof window !== "undefined" && typeof window.dispatchEvent === "function" && typeof CustomEvent !== "undefined") {
+      window.dispatchEvent(
+        new CustomEvent("ack-mobile-pomodoro-session-completed", {
+          detail: { date: dateStr, minutes: addedMinutes, entry },
+        }),
+      );
+    }
+  } catch {}
+}
+
 export function loadInitialMobilePomodoroState(now = Date.now()): MobilePomodoroState {
   const today = dateKey(new Date(now));
   const base = defaultState(today);
@@ -162,9 +176,11 @@ export function loadInitialMobilePomodoroState(now = Date.now()): MobilePomodoro
     if (parsed.isRunning && typeof parsed.endTimeMs === "number") {
       if (now >= parsed.endTimeMs) {
         if (curMode === "pomodoro") {
-          const finishedToday = dateKey(new Date(parsed.endTimeMs)) === today;
+          const finishedDate = dateKey(new Date(parsed.endTimeMs));
+          const finishedToday = finishedDate === today;
           const nextSessions = finishedToday ? curSessions + 1 : 0;
           const addedMin = Math.max(1, Math.round(totalSeconds / 60));
+          emitMobileSessionCompleted(finishedDate, addedMin, parsed.endTimeMs);
           const nextFocusMinutes = finishedToday ? curFocusMinutes + addedMin : 0;
           const activeTarget = isStaleStudyTarget(target, today) ? undefined : target;
           const nextRemaining = activeTarget
@@ -308,6 +324,7 @@ function finishPhase() {
   if (prev.mode === "pomodoro") {
     const nextSessions = prev.completedSessions + 1;
     const addedMinutes = Math.max(1, Math.round(prev.totalSeconds / 60));
+    emitMobileSessionCompleted(today, addedMinutes);
     const nextFocusMinutes = (prev.completedFocusMinutes ?? prev.completedSessions * 25) + addedMinutes;
     const isLong = nextSessions % 4 === 0;
     const nextMode: PomodoroMode = isLong ? "longBreak" : "shortBreak";

@@ -76,6 +76,26 @@
   border-top: 1px solid var(--app-border, rgba(255, 255, 255, 0.08));
 }
 
+.pomodoro-history-btn {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  width: 100%;
+  padding: 0.4rem 0.65rem;
+  border-radius: 0.5rem;
+  border: 1px solid var(--app-accent-border, rgba(56, 189, 248, 0.28));
+  background: var(--app-accent-soft, rgba(56, 189, 248, 0.12));
+  color: var(--app-accent, #38bdf8);
+  font-size: 0.76rem;
+  font-weight: 600;
+  cursor: pointer;
+  transition: background 140ms ease, border-color 140ms ease, filter 140ms ease;
+}
+
+.pomodoro-history-btn:hover {
+  filter: brightness(1.1);
+}
+
 .dashboard-pomodoro .dashboard-section-top {
   display: grid;
   grid-template-columns: auto minmax(0, 1fr) auto;
