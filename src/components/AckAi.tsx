@@ -216,7 +216,73 @@ export function AckAi({ messages, onMessagesChange, onOpenSettings, onNavigate, 
     }
   }
 
-  return <div className="ai-page">
+  const composerEl = (
+    <div className="ai-composer-dock ai-capsule-dock">
+      {(model === "fast" ? quota.fastRemaining <= 0 : quota.powerfulRemaining <= 0) && (
+        <div className="ai-quota-alert-banner" role="alert">
+          <Icon name="info" size={17} />
+          <span>Seçili <strong>{model === "fast" ? "Hızlı" : "Güçlü"}</strong> modelin tahmini günlük ücretsiz kullanım kotası tükendi. Diğer modele geçebilirsiniz.</span>
+        </div>
+      )}
+      {error && <div className="ai-error" role="alert"><Icon name="info" size={17} />{error}</div>}
+      <form className="ai-composer ai-capsule-form" onSubmit={send}>
+        {attachment && (
+          <div className="ai-capsule-attachment" role="status">
+            {attachmentPreview && <img className="ai-attachment-preview" src={attachmentPreview} alt="Gönderilecek görüntünün önizlemesi" />}
+            <span className="ai-capsule-attachment-name">{attachment.name} · {Math.ceil(attachment.size / 1024)} KB</span>
+            <button type="button" className="ai-capsule-attachment-remove" disabled={sending} onClick={removeAttachment} aria-label="Dosyayı kaldır">✕</button>
+          </div>
+        )}
+        <label className="sr-only" htmlFor="ai-prompt">ACK AI mesajı</label>
+        <textarea
+          id="ai-prompt"
+          value={draft}
+          onChange={(event) => setDraft(event.target.value)}
+          onPaste={event => {
+            const file = Array.from(event.clipboardData.files).find(item => item.type.startsWith("image/"));
+            if (file) { event.preventDefault(); void addAttachment(file); }
+          }}
+          onKeyDown={handleKeyDown}
+          placeholder={pending ? "Önce işlemi onaylayın veya iptal edin" : hasKey ? "ACK AI'a sor..." : "Yerel komut yaz veya Ayarlar'dan Gemini anahtarı ekle..."}
+          maxLength={8000}
+          rows={2}
+          disabled={sending || !!pending}
+        />
+        <div className="ai-capsule-bottom">
+          <button
+            className="ai-capsule-attach-btn"
+            type="button"
+            disabled={blocked || sending || attaching || !!pending}
+            onClick={() => void addAttachment()}
+            title="Dosya ekle (PNG, JPEG, WebP, PDF, TXT · maks 8 MB)"
+            aria-label="Dosya ekle"
+          >
+            {attaching ? "…" : "+"}
+          </button>
+          <div className="ai-capsule-right">
+            <label className="ai-capsule-model">
+              <span className="sr-only">Yanıt modeli</span>
+              <select value={model} onChange={event => chooseModel(event.target.value as AiModel)} disabled={sending || blocked}>
+                <option value="fast">⚡ Hızlı</option>
+                <option value="powerful">🧠 Güçlü</option>
+              </select>
+            </label>
+            <button
+              className="ai-capsule-send-btn"
+              type="submit"
+              disabled={blocked || sending || attaching || !!pending || !draft.trim()}
+              aria-label="Gönder"
+              title="Gönder (Enter)"
+            >
+              ↑
+            </button>
+          </div>
+        </div>
+      </form>
+    </div>
+  );
+
+  return <div className="ai-page ai-minimal-page">
     {!hidePageHeading && (
       <header className="feature-heading ai-heading">
         <div className="ai-page-title"><span className="ai-page-mark"><Icon name="spark" size={24}/></span><div><h1>ACK AI</h1><p>Düşün, planla, harekete geç.</p></div></div>
@@ -228,59 +294,51 @@ export function AckAi({ messages, onMessagesChange, onOpenSettings, onNavigate, 
         </div>
       </header>
     )}
-    <div className="ai-pane-top">
-      <div className="ai-pane-status-group">
-        <span className={`ai-status-pill ${hasKey === true ? "is-ready" : hasKey === false ? "is-local" : "is-checking"}`}>
-          <span className="ai-status-dot" aria-hidden="true" />
-          {hasKey === true ? "Gemini Bağlı" : hasKey === false ? "Yerel Mod" : "Kontrol ediliyor"}
-        </span>
-        <span className="ai-header-pill is-muted">
-          {model === "fast" ? "⚡ Hızlı model" : "🧠 Güçlü model"}
-        </span>
-      </div>
-      <div className="ai-pane-actions">
-        {messages.length > 0 && (
-          <span className="ai-header-pill is-muted">{messages.length} mesaj</span>
-        )}
-        {hasKey === false && (
-          <button type="button" className="button button-secondary" onClick={onOpenSettings}>
-            API Anahtarı Bağla
-          </button>
-        )}
-      </div>
-    </div>
-    <section className="ai-panel surface" aria-label="ACK AI sohbeti">
-      <div className="ai-messages" aria-live="polite">
-        {messages.length === 0 ? <div className="ai-empty">
-          <div className="ai-empty-icon"><Icon name="spark" size={28} /></div>
-          <h2>Ne yapmak istersin?</h2>
-          <p>Gününü planla, bir fikri netleştir ya da kayıtlarınla çalış.</p>
-          <div className="ai-starter-grid">{starters.map(starter=><button type="button" className="ai-starter-card" key={starter.title} disabled={blocked || sending || attaching || !!pending} onClick={()=>{setDraft(starter.text);document.getElementById("ai-prompt")?.focus();}}><Icon name={starter.icon} size={22}/><strong>{starter.title}</strong><small>{starter.hint}</small><span aria-hidden="true">↗</span></button>)}</div>
-          {hasKey === false && <div className="ai-connect-card"><Icon name="info" size={18}/><div><strong>Yerel komutlar hazır</strong><p>Serbest sohbet için Gemini anahtarını bağla.</p></div><button className="button button-secondary" type="button" onClick={onOpenSettings}>Bağla</button></div>}
-        </div> : messages.map((message, index) => <div className={"ai-message " + message.role} key={index}>
-          <span className="ai-avatar">{message.role === "user" ? "S" : <Icon name="spark" size={18} />}</span>
-          <div className="ai-message-body"><span className="ai-message-label">{message.role === "user" ? "Sen" : "ACK AI"}</span><div className="ai-bubble">{message.role === "user" ? message.text : <MarkdownText text={message.text}/>}</div>{message.role !== "user" && !!message.text.trim() && <AiResponseActions text={message.text} disabled={blocked || sending} onNavigate={onNavigate}/>}{message.attachments?.map((file, i) => <small className="ai-source" key={i}>Ek: {file.name} · {file.mime} · {Math.ceil(file.size / 1024)} KB</small>)}{!!message.sources?.length && <small className="ai-source">ACKDeck verileri kullanıldı: {message.sources.map((source) => SOURCE_LABELS[source]).join(", ")}</small>}{!!message.references?.length&&<div className="ai-record-links">{message.references.map(ref=><button key={ref.source+ref.id} type="button" onClick={()=>onNavigate({page:ref.source as NavigationTarget["page"],id:ref.id})}>{ref.label}</button>)}</div>}</div>
-        </div>)}
-        {pending && <div className="ai-confirm" role="group" aria-label="ACK AI işlem onayı"><p>{pending.question}</p>{pending.action.type === "batch" && <div className="ai-record-links">{pending.action.actions.map((_, index) => <button key={index} type="button" disabled={sending} onClick={() => choosePlannedAction(index)}>Yalnız {index + 1}. işlemi incele</button>)}</div>}<button className="button button-primary" type="button" onClick={confirmAction} disabled={sending}>{pending.action.type === "batch" ? "Hepsini uygula" : pending.action.type === "open_workspace" ? "Çalışmaya Başla" : "Onayla"}</button><button className="button button-secondary" type="button" onClick={() => { cancelConfirmation(pending); setPending(null); setError(""); onMessagesChange((current) => [...current, { role: "model", text: "İşlem iptal edildi. Değişiklik yapılmadı." }]); }} disabled={sending}>İptal</button></div>}
-        {sending && <div className="ai-message model"><span className="ai-avatar"><Icon name="spark" size={18} /></span><div className="ai-message-body"><span className="ai-message-label">ACK AI</span><div className="ai-bubble ai-loading" role="status">{pending ? "İşlem uygulanıyor" : "Yanıt hazırlanıyor"}<span className="loading-dots">...</span></div></div></div>}
-        <div ref={bottomRef} />
-      </div>
-      {(model === "fast" ? quota.fastRemaining <= 0 : quota.powerfulRemaining <= 0) && (
-        <div className="ai-quota-alert-banner" role="alert">
-          <Icon name="info" size={17} />
-          <span>Seçili <strong>{model === "fast" ? "Hızlı" : "Güçlü"}</strong> modelin tahmini günlük ücretsiz kullanım kotası tükendi. Diğer modele geçebilirsiniz.</span>
+    <section className={`ai-panel ai-minimal-panel ${messages.length === 0 ? "is-empty-chat" : ""}`} aria-label="ACK AI sohbeti">
+      {messages.length === 0 ? (
+        <div className="ai-hero-center">
+          <div className="ai-hero-heading">
+            <span className="ai-hero-mark" aria-hidden="true"><Icon name="spark" size={24} /></span>
+            <h2>Nereden başlayalım?</h2>
+          </div>
+          {composerEl}
+          <div className="ai-starter-pills">
+            {starters.map(starter => (
+              <button
+                type="button"
+                className="ai-starter-pill"
+                key={starter.title}
+                disabled={blocked || sending || attaching || !!pending}
+                onClick={() => { setDraft(starter.text); document.getElementById("ai-prompt")?.focus(); }}
+              >
+                <Icon name={starter.icon} size={15} />
+                <span>{starter.title}</span>
+              </button>
+            ))}
+          </div>
+          {hasKey === false && (
+            <div className="ai-connect-pill">
+              <span>Yerel komutlar hazır · Serbest sohbet için</span>
+              <button type="button" onClick={onOpenSettings}>Gemini anahtarını bağla</button>
+            </div>
+          )}
         </div>
+      ) : (
+        <>
+          <div className="ai-messages ai-minimal-messages" aria-live="polite">
+            <div className="ai-messages-inner">
+              {messages.map((message, index) => <div className={"ai-message " + message.role} key={index}>
+                <span className="ai-avatar">{message.role === "user" ? "S" : <Icon name="spark" size={16} />}</span>
+                <div className="ai-message-body"><span className="ai-message-label">{message.role === "user" ? "Sen" : "ACK AI"}</span><div className="ai-bubble">{message.role === "user" ? message.text : <MarkdownText text={message.text}/>}</div>{message.role !== "user" && !!message.text.trim() && <AiResponseActions text={message.text} disabled={blocked || sending} onNavigate={onNavigate}/>}{message.attachments?.map((file, i) => <small className="ai-source" key={i}>Ek: {file.name} · {file.mime} · {Math.ceil(file.size / 1024)} KB</small>)}{!!message.sources?.length && <small className="ai-source">ACKDeck verileri kullanıldı: {message.sources.map((source) => SOURCE_LABELS[source]).join(", ")}</small>}{!!message.references?.length&&<div className="ai-record-links">{message.references.map(ref=><button key={ref.source+ref.id} type="button" onClick={()=>onNavigate({page:ref.source as NavigationTarget["page"],id:ref.id})}>{ref.label}</button>)}</div>}</div>
+              </div>)}
+              {pending && <div className="ai-confirm" role="group" aria-label="ACK AI işlem onayı"><p>{pending.question}</p>{pending.action.type === "batch" && <div className="ai-record-links">{pending.action.actions.map((_, index) => <button key={index} type="button" disabled={sending} onClick={() => choosePlannedAction(index)}>Yalnız {index + 1}. işlemi incele</button>)}</div>}<button className="button button-primary" type="button" onClick={confirmAction} disabled={sending}>{pending.action.type === "batch" ? "Hepsini uygula" : pending.action.type === "open_workspace" ? "Çalışmaya Başla" : "Onayla"}</button><button className="button button-secondary" type="button" onClick={() => { cancelConfirmation(pending); setPending(null); setError(""); onMessagesChange((current) => [...current, { role: "model", text: "İşlem iptal edildi. Değişiklik yapılmadı." }]); }} disabled={sending}>İptal</button></div>}
+              {sending && <div className="ai-message model"><span className="ai-avatar"><Icon name="spark" size={16} /></span><div className="ai-message-body"><span className="ai-message-label">ACK AI</span><div className="ai-bubble ai-loading" role="status">{pending ? "İşlem uygulanıyor" : "Yanıt hazırlanıyor"}<span className="loading-dots">...</span></div></div></div>}
+              <div ref={bottomRef} />
+            </div>
+          </div>
+          {composerEl}
+        </>
       )}
-      {error && <div className="ai-error" role="alert"><Icon name="info" size={17} />{error}</div>}
-      <div className="ai-composer-dock">
-        <form className="ai-composer" onSubmit={send}>
-          <div className="ai-attachment-row"><button className="button button-secondary" type="button" disabled={blocked || sending || attaching || !!pending} onClick={() => void addAttachment()}>{attaching ? "Dosya hazırlanıyor..." : "Dosya Ekle"}</button><details className="advanced-fields"><summary>Desteklenen dosyalar</summary><small>PNG, JPEG, WebP, PDF veya UTF-8 TXT · En fazla 8 MB · TXT: 128 KB</small></details>{attachment && <div role="status">{attachmentPreview && <img className="ai-attachment-preview" src={attachmentPreview} alt="Gönderilecek görüntünün önizlemesi" />}<strong>{attachment.name}</strong> · {attachment.mime} · {Math.ceil(attachment.size / 1024)} KB<p>Bu dosya Gemini'ye gönderilecek. Gönder düğmesine basılmadan iletilmez.</p><button type="button" disabled={sending} onClick={removeAttachment}>Dosyayı kaldır</button></div>}</div>
-          <label className="sr-only" htmlFor="ai-prompt">ACK AI mesajı</label>
-          <textarea id="ai-prompt" value={draft} onChange={(event) => setDraft(event.target.value)} onPaste={event => { const file = Array.from(event.clipboardData.files).find(item => item.type.startsWith("image/")); if (file) { event.preventDefault(); void addAttachment(file); } }} onKeyDown={handleKeyDown} placeholder={pending ? "Önce işlemi onaylayın veya iptal edin" : hasKey ? "Mesajını yaz..." : "Yerel komut yazabilir veya Ayarlar'dan Gemini anahtarı ekleyebilirsin"} maxLength={8000} rows={3} disabled={sending || !!pending} />
-          <div className="ai-composer-bottom"><label className="ai-model-picker"><Icon name="spark" size={16}/><span className="sr-only">Yanıt modeli</span><select value={model} onChange={event=>chooseModel(event.target.value as AiModel)} disabled={sending || blocked}><option value="fast">Hızlı model</option><option value="powerful">Güçlü model</option></select></label><button className="button button-primary" type="submit" disabled={blocked || sending || attaching || !!pending || !draft.trim()}>Gönder <Icon name="arrowRight" size={16} /></button></div>
-          <div className="ai-composer-help"><small>Enter ile gönder · Shift+Enter ile yeni satır</small><details className="ai-privacy"><summary>Gizlilik ve kullanım</summary><p>Mesajın ve yalnızca ilgili ACKDeck verileri Gemini'ye gönderilir. Seçtiğin dosya yalnız Gönder ile iletilir. İşlemler için onayın istenir; sohbet geçmişi bu bilgisayarda saklanır. Güçlü modelin ücretsiz kotası daha sınırlı olabilir.</p></details></div>
-        </form>
-      </div>
     </section>
   </div>;
 }

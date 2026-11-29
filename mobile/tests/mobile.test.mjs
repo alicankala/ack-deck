@@ -1072,6 +1072,8 @@ test('Task 10 Fix Round 1: useMobileAppController splits cleanly under size limi
           return {
             MEDIA_TYPE_ICONS: { movie: '🎬', series: '📺', book: '📚', game: '🎮' },
             MEDIA_TYPE_LABELS: { movie: 'Film', series: 'Dizi', book: 'Kitap', game: 'Oyun' },
+            averageSeasonRating: (list) => (list && list.length ? Math.round((list.reduce((a, b) => a + b.rating, 0) / list.length) * 10) / 10 : undefined),
+            localMediaDate: () => '2026-11-29',
           };
         }
         if (id === '../../shared/mediaSearch') {

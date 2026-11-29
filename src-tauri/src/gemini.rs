@@ -42,7 +42,6 @@ pub enum AckSource {
     Archive,
     Files,
     Speed,
-    Pc,
     Ip,
     Settings,
     Workspaces,
@@ -71,7 +70,6 @@ impl AckSource {
             Self::Archive => "Arşiv",
             Self::Files => "Dosya metadata",
             Self::Speed => "Son hız testi",
-            Self::Pc => "PC Durumu",
             Self::Ip => "IP bilgileri",
             Self::Settings => "Yerel tercihler",
             Self::Workspaces => "Çalışma Alanları",
@@ -600,8 +598,8 @@ mod tests {
             text: "PC durumum nasıl?".into(),
         }];
         let context = vec![AckContext {
-            source: AckSource::Pc,
-            data: format!("CPU 10%; {fake_secret}"),
+            source: AckSource::Tasks,
+            data: format!("Görev 10%; {fake_secret}"),
         }];
         let payload = chat_payload(&messages, &context, fake_secret).unwrap();
         assert!(!payload.to_string().contains(fake_secret));

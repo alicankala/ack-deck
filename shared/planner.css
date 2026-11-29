@@ -298,14 +298,14 @@
 }
 
 
-/* Exam & Attendance Calendar Enhancements */
-.calendar-legend .exam { color: #c084fc; font-weight: 600; }
-.calendar-legend .exam::before { content: "● "; color: #a855f7; }
+/* Exam & Attendance Calendar Enhancements (Distinct 4-color legend: Green Study, Coral Red Exam, Blue Task, Purple Payment) */
+.calendar-legend .exam { color: inherit; font-weight: 500; }
+.calendar-legend .exam::before { background: #f87171; }
 
 .calendar-exam-btn {
-  background: rgba(168, 85, 247, 0.15);
-  border: 1px solid rgba(168, 85, 247, 0.35);
-  color: #d8b4fe;
+  background: rgba(248, 113, 113, 0.14);
+  border: 1px solid rgba(248, 113, 113, 0.38);
+  color: #fca5a5;
   font-size: .85rem;
   font-weight: 650;
   padding: .4rem .85rem;
@@ -317,22 +317,23 @@
   gap: .35rem;
 }
 .calendar-exam-btn:hover {
-  background: rgba(168, 85, 247, 0.28);
+  background: rgba(248, 113, 113, 0.25);
   color: #fff;
-  border-color: #a855f7;
+  border-color: #f87171;
 }
 
 .month-event-pill.exam {
-  background: rgba(168, 85, 247, 0.2);
-  border-color: rgba(168, 85, 247, 0.45);
-  color: #e9d5ff;
+  background: rgba(248, 113, 113, 0.2);
+  border-left: 2px solid #f87171;
+  color: #fecaca;
 }
 .calendar-event.is-exam-event {
-  background: linear-gradient(135deg, rgba(88, 28, 135, 0.35), rgba(168, 85, 247, 0.15));
-  border-color: #a855f7;
+  background: rgba(239, 68, 68, 0.14);
+  border-color: rgba(248, 113, 113, 0.45);
+  border-left-color: #f87171;
 }
 .calendar-event.is-exam-event strong {
-  color: #f3e8ff;
+  color: #fee2e2;
 }
 
 /* Study Attendance Controls */

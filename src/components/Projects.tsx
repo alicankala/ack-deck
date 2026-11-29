@@ -1,4 +1,3 @@
-import { ProjectHub } from "./ProjectHub";
 import type { NavigationTarget } from "../navigation";
 import { moveTo, moveBy } from "../reorder";
 import { EditorDialog } from "./EditorDialog";
@@ -28,10 +27,8 @@ function formatDisplayPath(path?: string): string {
   return path;
 }
 
-export function Projects({ projects, onChange, fullPage = false, initialId, initialTool, onNavigate, onAskAi }: Props) {
+export function Projects({ projects, onChange, fullPage = false, initialId, initialTool }: Props) {
   useEffect(() => { if (initialId) document.getElementById("project-" + initialId)?.scrollIntoView({ block: "center" }); }, [initialId]);
-  const [hubId,setHubId]=useState(initialId??"");
-  useEffect(()=>{if(hubId)document.getElementById("project-work-summary")?.scrollIntoView({block:"start",behavior:"smooth"});},[hubId]);
   const [editor, setEditor] = useState<Editor | null>(null);
   const [deleteId, setDeleteId] = useState<string | null>(null);
   const [dragged,setDragged]=useState<string|null>(null),[dragOver,setDragOver]=useState<string|null>(null);
@@ -162,12 +159,11 @@ export function Projects({ projects, onChange, fullPage = false, initialId, init
             <div className="project-grid">
               {projects.map((project, index) => <article draggable={!busy} onDragStart={event=>{setDragged(project.id);event.dataTransfer.setData("text/plain",project.id);event.dataTransfer.effectAllowed="move";}} onDragOver={event=>{if(dragged){event.preventDefault();setDragOver(project.id);}}} onDrop={event=>{event.preventDefault();if(dragged)onChange(moveTo(projects,dragged,project.id));setDragged(null);setDragOver(null);}} onDragEnd={()=>{setDragged(null);setDragOver(null);}} id={"project-" + project.id} className={"project-card surface " + (initialId === project.id ? "record-highlight " : "")+(dragged===project.id?"dragging ":"")+(dragOver===project.id?"drag-over":"")} key={project.id}>
                 <div className="project-top"><span className="project-avatar">{project.name.trim().charAt(0).toLocaleUpperCase("tr-TR") || "P"}</span><span className="project-number">{String(index + 1).padStart(2, "0")} / {String(projects.length).padStart(2, "0")}</span></div>
-                <div className="project-info"><h3><button className="project-hub-open" onClick={()=>setHubId(hubId===project.id?"":project.id)}>{project.name}</button></h3>{project.nextStep&&<p className="project-next-step">→ {project.nextStep}</p>}<p>{project.description || "Açıklama yok"}</p><span className="project-path" title={formatDisplayPath(project.folderPath)}>{formatDisplayPath(project.folderPath) || "Klasör bağlanmadı"}</span></div>
+                <div className="project-info"><h3>{project.name}</h3>{project.nextStep&&<p className="project-next-step">→ {project.nextStep}</p>}<p>{project.description || "Açıklama yok"}</p><span className="project-path" title={formatDisplayPath(project.folderPath)}>{formatDisplayPath(project.folderPath) || "Klasör bağlanmadı"}</span></div>
                 <div className="project-actions"><button type="button" aria-label={project.name + " klasörünü aç"} onClick={() => launch(project, "open_project_folder")} disabled={!project.folderPath || busy}>Klasörü Aç</button><button type="button" aria-label={project.name + " projesini VS Code'da aç"} onClick={() => launch(project, "open_project_in_vscode")} disabled={!project.folderPath || busy}>VS Code'da Aç</button><ActionMenu label={project.name+" işlemleri"}><button type="button" disabled={index===0||busy} onClick={()=>onChange(moveBy(projects,project.id,-1))}>Öne taşı</button><button type="button" disabled={index===projects.length-1||busy} onClick={()=>onChange(moveBy(projects,project.id,1))}>Arkaya taşı</button><button type="button" aria-label={project.name + " projesini düzenle"} onClick={() => startEdit(project)}>Düzenle</button><button className="project-delete" type="button" aria-label={project.name + " projesini sil"} onClick={() => setDeleteId(project.id)}>Sil</button></ActionMenu></div>
                 {deleteId === project.id && <div className="project-confirm"><span>Bu proje silinsin mi?</span><button type="button" aria-label={project.name + " projesini silmeyi onayla"} onClick={() => remove(project.id)}>Evet, sil</button><button type="button" onClick={() => setDeleteId(null)}>Vazgeç</button></div>}
               </article>)}
             </div>
-            {hubId && projects.find(p=>p.id===hubId) && <ProjectHub key={hubId} project={projects.find(p=>p.id===hubId)!} onChange={patch=>onChange(projects.map(p=>p.id===hubId?{...p,...patch}:p))} onNavigate={onNavigate} onAskAi={onAskAi}/> }
           </div>
 
           <div className="projects-split-right">
@@ -234,7 +230,7 @@ export function Projects({ projects, onChange, fullPage = false, initialId, init
         <div className="project-grid">
           {projects.map((project, index) => <article draggable={!busy} onDragStart={event=>{setDragged(project.id);event.dataTransfer.setData("text/plain",project.id);event.dataTransfer.effectAllowed="move";}} onDragOver={event=>{if(dragged){event.preventDefault();setDragOver(project.id);}}} onDrop={event=>{event.preventDefault();if(dragged)onChange(moveTo(projects,dragged,project.id));setDragged(null);setDragOver(null);}} onDragEnd={()=>{setDragged(null);setDragOver(null);}} id={"project-" + project.id} className={"project-card surface " + (initialId === project.id ? "record-highlight " : "")+(dragged===project.id?"dragging ":"")+(dragOver===project.id?"drag-over":"")} key={project.id}>
             <div className="project-top"><span className="project-avatar">{project.name.trim().charAt(0).toLocaleUpperCase("tr-TR") || "P"}</span><span className="project-number">{String(index + 1).padStart(2, "0")} / {String(projects.length).padStart(2, "0")}</span></div>
-            <div className="project-info"><h3><button className="project-hub-open" onClick={()=>setHubId(hubId===project.id?"":project.id)}>{project.name}</button></h3>{project.nextStep&&<p className="project-next-step">→ {project.nextStep}</p>}<p>{project.description || "Açıklama yok"}</p><span className="project-path" title={formatDisplayPath(project.folderPath)}>{formatDisplayPath(project.folderPath) || "Klasör bağlanmadı"}</span></div>
+            <div className="project-info"><h3>{project.name}</h3>{project.nextStep&&<p className="project-next-step">→ {project.nextStep}</p>}<p>{project.description || "Açıklama yok"}</p><span className="project-path" title={formatDisplayPath(project.folderPath)}>{formatDisplayPath(project.folderPath) || "Klasör bağlanmadı"}</span></div>
             <div className="project-actions"><button type="button" aria-label={project.name + " klasörünü aç"} onClick={() => launch(project, "open_project_folder")} disabled={!project.folderPath || busy}>Klasörü Aç</button><button type="button" aria-label={project.name + " projesini VS Code'da aç"} onClick={() => launch(project, "open_project_in_vscode")} disabled={!project.folderPath || busy}>VS Code'da Aç</button><ActionMenu label={project.name+" işlemleri"}><button type="button" disabled={index===0||busy} onClick={()=>onChange(moveBy(projects,project.id,-1))}>Öne taşı</button><button type="button" disabled={index===projects.length-1||busy} onClick={()=>onChange(moveBy(projects,project.id,1))}>Arkaya taşı</button><button type="button" aria-label={project.name + " projesini düzenle"} onClick={() => startEdit(project)}>Düzenle</button><button className="project-delete" type="button" aria-label={project.name + " projesini sil"} onClick={() => setDeleteId(project.id)}>Sil</button></ActionMenu></div>
             {deleteId === project.id && <div className="project-confirm"><span>Bu proje silinsin mi?</span><button type="button" aria-label={project.name + " projesini silmeyi onayla"} onClick={() => remove(project.id)}>Evet, sil</button><button type="button" onClick={() => setDeleteId(null)}>Vazgeç</button></div>}
           </article>)}

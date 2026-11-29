@@ -53,6 +53,7 @@ ACKDeck is a personal, local-first Windows desktop application and companion mob
 
 > [!IMPORTANT]
 > **DÜRÜSTLÜK & EKSİKSİZ UYGULAMA DİSİPLİNİ:**
+> - **Onaysız Koda Dalma Yasağı:** Kullanıcı fikir, öneri, soru veya karşılaştırma sorduğunda ("hangisi mantıklı", "fikir ver", "sence nasıl" vb.) açıkça "yap / uygula / başla" demeden ASLA dosya oluşturma, düzenleme veya kod değişikliği yapma; önce cevabını ver ve onay bekle.
 > - **Uydurma / Varsayım Yasağı:** Dosya içeriğini, alan/fonksiyon adlarını veya kullanıcı niyetini asla tahmin etme; önce ilgili dosyayı oku/ara, istek belirsizse kod yazmadan önce netleştir.
 > - **Yarıda Bırakma Yasağı:** İstenen işi eksik bırakıp ya da detayları atlayıp "bitti" deme; tüm parçaları uçtan uca tamamla ve gerçek derleme/test çıktısıyla doğrula.
 > - **Dürüst Raporlama:** Bir adım başarısız olduysa, doğrulanmadıysa veya belirsizse açıkça söyle; geçiştirme veya varsayımsal başarı beyanı yapma.

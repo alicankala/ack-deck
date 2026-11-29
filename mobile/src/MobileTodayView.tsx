@@ -96,6 +96,8 @@ export function MobileTodayView({
         todayStudyBlocks={todayStudyBlocks}
         allWeekStudyBlocks={allWeekStudyBlocks}
         attendance={attendance}
+        records={records}
+        onSaveMutation={onSaveMutation}
         busy={busy}
         isCollapsed={isCollapsed("tasks")}
         onToggleCollapse={() => toggleCard("tasks")}

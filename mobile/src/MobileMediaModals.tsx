@@ -1,10 +1,13 @@
 import { useEffect, useRef, useState, type FormEvent } from "react";
 import {
+  averageSeasonRating,
+  localMediaDate,
   MEDIA_TYPE_ICONS,
   MEDIA_TYPE_LABELS,
   type MediaItem,
   type MediaStatus,
   type MediaType,
+  type SeasonRating,
 } from "../../shared/media";
 import {
   fetchMediaRating,
@@ -36,9 +39,53 @@ export function MobileMediaFormModal({
   const [suggestions, setSuggestions] = useState<MediaSearchCandidate[]>([]);
   const [searchingMeta, setSearchingMeta] = useState(false);
   const [searchHasQueried, setSearchHasQueried] = useState(false);
+  const [manualRatingOverride, setManualRatingOverride] = useState<boolean>(() => {
+    const avg = averageSeasonRating(editor.seasonRatings);
+    return editor.rating !== undefined && avg !== undefined && Math.abs(editor.rating - avg) >= 0.01;
+  });
   const suppressedLookupKeyRef = useRef<string | null>(
     initialSuppressLookup ? `${editor.type}\0${editor.title.trim()}` : null
   );
+
+  const seasonRatings = editor.seasonRatings ?? [];
+  const seasonAvg = editor.type === "series" ? averageSeasonRating(seasonRatings) : undefined;
+  const isFollowingSeasonAvg =
+    editor.type === "series" &&
+    editor.status === "completed" &&
+    seasonAvg !== undefined &&
+    !manualRatingOverride &&
+    editor.rating !== undefined &&
+    Math.abs(editor.rating - seasonAvg) < 0.01;
+
+  const updateSeasonRatings = (nextSeasons: SeasonRating[]) => {
+    const nextAvg = averageSeasonRating(nextSeasons);
+    const updated: MediaItem = {
+      ...editor,
+      seasonRatings: nextSeasons.length > 0 ? nextSeasons : undefined,
+    };
+    if (editor.status === "completed" && !manualRatingOverride && nextAvg !== undefined) {
+      updated.rating = nextAvg;
+    }
+    onChangeEditor(updated);
+  };
+
+  const handleAddSeason = () => {
+    const nextSeasonNum = seasonRatings.reduce((max, s) => Math.max(max, s.season), 0) + 1;
+    if (nextSeasonNum > 100) return;
+    updateSeasonRatings([...seasonRatings, { season: nextSeasonNum, rating: 8 }]);
+  };
+
+  const handleChangeSeasonRating = (season: number, value: number) => {
+    if (!Number.isFinite(value)) return;
+    const clamped = Math.max(1, Math.min(10, Math.round(value * 10) / 10));
+    updateSeasonRatings(
+      seasonRatings.map((s) => (s.season === season ? { ...s, rating: clamped } : s))
+    );
+  };
+
+  const handleRemoveSeason = (season: number) => {
+    updateSeasonRatings(seasonRatings.filter((s) => s.season !== season));
+  };
 
   const triggerImmediateLookup = async (forcedQuery?: string) => {
     const q = (forcedQuery ?? editor.title).trim();
@@ -291,12 +338,17 @@ export function MobileMediaFormModal({
                   const nextStatus = e.target.value as MediaStatus;
                   const updated = { ...editor, status: nextStatus };
                   if (nextStatus === "completed") {
-                    if (updated.rating === undefined) updated.rating = 8;
-                    if (!updated.completedDate) updated.completedDate = new Date().toISOString().slice(0, 10);
+                    if (editor.type === "series" && seasonAvg !== undefined && !manualRatingOverride) {
+                      updated.rating = seasonAvg;
+                    } else if (updated.rating === undefined) {
+                      updated.rating = seasonAvg ?? 8;
+                    }
                   } else if (nextStatus === "planned") {
                     delete updated.rating;
                     delete updated.completedDate;
+                    delete updated.seasonRatings;
                   } else if (nextStatus === "in_progress") {
+                    delete updated.rating;
                     delete updated.completedDate;
                   }
                   onChangeEditor(updated);
@@ -311,15 +363,39 @@ export function MobileMediaFormModal({
 
             {editor.status === "completed" ? (
               <label className="mobile-field" style={{ display: "flex", flexDirection: "column", gap: "4px" }}>
-                <span className="mobile-media-muted" style={{ fontSize: "12px" }}>Puan (1-10)</span>
+                <div className="mobile-media-rating-label-row">
+                  <span className="mobile-media-muted" style={{ fontSize: "12px" }}>Puan (1-10)</span>
+                  {seasonAvg !== undefined && (
+                    isFollowingSeasonAvg ? (
+                      <span className="mobile-media-avg-auto">Ort.</span>
+                    ) : (
+                      <button
+                        type="button"
+                        className="mobile-media-avg-btn"
+                        onClick={() => {
+                          setManualRatingOverride(false);
+                          onChangeEditor({ ...editor, rating: seasonAvg });
+                        }}
+                      >
+                        Ort: {seasonAvg}
+                      </button>
+                    )
+                  )}
+                </div>
                 <input
                   type="number"
                   min="1"
                   max="10"
-                  step="0.5"
+                  step="0.1"
                   className="mobile-media-field-input"
-                  value={editor.rating ?? 8}
-                  onChange={(e) => onChangeEditor({ ...editor, rating: Number(e.target.value) })}
+                  value={editor.rating ?? seasonAvg ?? 8}
+                  onChange={(e) => {
+                    const val = Number(e.target.value);
+                    if (seasonAvg !== undefined && Math.abs(val - seasonAvg) >= 0.01) {
+                      setManualRatingOverride(true);
+                    }
+                    onChangeEditor({ ...editor, rating: val });
+                  }}
                   style={{ padding: "8px" }}
                 />
               </label>
@@ -352,8 +428,57 @@ export function MobileMediaFormModal({
             )}
           </div>
 
+          {editor.type === "series" && editor.status !== "planned" && (
+            <div className="mobile-media-seasons-box">
+              <div className="mobile-media-seasons-top">
+                <span className="mobile-media-seasons-title">
+                  📺 Sezon Puanları{seasonAvg !== undefined ? ` · ⭐ ${seasonAvg}` : ""}
+                </span>
+                <button
+                  type="button"
+                  className="mobile-media-seasons-add"
+                  onClick={handleAddSeason}
+                  disabled={seasonRatings.length >= 100}
+                >
+                  + Sezon
+                </button>
+              </div>
+              {seasonRatings.length > 0 ? (
+                <div className="mobile-media-seasons-grid">
+                  {seasonRatings.map((s) => (
+                    <div key={s.season} className="mobile-media-season-row">
+                      <span className="mobile-media-season-label">S{s.season}</span>
+                      <input
+                        type="number"
+                        min="1"
+                        max="10"
+                        step="0.5"
+                        className="mobile-media-field-input mobile-media-season-input"
+                        value={s.rating}
+                        onChange={(e) => handleChangeSeasonRating(s.season, Number(e.target.value))}
+                        aria-label={`${s.season}. Sezon Puanı`}
+                      />
+                      <button
+                        type="button"
+                        className="mobile-media-season-del"
+                        onClick={() => handleRemoveSeason(s.season)}
+                        aria-label={`${s.season}. sezonu kaldır`}
+                      >
+                        ✕
+                      </button>
+                    </div>
+                  ))}
+                </div>
+              ) : (
+                <span className="mobile-media-seasons-hint">
+                  Her sezonu ayrı puanla; bitirince ortalama otomatik gelir, istersen elle değiştir.
+                </span>
+              )}
+            </div>
+          )}
+
           {editor.status === "completed" && (
-            <div style={{ display: "grid", gridTemplateColumns: "1fr 1fr", gap: "8px" }}>
+            <div style={{ display: "flex", flexDirection: "column", gap: "8px" }}>
               <label className="mobile-field" style={{ display: "flex", flexDirection: "column", gap: "4px" }}>
                 <span className="mobile-media-muted" style={{ fontSize: "12px" }}>İlerleme / Detay</span>
                 <input
@@ -368,14 +493,33 @@ export function MobileMediaFormModal({
               </label>
 
               <label className="mobile-field" style={{ display: "flex", flexDirection: "column", gap: "4px" }}>
-                <span className="mobile-media-muted" style={{ fontSize: "12px" }}>Bitirme Tarihi</span>
-                <input
-                  type="date"
-                  className="mobile-media-field-input"
-                  value={editor.completedDate ?? ""}
-                  onChange={(e) => onChangeEditor({ ...editor, completedDate: e.target.value })}
-                  style={{ padding: "8px" }}
-                />
+                <span className="mobile-media-muted" style={{ fontSize: "12px" }}>Bitirme Tarihi (opsiyonel)</span>
+                <div className="mobile-media-date-row">
+                  <input
+                    type="date"
+                    className="mobile-media-field-input"
+                    value={editor.completedDate ?? ""}
+                    onChange={(e) => onChangeEditor({ ...editor, completedDate: e.target.value })}
+                    style={{ padding: "8px", flex: 1, minWidth: 0 }}
+                  />
+                  {editor.completedDate ? (
+                    <button
+                      type="button"
+                      className="mobile-media-date-btn is-clear"
+                      onClick={() => onChangeEditor({ ...editor, completedDate: "" })}
+                    >
+                      Temizle
+                    </button>
+                  ) : (
+                    <button
+                      type="button"
+                      className="mobile-media-date-btn"
+                      onClick={() => onChangeEditor({ ...editor, completedDate: localMediaDate() })}
+                    >
+                      Bugün
+                    </button>
+                  )}
+                </div>
               </label>
             </div>
           )}

@@ -100,32 +100,34 @@ export function PlanCalendar({
         <div className="calendar-subbar-row">
           <div className="calendar-legend" aria-label="Takvim renkleri">
             <span className="study">Ders / Çalışma</span>
-            <span className="exam">🎓 Sınav</span>
+            <span className="exam">Sınav</span>
             <span className="tasks">Görev</span>
             <span className="subscriptions">Ödeme</span>
           </div>
-          <div className="calendar-action-buttons">
-            {onSaveExam && (
-              <button
-                type="button"
-                className="calendar-exam-btn"
-                title="Sınav tarihi ekle (Vize, Final, Büt)"
-                onClick={() => setShowExamModal(true)}
-              >
-                🎓 Sınav Ekle
-              </button>
-            )}
-            {onSaveProgram && (
-              <button
-                type="button"
-                className="calendar-programs-btn"
-                title="Ders programlarını yönet"
-                onClick={() => { setSelectedProgramId(null); setShowProgramsModal(true); }}
-              >
-                📚 Ders Programı {programs.length > 0 && <span className="calendar-programs-badge">{programs.length}</span>}
-              </button>
-            )}
-          </div>
+          {(onSaveExam || onSaveProgram) && (
+            <div className="calendar-action-buttons">
+              {onSaveExam && (
+                <button
+                  type="button"
+                  className="calendar-exam-btn"
+                  title="Sınav tarihi ekle (Vize, Final, Büt)"
+                  onClick={() => setShowExamModal(true)}
+                >
+                  🎓 Sınav Ekle
+                </button>
+              )}
+              {onSaveProgram && (
+                <button
+                  type="button"
+                  className="calendar-programs-btn"
+                  title="Ders programlarını yönet"
+                  onClick={() => { setSelectedProgramId(null); setShowProgramsModal(true); }}
+                >
+                  📚 Ders Programı {programs.length > 0 && <span className="calendar-programs-badge">{programs.length}</span>}
+                </button>
+              )}
+            </div>
+          )}
         </div>
       </div>
 

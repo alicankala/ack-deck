@@ -219,13 +219,14 @@
 }
 
 :root[data-theme="light"] .mobile-tasks-card {
-  background: #ffffff;
+  background: var(--app-surface);
   border-color: var(--app-border);
+  box-shadow: 0 1px 4px rgba(28, 25, 23, 0.06);
 }
 
 :root[data-theme="light"] .mobile-task-item {
-  background: #f8fafc;
-  border-color: #e2e8f0;
+  background: var(--app-surface-elevated);
+  border-color: var(--app-border);
 }
 
 .mobile-task-item.study-task-item.is-study-attended {
@@ -272,33 +273,60 @@
 .mobile-study-att-pair {
   display: inline-flex;
   align-items: center;
-  gap: 6px;
+  gap: 7px;
   flex-shrink: 0;
 }
 .mobile-study-att-choice {
-  width: 30px;
-  height: 30px;
-  min-width: 30px;
-  min-height: 30px;
+  width: 32px;
+  height: 32px;
+  min-width: 32px;
+  min-height: 32px;
   padding: 0;
   border-radius: 8px;
-  border: 1px solid var(--app-border, rgba(255, 255, 255, 0.14));
-  background: var(--app-surface, rgba(255, 255, 255, 0.04));
-  color: var(--app-muted, #94a3b8);
+  border: 1.5px solid var(--app-border, rgba(255, 255, 255, 0.18));
+  background: var(--app-surface, rgba(255, 255, 255, 0.06));
+  color: var(--app-text, #e2e8f0);
   display: inline-grid;
   place-items: center;
   cursor: pointer;
-  transition: background 140ms ease, border-color 140ms ease, color 140ms ease;
+  transition: background 140ms ease, border-color 140ms ease, color 140ms ease, box-shadow 140ms ease;
+}
+.mobile-study-att-choice .study-toggle-x {
+  font-size: 13px;
+  font-weight: 800;
+  line-height: 1;
+}
+.mobile-study-att-choice.is-attended {
+  border-color: rgba(52, 211, 153, 0.5);
+  background: rgba(16, 185, 129, 0.15);
+  color: #34d399;
+}
+.mobile-study-att-choice.is-skipped {
+  border-color: rgba(248, 113, 113, 0.5);
+  background: rgba(239, 68, 68, 0.15);
+  color: #f87171;
 }
 .mobile-study-att-choice.is-attended.is-active {
   background: #10b981;
   border-color: #10b981;
   color: #ffffff;
+  box-shadow: 0 0 8px rgba(16, 185, 129, 0.35);
 }
 .mobile-study-att-choice.is-skipped.is-active {
   background: #ef4444;
   border-color: #ef4444;
   color: #ffffff;
+  box-shadow: 0 0 8px rgba(239, 68, 68, 0.35);
+}
+:root[data-theme="light"] .mobile-study-att-choice.is-attended:not(.is-active) {
+  border-color: rgba(5, 150, 105, 0.48);
+  background: rgba(16, 185, 129, 0.12);
+  color: #059669;
+}
+:root[data-theme="light"] .mobile-study-att-choice.is-skipped:not(.is-active) {
+  border-color: rgba(220, 38, 38, 0.45);
+  background: rgba(239, 68, 68, 0.11);
+  color: #dc2626;
 }
 
 
@@ -588,3 +616,56 @@
   color: var(--app-text-muted, #a1a1aa);
 }
 
+
+/* Mobile Tasks Exam & Study Programs Quick Add */
+.mobile-tasks-more-add {
+  width: 28px;
+  height: 28px;
+  border-radius: 8px;
+  border: 1px solid var(--app-border-strong);
+  background: var(--app-control);
+  color: var(--app-text);
+  font-size: 13px;
+  display: inline-grid;
+  place-items: center;
+  cursor: pointer;
+}
+.mobile-tasks-quick-add-row {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 6px;
+  margin-bottom: 8px;
+}
+.mobile-tasks-quick-add-btn {
+  padding: 7px 10px;
+  border-radius: 9px;
+  border: 1px solid var(--app-border-strong);
+  background: var(--app-control);
+  color: var(--app-text);
+  font-size: 12.5px;
+  font-weight: 600;
+  cursor: pointer;
+}
+.mobile-tasks-lessons-bar {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  padding: 6px 10px;
+  margin-bottom: 6px;
+  border-radius: 9px;
+  background: var(--app-control);
+  border: 1px solid var(--app-border);
+  font-size: 12px;
+  color: var(--app-secondary);
+}
+.mobile-tasks-lessons-btn {
+  padding: 4px 10px;
+  border-radius: 7px;
+  border: 1px solid var(--app-accent-border);
+  background: var(--app-accent-soft);
+  color: var(--app-accent);
+  font-size: 12px;
+  font-weight: 650;
+  cursor: pointer;
+}

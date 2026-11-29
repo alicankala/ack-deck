@@ -435,3 +435,166 @@
 }
 
 
+
+/* Season ratings editor & completedDate quick actions (Mobile 350px-safe) */
+.mobile-media-rating-label-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 6px;
+}
+
+.mobile-media-avg-auto {
+  font-size: 11px;
+  color: var(--app-success);
+  font-weight: 600;
+}
+
+.mobile-media-avg-btn {
+  padding: 1px 6px;
+  border-radius: 999px;
+  border: 1px solid var(--app-accent-border);
+  background: var(--app-accent-soft);
+  color: var(--app-accent);
+  font-size: 11px;
+  font-weight: 600;
+  cursor: pointer;
+}
+
+.mobile-media-seasons-box {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  padding: 10px;
+  border-radius: 10px;
+  border: 1px solid var(--app-border);
+  background: var(--app-control);
+}
+
+.mobile-media-seasons-top {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+}
+
+.mobile-media-seasons-title {
+  font-size: 13px;
+  font-weight: 650;
+  color: var(--app-text);
+}
+
+.mobile-media-seasons-add {
+  padding: 5px 10px;
+  border-radius: 7px;
+  border: 1px solid var(--app-accent-border);
+  background: var(--app-accent-soft);
+  color: var(--app-accent);
+  font-size: 12px;
+  font-weight: 600;
+  cursor: pointer;
+}
+
+.mobile-media-seasons-grid {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 6px;
+}
+
+.mobile-media-season-row {
+  display: flex;
+  align-items: center;
+  gap: 5px;
+  padding: 4px 6px;
+  border-radius: 8px;
+  background: var(--app-surface);
+  border: 1px solid var(--app-border);
+}
+
+.mobile-media-season-label {
+  font-size: 12px;
+  font-weight: 650;
+  color: var(--app-muted);
+  white-space: nowrap;
+}
+
+.mobile-media-season-input {
+  width: 100%;
+  min-width: 0;
+  padding: 4px 6px !important;
+  text-align: center;
+  font-size: 16px !important;
+}
+
+.mobile-media-season-del {
+  padding: 2px 5px;
+  border: none;
+  background: transparent;
+  color: var(--app-muted);
+  font-size: 12px;
+  cursor: pointer;
+}
+
+.mobile-media-seasons-hint {
+  font-size: 12px;
+  color: var(--app-muted);
+  line-height: 1.35;
+}
+
+.mobile-media-date-row {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+}
+
+.mobile-media-date-btn {
+  padding: 9px 12px;
+  border-radius: 8px;
+  border: 1px solid var(--app-accent-border);
+  background: var(--app-accent-soft);
+  color: var(--app-accent);
+  font-size: 12px;
+  font-weight: 650;
+  cursor: pointer;
+  white-space: nowrap;
+}
+
+.mobile-media-date-btn.is-clear {
+  border-color: var(--app-border-strong);
+  background: var(--app-control);
+  color: var(--app-muted);
+}
+
+.mobile-seasons-chip {
+  font-size: 11px;
+  padding: 1px 6px;
+  border-radius: 999px;
+  background: rgba(148, 163, 184, 0.14);
+  color: var(--app-muted);
+  font-weight: 600;
+}
+
+/* Minimal Capsule Composer for Mobile ACK AI */
+.mobile-ai-composer.mobile-ai-capsule {
+  border-radius: 22px;
+  padding: 5px 6px 5px 14px;
+  align-items: center;
+  gap: 6px;
+}
+.mobile-ai-composer.mobile-ai-capsule input {
+  border: 0 !important;
+  background: transparent !important;
+  padding: 6px 0 !important;
+  font-size: 16px !important;
+}
+.mobile-ai-send-circle {
+  width: 34px !important;
+  height: 34px !important;
+  min-width: 34px !important;
+  padding: 0 !important;
+  border-radius: 999px !important;
+  font-size: 16px !important;
+  font-weight: 800 !important;
+  display: inline-grid !important;
+  place-items: center !important;
+}

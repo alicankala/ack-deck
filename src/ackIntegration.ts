@@ -25,7 +25,7 @@ import { loadStudyAttendanceSnapshot } from "../shared/studyAttendance";
 import { loadMedia } from "./mediaStore";
 import { fetchMatches, loadMatchesCache, upcomingMatches, formatMatchWhen, formatMatchChannels } from "../shared/matches";
 
-export type AckSource = "tasks" | "projects" | "notes" | "archive" | "files" | "speed" | "pc" | "ip" | "settings" | "workspaces" | "shortcuts" | "recent" | "pinned" | "inbox" | "subscriptions" | "activity" | "studyprograms" | "media" | "matches";
+export type AckSource = "tasks" | "projects" | "notes" | "archive" | "files" | "speed" | "ip" | "settings" | "workspaces" | "shortcuts" | "recent" | "pinned" | "inbox" | "subscriptions" | "activity" | "studyprograms" | "media" | "matches";
 export type AckContext = { source: AckSource; data: string };
 export function contextReferences(context: AckContext[]): { source: string; id: string; label: string }[] {
   const result: { source: string; id: string; label: string }[] = [];
@@ -47,7 +47,7 @@ export function contextReferences(context: AckContext[]): { source: string; id: 
   }
   return result;
 }
-export const SOURCE_LABELS: Record<AckSource, string> = { tasks: "Görevler", projects: "Projeler", notes: "Notlar", archive: "Arşiv", files: "Dosya bilgileri", speed: "Son hız testi", pc: "PC Durumu", ip: "IP bilgileri", settings: "Yerel tercihler", workspaces: "Çalışma Alanları", shortcuts: "Kısayollar", recent: "Son Kullanılanlar", pinned: "Sabitlenenler", inbox:"Gelenler",subscriptions:"Abonelikler",activity:"Çalışma geçmişi ve plan",studyprograms:"Ders Programları",media:"Koleksiyon",matches:"Maç takvimi" };
+export const SOURCE_LABELS: Record<AckSource, string> = { tasks: "Görevler", projects: "Projeler", notes: "Notlar", archive: "Arşiv", files: "Dosya bilgileri", speed: "Son hız testi", ip: "IP bilgileri", settings: "Yerel tercihler", workspaces: "Çalışma Alanları", shortcuts: "Kısayollar", recent: "Son Kullanılanlar", pinned: "Sabitlenenler", inbox:"Gelenler",subscriptions:"Abonelikler",activity:"Çalışma geçmişi ve plan",studyprograms:"Ders Programları",media:"Koleksiyon",matches:"Maç takvimi" };
 export const normalizeAckText = (text: string) => text.toLocaleLowerCase("tr-TR").normalize("NFD").replace(/\p{Diacritic}/gu, "").replace(/ı/g, "i");
 
 export function planAckSources(text: string): AckSource[] {
@@ -61,7 +61,6 @@ export function planAckSources(text: string): AckSource[] {
   if (/arsiv/.test(value)) sources.push("archive");
   if (/\bdosya|\bklasor/.test(value) && !sources.includes("projects")) sources.push("files");
   if (/hiz testi|indirme hiz|yukleme hiz|son hiz/.test(value)) sources.push("speed");
-  if (/\bpc\b|bilgisayar.*(?:durum|nasil|kullanim)|\bcpu\b|\bram\b|disk.*(?:durum|bos|alan|kullanim)/.test(value)) sources.push("pc");
   if (/\bip\b|ag gecidi|ag adaptor/.test(value)) sources.push("ip");
   if (/ayar|tercih/.test(value)) sources.push("settings");
   if (/calisma alan|calismas|calismalar/.test(value)) sources.push("workspaces");
@@ -145,7 +144,6 @@ export const ackReadTools = {
   get_archive_entries: (query: string) => { const value = loadArchive(); requireReadable(value); const detailed = searchTerms(query).length > 0; return matching(value.entries, query, (item) => item.title + " " + item.description + " " + item.tags.join(" ") + " " + item.category).map((item) => ({ ...item, description: detailed ? item.description.slice(0, 1200) : "" })); },
   get_files: (query: string) => { const value = loadShortcuts(); requireReadable(value); return matching(value.entries.filter(v => v.type === "file" || v.type === "folder"), query, (item) => item.name + " " + item.target).map(v => ({ id: v.id, name: v.name, path: v.target, kind: v.type })); },
   get_last_speed_test: () => loadSpeedResult(),
-  get_pc_status: () => invoke("pc_status"),
   get_ip_info: async (query: string) => ({ local: await invoke("local_ip_info"), ...(/genel|public|dis ip/.test(normalizeAckText(query)) ? { publicIp: await invoke("public_ip_info") } : {}) }),
   get_settings: () => ({ ...loadPreferences(), aiModel: getSavedAiModel() }),
   get_matches: async () => {
@@ -219,7 +217,6 @@ export async function collectAckContext(text: string, tools: ReadTools = ackRead
         case "archive": data = await tools.get_archive_entries(text); break;
         case "files": data = await tools.get_files(text); break;
         case "speed": data = await tools.get_last_speed_test(); break;
-        case "pc": data = await withAiTimeout(Promise.resolve(tools.get_pc_status()), 5000); break;
         case "ip": data = await withAiTimeout(Promise.resolve(tools.get_ip_info(text)), 5000); break;
         case "settings": data = await tools.get_settings(); break;
         case "matches": data = await (tools.get_matches ?? ackReadTools.get_matches)(); break;

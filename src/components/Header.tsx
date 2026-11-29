@@ -39,9 +39,7 @@ export function Header() {
       <div className="dashboard-header-actions">
         <WeatherWidget />
         <div className="dashboard-live-badge" aria-label="Canlı Saat ve Tarih">
-          <span className="live-status-dot" aria-hidden="true" />
           <span className="live-clock-text">{time}</span>
-          <span className="live-badge-sep" aria-hidden="true">•</span>
           <span className="live-date-text">{dateFormatted}</span>
         </div>
       </div>

@@ -1,19 +1,20 @@
-/* Soft Warm-Slate Light Theme (Not stark white!) */
+/* Warm Paper / Stone Light Theme — Calm, zero stark-white glare */
 :root[data-theme="light"] {
-  --app-bg: #edf1f6;
-  --app-surface: #ffffff;
-  --app-control: #e8eef6;
-  --app-field: #ffffff;
-  --app-border: #d2dbe7;
-  --app-border-strong: #b8c6d8;
-  --app-text: #192333;
-  --app-secondary: #475569;
-  --app-muted: #64748b;
-  --app-accent: #0284c7;
-  --app-accent-soft: rgba(2, 132, 199, 0.12);
-  --app-accent-border: rgba(2, 132, 199, 0.32);
-  --app-on-accent: #ffffff;
-  --app-hover: #e2e8f0;
+  --app-bg: #e6e3dc;
+  --app-surface: #f3f1eb;
+  --app-surface-elevated: #ece9e1;
+  --app-control: #e3dfd6;
+  --app-field: #f7f5f0;
+  --app-border: #d1ccc2;
+  --app-border-strong: #bcb6aa;
+  --app-text: #1f2328;
+  --app-secondary: #4c535d;
+  --app-muted: #69707a;
+  --app-accent: #0369a1;
+  --app-accent-soft: rgba(3, 105, 161, 0.11);
+  --app-accent-border: rgba(3, 105, 161, 0.34);
+  --app-on-accent: #f8fafc;
+  --app-hover: #d9d4ca;
   --app-danger: #b91c1c;
   color-scheme: light;
   color: var(--app-text);
@@ -25,15 +26,29 @@
   color: var(--app-text);
 }
 
+:root[data-theme="light"] .button-primary {
+  background: #0369a1;
+  border-color: #0369a1;
+  color: #f8fafc;
+  box-shadow: 0 2px 8px rgba(3, 105, 161, 0.22);
+}
+
+:root[data-theme="light"] .button-primary:hover:not(:disabled) {
+  background: #075985;
+  border-color: #075985;
+  box-shadow: 0 3px 10px rgba(3, 105, 161, 0.28);
+}
+
 :root[data-theme="light"] .sidebar,
 :root[data-theme="light"] .app-footer {
-  background: #d8e0e9;
+  background: #dbd7ce;
   border-color: var(--app-border);
 }
+
 :root[data-theme="light"] .dashboard-live-badge {
-  background: #ffffff;
-  border-color: var(--app-border);
-  box-shadow: 0 2px 10px rgba(0, 0, 0, 0.08);
+  background: transparent;
+  border-left-color: var(--app-border-strong);
+  box-shadow: none;
 }
 
 :root[data-theme="light"] .brand-copy strong,
@@ -72,12 +87,12 @@
 }
 
 :root[data-theme="light"] .sidebar .nav-item {
-  color: #334155;
+  color: #3b424c;
 }
 
 :root[data-theme="light"] .sidebar .nav-item:hover {
-  background: rgba(15, 23, 42, 0.06);
-  color: #0f172a;
+  background: rgba(31, 35, 40, 0.06);
+  color: #111418;
 }
 
 :root[data-theme="light"] .sidebar .nav-item.active {
@@ -90,7 +105,7 @@
 :root[data-theme="light"] .dashboard-overview button {
   background: var(--app-surface);
   border-color: var(--app-border);
-  box-shadow: 0 3px 12px -3px rgba(15, 23, 42, 0.08);
+  box-shadow: 0 1px 3px rgba(28, 25, 23, 0.06);
 }
 
 :root[data-theme="light"] .dashboard-ai {
@@ -99,8 +114,8 @@
 }
 
 :root[data-theme="light"] .dashboard-ai-icon {
-  background: rgba(2, 132, 199, 0.12);
-  border-color: rgba(2, 132, 199, 0.28);
+  background: var(--app-accent-soft);
+  border-color: var(--app-accent-border);
   color: var(--app-accent);
 }
 
@@ -113,7 +128,7 @@
 :root[data-theme="light"] .main-content :is(input:not([type="checkbox"]):not([type="radio"]), textarea, select),
 :root[data-theme="light"] .tasks-page .task-form,
 :root[data-theme="light"] .task-template-picker select {
-  background-color: #f5f7fa;
+  background-color: var(--app-field);
   border-color: var(--app-border-strong);
   color: var(--app-text);
 }
@@ -156,7 +171,7 @@
 :root[data-theme="light"] .project-hub,
 :root[data-theme="light"] .project-hub-columns > section,
 :root[data-theme="light"] .checklist-editor {
-  background: #f3f6f9;
+  background: var(--app-surface-elevated);
   border-color: var(--app-border);
   color: var(--app-text);
 }
@@ -168,7 +183,7 @@
 
 :root[data-theme="light"] .notes-sidebar,
 :root[data-theme="light"] .conversation-history {
-  background: #e5ebf2;
+  background: var(--app-control);
   border-color: var(--app-border);
 }
 
@@ -188,7 +203,7 @@
 
 :root[data-theme="light"] .editor-dialog,
 :root[data-theme="light"] .record-menu-panel {
-  background: #eef2f6;
+  background: var(--app-surface);
   color: var(--app-text);
   border-color: var(--app-border-strong);
 }
@@ -196,7 +211,7 @@
 :root[data-theme="light"] .editor-dialog-body input:not([type="checkbox"]),
 :root[data-theme="light"] .editor-dialog-body select,
 :root[data-theme="light"] .editor-dialog-body textarea {
-  background: #f8fafc;
+  background: var(--app-field);
   color: var(--app-text);
   border-color: var(--app-border-strong);
 }
@@ -207,7 +222,7 @@
 }
 
 :root[data-theme="light"] .editor-dialog-body form > :is(.settings-actions, .project-editor-actions, .archive-editor-actions, .hub-actions):last-child {
-  background: #eef2f6;
+  background: var(--app-surface-elevated);
   border-top-color: var(--app-border);
 }
 
@@ -218,261 +233,145 @@
   color: var(--app-text);
 }
 
-/* Complete Light Mode Overrides for Projects, Tools, Settings, AI, Inbox, Prayer */
+/* Complete Warm-Paper Overrides for Projects, Tools, Settings, AI, Inbox, Prayer */
 :root[data-theme="light"] .project-card {
-  background: #ffffff !important;
+  background: var(--app-surface) !important;
   border-color: var(--app-border) !important;
   color: var(--app-text) !important;
-  box-shadow: 0 2px 10px rgba(15, 23, 42, 0.05);
+  box-shadow: 0 1px 3px rgba(28, 25, 23, 0.06);
 }
 :root[data-theme="light"] .project-avatar {
-  background: #e0edfb !important;
-  color: #0284c7 !important;
+  background: var(--app-accent-soft) !important;
+  color: var(--app-accent) !important;
 }
-:root[data-theme="light"] .project-number {
-  color: var(--app-muted) !important;
-}
-:root[data-theme="light"] .project-info h3 button {
-  color: var(--app-text) !important;
-}
-:root[data-theme="light"] .project-info p {
-  color: var(--app-secondary) !important;
-}
-:root[data-theme="light"] .project-path {
-  color: var(--app-muted) !important;
-}
+:root[data-theme="light"] .project-number { color: var(--app-muted) !important; }
+:root[data-theme="light"] .project-info h3 button { color: var(--app-text) !important; }
+:root[data-theme="light"] .project-info p { color: var(--app-secondary) !important; }
+:root[data-theme="light"] .project-path { color: var(--app-muted) !important; }
 :root[data-theme="light"] .project-actions button {
-  background: #f1f5f9 !important;
-  border: 1px solid var(--app-border) !important;
+  background: var(--app-control) !important;
+  border: 1px solid var(--app-border-strong) !important;
   color: var(--app-text) !important;
 }
 :root[data-theme="light"] .project-actions button:hover:not(:disabled) {
-  background: #e2e8f0 !important;
+  background: var(--app-hover) !important;
   color: var(--app-accent) !important;
 }
 :root[data-theme="light"] .project-add {
-  background: #ffffff !important;
-  border: 2px dashed #cbd5e1 !important;
+  background: var(--app-surface) !important;
+  border: 2px dashed var(--app-border-strong) !important;
   color: var(--app-secondary) !important;
 }
-:root[data-theme="light"] .project-embedded-tools {
-  background: #ffffff !important;
-  border-color: var(--app-border) !important;
-}
+:root[data-theme="light"] .project-embedded-tools,
 :root[data-theme="light"] .ip-card,
 :root[data-theme="light"] .qr-input-card,
 :root[data-theme="light"] .qr-output-card,
 :root[data-theme="light"] .project-embedded-tools .qr-preview,
 :root[data-theme="light"] .speed-control,
-:root[data-theme="light"] .speed-metric {
-  background: #ffffff !important;
-  border-color: var(--app-border) !important;
-  color: var(--app-text) !important;
-}
-:root[data-theme="light"] .settings-card {
-  background: #ffffff !important;
-  border-color: var(--app-border) !important;
-  color: var(--app-text) !important;
-}
+:root[data-theme="light"] .speed-metric,
+:root[data-theme="light"] .settings-card,
 :root[data-theme="light"] .phone-inbox,
 :root[data-theme="light"] .inbox-feed-card,
-:root[data-theme="light"] .inbox-feed-item {
-  background: #ffffff !important;
-  border-color: var(--app-border) !important;
-  color: var(--app-text) !important;
-}
+:root[data-theme="light"] .inbox-feed-item,
 :root[data-theme="light"] .prayer-widget,
 :root[data-theme="light"] .prayer-time-item,
-:root[data-theme="light"] .prayer-compact-box {
-  background: #ffffff !important;
+:root[data-theme="light"] .prayer-compact-box,
+:root[data-theme="light"] .today-schedule-unified-card,
+:root[data-theme="light"] .calendar-day-cell {
+  background: var(--app-surface) !important;
   border-color: var(--app-border) !important;
   color: var(--app-text) !important;
 }
 :root[data-theme="light"] .ai-panel {
-  background: #ffffff !important;
+  background: var(--app-surface) !important;
   border-color: var(--app-border) !important;
 }
 :root[data-theme="light"] .ai-composer {
-  background: #f8fafc !important;
+  background: var(--app-surface-elevated) !important;
   border-color: var(--app-border) !important;
 }
 :root[data-theme="light"] .ai-composer textarea {
-  background: #ffffff !important;
+  background: var(--app-field) !important;
   border-color: var(--app-border-strong) !important;
   color: var(--app-text) !important;
 }
 :root[data-theme="light"] .ai-bubble {
-  background: #f1f5f9 !important;
+  background: var(--app-control) !important;
   color: var(--app-text) !important;
 }
 :root[data-theme="light"] .ai-message.user .ai-bubble {
-  background: #e0f2fe !important;
-  color: #0369a1 !important;
+  background: var(--app-accent-soft) !important;
+  color: var(--app-accent) !important;
 }
 :root[data-theme="light"] .ai-quota-meter {
-  background: #ffffff;
+  background: var(--app-surface);
   border-color: var(--app-border);
 }
 :root[data-theme="light"] .pc-metric-tag {
-  background: #f1f5f9;
+  background: var(--app-control);
   border-color: var(--app-border);
   color: var(--app-text);
 }
-:root[data-theme="light"] .today-schedule-unified-card {
-  background: #ffffff !important;
-  border-color: var(--app-border) !important;
-  color: var(--app-text) !important;
-}
-:root[data-theme="light"] .calendar-day-cell {
-  background: #ffffff !important;
-  border-color: var(--app-border) !important;
-  color: var(--app-text) !important;
-}
 
-/* Light Mode Overrides for Schedule, Pomodoro, and Converter */
-:root[data-theme="light"] .dashboard-weekly-preview {
-  background: #ffffff !important;
-  border-color: #e2e8f0 !important;
-  box-shadow: 0 4px 16px -4px rgba(0, 0, 0, 0.06);
-}
-
-:root[data-theme="light"] .week-mini-cell {
-  background: #f8fafc !important;
-  border-color: #e2e8f0 !important;
-  color: #334155 !important;
-}
-
-:root[data-theme="light"] .week-mini-cell:hover {
-  background: #f1f5f9 !important;
-  border-color: #cbd5e1 !important;
-}
-
-:root[data-theme="light"] .week-mini-cell.is-selected {
-  background: #e0f2fe !important;
-  border-color: #0284c7 !important;
-  color: #0369a1 !important;
-}
-
-:root[data-theme="light"] .week-mini-cell.is-today .mini-cell-day {
-  color: #0284c7 !important;
-  font-weight: 700;
-}
-
-:root[data-theme="light"] .schedule-day-feed-box {
-  background: #f8fafc !important;
-  border-color: #e2e8f0 !important;
-}
-
-:root[data-theme="light"] .schedule-timeline-item {
-  background: #ffffff !important;
-  border-color: #e2e8f0 !important;
-  color: #1e293b !important;
-}
-
-:root[data-theme="light"] .schedule-timeline-item.session-study {
-  border-left: 3px solid #0284c7 !important;
-  background: #f0f9ff !important;
-}
-
-:root[data-theme="light"] .schedule-timeline-item.session-task {
-  border-left: 3px solid #10b981 !important;
-  background: #f0fdf4 !important;
-}
-
-:root[data-theme="light"] .schedule-timeline-item .timeline-clock {
-  color: #64748b !important;
-}
-
+/* Warm-Paper Overrides for Schedule, Pomodoro, and File Converter */
+:root[data-theme="light"] .dashboard-weekly-preview,
 :root[data-theme="light"] .pomodoro-widget {
-  background: #ffffff !important;
-  border-color: #e2e8f0 !important;
-  box-shadow: 0 4px 16px -4px rgba(0, 0, 0, 0.06);
+  background: var(--app-surface) !important;
+  border-color: var(--app-border) !important;
+  box-shadow: 0 1px 3px rgba(28, 25, 23, 0.06);
 }
-
-:root[data-theme="light"] .pomodoro-display strong {
-  color: #0f172a !important;
+:root[data-theme="light"] .week-mini-cell,
+:root[data-theme="light"] .schedule-day-feed-box,
+:root[data-theme="light"] .pomodoro-modes button,
+:root[data-theme="light"] .converter-dropzone,
+:root[data-theme="light"] .target-format-btn,
+:root[data-theme="light"] .converter-subtab-btn,
+:root[data-theme="light"] .converter-result-card,
+:root[data-theme="light"] .text-result-box,
+:root[data-theme="light"] .multi-image-dropzone,
+:root[data-theme="light"] .today-badge-btn {
+  background: var(--app-surface-elevated) !important;
+  border-color: var(--app-border) !important;
+  color: var(--app-text) !important;
 }
-
-:root[data-theme="light"] .pomodoro-modes button {
-  background: #f8fafc !important;
-  border-color: #e2e8f0 !important;
-  color: #475569 !important;
+:root[data-theme="light"] .week-mini-cell:hover,
+:root[data-theme="light"] .target-format-btn:hover,
+:root[data-theme="light"] .today-badge-btn:hover {
+  background: var(--app-hover) !important;
+  border-color: var(--app-border-strong) !important;
 }
-
-:root[data-theme="light"] .pomodoro-modes button.is-active {
-  background: #e0f2fe !important;
-  border-color: #0284c7 !important;
-  color: #0369a1 !important;
-}
-
-:root[data-theme="light"] .converter-dropzone {
-  background: #f8fafc !important;
-  border-color: #cbd5e1 !important;
-}
-
+:root[data-theme="light"] .week-mini-cell.is-selected,
+:root[data-theme="light"] .pomodoro-modes button.is-active,
+:root[data-theme="light"] .target-format-btn.is-selected,
+:root[data-theme="light"] .converter-subtab-btn.is-active,
 :root[data-theme="light"] .converter-dropzone:hover,
 :root[data-theme="light"] .converter-dropzone.is-dragover {
-  background: #f0f9ff !important;
-  border-color: #0284c7 !important;
+  background: var(--app-accent-soft) !important;
+  border-color: var(--app-accent-border) !important;
+  color: var(--app-accent) !important;
 }
-
-:root[data-theme="light"] .target-format-btn {
-  background: #f8fafc !important;
-  border-color: #e2e8f0 !important;
-  color: #1e293b !important;
+:root[data-theme="light"] .week-mini-cell.is-today .mini-cell-day {
+  color: var(--app-accent) !important;
+  font-weight: 700;
 }
-
-:root[data-theme="light"] .target-format-btn:hover {
-  background: #f1f5f9 !important;
-  border-color: #cbd5e1 !important;
-}
-
-:root[data-theme="light"] .target-format-btn.is-selected {
-  background: #e0f2fe !important;
-  border-color: #0284c7 !important;
-  color: #0369a1 !important;
-}
-
-:root[data-theme="light"] .converter-subtab-btn {
-  background: #f1f5f9 !important;
-  border-color: #e2e8f0 !important;
-  color: #475569 !important;
-}
-
-:root[data-theme="light"] .converter-subtab-btn.is-active {
-  background: #e0f2fe !important;
-  border-color: #0284c7 !important;
-  color: #0369a1 !important;
-}
-
-:root[data-theme="light"] .converter-result-card,
-:root[data-theme="light"] .text-result-box {
-  background: #f8fafc !important;
-  border-color: #cbd5e1 !important;
-}
-
-:root[data-theme="light"] .result-preview-box {
-  background: #ffffff !important;
-  border-color: #e2e8f0 !important;
-}
-
-:root[data-theme="light"] .multi-image-dropzone {
-  background: #f8fafc !important;
-  border-color: #cbd5e1 !important;
-}
-
+:root[data-theme="light"] .schedule-timeline-item,
+:root[data-theme="light"] .result-preview-box,
 :root[data-theme="light"] .multi-img-card {
-  background: #ffffff !important;
-  border-color: #e2e8f0 !important;
+  background: var(--app-field) !important;
+  border-color: var(--app-border) !important;
+  color: var(--app-text) !important;
 }
-
-:root[data-theme="light"] .today-badge-btn {
-  background: #f8fafc !important;
-  border-color: #e2e8f0 !important;
-  color: #334155 !important;
+:root[data-theme="light"] .schedule-timeline-item.session-study {
+  border-left: 3px solid #0369a1 !important;
+  background: rgba(3, 105, 161, 0.08) !important;
 }
-
-:root[data-theme="light"] .today-badge-btn:hover {
-  background: #f1f5f9 !important;
-  border-color: #cbd5e1 !important;
+:root[data-theme="light"] .schedule-timeline-item.session-task {
+  border-left: 3px solid #15803d !important;
+  background: rgba(21, 128, 61, 0.08) !important;
+}
+:root[data-theme="light"] .schedule-timeline-item .timeline-clock {
+  color: var(--app-muted) !important;
+}
+:root[data-theme="light"] .pomodoro-display strong {
+  color: var(--app-text) !important;
 }

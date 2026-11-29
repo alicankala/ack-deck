@@ -1,0 +1,351 @@
+/* Warm Paper Light Theme Overrides for Planner (Aylık Plan), Koleksiyon, and Notifications */
+
+/* 1. Aylık Plan / WeeklyPlan (shared/planner.css) */
+:root[data-theme="light"] .calendar-toolbar,
+:root[data-theme="light"] .selected-day-agenda-box,
+:root[data-theme="light"] .study-program-card,
+:root[data-theme="light"] .study-empty {
+  background: var(--app-surface);
+  border-color: var(--app-border);
+  color: var(--app-text);
+  box-shadow: 0 1px 3px rgba(28, 25, 23, 0.06);
+}
+
+:root[data-theme="light"] .calendar-range strong,
+:root[data-theme="light"] .agenda-box-header h3,
+:root[data-theme="light"] .study-program-open,
+:root[data-theme="light"] .study-program-open h3,
+:root[data-theme="light"] .month-day-num,
+:root[data-theme="light"] .calendar-day > header strong {
+  color: var(--app-text);
+}
+
+:root[data-theme="light"] .calendar-range span,
+:root[data-theme="light"] .calendar-legend,
+:root[data-theme="light"] .study-summary,
+:root[data-theme="light"] .month-weekday-cell,
+:root[data-theme="light"] .agenda-box-header small,
+:root[data-theme="light"] .month-more-badge,
+:root[data-theme="light"] .study-section-heading p,
+:root[data-theme="light"] .study-program-open small,
+:root[data-theme="light"] .study-empty p,
+:root[data-theme="light"] .calendar-empty {
+  color: var(--app-secondary);
+}
+
+:root[data-theme="light"] .calendar-legend span::before { background: #0369a1; }
+:root[data-theme="light"] .calendar-legend .study::before { background: #15803d; }
+:root[data-theme="light"] .calendar-legend .exam::before { background: #dc2626; }
+:root[data-theme="light"] .calendar-legend .subscriptions::before { background: #7c3aed; }
+
+:root[data-theme="light"] .calendar-nav-group button,
+:root[data-theme="light"] .calendar-action-buttons button,
+:root[data-theme="light"] .calendar-add,
+:root[data-theme="light"] .calendar-programs-btn,
+:root[data-theme="light"] .planner-secondary {
+  background: var(--app-control);
+  border-color: var(--app-border-strong);
+  color: var(--app-text);
+}
+
+:root[data-theme="light"] .calendar-nav-group button:hover,
+:root[data-theme="light"] .calendar-action-buttons button:hover,
+:root[data-theme="light"] .calendar-add:hover,
+:root[data-theme="light"] .calendar-programs-btn:hover,
+:root[data-theme="light"] .planner-secondary:hover:not(:disabled) {
+  background: var(--app-hover);
+  border-color: var(--app-accent-border);
+}
+
+:root[data-theme="light"] .planner-primary {
+  background: #0369a1;
+  border-color: #0369a1;
+  color: #f8fafc;
+}
+
+:root[data-theme="light"] .calendar-programs-badge {
+  background: rgba(21, 128, 61, 0.14);
+  color: #15803d;
+}
+
+:root[data-theme="light"] .month-day-cell,
+:root[data-theme="light"] .calendar-day {
+  background: var(--app-surface);
+  border-color: var(--app-border);
+  color: var(--app-text);
+}
+
+:root[data-theme="light"] .month-day-cell:hover {
+  background: var(--app-field);
+  border-color: var(--app-border-strong);
+}
+
+:root[data-theme="light"] .month-day-cell.other-month {
+  background: var(--app-control);
+  opacity: 0.62;
+}
+
+:root[data-theme="light"] .month-day-cell.is-today,
+:root[data-theme="light"] .calendar-day.is-today {
+  background: var(--app-field);
+  border-color: #0369a1;
+  box-shadow: inset 0 2px 0 #0369a1;
+}
+
+:root[data-theme="light"] .month-day-cell.is-selected {
+  border-color: #0369a1;
+  outline: 2px solid rgba(3, 105, 161, 0.45);
+}
+
+:root[data-theme="light"] .month-day-add-btn {
+  color: var(--app-muted);
+}
+
+:root[data-theme="light"] .month-day-add-btn:hover {
+  background: var(--app-hover);
+  color: var(--app-text);
+  border-color: var(--app-border-strong);
+}
+
+:root[data-theme="light"] .month-event-pill.study {
+  background: rgba(21, 128, 61, 0.13);
+  color: #166534;
+  border-left-color: #15803d;
+}
+
+:root[data-theme="light"] .month-event-pill.tasks {
+  background: rgba(3, 105, 161, 0.13);
+  color: #075985;
+  border-left-color: #0369a1;
+}
+
+:root[data-theme="light"] .month-event-pill.subscriptions {
+  background: rgba(124, 58, 237, 0.12);
+  color: #5b21b6;
+  border-left-color: #7c3aed;
+}
+
+:root[data-theme="light"] .month-event-pill.exam {
+  background: rgba(220, 38, 38, 0.12);
+  color: #991b1b;
+  border-left-color: #dc2626;
+}
+
+:root[data-theme="light"] .calendar-event.is-exam-event {
+  background: rgba(220, 38, 38, 0.09);
+  border-color: rgba(220, 38, 38, 0.32);
+  border-left-color: #dc2626;
+}
+
+:root[data-theme="light"] .calendar-event.is-exam-event strong {
+  color: #991b1b;
+}
+
+:root[data-theme="light"] .calendar-event {
+  background: rgba(3, 105, 161, 0.08);
+  border-color: rgba(3, 105, 161, 0.25);
+  border-left-color: #0369a1;
+  color: var(--app-text);
+}
+
+:root[data-theme="light"] .calendar-event strong { color: var(--app-text); }
+:root[data-theme="light"] .calendar-event span,
+:root[data-theme="light"] .calendar-event small { color: var(--app-secondary); }
+:root[data-theme="light"] .calendar-event-time { color: #0369a1; }
+
+:root[data-theme="light"] .calendar-event.study {
+  background: rgba(21, 128, 61, 0.09);
+  border-color: rgba(21, 128, 61, 0.28);
+  border-left-color: #15803d;
+}
+:root[data-theme="light"] .calendar-event.study .calendar-event-time { color: #15803d; }
+:root[data-theme="light"] .calendar-event-dur {
+  background: rgba(21, 128, 61, 0.14);
+  color: #166534;
+}
+:root[data-theme="light"] .calendar-event-program { color: #166534 !important; }
+
+:root[data-theme="light"] .calendar-event.subscriptions {
+  background: rgba(124, 58, 237, 0.08);
+  border-color: rgba(124, 58, 237, 0.26);
+  border-left-color: #7c3aed;
+}
+
+:root[data-theme="light"] .study-program-open p { color: #15803d; }
+:root[data-theme="light"] .study-program-status {
+  background: rgba(21, 128, 61, 0.13);
+  border-color: rgba(21, 128, 61, 0.32);
+  color: #166534;
+}
+:root[data-theme="light"] .study-timetable { border-top-color: var(--app-border); }
+:root[data-theme="light"] .study-timetable-day {
+  background: var(--app-surface-elevated);
+  border-color: var(--app-border);
+}
+:root[data-theme="light"] .study-timetable-day.has-sessions {
+  background: rgba(21, 128, 61, 0.06);
+  border-color: rgba(21, 128, 61, 0.25);
+}
+:root[data-theme="light"] .study-timetable-day-label { color: var(--app-secondary); border-bottom-color: var(--app-border); }
+:root[data-theme="light"] .study-timetable-day.has-sessions .study-timetable-day-label { color: #166534; }
+:root[data-theme="light"] .study-timetable-slot {
+  background: rgba(21, 128, 61, 0.12);
+  border-left-color: #15803d;
+}
+:root[data-theme="light"] .study-timetable-slot strong { color: var(--app-text); }
+:root[data-theme="light"] .study-timetable-slot small,
+:root[data-theme="light"] .study-timetable-slot span { color: var(--app-secondary); }
+
+:root[data-theme="light"] .study-dialog,
+:root[data-theme="light"] .study-dialog-actions {
+  background: var(--app-surface);
+  border-color: var(--app-border-strong);
+  color: var(--app-text);
+}
+:root[data-theme="light"] .study-dialog-heading { border-bottom-color: var(--app-border); }
+:root[data-theme="light"] .study-dialog-heading p,
+:root[data-theme="light"] .study-fields label small,
+:root[data-theme="light"] .study-zone { color: var(--app-secondary); }
+:root[data-theme="light"] .study-fields label { color: var(--app-text); }
+:root[data-theme="light"] .study-fields input {
+  background: var(--app-field);
+  border-color: var(--app-border-strong);
+  color: var(--app-text);
+}
+:root[data-theme="light"] .study-session {
+  background: var(--app-surface-elevated);
+  border-color: var(--app-border);
+}
+:root[data-theme="light"] .study-session > header strong { color: var(--app-text); }
+:root[data-theme="light"] .study-weekdays button {
+  background: var(--app-control);
+  border-color: var(--app-border-strong);
+  color: var(--app-secondary);
+}
+:root[data-theme="light"] .study-weekdays button[aria-pressed="true"] {
+  background: #15803d;
+  border-color: #15803d;
+  color: #f8fafc;
+}
+
+/* 2. Koleksiyon Buttons, Badges, and Clean Toolbar in Light Mode */
+:root[data-theme="light"] .media-ai-btn {
+  background: rgba(124, 58, 237, 0.11);
+  border: 1px solid rgba(124, 58, 237, 0.34);
+  color: #6d28d9;
+  box-shadow: none;
+}
+:root[data-theme="light"] .media-ai-btn:hover {
+  background: rgba(124, 58, 237, 0.18);
+  border-color: rgba(124, 58, 237, 0.5);
+  color: #5b21b6;
+}
+
+:root[data-theme="light"] .media-status-chip.is-completed {
+  background: rgba(21, 128, 61, 0.13);
+  color: #15803d;
+  border-color: rgba(21, 128, 61, 0.32);
+}
+:root[data-theme="light"] .media-status-chip.is-in_progress {
+  background: rgba(3, 105, 161, 0.13);
+  color: #0369a1;
+  border-color: rgba(3, 105, 161, 0.32);
+}
+:root[data-theme="light"] .media-status-chip.is-planned {
+  background: rgba(180, 83, 9, 0.12);
+  color: #92400e;
+  border-color: rgba(180, 83, 9, 0.3);
+}
+
+:root[data-theme="light"] .media-rating-tag {
+  background: rgba(180, 83, 9, 0.12);
+  color: #92400e;
+}
+:root[data-theme="light"] .media-imdb-badge {
+  background: rgba(161, 98, 7, 0.12);
+  color: #854d0e;
+  border-color: rgba(161, 98, 7, 0.3);
+}
+:root[data-theme="light"] .media-seasons-tag {
+  background: var(--app-control);
+  color: var(--app-secondary);
+  border-color: var(--app-border-strong);
+}
+
+:root[data-theme="light"] .media-action-btn {
+  background: var(--app-control);
+  border-color: var(--app-border-strong);
+  color: var(--app-text);
+}
+:root[data-theme="light"] .media-action-btn:hover {
+  background: var(--app-hover);
+}
+:root[data-theme="light"] .media-action-btn.is-start {
+  background: rgba(21, 128, 61, 0.12);
+  border-color: rgba(21, 128, 61, 0.35);
+  color: #15803d;
+}
+:root[data-theme="light"] .media-action-btn.is-start:hover {
+  background: rgba(21, 128, 61, 0.2);
+}
+:root[data-theme="light"] .media-action-btn.is-finish {
+  background: rgba(3, 105, 161, 0.12);
+  border-color: rgba(3, 105, 161, 0.35);
+  color: #0369a1;
+}
+:root[data-theme="light"] .media-action-btn.is-finish:hover {
+  background: rgba(3, 105, 161, 0.2);
+}
+:root[data-theme="light"] .media-action-btn.is-danger {
+  background: rgba(185, 28, 28, 0.1);
+  border-color: rgba(185, 28, 28, 0.32);
+  color: #b91c1c;
+}
+:root[data-theme="light"] .media-action-btn.is-danger:hover {
+  background: rgba(185, 28, 28, 0.18);
+}
+
+:root[data-theme="light"] .media-type-tab.is-selected {
+  color: var(--app-accent);
+  border-bottom-color: var(--app-accent);
+}
+:root[data-theme="light"] .media-tab-count {
+  background: var(--app-control);
+  color: var(--app-secondary);
+}
+:root[data-theme="light"] .media-type-tab.is-type-movie.is-selected { color: #2563eb; border-bottom-color: #2563eb; }
+:root[data-theme="light"] .media-type-tab.is-type-series.is-selected { color: #7c3aed; border-bottom-color: #7c3aed; }
+:root[data-theme="light"] .media-type-tab.is-type-book.is-selected { color: #b45309; border-bottom-color: #b45309; }
+:root[data-theme="light"] .media-type-tab.is-type-game.is-selected { color: #059669; border-bottom-color: #059669; }
+
+:root[data-theme="light"] .media-refresh-icon-btn {
+  background: var(--app-control);
+  border-color: var(--app-border-strong);
+  color: var(--app-secondary);
+}
+:root[data-theme="light"] .media-refresh-icon-btn:hover:not(:disabled) {
+  background: var(--app-hover);
+  color: var(--app-text);
+}
+
+/* 3. Bildirimler & Cihazlar in Light Mode */
+:root[data-theme="light"] .notification-status-chip.is-desktop-on {
+  color: #15803d;
+}
+:root[data-theme="light"] .notification-master-toggle.is-desktop-active {
+  background: rgba(21, 128, 61, 0.12);
+  border-color: rgba(21, 128, 61, 0.34);
+  color: #166534;
+}
+:root[data-theme="light"] .notification-master-toggle.is-mobile-active {
+  background: var(--app-accent-soft);
+  border-color: var(--app-accent-border);
+  color: var(--app-accent);
+}
+:root[data-theme="light"] .notification-action-btn.is-danger {
+  color: #b91c1c;
+}
+:root[data-theme="light"] .device-status-ok,
+:root[data-theme="light"] .notification-device-status.is-active {
+  color: #15803d;
+}

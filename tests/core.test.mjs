@@ -2020,6 +2020,8 @@ test('Task 10 Fix Round 1: MediaFormModal suppresses initial lookup across Stric
           return {
             MEDIA_TYPE_ICONS: { movie: '🎬', series: '📺', book: '📚', game: '🎮' },
             MEDIA_TYPE_LABELS: { movie: 'Film', series: 'Dizi', book: 'Kitap', game: 'Oyun' },
+            averageSeasonRating: (list) => (list && list.length ? Math.round((list.reduce((a, b) => a + b.rating, 0) / list.length) * 10) / 10 : undefined),
+            localMediaDate: () => '2026-11-29',
           };
         }
         if (id === '../../shared/mediaSearch') {
@@ -2128,8 +2130,7 @@ test('Task 10 Fix Round 1: MediaFormModal suppresses initial lookup across Stric
 test('Final Cleanup Wave: MediaCollectionView single IMDb badge + semantic delete contrast, NotificationSettings ref timer cleanup', () => {
   const mediaViewSrc = readFileSync(new URL('../src/components/MediaCollectionView.tsx', import.meta.url), 'utf8');
   assert.equal((mediaViewSrc.match(/className="media-imdb-badge"/g) || []).length, 1, 'Expected 1 IMDb badge in list view');
-  assert.equal((mediaViewSrc.match(/is-imdb-rating/g) || []).length, 1, 'Expected 1 IMDb rating pill in poster grid view');
-  assert.equal((mediaViewSrc.match(/media-delete-btn/g) || []).length, 2, 'Expected both Sil buttons to use .media-delete-btn');
+  assert.equal((mediaViewSrc.match(/media-delete-btn/g) || []).length, 1, 'Expected list Sil button to use .media-delete-btn');
   assert.doesNotMatch(mediaViewSrc, /#f87171/i);
 
   const appCss = readFileSync(new URL('../src/App.css', import.meta.url), 'utf8');

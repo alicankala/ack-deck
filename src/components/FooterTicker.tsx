@@ -1,6 +1,5 @@
 import { useEffect, useState } from "react";
 import { fetchRates, FOOTER_REFRESH_MS, type Rates } from "../footerInfo";
-import { PcStatus } from "./PcStatus";
 import {
   MODE_LABELS,
   clearPomodoroTargetAndReset,
@@ -102,7 +101,7 @@ function PomodoroFooterPill() {
   );
 }
 
-export function FooterTicker({ refreshMs = 2500, hidePomodoro = false }: { refreshMs?: number; hidePomodoro?: boolean } = {}) {
+export function FooterTicker({ hidePomodoro = false }: { hidePomodoro?: boolean } = {}) {
   const [rates, setRates] = useState(rateCache?.data);
   const [rateError, setRateError] = useState(false);
   const [index, setIndex] = useState(0);
@@ -188,8 +187,7 @@ export function FooterTicker({ refreshMs = 2500, hidePomodoro = false }: { refre
 
   const item = items[index % items.length];
   return (
-    <footer className="app-footer" aria-label="Sistem durumu ve döviz bilgileri">
-      <PcStatus refreshMs={refreshMs} footer />
+    <footer className="app-footer" aria-label="Döviz bilgileri">
       {!hidePomodoro && <PomodoroFooterPill />}
       <button
         type="button"

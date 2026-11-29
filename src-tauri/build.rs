@@ -15,7 +15,6 @@ fn main() {
             "release_ai_attachment",
             "open_project_folder",
             "open_project_in_vscode",
-            "pc_status",
             "save_qr_png",
             "local_ip_info",
             "public_ip_info",

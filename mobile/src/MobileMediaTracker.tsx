@@ -1,7 +1,12 @@
 import { useEffect, useState, type FormEvent } from "react";
 import {
+  averageSeasonRating,
+  localMediaDate,
   MEDIA_STATUS_LABELS,
+  MEDIA_TYPE_ICONS,
+  MEDIA_TYPE_LABELS,
   newMediaItem,
+  normalizeSeasonRatings,
   type MediaItem,
   type MediaStatus,
   type MediaType,
@@ -38,14 +43,6 @@ export function MobileMediaTracker({
   const [search, setSearch] = useState("");
   const [editorState, setEditorState] = useState<EditorState | null>(null);
   const [aiModalOpen, setAiModalOpen] = useState(false);
-  const [viewMode, setViewMode] = useState<"grid" | "list">(() => {
-    try {
-      return (localStorage.getItem("ack-deck.mobile-media-view-mode.v1") as "grid" | "list") || "grid";
-    } catch {
-      return "grid";
-    }
-  });
-  const [groupSeries, setGroupSeries] = useState(true);
   const [refreshingRatings, setRefreshingRatings] = useState(false);
 
   const PAGE_SIZE = 24;
@@ -58,14 +55,7 @@ export function MobileMediaTracker({
   const items = records
     .filter((r) => r.kind === "mediaItems" && !r.deleted && r.data)
     .map((r) => r.data as MediaItem)
-    .sort((a, b) => (b.updatedAt || b.createdAt || 0) - (a.updatedAt || a.createdAt || 0));
-
-  const handleSetViewMode = (mode: "grid" | "list") => {
-    setViewMode(mode);
-    try {
-      localStorage.setItem("ack-deck.mobile-media-view-mode.v1", mode);
-    } catch {}
-  };
+    .sort((a, b) => (b.createdAt || 0) - (a.createdAt || 0));
 
   const handleQuickStart = async (item: MediaItem) => {
     try {
@@ -90,13 +80,14 @@ export function MobileMediaTracker({
   };
 
   const handleQuickFinish = (item: MediaItem) => {
+    const seasonAvg = item.type === "series" ? averageSeasonRating(item.seasonRatings) : undefined;
     setEditorState({
       suppressLookup: true,
       item: {
         ...item,
         status: "completed",
-        rating: item.rating ?? 8,
-        completedDate: item.completedDate || new Date().toISOString().slice(0, 10),
+        rating: item.rating ?? seasonAvg ?? 8,
+        completedDate: item.completedDate || localMediaDate(),
       },
     });
   };
@@ -268,14 +259,31 @@ export function MobileMediaTracker({
     e.preventDefault();
     const editor = editorState?.item;
     if (!editor || !editor.title.trim() || disabled) return;
+    const cleanSeasons = editor.type === "series" ? normalizeSeasonRatings(editor.seasonRatings) : undefined;
     const cleanItem: MediaItem = {
       ...editor,
       title: editor.title.trim(),
       posterUrl: editor.posterUrl?.trim() || undefined,
       year: editor.year?.trim() || undefined,
       creator: editor.creator?.trim() || undefined,
+      progress: (editor.status === "completed" ? sanitizeMediaProgress(editor.progress) : editor.progress?.trim()) || undefined,
+      review: editor.review?.trim() || undefined,
+      completedDate: editor.status === "completed" ? (editor.completedDate?.trim() || undefined) : undefined,
+      seasonRatings: cleanSeasons,
       updatedAt: Date.now(),
     };
+    if (editor.status === "planned") {
+      delete cleanItem.rating;
+      delete cleanItem.completedDate;
+      delete cleanItem.seasonRatings;
+    } else if (editor.status === "in_progress") {
+      delete cleanItem.rating;
+      delete cleanItem.completedDate;
+    } else if (cleanItem.rating === undefined && cleanSeasons) {
+      cleanItem.rating = averageSeasonRating(cleanSeasons);
+    }
+    if (!cleanItem.seasonRatings) delete cleanItem.seasonRatings;
+    if (!cleanItem.completedDate) delete cleanItem.completedDate;
     const existingRow = records.find((r) => r.kind === "mediaItems" && r.id === cleanItem.id);
     const exists = Boolean(existingRow && !existingRow.deleted);
     try {
@@ -339,111 +347,64 @@ export function MobileMediaTracker({
         </div>
       </div>
 
-      {/* Stats Chips */}
-      <div className="mobile-media-stats">
+      {/* Underline Type Tabs */}
+      <div className="mobile-media-type-tabs" role="tablist" aria-label="Tür Filtreleri">
+        {(["all", "movie", "series", "book", "game"] as const).map((t) => {
+          const count = t === "all" ? items.length : counts[t];
+          return (
+            <button
+              type="button"
+              role="tab"
+              aria-selected={typeFilter === t}
+              key={t}
+              className={`mobile-media-type-tab is-type-${t} ${typeFilter === t ? "is-selected" : ""} ${count === 0 && t !== "all" ? "is-empty" : ""}`}
+              onClick={() => setTypeFilter(t)}
+            >
+              <span>{t === "all" ? "Tümü" : `${MEDIA_TYPE_ICONS[t]} ${MEDIA_TYPE_LABELS[t]}`}</span>
+              <span className="mobile-media-tab-count">{count}</span>
+            </button>
+          );
+        })}
+      </div>
+
+      {/* Compact Search + Status Select + Refresh Row */}
+      <div className="mobile-media-subbar">
+        <input
+          type="search"
+          value={search}
+          onChange={(e) => setSearch(e.target.value)}
+          placeholder="Ara…"
+          className="mobile-search-input"
+          style={{ flex: 1, minWidth: 0, fontSize: "16px" }}
+        />
+        <select
+          className="mobile-media-status-select"
+          aria-label="Durum Filtresi"
+          value={statusFilter}
+          onChange={(e) => setStatusFilter(e.target.value as MediaStatus | "all")}
+        >
+          <option value="all">Tümü</option>
+          <option value="in_progress">{MEDIA_STATUS_LABELS.in_progress}</option>
+          <option value="planned">{MEDIA_STATUS_LABELS.planned}</option>
+          <option value="completed">{MEDIA_STATUS_LABELS.completed}</option>
+        </select>
         <button
           type="button"
-          className={`stat-chip ${typeFilter === "movie" ? "active" : ""}`}
-          onClick={() => setTypeFilter(typeFilter === "movie" ? "all" : "movie")}
+          className="mobile-media-refresh-icon"
+          onClick={() => void handleRefreshImdbRatings()}
+          title="IMDb puanlarını yenile"
+          aria-label="IMDb puanlarını yenile"
+          disabled={refreshingRatings}
         >
-          <span>🎬 {counts.movie} Film</span>
-        </button>
-        <button
-          type="button"
-          className={`stat-chip ${typeFilter === "series" ? "active" : ""}`}
-          onClick={() => setTypeFilter(typeFilter === "series" ? "all" : "series")}
-        >
-          <span>📺 {counts.series} Dizi</span>
-        </button>
-        <button
-          type="button"
-          className={`stat-chip ${typeFilter === "book" ? "active" : ""}`}
-          onClick={() => setTypeFilter(typeFilter === "book" ? "all" : "book")}
-        >
-          <span>📚 {counts.book} Kitap</span>
-        </button>
-        <button
-          type="button"
-          className={`stat-chip ${typeFilter === "game" ? "active" : ""}`}
-          onClick={() => setTypeFilter(typeFilter === "game" ? "all" : "game")}
-        >
-          <span>🎮 {counts.game} Oyun</span>
+          {refreshingRatings ? "⏳" : "↻"}
         </button>
       </div>
 
-      {/* Filter strip */}
-      <div className="mobile-media-filters">
-        <div className="status-pills-row">
-          {(["all", "completed", "in_progress", "planned"] as const).map((s) => (
-            <button
-              type="button"
-              key={s}
-              className={`pill-btn ${statusFilter === s ? "is-selected" : ""}`}
-              onClick={() => setStatusFilter(s)}
-            >
-              {s === "all" ? "Tümü" : MEDIA_STATUS_LABELS[s]}
-            </button>
-          ))}
-        </div>
-
-        <div style={{ display: "flex", gap: "6px", alignItems: "center", width: "100%" }}>
-          <input
-            type="search"
-            value={search}
-            onChange={(e) => setSearch(e.target.value)}
-            placeholder="Ara…"
-            className="mobile-search-input"
-            style={{ flex: 1, minWidth: 0, fontSize: "16px" }}
-          />
-          <div style={{ display: "inline-flex", gap: "3px", flexShrink: 0 }}>
-            <button
-              type="button"
-              className={`pill-btn ${groupSeries ? "is-selected" : ""}`}
-              onClick={() => setGroupSeries((prev) => !prev)}
-              title="Serileri Grupla"
-              style={{ padding: "4px 8px", fontSize: "12px" }}
-            >
-              📚
-            </button>
-            <button
-              type="button"
-              className={`pill-btn ${viewMode === "grid" ? "is-selected" : ""}`}
-              onClick={() => handleSetViewMode("grid")}
-              title="Vitrin Görünümü"
-              style={{ padding: "4px 8px", fontSize: "12px" }}
-            >
-              🔲
-            </button>
-            <button
-              type="button"
-              className={`pill-btn ${viewMode === "list" ? "is-selected" : ""}`}
-              onClick={() => handleSetViewMode("list")}
-              title="Liste Görünümü"
-              style={{ padding: "4px 8px", fontSize: "12px" }}
-            >
-              ☰
-            </button>
-            <button
-              type="button"
-              className="mobile-refresh-ratings-btn"
-              onClick={() => void handleRefreshImdbRatings()}
-              title="IMDb Puanlarını Yenile"
-              disabled={refreshingRatings}
-              style={{ padding: "4px 8px", fontSize: "12px" }}
-            >
-              {refreshingRatings ? "..." : "🔄"}
-            </button>
-          </div>
-        </div>
-      </div>
-
-      {/* Card List */}
+      {/* Compact List */}
       <MobileMediaCards
         totalCount={items.length}
         filtered={filtered}
         visibleCount={visibleCount}
-        viewMode={viewMode}
-        groupSeries={groupSeries}
         onOpenItem={(item) => setEditorState({ item: { ...item }, suppressLookup: true })}
         onQuickStart={(item) => void handleQuickStart(item)}
         onQuickFinish={handleQuickFinish}

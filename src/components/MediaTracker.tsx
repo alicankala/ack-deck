@@ -1,9 +1,12 @@
 import { useEffect, useMemo, useState, type FormEvent } from "react";
 import {
+  averageSeasonRating,
+  localMediaDate,
   MEDIA_STATUS_LABELS,
   MEDIA_TYPE_ICONS,
   MEDIA_TYPE_LABELS,
   newMediaItem,
+  normalizeSeasonRatings,
   type MediaItem,
   type MediaStatus,
   type MediaType,
@@ -28,14 +31,6 @@ export function MediaTracker() {
   const [search, setSearch] = useState("");
   const [editorState, setEditorState] = useState<EditorState | null>(null);
   const [aiModalOpen, setAiModalOpen] = useState(false);
-  const [viewMode, setViewMode] = useState<"grid" | "list">(() => {
-    try {
-      return (localStorage.getItem("ack-deck.media-view-mode.v1") as "grid" | "list") || "grid";
-    } catch {
-      return "grid";
-    }
-  });
-  const [groupSeries, setGroupSeries] = useState(true);
   const [refreshingRatings, setRefreshingRatings] = useState(false);
   const [refreshNotice, setRefreshNotice] = useState<string | null>(null);
   const [deleteId, setDeleteId] = useState<string | null>(null);
@@ -51,13 +46,6 @@ export function MediaTracker() {
     return false;
   };
 
-  const handleSetViewMode = (mode: "grid" | "list") => {
-    setViewMode(mode);
-    try {
-      localStorage.setItem("ack-deck.media-view-mode.v1", mode);
-    } catch {}
-  };
-
   const handleQuickStart = (item: MediaItem) => {
     const updated: MediaItem = {
       ...item,
@@ -69,14 +57,15 @@ export function MediaTracker() {
   };
 
   const handleQuickFinish = (item: MediaItem) => {
+    const seasonAvg = item.type === "series" ? averageSeasonRating(item.seasonRatings) : undefined;
     setEditorState({
       suppressLookup: true,
       item: {
         ...item,
         progress: sanitizeMediaProgress(item.progress),
         status: "completed",
-        rating: item.rating ?? 8,
-        completedDate: item.completedDate || new Date().toISOString().slice(0, 10),
+        rating: item.rating ?? seasonAvg ?? 8,
+        completedDate: item.completedDate || localMediaDate(),
       },
     });
   };
@@ -287,6 +276,7 @@ export function MediaTracker() {
     e.preventDefault();
     const editor = editorState?.item;
     if (!editor || !editor.title.trim()) return;
+    const cleanSeasons = editor.type === "series" ? normalizeSeasonRatings(editor.seasonRatings) : undefined;
     const cleanItem: MediaItem = {
       ...editor,
       title: editor.title.trim(),
@@ -295,14 +285,22 @@ export function MediaTracker() {
       creator: editor.creator?.trim() || undefined,
       progress: (editor.status === "completed" ? sanitizeMediaProgress(editor.progress) : editor.progress?.trim()) || undefined,
       review: editor.review?.trim() || undefined,
+      completedDate: editor.status === "completed" ? (editor.completedDate?.trim() || undefined) : undefined,
+      seasonRatings: cleanSeasons,
       updatedAt: Date.now(),
     };
     if (editor.status === "planned") {
       delete cleanItem.rating;
       delete cleanItem.completedDate;
+      delete cleanItem.seasonRatings;
     } else if (editor.status === "in_progress") {
+      delete cleanItem.rating;
       delete cleanItem.completedDate;
+    } else if (cleanItem.rating === undefined && cleanSeasons) {
+      cleanItem.rating = averageSeasonRating(cleanSeasons);
     }
+    if (!cleanItem.seasonRatings) delete cleanItem.seasonRatings;
+    if (!cleanItem.completedDate) delete cleanItem.completedDate;
     const exists = items.some((i) => i.id === cleanItem.id);
     const next = exists
       ? items.map((i) => (i.id === cleanItem.id ? cleanItem : i))
@@ -348,102 +346,77 @@ export function MediaTracker() {
         </div>
       )}
 
-      {/* Filter Toolbar */}
-      <div className="media-toolbar">
-        <div className="media-toolbar-filters">
-          <div className="media-type-pills" role="group" aria-label="Tür Filtreleri">
-            {(["all", "movie", "series", "book", "game"] as const).map((t) => {
-              const count = t === "all" ? items.length : counts[t];
-              return (
-                <button
-                  type="button"
-                  key={t}
-                  className={`pill-btn ${typeFilter === t ? "is-selected" : ""}`}
-                  onClick={() => setTypeFilter(t)}
-                >
-                  {t === "all" ? `Tümü (${count})` : `${MEDIA_TYPE_ICONS[t]} ${MEDIA_TYPE_LABELS[t]} (${count})`}
-                </button>
-              );
-            })}
-          </div>
-
-          <div className="media-status-pills" role="group" aria-label="Durum Filtreleri">
-            {(["all", "in_progress", "planned", "completed"] as const).map((s) => (
+      {/* Filter Toolbar: Underline Type Tabs + Compact Search / Status / Refresh Row */}
+      <div className="media-toolbar media-toolbar-clean">
+        <div className="media-type-tabs" role="tablist" aria-label="Tür Filtreleri">
+          {(["all", "movie", "series", "book", "game"] as const).map((t) => {
+            const count = t === "all" ? items.length : counts[t];
+            return (
               <button
                 type="button"
-                key={s}
-                className={`pill-btn ${statusFilter === s ? "is-selected" : ""}`}
-                onClick={() => setStatusFilter(s)}
+                role="tab"
+                aria-selected={typeFilter === t}
+                key={t}
+                className={`media-type-tab is-type-${t} ${typeFilter === t ? "is-selected" : ""} ${count === 0 && t !== "all" ? "is-empty" : ""}`}
+                onClick={() => setTypeFilter(t)}
               >
-                {s === "all" ? "Tümü" : MEDIA_STATUS_LABELS[s]}
+                {t === "all" ? (
+                  <span>Tümü</span>
+                ) : (
+                  <>
+                    <span className="media-tab-icon" aria-hidden="true">{MEDIA_TYPE_ICONS[t]}</span>
+                    <span>{MEDIA_TYPE_LABELS[t]}</span>
+                  </>
+                )}
+                <span className="media-tab-count">{count}</span>
               </button>
-            ))}
-          </div>
+            );
+          })}
         </div>
 
-        <div className="media-toolbar-actions">
-          <div className="media-search-actions">
-            <div className="media-search-wrap">
-              <span className="media-search-icon" aria-hidden="true">🔍</span>
-              <input
-                type="search"
-                value={search}
-                onChange={(e) => setSearch(e.target.value)}
-                placeholder="Film, dizi, kitap, yazar ara…"
-                className="media-search-input"
-              />
-            </div>
-
-            <button
-              type="button"
-              className={`pill-btn ${groupSeries ? "is-selected" : ""}`}
-              onClick={() => setGroupSeries((prev) => !prev)}
-              title="Aynı seriye ait yapımları tek kart altında topla"
-            >
-              📚 Serileri Grupla
-            </button>
-
-            <button
-              type="button"
-              className={`media-refresh-ratings-btn ${refreshingRatings ? "is-loading" : ""}`}
-              onClick={() => void handleRefreshImdbRatings()}
-              title="Tüm film ve dizi IMDb puanlarını internetten güncelle"
-              disabled={refreshingRatings}
-            >
-              <span>{refreshingRatings ? "⏳" : "🔄"}</span>
-              <span>{refreshingRatings ? "Güncelleniyor..." : "Puanları Yenile"}</span>
-            </button>
+        <div className="media-toolbar-subrow">
+          <div className="media-search-wrap media-search-grow">
+            <span className="media-search-icon" aria-hidden="true">🔍</span>
+            <input
+              type="search"
+              value={search}
+              onChange={(e) => setSearch(e.target.value)}
+              placeholder="Film, dizi, kitap, oyun veya yönetmen ara…"
+              className="media-search-input"
+            />
           </div>
 
-          <div className="media-view-toggle" role="group" aria-label="Görünüm Seçici">
-            <button
-              type="button"
-              className={`pill-btn ${viewMode === "grid" ? "is-selected" : ""}`}
-              onClick={() => handleSetViewMode("grid")}
-              title="Vitrin / Kart Görünümü"
-            >
-              🔲 Vitrin
-            </button>
-            <button
-              type="button"
-              className={`pill-btn ${viewMode === "list" ? "is-selected" : ""}`}
-              onClick={() => handleSetViewMode("list")}
-              title="Kompakt Liste Görünümü"
-            >
-              ☰ Liste
-            </button>
-          </div>
+          <select
+            className="media-status-select"
+            aria-label="Durum Filtresi"
+            value={statusFilter}
+            onChange={(e) => setStatusFilter(e.target.value as MediaStatus | "all")}
+          >
+            <option value="all">Durum: Tümü</option>
+            <option value="in_progress">Durum: {MEDIA_STATUS_LABELS.in_progress}</option>
+            <option value="planned">Durum: {MEDIA_STATUS_LABELS.planned}</option>
+            <option value="completed">Durum: {MEDIA_STATUS_LABELS.completed}</option>
+          </select>
+
+          <button
+            type="button"
+            className={`media-refresh-icon-btn ${refreshingRatings ? "is-loading" : ""}`}
+            onClick={() => void handleRefreshImdbRatings()}
+            title={refreshingRatings ? "IMDb puanları güncelleniyor..." : "IMDb puanlarını yenile"}
+            aria-label="IMDb puanlarını yenile"
+            disabled={refreshingRatings}
+          >
+            <span aria-hidden="true">{refreshingRatings ? "⏳" : "↻"}</span>
+          </button>
         </div>
       </div>
 
-      {/* Media Cards Grid or Compact List */}
+      {/* Media Compact List */}
       <MediaCollectionView
         totalCount={items.length}
         filteredCount={filtered.length}
         visibleItems={visibleItems}
         visibleCount={visibleCount}
-        viewMode={viewMode}
-        groupSeries={groupSeries}
         deleteId={deleteId}
         onOpenNew={() => openNewItemEditor()}
         onOpenAi={() => setAiModalOpen(true)}

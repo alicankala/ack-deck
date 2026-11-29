@@ -46,7 +46,6 @@ button:focus-visible, input:focus-visible, textarea:focus-visible, select:focus-
 .nav-item:hover { background: #25303a; color: #f3f7fb; }
 .nav-item.active { background: #283b4e; border-color: #506983; color: #f3f7fb; }
 .nav-item.active svg { color: #9bc8f5; }
-.nav-indicator { width: calc(var(--ui-unit) * 4); height: calc(var(--ui-unit) * 4); border-radius: 50%; background: #9bc8f5; margin-left: auto; }
 .sidebar-bottom { margin-top: auto; }
 .sidebar-line { border-top: 1px solid #34404a; margin: 0 calc(var(--ui-unit) * 11) calc(var(--ui-unit) * 18); }
 .workspace-status { display: flex; align-items: flex-start; gap: calc(var(--ui-unit) * 10); padding: 0 calc(var(--ui-unit) * 11); }
@@ -454,10 +453,9 @@ kbd { font-size: calc(var(--ui-unit) * 11); color: #bbd6ee; border: 1px solid #5
   .notes-list { max-height: calc(var(--ui-unit) * 220); }
   .sidebar { width: calc(var(--ui-unit) * 66); flex-basis: calc(var(--ui-unit) * 66); padding: calc(var(--ui-unit) * 25) calc(var(--ui-unit) * 10); align-items: center; }
   .brand { padding: 0 0 calc(var(--ui-unit) * 43); }
-  .brand-copy, .sidebar-section-label, .nav-item > span:not(.nav-indicator) { display: none; }
+  .brand-copy, .sidebar-section-label, .nav-item > span { display: none; }
   .sidebar-nav { width: 100%; }
   .nav-item { width: calc(var(--ui-unit) * 44); padding: 0; justify-content: center; gap: 0; }
-  .nav-indicator { position: absolute; margin-left: calc(var(--ui-unit) * 29); }
   .main-content { padding: calc(var(--ui-unit) * 29) calc(var(--ui-unit) * 24); }
   .dashboard-secondary { display: flex; }
 }

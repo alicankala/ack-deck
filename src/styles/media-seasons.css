@@ -1,0 +1,383 @@
+/* Season-by-season ratings editor & completedDate quick actions (Desktop) */
+.media-date-input-row {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+}
+
+.media-date-input-row input[type="date"] {
+  flex: 1;
+  min-width: 0;
+}
+
+.media-date-quick-btn {
+  padding: 0 10px;
+  height: 36px;
+  border-radius: 8px;
+  border: 1px solid rgba(56, 189, 248, 0.32);
+  background: rgba(56, 189, 248, 0.1);
+  color: #38bdf8;
+  font-size: 0.76rem;
+  font-weight: 600;
+  cursor: pointer;
+  white-space: nowrap;
+  transition: background 0.15s ease, border-color 0.15s ease;
+}
+
+.media-date-quick-btn:hover {
+  background: rgba(56, 189, 248, 0.2);
+  border-color: rgba(56, 189, 248, 0.55);
+}
+
+.media-date-quick-btn.is-clear {
+  border-color: rgba(255, 255, 255, 0.14);
+  background: rgba(255, 255, 255, 0.04);
+  color: var(--app-muted, #9aa4b2);
+}
+
+.media-date-quick-btn.is-clear:hover {
+  background: rgba(239, 68, 68, 0.14);
+  border-color: rgba(239, 68, 68, 0.35);
+  color: #f87171;
+}
+
+.media-rating-label-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+}
+
+.media-avg-sync-btn {
+  padding: 1px 7px;
+  border-radius: 999px;
+  border: 1px solid rgba(56, 189, 248, 0.32);
+  background: rgba(56, 189, 248, 0.1);
+  color: #38bdf8;
+  font-size: 0.7rem;
+  font-weight: 600;
+  cursor: pointer;
+}
+
+.media-avg-sync-btn:hover {
+  background: rgba(56, 189, 248, 0.2);
+}
+
+.media-avg-auto-tag {
+  font-size: 0.7rem;
+  color: #4ade80;
+  font-weight: 600;
+}
+
+.media-seasons-box {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  padding: 10px 12px;
+  border-radius: 10px;
+  border: 1px solid var(--app-border, rgba(255, 255, 255, 0.1));
+  background: rgba(255, 255, 255, 0.02);
+}
+
+.media-seasons-header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+}
+
+.media-seasons-title-group {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  flex-wrap: wrap;
+}
+
+.media-seasons-title {
+  font-size: 0.8rem;
+  font-weight: 650;
+  color: var(--app-text, #e6edf3);
+}
+
+.media-seasons-avg-pill {
+  font-size: 0.72rem;
+  padding: 2px 7px;
+  border-radius: 999px;
+  background: rgba(250, 204, 21, 0.14);
+  color: #facc15;
+  font-weight: 650;
+}
+
+.media-seasons-add-btn {
+  padding: 4px 10px;
+  border-radius: 7px;
+  border: 1px solid rgba(56, 189, 248, 0.35);
+  background: rgba(56, 189, 248, 0.1);
+  color: #38bdf8;
+  font-size: 0.75rem;
+  font-weight: 600;
+  cursor: pointer;
+}
+
+.media-seasons-add-btn:hover {
+  background: rgba(56, 189, 248, 0.22);
+}
+
+.media-seasons-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(150px, 1fr));
+  gap: 6px;
+}
+
+.media-season-row {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  padding: 5px 8px;
+  border-radius: 8px;
+  background: rgba(255, 255, 255, 0.035);
+  border: 1px solid rgba(255, 255, 255, 0.08);
+}
+
+.media-season-label {
+  font-size: 0.76rem;
+  font-weight: 600;
+  color: var(--app-muted, #9aa4b2);
+  white-space: nowrap;
+}
+
+.media-season-input {
+  width: 58px;
+  padding: 3px 6px;
+  border-radius: 6px;
+  border: 1px solid rgba(255, 255, 255, 0.14);
+  background: var(--app-surface, #11141b);
+  color: #fff;
+  font-size: 0.82rem;
+  text-align: center;
+}
+
+.media-season-remove-btn {
+  margin-left: auto;
+  padding: 2px 5px;
+  border: none;
+  background: transparent;
+  color: var(--app-muted, #9aa4b2);
+  font-size: 0.74rem;
+  cursor: pointer;
+  border-radius: 4px;
+}
+
+.media-season-remove-btn:hover {
+  background: rgba(239, 68, 68, 0.16);
+  color: #f87171;
+}
+
+.media-seasons-hint {
+  margin: 0;
+  font-size: 0.74rem;
+  color: var(--app-muted, #9aa4b2);
+}
+
+.media-seasons-tag {
+  font-size: 0.74rem;
+  padding: 2px 7px;
+  border-radius: 999px;
+  background: rgba(148, 163, 184, 0.12);
+  color: #cbd5e1;
+  border: 1px solid rgba(148, 163, 184, 0.22);
+  white-space: nowrap;
+}
+
+/* Clean Koleksiyon Toolbar (Underline Type Tabs + Status Select + Compact Refresh) */
+.media-toolbar.media-toolbar-clean {
+  display: flex;
+  flex-direction: column;
+  align-items: stretch;
+  gap: 0.7rem;
+  padding: 0.65rem 1rem 0.8rem;
+}
+
+.media-type-tabs {
+  display: flex;
+  align-items: center;
+  gap: 0.25rem;
+  border-bottom: 1px solid var(--app-border, rgba(255, 255, 255, 0.08));
+  overflow-x: auto;
+  scrollbar-width: none;
+}
+
+.media-type-tab {
+  position: relative;
+  display: inline-flex;
+  align-items: center;
+  gap: 0.4rem;
+  padding: 0.5rem 0.85rem 0.62rem;
+  border: none;
+  border-bottom: 2px solid transparent;
+  margin-bottom: -1px;
+  background: transparent;
+  color: var(--app-muted, #94a3b8);
+  font-size: 0.84rem;
+  font-weight: 600;
+  cursor: pointer;
+  white-space: nowrap;
+  transition: color 0.14s ease, border-color 0.14s ease, opacity 0.14s ease;
+}
+
+.media-type-tab.is-empty {
+  opacity: 0.55;
+}
+
+.media-type-tab:hover {
+  color: var(--app-text, #f1f5f9);
+  opacity: 1;
+}
+
+.media-tab-count {
+  font-size: 0.72rem;
+  padding: 1px 6px;
+  border-radius: 999px;
+  background: rgba(255, 255, 255, 0.06);
+  color: var(--app-muted, #94a3b8);
+  font-weight: 650;
+}
+
+.media-type-tab.is-selected {
+  color: #e2e8f0;
+  border-bottom-color: #38bdf8;
+  opacity: 1;
+}
+
+.media-type-tab.is-selected .media-tab-count {
+  background: rgba(56, 189, 248, 0.16);
+  color: #7dd3fc;
+}
+
+.media-type-tab.is-type-movie.is-selected {
+  color: #60a5fa;
+  border-bottom-color: #60a5fa;
+}
+.media-type-tab.is-type-movie.is-selected .media-tab-count {
+  background: rgba(96, 165, 250, 0.16);
+  color: #93c5fd;
+}
+
+.media-type-tab.is-type-series.is-selected {
+  color: #c084fc;
+  border-bottom-color: #c084fc;
+}
+.media-type-tab.is-type-series.is-selected .media-tab-count {
+  background: rgba(192, 132, 252, 0.16);
+  color: #d8b4fe;
+}
+
+.media-type-tab.is-type-book.is-selected {
+  color: #fbbf24;
+  border-bottom-color: #fbbf24;
+}
+.media-type-tab.is-type-book.is-selected .media-tab-count {
+  background: rgba(251, 191, 36, 0.16);
+  color: #fde68a;
+}
+
+.media-type-tab.is-type-game.is-selected {
+  color: #34d399;
+  border-bottom-color: #34d399;
+}
+.media-type-tab.is-type-game.is-selected .media-tab-count {
+  background: rgba(52, 211, 153, 0.16);
+  color: #6ee7b7;
+}
+
+.media-toolbar-subrow {
+  display: flex;
+  align-items: center;
+  gap: 0.55rem;
+  width: 100%;
+}
+
+.media-search-wrap.media-search-grow {
+  flex: 1;
+  width: auto;
+  min-width: 180px;
+}
+
+.media-status-select {
+  height: 36px;
+  padding: 0 0.75rem;
+  border-radius: 10px;
+  border: 1px solid var(--app-border, rgba(255, 255, 255, 0.1));
+  background: var(--app-field, rgba(255, 255, 255, 0.04));
+  color: var(--app-text, #e2e8f0);
+  font-size: 0.82rem;
+  font-weight: 600;
+  cursor: pointer;
+}
+
+.media-status-select:focus {
+  outline: none;
+  border-color: var(--app-accent, #38bdf8);
+}
+
+.media-refresh-icon-btn {
+  width: 36px;
+  height: 36px;
+  min-width: 36px;
+  padding: 0;
+  border-radius: 10px;
+  border: 1px solid var(--app-border, rgba(255, 255, 255, 0.1));
+  background: rgba(255, 255, 255, 0.04);
+  color: var(--app-muted, #94a3b8);
+  font-size: 1rem;
+  display: inline-grid;
+  place-items: center;
+  cursor: pointer;
+  transition: background 0.14s ease, color 0.14s ease, border-color 0.14s ease;
+}
+
+.media-refresh-icon-btn:hover:not(:disabled) {
+  background: rgba(255, 255, 255, 0.09);
+  color: var(--app-text, #f1f5f9);
+  border-color: rgba(255, 255, 255, 0.2);
+}
+
+.media-refresh-icon-btn:disabled {
+  opacity: 0.5;
+  cursor: wait;
+}
+
+/* Color-coded Type Badges & Subtle Left Accent Border (Desktop List) */
+.media-list-row.is-type-movie { border-left: 3px solid rgba(96, 165, 250, 0.65); }
+.media-list-row.is-type-series { border-left: 3px solid rgba(192, 132, 252, 0.65); }
+.media-list-row.is-type-book { border-left: 3px solid rgba(251, 191, 36, 0.65); }
+.media-list-row.is-type-game { border-left: 3px solid rgba(52, 211, 153, 0.65); }
+
+.media-list-type-tag.is-type-movie {
+  background: rgba(96, 165, 250, 0.15);
+  color: #60a5fa;
+  border-color: rgba(96, 165, 250, 0.35);
+}
+
+.media-list-type-tag.is-type-series {
+  background: rgba(192, 132, 252, 0.15);
+  color: #c084fc;
+  border-color: rgba(192, 132, 252, 0.35);
+}
+
+.media-list-type-tag.is-type-book {
+  background: rgba(251, 191, 36, 0.15);
+  color: #fbbf24;
+  border-color: rgba(251, 191, 36, 0.35);
+}
+
+.media-list-type-tag.is-type-game {
+  background: rgba(52, 211, 153, 0.15);
+  color: #34d399;
+  border-color: rgba(52, 211, 153, 0.35);
+}
+
+:root[data-theme="light"] .media-list-type-tag.is-type-movie { color: #2563eb; background: rgba(37, 99, 235, 0.1); border-color: rgba(37, 99, 235, 0.28); }
+:root[data-theme="light"] .media-list-type-tag.is-type-series { color: #7c3aed; background: rgba(124, 58, 237, 0.1); border-color: rgba(124, 58, 237, 0.28); }
+:root[data-theme="light"] .media-list-type-tag.is-type-book { color: #b45309; background: rgba(217, 119, 6, 0.12); border-color: rgba(217, 119, 6, 0.3); }
+:root[data-theme="light"] .media-list-type-tag.is-type-game { color: #059669; background: rgba(5, 150, 105, 0.1); border-color: rgba(5, 150, 105, 0.28); }

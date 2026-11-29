@@ -68,6 +68,7 @@ import "./styles/app-desktop-scale.css";
 import "./content-polish.css";
 import "./desktop-layout.css";
 import "./styles/light-theme.css";
+import "./styles/light-theme-components.css";
 import "./styles/dashboard-schedule.css";
 import "./styles/dashboard-tasks.css";
 import "./styles/pomodoro.css";
@@ -77,9 +78,11 @@ import "./styles/media-overview.css";
 import "./styles/media-tracker.css";
 import "./styles/media-showcase.css";
 import "./styles/media-modals.css";
+import "./styles/media-seasons.css";
 import "./styles/update-settings.css";
 import "./components/ackAi.css";
 import "./components/ackAi-messages.css";
+import "./styles/ackAi-minimal.css";
 
 const LAST_PAGE_KEY = "ack-deck.last-active-page.v1";
 const KEEP_ALIVE_PAGES: readonly Page[] = ["home", "tasks", "calendar", "notes", "media", "subscriptions", "ai"];
@@ -172,6 +175,7 @@ function App() {
   }, [route.target.page, route.target.id, history.select]);
 
   const [aiBusy, setAiBusy] = useState(false);
+  const [aiHistoryOpen, setAiHistoryOpen] = useState(true);
   const [phoneAiDraft, setPhoneAiDraft] = useState<{id:string;text:string;attachment?:import("./aiAttachments").AiAttachment}>();
   const [aiPrompt, setAiPrompt] = useState<AiPromptHandoff>();
   const consumeAiPrompt = useCallback((id: string) => setAiPrompt(current => current?.id === id ? undefined : current), []);
@@ -413,34 +417,44 @@ function App() {
   const pageViews: Record<Page, ReactNode> = {
     home: <Dashboard targetId={page === "home" ? route.target.id : undefined} projects={projects} refreshMs={preferences.pcRefreshMs} onNavigate={navigate} onAskAi={askAi} />,
     ai: (
-      <div className="ai-workspace-page">
-        <header className="feature-heading page-header ai-page-header">
-          <div>
-            <h1>ACK AI</h1>
-            <p>Düşün, planla, harekete geç.</p>
-          </div>
-          <div className="ai-header-actions">
-            <AiQuotaMeter />
-            <span className="ai-header-pill is-muted">{history.threads.length} Sohbet</span>
+      <div className="ai-workspace-page ai-minimal-workspace">
+        <header className="ai-minimal-topbar">
+          <div className="ai-minimal-topbar-left">
             <button
-              className="button button-primary"
+              type="button"
+              className="ai-topbar-icon-btn"
+              onClick={() => setAiHistoryOpen((v) => !v)}
+              aria-label={aiHistoryOpen ? "Sohbet geçmişini gizle" : "Sohbet geçmişini göster"}
+              aria-expanded={aiHistoryOpen}
+              title={aiHistoryOpen ? "Geçmişi gizle" : "Geçmişi göster"}
+            >
+              ☰
+            </button>
+            <button
+              className="ai-topbar-new-btn"
               type="button"
               disabled={!history.ready || aiBusy || history.mutating}
               onClick={() => { setAiPrompt(undefined); history.newChat(); }}
+              title="Yeni sohbet başlat"
             >
-              <Icon name="plus" size={16} /> Yeni Sohbet
+              <Icon name="plus" size={15} /> Yeni sohbet
             </button>
           </div>
+          <div className="ai-minimal-topbar-right">
+            <AiQuotaMeter />
+          </div>
         </header>
-        <div className="ai-history-layout surface">
-          <ConversationHistory
-            history={{
-              ...history,
-              newChat: () => { setAiPrompt(undefined); history.newChat(); },
-              select: (id) => { setAiPrompt(undefined); history.select(id); },
-            }}
-            disabled={aiBusy}
-          />
+        <div className={`ai-history-layout ai-minimal-layout ${aiHistoryOpen ? "" : "is-history-collapsed"}`}>
+          {aiHistoryOpen && (
+            <ConversationHistory
+              history={{
+                ...history,
+                newChat: () => { setAiPrompt(undefined); history.newChat(); },
+                select: (id) => { setAiPrompt(undefined); history.select(id); },
+              }}
+              disabled={aiBusy}
+            />
+          )}
           {history.ready ? (
             <AckAi
               hidePageHeading
@@ -514,7 +528,7 @@ function App() {
                 </>
               )}
             </main>
-            {desktop.visible && !restoring && <FooterTicker refreshMs={preferences.pcRefreshMs} hidePomodoro={page === "home"} />}
+            {desktop.visible && !restoring && <FooterTicker hidePomodoro={page === "home"} />}
           </div>
           <PhoneCommands paused={restoring} onNotice={setNotice} />
           <UpdateNotice blocked={restoring || aiBusy} hidden={page === "settings"} />

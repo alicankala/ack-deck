@@ -1,6 +1,8 @@
 import { useState } from "react";
 import { hapticSuccess, hapticLight } from "./haptics";
 import { ActionMenu } from "../../src/components/ActionMenu";
+import { ExamDialog } from "../../shared/ExamDialog";
+import { StudyProgramsModal } from "../../shared/StudyProgramPanel";
 import {
   formatCompletedTime,
   isOccurrenceCompleted,
@@ -13,8 +15,8 @@ import {
   filterLessonsForTaskTab,
   type SharedTaskFilter,
 } from "../../shared/taskFilters";
-import type { CloudRecord, PhoneTask } from "../../shared/phone";
-import type { StudyBlock } from "../../shared/studyPrograms";
+import type { CloudRecord, Mutation, PhoneTask } from "../../shared/phone";
+import type { StudyBlock, StudyProgram } from "../../shared/studyPrograms";
 import type { AttendanceEntry } from "../../shared/studyAttendance";
 import { Icon } from "./Icon";
 
@@ -26,6 +28,8 @@ interface MobileTasksCardProps {
   todayStudyBlocks: StudyBlock[];
   allWeekStudyBlocks: StudyBlock[];
   attendance: Record<string, AttendanceEntry>;
+  records?: CloudRecord[];
+  onSaveMutation?: (mutation: Mutation) => Promise<void>;
   busy: boolean;
   isCollapsed: boolean;
   onToggleCollapse: () => void;
@@ -43,6 +47,8 @@ export function MobileTasksCard({
   todayStudyBlocks,
   allWeekStudyBlocks,
   attendance,
+  records = [],
+  onSaveMutation,
   busy,
   isCollapsed,
   onToggleCollapse,
@@ -53,6 +59,12 @@ export function MobileTasksCard({
   onDeleteTask,
 }: MobileTasksCardProps) {
   const [mobileTaskFilter, setMobileTaskFilter] = useState<SharedTaskFilter>("all");
+  const [showAddMenu, setShowAddMenu] = useState(false);
+  const [showExamModal, setShowExamModal] = useState(false);
+  const [showProgramsModal, setShowProgramsModal] = useState(false);
+  const studyPrograms: StudyProgram[] = records
+    .filter(r => r.kind === "studyPrograms" && !r.deleted && r.data)
+    .map(r => r.data as StudyProgram);
 
   const sortedCardTasks = filterAndSortTaskItems(
     tasks.map((row) => ({ ...(row.data as PhoneTask), __row: row })),
@@ -159,11 +171,23 @@ export function MobileTasksCard({
           <button
             className="primary-action-round"
             type="button"
-            onClick={() => onNewTask(false)}
+            onClick={() => { setShowAddMenu(false); onNewTask(false); }}
             title="Görev Ekle"
           >
             +
           </button>
+          {onSaveMutation && (
+            <button
+              type="button"
+              className="mobile-tasks-more-add"
+              onClick={() => setShowAddMenu(v => !v)}
+              aria-label="Sınav veya ders programı ekle"
+              aria-expanded={showAddMenu}
+              title="Sınav veya ders programı ekle"
+            >
+              ▾
+            </button>
+          )}
           <button
             type="button"
             className="mobile-card-collapse-btn"
@@ -175,6 +199,25 @@ export function MobileTasksCard({
           </button>
         </div>
       </div>
+
+      {showAddMenu && onSaveMutation && (
+        <div className="mobile-tasks-quick-add-row">
+          <button
+            type="button"
+            className="mobile-tasks-quick-add-btn"
+            onClick={() => { setShowAddMenu(false); setShowExamModal(true); }}
+          >
+            🎓 Sınav Ekle
+          </button>
+          <button
+            type="button"
+            className="mobile-tasks-quick-add-btn"
+            onClick={() => { setShowAddMenu(false); setShowProgramsModal(true); }}
+          >
+            📚 Programlar ({studyPrograms.length})
+          </button>
+        </div>
+      )}
 
       {/* Compact segmented filter + remaining badge row */}
       <div className="mobile-tasks-subbar">
@@ -196,6 +239,19 @@ export function MobileTasksCard({
 
       {/* Study Blocks & Tasks List */}
       <div className="mobile-tasks-list">
+        {isLessonsTab && onSaveMutation && (
+          <div className="mobile-tasks-lessons-bar">
+            <span>📚 {studyPrograms.filter(p => p.active).length} aktif program</span>
+            <button
+              type="button"
+              className="mobile-tasks-lessons-btn"
+              onClick={() => setShowProgramsModal(true)}
+              disabled={busy}
+            >
+              Yönet
+            </button>
+          </div>
+        )}
         {shownCardLessons.length === 0 && sortedCardTasks.length === 0 ? (
           <div className="mobile-tasks-empty">
             <p>{tasks.length === 0 ? "Henüz kayıtlı görev bulunmuyor." : "Bu filtrede görev veya ders bulunmuyor."}</p>
@@ -286,6 +342,70 @@ export function MobileTasksCard({
           {todayStudyBlocks.length > 0 && ` · Bugün ${todayAttendedLessonsCount}/${todayStudyBlocks.length} ders işlendi`}
         </span>
       </div>
+
+      {showExamModal && onSaveMutation && (
+        <ExamDialog
+          open={showExamModal}
+          initialDate={today}
+          onClose={() => setShowExamModal(false)}
+          onSave={async (exam) => {
+            const id = crypto.randomUUID();
+            const text = `🎓 [${exam.type}] ${exam.course}${exam.room ? ` (${exam.room})` : ""}${exam.notes ? ` - ${exam.notes}` : ""}`;
+            await onSaveMutation({
+              mutationId: crypto.randomUUID(),
+              kind: "tasks",
+              id,
+              baseVersion: 0,
+              deleted: false,
+              data: {
+                id,
+                text,
+                completed: false,
+                dueDate: exam.date,
+                dueTime: exam.time,
+                priority: "important",
+                reminder: true,
+                reminderLeadMinutes: exam.leadMinutes,
+                timezone: Intl.DateTimeFormat().resolvedOptions().timeZone,
+                dueAt: null,
+              },
+            });
+            setShowExamModal(false);
+          }}
+        />
+      )}
+
+      {showProgramsModal && onSaveMutation && (
+        <StudyProgramsModal
+          programs={studyPrograms}
+          selectedId={null}
+          disabled={busy}
+          onSave={async (program) => {
+            const existing = records.find(r => r.kind === "studyPrograms" && r.id === program.id);
+            await onSaveMutation({
+              mutationId: crypto.randomUUID(),
+              kind: "studyPrograms",
+              id: program.id,
+              baseVersion: existing?.version ?? 0,
+              deleted: false,
+              data: program,
+            });
+          }}
+          onDelete={async (id) => {
+            const existing = records.find(r => r.kind === "studyPrograms" && r.id === id);
+            if (!existing) return;
+            await onSaveMutation({
+              mutationId: crypto.randomUUID(),
+              kind: "studyPrograms",
+              id,
+              baseVersion: existing.version,
+              deleted: true,
+              data: null,
+            });
+          }}
+          onClose={() => setShowProgramsModal(false)}
+        />
+      )}
     </section>
   );
 }

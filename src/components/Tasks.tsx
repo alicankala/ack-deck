@@ -1,9 +1,12 @@
 import { ActionMenu } from "./ActionMenu";
 import { TaskEditorDialog } from "./TaskEditorDialog";
+import { ExamDialog } from "../../shared/ExamDialog";
+import { StudyProgramsModal } from "../../shared/StudyProgramPanel";
 import { recurrenceLabel, scheduleDate, isOccurrenceCompleted, formatCompletedTime } from "../../shared/recurrence";
 import { studyBlocks } from "../../shared/studyPrograms";
 import { loadStudyAttendance, setStudyBlockStatus, cycleAttendanceStatus } from "../../shared/studyAttendance";
-import { loadStudyPrograms } from "../studyProgramStore";
+import { loadStudyPrograms, saveStudyPrograms } from "../studyProgramStore";
+import { loadStudyReminders, saveStudyReminder } from "../studyReminderStore";
 import {
   TASK_FILTERS,
   deleteTaskRecord,
@@ -12,9 +15,9 @@ import {
   finishTaskSeriesRecord,
   toggleTaskRecordCompletion,
 } from "../taskActions";
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { Icon } from "./Icon";
-import { loadTasks, localDateKey, type Task, type TaskFilter } from "../taskStore";
+import { loadTasks, localDateKey, saveTasks, type Task, type TaskFilter } from "../taskStore";
 
 export function Tasks({
   fullPage = false,
@@ -37,6 +40,21 @@ export function Tasks({
     initialId && loadTasks().entries.some(task => task.id === initialId && task.completed) ? "completed" : "all"
   );
   const [deleteId, setDeleteId] = useState<string | null>(null);
+  const [createMenuOpen, setCreateMenuOpen] = useState(false);
+  const [showExamModal, setShowExamModal] = useState(false);
+  const [showProgramsModal, setShowProgramsModal] = useState(false);
+  const createMenuRef = useRef<HTMLDivElement>(null);
+
+  useEffect(() => {
+    if (!createMenuOpen) return;
+    const onPointerDown = (e: MouseEvent) => {
+      if (createMenuRef.current && !createMenuRef.current.contains(e.target as Node)) {
+        setCreateMenuOpen(false);
+      }
+    };
+    document.addEventListener("mousedown", onPointerDown);
+    return () => document.removeEventListener("mousedown", onPointerDown);
+  }, [createMenuOpen]);
 
   useEffect(() => {
     const refresh = () => {
@@ -166,18 +184,66 @@ export function Tasks({
             ))}
           </div>
           <span className="task-count">{remaining} KALDI</span>
-          <button
-            className="button button-primary task-create-button"
-            type="button"
-            title="Tarih ve hatırlatma ile yeni görev oluştur"
-            onClick={() => {
-              setEditor(newTask(""));
-              setDeleteId(null);
-            }}
-            disabled={loaded.locked}
-          >
-            <Icon name="plus" size={17} />Yeni görev
-          </button>
+          <div className="task-create-split" ref={createMenuRef}>
+            <button
+              className="button button-primary task-create-button task-create-main"
+              type="button"
+              title="Tarih ve hatırlatma ile yeni görev oluştur"
+              onClick={() => {
+                setCreateMenuOpen(false);
+                setEditor(newTask(""));
+                setDeleteId(null);
+              }}
+              disabled={loaded.locked}
+            >
+              <Icon name="plus" size={17} />Yeni görev
+            </button>
+            <button
+              className="button button-primary task-create-caret"
+              type="button"
+              aria-label="Sınav veya ders programı ekle"
+              aria-expanded={createMenuOpen}
+              onClick={() => setCreateMenuOpen(v => !v)}
+              disabled={loaded.locked}
+            >
+              ▾
+            </button>
+            {createMenuOpen && (
+              <div className="task-create-menu surface" role="menu">
+                <button
+                  type="button"
+                  role="menuitem"
+                  onClick={() => {
+                    setCreateMenuOpen(false);
+                    setEditor(newTask(""));
+                    setDeleteId(null);
+                  }}
+                >
+                  <span>✓</span> Yeni Görev
+                </button>
+                <button
+                  type="button"
+                  role="menuitem"
+                  onClick={() => {
+                    setCreateMenuOpen(false);
+                    setShowExamModal(true);
+                  }}
+                >
+                  <span>🎓</span> Sınav Ekle
+                </button>
+                <button
+                  type="button"
+                  role="menuitem"
+                  onClick={() => {
+                    setCreateMenuOpen(false);
+                    setShowProgramsModal(true);
+                  }}
+                >
+                  <span>📚</span> Ders Programları ({studyData.entries.length})
+                </button>
+              </div>
+            )}
+          </div>
         </div>
       </div>
 
@@ -197,6 +263,24 @@ export function Tasks({
           />
         )}
         <div className="task-list">
+          {isLessonsTab && (
+            <div className="tasks-lessons-bar">
+              <span>
+                📚 {studyData.entries.filter(p => p.active).length} aktif ders programı
+                {studyData.entries.length > studyData.entries.filter(p => p.active).length
+                  ? ` (${studyData.entries.length} toplam)`
+                  : ""}
+              </span>
+              <button
+                type="button"
+                className="tasks-lessons-manage-btn"
+                onClick={() => setShowProgramsModal(true)}
+                disabled={studyData.locked}
+              >
+                Programları Yönet
+              </button>
+            </div>
+          )}
           {pendingLessons.map(renderLessonRow)}
           {shown.length ? (
             shown.map(task => (
@@ -323,6 +407,61 @@ export function Tasks({
           {todayLessons.length > 0 ? ` · Bugün ${todayLessons.length - remainingLessons}/${todayLessons.length} ders işlendi` : ""}
         </div>
       </div>
+
+      {showExamModal && (
+        <ExamDialog
+          open={showExamModal}
+          initialDate={todayStr}
+          onClose={() => setShowExamModal(false)}
+          onSave={async (exam) => {
+            const currentLoaded = loadTasks();
+            const text = `🎓 [${exam.type}] ${exam.course}${exam.room ? ` (${exam.room})` : ""}${exam.notes ? ` - ${exam.notes}` : ""}`;
+            const newTaskItem: Task = {
+              id: crypto.randomUUID(),
+              text,
+              completed: false,
+              dueDate: exam.date,
+              dueTime: exam.time,
+              priority: "important",
+              reminder: true,
+              reminderLeadMinutes: exam.leadMinutes,
+              timezone: Intl.DateTimeFormat().resolvedOptions().timeZone,
+              dueAt: null,
+            };
+            if (!saveTasks([newTaskItem, ...currentLoaded.entries], currentLoaded)) {
+              throw Error("Sınav kaydedilemedi.");
+            }
+            setTasks([newTaskItem, ...currentLoaded.entries]);
+            setShowExamModal(false);
+          }}
+        />
+      )}
+
+      {showProgramsModal && (
+        <StudyProgramsModal
+          programs={studyData.entries}
+          selectedId={null}
+          disabled={studyData.locked}
+          getReminder={id => loadStudyReminders().entries.find(r => r.id === id)?.leadMinutes ?? null}
+          onReminderChange={(id, lead) => saveStudyReminder(id, lead)}
+          onSave={async program => {
+            const currentPrograms = loadStudyPrograms();
+            const next = [...currentPrograms.entries.filter(p => p.id !== program.id), program];
+            if (!saveStudyPrograms(next, currentPrograms)) {
+              throw Error("Program kaydedilemedi; mevcut kayıtlar korunuyor.");
+            }
+            setStudyData(loadStudyPrograms());
+          }}
+          onDelete={async id => {
+            const currentPrograms = loadStudyPrograms();
+            if (!saveStudyPrograms(currentPrograms.entries.filter(p => p.id !== id), currentPrograms)) {
+              throw Error("Program silinemedi.");
+            }
+            setStudyData(loadStudyPrograms());
+          }}
+          onClose={() => setShowProgramsModal(false)}
+        />
+      )}
     </section>
   );
 }

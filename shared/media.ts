@@ -3,12 +3,18 @@ import { hasCredentials } from "./privacy";
 export type MediaType = "movie" | "series" | "book" | "game";
 export type MediaStatus = "completed" | "in_progress" | "planned";
 
+export type SeasonRating = {
+  season: number; // 1..100
+  rating: number; // 0..10
+};
+
 export type MediaItem = {
   id: string;
   type: MediaType;
   title: string;
   status: MediaStatus;
   rating?: number; // 1-10
+  seasonRatings?: SeasonRating[];
   review?: string;
   progress?: string;
   completedDate?: string; // YYYY-MM-DD
@@ -48,6 +54,7 @@ const MEDIA_ALLOWED_KEYS = new Set([
   "title",
   "status",
   "rating",
+  "seasonRatings",
   "review",
   "progress",
   "completedDate",
@@ -91,6 +98,20 @@ export function validMediaItem(v: unknown): v is MediaItem {
   if (!["completed", "in_progress", "planned"].includes(String(item.status))) return false;
   if (!safeMediaText(item.title, 300, true)) return false;
   if (item.rating !== undefined && (typeof item.rating !== "number" || !Number.isFinite(item.rating) || item.rating < 0 || item.rating > 10)) return false;
+  if (item.seasonRatings !== undefined) {
+    if (!Array.isArray(item.seasonRatings) || item.seasonRatings.length > 100) return false;
+    const seenSeasons = new Set<number>();
+    for (const entry of item.seasonRatings) {
+      if (!entry || typeof entry !== "object" || Array.isArray(entry)) return false;
+      const rec = entry as Record<string, unknown>;
+      const keys = Object.keys(rec);
+      if (keys.length !== 2 || !keys.every((k) => k === "season" || k === "rating")) return false;
+      if (typeof rec.season !== "number" || !Number.isInteger(rec.season) || rec.season < 1 || rec.season > 100) return false;
+      if (typeof rec.rating !== "number" || !Number.isFinite(rec.rating) || rec.rating < 0 || rec.rating > 10) return false;
+      if (seenSeasons.has(rec.season)) return false;
+      seenSeasons.add(rec.season);
+    }
+  }
   if (item.review !== undefined && !safeMediaText(item.review, 5000)) return false;
   if (item.progress !== undefined && !safeMediaText(item.progress, 200)) return false;
   if (item.completedDate !== undefined && item.completedDate !== "" && (typeof item.completedDate !== "string" || !/^\d{4}-\d{2}-\d{2}$/.test(item.completedDate))) return false;
@@ -104,6 +125,46 @@ export function validMediaItem(v: unknown): v is MediaItem {
   return true;
 }
 
+/** Local calendar date (YYYY-MM-DD) avoiding UTC midnight day shifts. */
+export function localMediaDate(now: Date = new Date()): string {
+  const year = now.getFullYear();
+  const month = String(now.getMonth() + 1).padStart(2, "0");
+  const day = String(now.getDate()).padStart(2, "0");
+  return `${year}-${month}-${day}`;
+}
+
+/** Average of season ratings rounded to 1 decimal place, or undefined when empty. */
+export function averageSeasonRating(seasonRatings?: SeasonRating[]): number | undefined {
+  if (!seasonRatings || seasonRatings.length === 0) return undefined;
+  const sum = seasonRatings.reduce((acc, entry) => acc + entry.rating, 0);
+  return Math.round((sum / seasonRatings.length) * 10) / 10;
+}
+
+/** Effective user rating: explicit overall rating if set, otherwise season average for series. */
+export function effectiveMediaRating(
+  item: Pick<MediaItem, "type" | "rating" | "seasonRatings">
+): number | undefined {
+  if (item.rating !== undefined) return item.rating;
+  if (item.type === "series") return averageSeasonRating(item.seasonRatings);
+  return undefined;
+}
+
+/** Normalize and sort season ratings by season number ascending. */
+export function normalizeSeasonRatings(seasonRatings?: SeasonRating[]): SeasonRating[] | undefined {
+  if (!seasonRatings || seasonRatings.length === 0) return undefined;
+  const bySeason = new Map<number, number>();
+  for (const entry of seasonRatings) {
+    if (!Number.isInteger(entry.season) || entry.season < 1 || entry.season > 100) continue;
+    if (!Number.isFinite(entry.rating)) continue;
+    const clamped = Math.max(1, Math.min(10, Math.round(entry.rating * 10) / 10));
+    bySeason.set(entry.season, clamped);
+  }
+  if (bySeason.size === 0) return undefined;
+  return [...bySeason.entries()]
+    .sort((a, b) => a[0] - b[0])
+    .map(([season, rating]) => ({ season, rating }));
+}
+
 export function newMediaItem(type: MediaType = "movie"): MediaItem {
   return {
     id: typeof crypto !== "undefined" && "randomUUID" in crypto ? crypto.randomUUID() : `m-${Date.now()}`,
@@ -113,7 +174,6 @@ export function newMediaItem(type: MediaType = "movie"): MediaItem {
     rating: 8,
     review: "",
     progress: "",
-    completedDate: new Date().toISOString().slice(0, 10),
     createdAt: Date.now(),
     updatedAt: Date.now(),
   };

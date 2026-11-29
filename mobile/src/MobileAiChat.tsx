@@ -358,8 +358,7 @@ export function MobileAiChat({ state, online, onNotice, onError }: Props) {
       <div className="mobile-ai-messages" aria-live="polite">
         {messages.length === 0 ? (
           <div className="mobile-ai-empty">
-            <strong>Merhaba Alican, ne sormak istersin?</strong>
-            <p>Görevlerin, ders çalışma durumların, notların, aboneliklerin ve Koleksiyon kayıtların bağlama dahildir.</p>
+            <strong>Nereden başlayalım?</strong>
             <div className="mobile-ai-starters">
               {QUICK_STARTERS.map((q) => (
                 <button
@@ -394,7 +393,7 @@ export function MobileAiChat({ state, online, onNotice, onError }: Props) {
       </div>
 
       <form
-        className="mobile-ai-composer"
+        className="mobile-ai-composer mobile-ai-capsule"
         onSubmit={(e) => {
           e.preventDefault();
           void sendPrompt(draft);
@@ -408,8 +407,13 @@ export function MobileAiChat({ state, online, onNotice, onError }: Props) {
           placeholder="ACK AI'a sor..."
           onChange={(e) => setDraft(e.target.value)}
         />
-        <button type="submit" disabled={sending || !draft.trim()}>
-          Gönder
+        <button
+          type="submit"
+          className="mobile-ai-send-circle"
+          disabled={sending || !draft.trim()}
+          aria-label="Gönder"
+        >
+          ↑
         </button>
       </form>
     </section>

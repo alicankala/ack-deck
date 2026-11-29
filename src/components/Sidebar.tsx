@@ -46,7 +46,6 @@ export function Sidebar({ activePage, onNavigate }: { activePage: Page; onNaviga
           >
             <Icon name={item.icon} size={19} />
             <span>{item.label}</span>
-            {activePage === item.id && <span className="nav-indicator" />}
           </button>
         ))}
       </nav>

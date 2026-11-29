@@ -8,7 +8,6 @@ mod gemini_models;
 mod gemini_tools;
 mod ip_info;
 mod launch_targets;
-mod pc_status;
 mod phone;
 mod phone_media;
 mod prayer_geo;
@@ -36,7 +35,6 @@ pub fn run() {
             Some(vec!["--autostart"]),
         ))
         .plugin(tauri_plugin_notification::init())
-        .manage(std::sync::Mutex::new(pc_status::PcMonitor::new()))
         .manage(attachments::AttachmentState(std::sync::Mutex::new(
             std::collections::HashMap::new(),
         )))
@@ -60,7 +58,6 @@ pub fn run() {
             attachments::release_ai_attachment,
             projects::open_project_folder,
             projects::open_project_in_vscode,
-            pc_status::pc_status,
             qr::save_qr_png,
             ip_info::local_ip_info,
             ip_info::public_ip_info,

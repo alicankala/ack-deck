@@ -1,10 +1,13 @@
 import { useEffect, useRef, useState, type FormEvent } from "react";
 import {
+  averageSeasonRating,
+  localMediaDate,
   MEDIA_TYPE_ICONS,
   MEDIA_TYPE_LABELS,
   type MediaItem,
   type MediaStatus,
   type MediaType,
+  type SeasonRating,
 } from "../../shared/media";
 import {
   fetchMediaRating,
@@ -34,9 +37,53 @@ export function MediaFormModal({
   const [suggestions, setSuggestions] = useState<MediaSearchCandidate[]>([]);
   const [searchingMeta, setSearchingMeta] = useState(false);
   const [searchHasQueried, setSearchHasQueried] = useState(false);
+  const [manualRatingOverride, setManualRatingOverride] = useState<boolean>(() => {
+    const avg = averageSeasonRating(editor.seasonRatings);
+    return editor.rating !== undefined && avg !== undefined && Math.abs(editor.rating - avg) >= 0.01;
+  });
   const suppressedLookupKeyRef = useRef<string | null>(
     initialSuppressLookup ? `${editor.type}\0${editor.title.trim()}` : null
   );
+
+  const seasonRatings = editor.seasonRatings ?? [];
+  const seasonAvg = editor.type === "series" ? averageSeasonRating(seasonRatings) : undefined;
+  const isFollowingSeasonAvg =
+    editor.type === "series" &&
+    editor.status === "completed" &&
+    seasonAvg !== undefined &&
+    !manualRatingOverride &&
+    editor.rating !== undefined &&
+    Math.abs(editor.rating - seasonAvg) < 0.01;
+
+  const updateSeasonRatings = (nextSeasons: SeasonRating[]) => {
+    const nextAvg = averageSeasonRating(nextSeasons);
+    const updated: MediaItem = {
+      ...editor,
+      seasonRatings: nextSeasons.length > 0 ? nextSeasons : undefined,
+    };
+    if (editor.status === "completed" && !manualRatingOverride && nextAvg !== undefined) {
+      updated.rating = nextAvg;
+    }
+    onChangeEditor(updated);
+  };
+
+  const handleAddSeason = () => {
+    const nextSeasonNum = seasonRatings.reduce((max, s) => Math.max(max, s.season), 0) + 1;
+    if (nextSeasonNum > 100) return;
+    updateSeasonRatings([...seasonRatings, { season: nextSeasonNum, rating: 8 }]);
+  };
+
+  const handleChangeSeasonRating = (season: number, value: number) => {
+    if (!Number.isFinite(value)) return;
+    const clamped = Math.max(1, Math.min(10, Math.round(value * 10) / 10));
+    updateSeasonRatings(
+      seasonRatings.map((s) => (s.season === season ? { ...s, rating: clamped } : s))
+    );
+  };
+
+  const handleRemoveSeason = (season: number) => {
+    updateSeasonRatings(seasonRatings.filter((s) => s.season !== season));
+  };
 
   const triggerImmediateLookup = async (forcedQuery?: string) => {
     const q = (forcedQuery ?? editor.title).trim();
@@ -327,14 +374,17 @@ export function MediaFormModal({
                   const nextStatus = e.target.value as MediaStatus;
                   const updated = { ...editor, status: nextStatus };
                   if (nextStatus === "completed") {
-                    if (updated.rating === undefined) updated.rating = 8;
-                    if (!updated.completedDate) {
-                      updated.completedDate = new Date().toISOString().slice(0, 10);
+                    if (editor.type === "series" && seasonAvg !== undefined && !manualRatingOverride) {
+                      updated.rating = seasonAvg;
+                    } else if (updated.rating === undefined) {
+                      updated.rating = seasonAvg ?? 8;
                     }
                   } else if (nextStatus === "planned") {
                     delete updated.rating;
                     delete updated.completedDate;
+                    delete updated.seasonRatings;
                   } else if (nextStatus === "in_progress") {
+                    delete updated.rating;
                     delete updated.completedDate;
                   }
                   onChangeEditor(updated);
@@ -348,14 +398,38 @@ export function MediaFormModal({
 
             {editor.status === "completed" ? (
               <label className="editor-field">
-                <span>Puan (1-10)</span>
+                <div className="media-rating-label-row">
+                  <span>Puan (1-10)</span>
+                  {seasonAvg !== undefined && (
+                    isFollowingSeasonAvg ? (
+                      <span className="media-avg-auto-tag">Sezon ort.</span>
+                    ) : (
+                      <button
+                        type="button"
+                        className="media-avg-sync-btn"
+                        onClick={() => {
+                          setManualRatingOverride(false);
+                          onChangeEditor({ ...editor, rating: seasonAvg });
+                        }}
+                      >
+                        Ort. kullan ({seasonAvg})
+                      </button>
+                    )
+                  )}
+                </div>
                 <input
                   type="number"
                   min="1"
                   max="10"
-                  step="0.5"
-                  value={editor.rating ?? 8}
-                  onChange={(e) => onChangeEditor({ ...editor, rating: Number(e.target.value) })}
+                  step="0.1"
+                  value={editor.rating ?? seasonAvg ?? 8}
+                  onChange={(e) => {
+                    const val = Number(e.target.value);
+                    if (seasonAvg !== undefined && Math.abs(val - seasonAvg) >= 0.01) {
+                      setManualRatingOverride(true);
+                    }
+                    onChangeEditor({ ...editor, rating: val });
+                  }}
                 />
               </label>
             ) : editor.status === "in_progress" ? (
@@ -383,6 +457,59 @@ export function MediaFormModal({
             )}
           </div>
 
+          {editor.type === "series" && editor.status !== "planned" && (
+            <div className="media-seasons-box">
+              <div className="media-seasons-header">
+                <div className="media-seasons-title-group">
+                  <span className="media-seasons-title">📺 Sezon Puanları</span>
+                  {seasonAvg !== undefined && (
+                    <span className="media-seasons-avg-pill">Ortalama: ⭐ {seasonAvg}</span>
+                  )}
+                </div>
+                <button
+                  type="button"
+                  className="media-seasons-add-btn"
+                  onClick={handleAddSeason}
+                  disabled={seasonRatings.length >= 100}
+                >
+                  + Sezon Ekle
+                </button>
+              </div>
+              {seasonRatings.length > 0 ? (
+                <div className="media-seasons-grid">
+                  {seasonRatings.map((s) => (
+                    <div key={s.season} className="media-season-row">
+                      <span className="media-season-label">{s.season}. Sezon</span>
+                      <input
+                        type="number"
+                        min="1"
+                        max="10"
+                        step="0.5"
+                        className="media-season-input"
+                        value={s.rating}
+                        onChange={(e) => handleChangeSeasonRating(s.season, Number(e.target.value))}
+                        aria-label={`${s.season}. Sezon Puanı`}
+                      />
+                      <button
+                        type="button"
+                        className="media-season-remove-btn"
+                        onClick={() => handleRemoveSeason(s.season)}
+                        title={`${s.season}. sezonu kaldır`}
+                        aria-label={`${s.season}. sezonu kaldır`}
+                      >
+                        ✕
+                      </button>
+                    </div>
+                  ))}
+                </div>
+              ) : (
+                <p className="media-seasons-hint">
+                  İstersen her sezonu ayrı puanla; bitirdiğinde genel puan otomatik ortalamayı alır, dilersen elle değiştirebilirsin.
+                </p>
+              )}
+            </div>
+          )}
+
           {editor.status === "completed" && (
             <div className="editor-row">
               <label className="editor-field">
@@ -397,12 +524,33 @@ export function MediaFormModal({
               </label>
 
               <label className="editor-field">
-                <span>Bitirme Tarihi</span>
-                <input
-                  type="date"
-                  value={editor.completedDate ?? ""}
-                  onChange={(e) => onChangeEditor({ ...editor, completedDate: e.target.value })}
-                />
+                <span>Bitirme Tarihi (opsiyonel)</span>
+                <div className="media-date-input-row">
+                  <input
+                    type="date"
+                    value={editor.completedDate ?? ""}
+                    onChange={(e) => onChangeEditor({ ...editor, completedDate: e.target.value })}
+                  />
+                  {editor.completedDate ? (
+                    <button
+                      type="button"
+                      className="media-date-quick-btn is-clear"
+                      onClick={() => onChangeEditor({ ...editor, completedDate: "" })}
+                      title="Bitirme tarihini temizle"
+                    >
+                      Temizle
+                    </button>
+                  ) : (
+                    <button
+                      type="button"
+                      className="media-date-quick-btn"
+                      onClick={() => onChangeEditor({ ...editor, completedDate: localMediaDate() })}
+                      title="Bugünün yerel tarihini yaz"
+                    >
+                      Bugün
+                    </button>
+                  )}
+                </div>
               </label>
             </div>
           )}
