@@ -148,8 +148,26 @@ export function MobileSubscriptionsView({
   const nextUpcoming = upcomingSubs[0];
   const nextCountdown = nextUpcoming ? paymentCountdownLabel(nextUpcoming) : null;
 
+  const activeSubCount = allSubEntries.filter(s => s.status === "active").length;
+
   return (
-    <>
+    <section className="phone-subscriptions" aria-label="Abonelikler">
+      <header className="notebook-heading">
+        <div>
+          <h1>Abonelikler</h1>
+          <p>
+            {activeSubCount} aktif <span aria-hidden="true">·</span> {allSubRows.length} kayıt
+          </p>
+        </div>
+        <button
+          type="button"
+          className="new-note-button"
+          onClick={() => onOpenSubscription(newSubscription())}
+        >
+          <span>+ Yeni abonelik</span>
+        </button>
+      </header>
+
       <div className="subscription-totals">
             <div className="subscription-totals-head">
               <div className="subscription-totals-copy">
@@ -169,13 +187,6 @@ export function MobileSubscriptionsView({
                   </span>
                 )}
               </div>
-              <button
-                type="button"
-                className="mobile-button-primary subscription-add-btn"
-                onClick={() => onOpenSubscription(newSubscription())}
-              >
-                + Abonelik Ekle
-              </button>
             </div>
 
             {shares.length > 0 && (
@@ -323,6 +334,6 @@ export function MobileSubscriptionsView({
               )}
             </div>
           )}
-    </>
+    </section>
   );
 }

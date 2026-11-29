@@ -114,7 +114,7 @@ export function Projects({ projects, onChange, fullPage = false, initialId, init
       <div className="projects-container">
         <header className="projects-page-header">
           <div>
-            <h1 id="projects-heading">Projeler &amp; Araçlar</h1>
+            <h1 id="projects-heading">Atölye</h1>
             <p className="projects-page-sub">Klasörlerini yönet, VS Code ile aç ve günlük araçları tek yerden kullan.</p>
           </div>
           <div className="projects-header-actions">

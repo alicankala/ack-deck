@@ -110,9 +110,37 @@ export function MobileSendView({
   }
 
   return (
-    <div className="more-sections-container send-view-container">
-      <div className="send-tab-header">
-        <h2>{sendTab === "ai" ? "ACK AI Sohbeti" : "PC'ye Gönder"}</h2>
+    <section className="phone-send-view" aria-label={sendTab === "ai" ? "ACK AI" : "PC'ye Gönder"}>
+      <div className="mobile-segmented-bar plan-toggle-bar">
+        <button
+          type="button"
+          className={`segment-btn ${sendTab === "send" ? "is-active" : ""}`}
+          onClick={() => setSendTab("send")}
+        >
+          Gönder
+        </button>
+        <button
+          type="button"
+          className={`segment-btn ${sendTab === "ai" ? "is-active" : ""}`}
+          onClick={() => setSendTab("ai")}
+        >
+          ACK AI
+        </button>
+      </div>
+
+      <header className="notebook-heading">
+        <div>
+          <h1>{sendTab === "ai" ? "ACK AI" : "PC'ye Gönder"}</h1>
+          <p>
+            {sendTab === "ai"
+              ? online
+                ? "PC bağlı · Sohbete hazır"
+                : "PC çevrimdışı · Açılınca yanıtlar"
+              : online
+              ? "PC bağlı · Anında iletilir"
+              : "PC çevrimdışı · Açılınca iletilir"}
+          </p>
+        </div>
         <button
           type="button"
           className="settings-open-btn"
@@ -122,24 +150,7 @@ export function MobileSendView({
           <Icon name="settings" size={17} />
           <span>Ayarlar</span>
         </button>
-      </div>
-
-      <div className="mobile-segmented-bar send-toggle-bar">
-        <button
-          type="button"
-          className={`segment-btn ${sendTab === "send" ? "is-active" : ""}`}
-          onClick={() => setSendTab("send")}
-        >
-          📤 PC'ye Gönder
-        </button>
-        <button
-          type="button"
-          className={`segment-btn ${sendTab === "ai" ? "is-active" : ""}`}
-          onClick={() => setSendTab("ai")}
-        >
-          💬 ACK AI Sohbet
-        </button>
-      </div>
+      </header>
 
       {sendTab === "ai" ? (
         <MobileAiChat
@@ -282,6 +293,6 @@ export function MobileSendView({
           )}
         </div>
       )}
-    </div>
+    </section>
   );
 }
