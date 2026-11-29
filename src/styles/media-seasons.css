@@ -189,20 +189,22 @@
   white-space: nowrap;
 }
 
-/* Clean Koleksiyon Toolbar (Underline Type Tabs + Status Select + Compact Refresh) */
+/* Clean Koleksiyon Toolbar (Single-row on Desktop: Type Tabs Left + Compact Search/Status/Refresh Right) */
 .media-toolbar.media-toolbar-clean {
   display: flex;
-  flex-direction: column;
-  align-items: stretch;
-  gap: 0.7rem;
-  padding: 0.65rem 1rem 0.8rem;
+  flex-direction: row;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.75rem 1.25rem;
+  padding: 0.55rem 0.95rem;
 }
 
 .media-type-tabs {
   display: flex;
   align-items: center;
-  gap: 0.25rem;
-  border-bottom: 1px solid var(--app-border, rgba(255, 255, 255, 0.08));
+  gap: 0.2rem;
+  border-bottom: 0;
   overflow-x: auto;
   scrollbar-width: none;
 }
@@ -212,10 +214,9 @@
   display: inline-flex;
   align-items: center;
   gap: 0.4rem;
-  padding: 0.5rem 0.85rem 0.62rem;
+  padding: 0.48rem 0.75rem 0.52rem;
   border: none;
   border-bottom: 2px solid transparent;
-  margin-bottom: -1px;
   background: transparent;
   color: var(--app-muted, #94a3b8);
   font-size: 0.84rem;
@@ -254,53 +255,32 @@
   color: #7dd3fc;
 }
 
-.media-type-tab.is-type-movie.is-selected {
-  color: #60a5fa;
-  border-bottom-color: #60a5fa;
-}
-.media-type-tab.is-type-movie.is-selected .media-tab-count {
-  background: rgba(96, 165, 250, 0.16);
-  color: #93c5fd;
-}
+/* 4 Distinct Non-Colliding Type Colors: Film=Coral Red, Dizi=Cyan, Kitap=Purple, Oyun=Green */
+.media-type-tab.is-type-movie.is-selected { color: #f87171; border-bottom-color: #f87171; }
+.media-type-tab.is-type-movie.is-selected .media-tab-count { background: rgba(248, 113, 113, 0.16); color: #fca5a5; }
 
-.media-type-tab.is-type-series.is-selected {
-  color: #c084fc;
-  border-bottom-color: #c084fc;
-}
-.media-type-tab.is-type-series.is-selected .media-tab-count {
-  background: rgba(192, 132, 252, 0.16);
-  color: #d8b4fe;
-}
+.media-type-tab.is-type-series.is-selected { color: #22d3ee; border-bottom-color: #22d3ee; }
+.media-type-tab.is-type-series.is-selected .media-tab-count { background: rgba(34, 211, 238, 0.16); color: #67e8f9; }
 
-.media-type-tab.is-type-book.is-selected {
-  color: #fbbf24;
-  border-bottom-color: #fbbf24;
-}
-.media-type-tab.is-type-book.is-selected .media-tab-count {
-  background: rgba(251, 191, 36, 0.16);
-  color: #fde68a;
-}
+.media-type-tab.is-type-book.is-selected { color: #c084fc; border-bottom-color: #c084fc; }
+.media-type-tab.is-type-book.is-selected .media-tab-count { background: rgba(192, 132, 252, 0.16); color: #d8b4fe; }
 
-.media-type-tab.is-type-game.is-selected {
-  color: #34d399;
-  border-bottom-color: #34d399;
-}
-.media-type-tab.is-type-game.is-selected .media-tab-count {
-  background: rgba(52, 211, 153, 0.16);
-  color: #6ee7b7;
-}
+.media-type-tab.is-type-game.is-selected { color: #34d399; border-bottom-color: #34d399; }
+.media-type-tab.is-type-game.is-selected .media-tab-count { background: rgba(52, 211, 153, 0.16); color: #6ee7b7; }
 
 .media-toolbar-subrow {
   display: flex;
   align-items: center;
-  gap: 0.55rem;
-  width: 100%;
+  gap: 0.5rem;
+  margin-left: auto;
+  flex: 0 1 auto;
 }
 
 .media-search-wrap.media-search-grow {
-  flex: 1;
-  width: auto;
-  min-width: 180px;
+  width: 240px;
+  max-width: 260px;
+  min-width: 170px;
+  flex: 0 1 240px;
 }
 
 .media-status-select {
@@ -347,37 +327,83 @@
   cursor: wait;
 }
 
-/* Color-coded Type Badges & Subtle Left Accent Border (Desktop List) */
-.media-list-row.is-type-movie { border-left: 3px solid rgba(96, 165, 250, 0.65); }
-.media-list-row.is-type-series { border-left: 3px solid rgba(192, 132, 252, 0.65); }
-.media-list-row.is-type-book { border-left: 3px solid rgba(251, 191, 36, 0.65); }
-.media-list-row.is-type-game { border-left: 3px solid rgba(52, 211, 153, 0.65); }
+/* Color-coded Type Badges & Subtle Left Accent Border (Desktop List & Series Cards) */
+.media-list-row.is-type-movie, .media-series-card.is-type-movie { border-left: 3px solid rgba(248, 113, 113, 0.72); }
+.media-list-row.is-type-series, .media-series-card.is-type-series { border-left: 3px solid rgba(34, 211, 238, 0.72); }
+.media-list-row.is-type-book, .media-series-card.is-type-book { border-left: 3px solid rgba(192, 132, 252, 0.72); }
+.media-list-row.is-type-game, .media-series-card.is-type-game { border-left: 3px solid rgba(52, 211, 153, 0.72); }
 
 .media-list-type-tag.is-type-movie {
-  background: rgba(96, 165, 250, 0.15);
-  color: #60a5fa;
-  border-color: rgba(96, 165, 250, 0.35);
+  background: rgba(248, 113, 113, 0.15);
+  color: #f87171;
+  border-color: rgba(248, 113, 113, 0.36);
 }
 
 .media-list-type-tag.is-type-series {
-  background: rgba(192, 132, 252, 0.15);
-  color: #c084fc;
-  border-color: rgba(192, 132, 252, 0.35);
+  background: rgba(34, 211, 238, 0.15);
+  color: #22d3ee;
+  border-color: rgba(34, 211, 238, 0.36);
 }
 
 .media-list-type-tag.is-type-book {
-  background: rgba(251, 191, 36, 0.15);
-  color: #fbbf24;
-  border-color: rgba(251, 191, 36, 0.35);
+  background: rgba(192, 132, 252, 0.15);
+  color: #c084fc;
+  border-color: rgba(192, 132, 252, 0.36);
 }
 
 .media-list-type-tag.is-type-game {
   background: rgba(52, 211, 153, 0.15);
   color: #34d399;
-  border-color: rgba(52, 211, 153, 0.35);
+  border-color: rgba(52, 211, 153, 0.36);
 }
 
-:root[data-theme="light"] .media-list-type-tag.is-type-movie { color: #2563eb; background: rgba(37, 99, 235, 0.1); border-color: rgba(37, 99, 235, 0.28); }
-:root[data-theme="light"] .media-list-type-tag.is-type-series { color: #7c3aed; background: rgba(124, 58, 237, 0.1); border-color: rgba(124, 58, 237, 0.28); }
-:root[data-theme="light"] .media-list-type-tag.is-type-book { color: #b45309; background: rgba(217, 119, 6, 0.12); border-color: rgba(217, 119, 6, 0.3); }
+:root[data-theme="light"] .media-list-type-tag.is-type-movie { color: #dc2626; background: rgba(220, 38, 38, 0.1); border-color: rgba(220, 38, 38, 0.28); }
+:root[data-theme="light"] .media-list-type-tag.is-type-series { color: #0e7490; background: rgba(14, 116, 144, 0.1); border-color: rgba(14, 116, 144, 0.28); }
+:root[data-theme="light"] .media-list-type-tag.is-type-book { color: #7c3aed; background: rgba(124, 58, 237, 0.1); border-color: rgba(124, 58, 237, 0.28); }
 :root[data-theme="light"] .media-list-type-tag.is-type-game { color: #059669; background: rgba(5, 150, 105, 0.1); border-color: rgba(5, 150, 105, 0.28); }
+
+/* Distinct IMDb Stamp vs User Rating Badge */
+.media-imdb-badge {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  padding: 2px 7px 2px 3px !important;
+  border-radius: 6px;
+  background: rgba(255, 255, 255, 0.05) !important;
+  border: 1px solid rgba(255, 255, 255, 0.12) !important;
+  color: var(--app-text, #e2e8f0) !important;
+  font-size: 0.76rem;
+  font-weight: 650;
+}
+
+.media-imdb-stamp {
+  background: #f5c518;
+  color: #111111;
+  font-size: 0.65rem;
+  font-weight: 900;
+  letter-spacing: -0.02em;
+  padding: 1px 4px;
+  border-radius: 4px;
+  line-height: 1.2;
+}
+
+.media-rating-tag {
+  background: rgba(56, 189, 248, 0.14) !important;
+  border: 1px solid rgba(56, 189, 248, 0.35);
+  color: #7dd3fc !important;
+  padding: 2px 8px !important;
+  border-radius: 6px;
+  font-weight: 700;
+}
+
+:root[data-theme="light"] .media-imdb-badge {
+  background: var(--app-control) !important;
+  border-color: var(--app-border-strong) !important;
+  color: var(--app-text) !important;
+}
+
+:root[data-theme="light"] .media-rating-tag {
+  background: rgba(3, 105, 161, 0.12) !important;
+  border-color: rgba(3, 105, 161, 0.34);
+  color: #0369a1 !important;
+}

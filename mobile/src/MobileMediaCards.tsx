@@ -9,7 +9,7 @@ import {
   type MediaStatus,
   type MediaType,
 } from "../../shared/media";
-import { buildMediaSections } from "../../shared/mediaGrouping";
+import { buildMediaSections, seriesCountLabel, type MediaCollectionEntry } from "../../shared/mediaGrouping";
 import { getPosterFallbackUrls, proxyPosterUrl } from "../../shared/mediaSearch";
 
 export function sanitizeMediaProgress(progress?: string): string | undefined {
@@ -74,7 +74,7 @@ type MobileMediaCardsProps = {
   onLoadMore: () => void;
 };
 
-/** Mobile Media empty state and status-sectioned compact list with color-coded type badges. */
+/** Mobile Media empty state and status-sectioned compact list with automatic series grouping. */
 export function MobileMediaCards({
   totalCount,
   filtered,
@@ -84,6 +84,7 @@ export function MobileMediaCards({
   onQuickFinish,
   onLoadMore,
 }: MobileMediaCardsProps) {
+  const [expandedSeries, setExpandedSeries] = useState<Record<string, boolean>>({});
   const [collapsedSections, setCollapsedSections] = useState<Partial<Record<MediaStatus, boolean>>>({});
 
   if (filtered.length === 0) {
@@ -96,18 +97,22 @@ export function MobileMediaCards({
     );
   }
 
-  const sections = buildMediaSections(filtered.slice(0, visibleCount), { groupSeries: false });
+  const sections = buildMediaSections(filtered.slice(0, visibleCount), { groupSeries: true });
+
+  const toggleSeries = (key: string) => {
+    setExpandedSeries((prev) => ({ ...prev, [key]: !prev[key] }));
+  };
 
   const toggleSection = (status: MediaStatus) => {
     setCollapsedSections((prev) => ({ ...prev, [status]: !prev[status] }));
   };
 
-  const renderListRow = (item: MediaItem) => {
+  const renderListRow = (item: MediaItem, nested = false) => {
     const userRating = effectiveMediaRating(item);
     return (
       <div
         key={item.id}
-        className={`mobile-media-row-item is-type-${item.type}`}
+        className={`mobile-media-row-item is-type-${item.type} ${nested ? "is-nested" : ""}`}
         onClick={() => onOpenItem(item)}
       >
         {item.posterUrl ? (
@@ -140,9 +145,12 @@ export function MobileMediaCards({
             </span>
             <span className={`status-badge is-${item.status}`}>{MEDIA_STATUS_LABELS[item.status]}</span>
             {(item.type === "movie" || item.type === "series") && item.imdbRating !== undefined && (
-              <span className="mobile-imdb-badge">🟡 {item.imdbRating}</span>
+              <span className="mobile-imdb-badge">
+                <span className="mobile-imdb-stamp">IMDb</span>
+                <span>{item.imdbRating}</span>
+              </span>
             )}
-            {userRating !== undefined && <span className="rating-tag">⭐ {userRating}/10</span>}
+            {userRating !== undefined && <span className="rating-tag">★ {userRating}/10</span>}
             {item.type === "series" && item.seasonRatings && item.seasonRatings.length > 0 && (
               <span className="mobile-seasons-chip">📺 {item.seasonRatings.length}S</span>
             )}
@@ -179,6 +187,58 @@ export function MobileMediaCards({
     );
   };
 
+  const renderSeriesListGroup = (
+    entry: Extract<MediaCollectionEntry, { kind: "series" }>,
+    sectionStatus: MediaStatus
+  ) => {
+    const expandKey = `${sectionStatus}::${entry.key}`;
+    const isExpanded = Boolean(expandedSeries[expandKey]);
+
+    return (
+      <div key={expandKey} className={`mobile-series-group ${isExpanded ? "is-expanded" : ""}`}>
+        <div
+          className={`mobile-series-card is-type-${entry.type}`}
+          onClick={() => toggleSeries(expandKey)}
+          role="button"
+          tabIndex={0}
+        >
+          <div className="mobile-media-card-row">
+            <MobileMediaPoster url={entry.posterUrl} title={entry.title} type={entry.type} />
+            <div className="mobile-media-card-main">
+              <div className="mobile-media-card-top">
+                <span className={`mobile-media-type-pill is-type-${entry.type}`}>
+                  {MEDIA_TYPE_ICONS[entry.type]} {MEDIA_TYPE_LABELS[entry.type]} Serisi
+                </span>
+                <span className="mobile-series-count-badge">{seriesCountLabel(entry.items)}</span>
+              </div>
+
+              <strong className="mobile-media-title">
+                {entry.title}
+                {entry.yearRange && <span className="mobile-media-year"> ({entry.yearRange})</span>}
+              </strong>
+
+              <span className="mobile-media-creator">
+                {entry.items.map((i) => i.year || i.title).join(" · ")}
+              </span>
+
+              <div className="mobile-series-toggle-row">
+                <span className="mobile-series-toggle-hint">
+                  {isExpanded ? "Kapat ▴" : `Seriyi Aç (${entry.items.length}) ▾`}
+                </span>
+              </div>
+            </div>
+          </div>
+        </div>
+
+        {isExpanded && (
+          <div className="mobile-series-children">
+            {entry.items.map((child) => renderListRow(child, true))}
+          </div>
+        )}
+      </div>
+    );
+  };
+
   return (
     <div className="mobile-media-sections">
       {sections.map((section) => {
@@ -202,7 +262,9 @@ export function MobileMediaCards({
             {!isCollapsed && (
               <div className="mobile-media-compact-list">
                 {section.entries.map((entry) =>
-                  entry.kind === "single" ? renderListRow(entry.item) : null
+                  entry.kind === "series"
+                    ? renderSeriesListGroup(entry, section.status)
+                    : renderListRow(entry.item)
                 )}
               </div>
             )}

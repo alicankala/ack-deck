@@ -7,7 +7,7 @@ import {
   type MediaItem,
   type MediaStatus,
 } from "../../shared/media";
-import { buildMediaSections } from "../../shared/mediaGrouping";
+import { buildMediaSections, seriesCountLabel, type MediaCollectionEntry } from "../../shared/mediaGrouping";
 import { MediaPoster, sanitizeMediaProgress } from "./MediaPoster";
 
 type MediaCollectionViewProps = {
@@ -26,7 +26,7 @@ type MediaCollectionViewProps = {
   onLoadMore: () => void;
 };
 
-/** Desktop Media Collection: status-sectioned compact list with color-coded type badges. */
+/** Desktop Media Collection: status-sectioned compact list with automatic series grouping and color-coded types. */
 export function MediaCollectionView({
   totalCount,
   filteredCount,
@@ -42,6 +42,7 @@ export function MediaCollectionView({
   onConfirmDelete,
   onLoadMore,
 }: MediaCollectionViewProps) {
+  const [expandedSeries, setExpandedSeries] = useState<Record<string, boolean>>({});
   const [collapsedSections, setCollapsedSections] = useState<Partial<Record<MediaStatus, boolean>>>({});
 
   if (filteredCount === 0) {
@@ -68,16 +69,20 @@ export function MediaCollectionView({
     );
   }
 
-  const sections = buildMediaSections(visibleItems, { groupSeries: false });
+  const sections = buildMediaSections(visibleItems, { groupSeries: true });
+
+  const toggleSeries = (sectionKey: string) => {
+    setExpandedSeries((prev) => ({ ...prev, [sectionKey]: !prev[sectionKey] }));
+  };
 
   const toggleSection = (status: MediaStatus) => {
     setCollapsedSections((prev) => ({ ...prev, [status]: !prev[status] }));
   };
 
-  const renderListRow = (item: MediaItem) => {
+  const renderListRow = (item: MediaItem, nested = false) => {
     const userRating = effectiveMediaRating(item);
     return (
-      <article key={item.id} className={`surface media-list-row is-type-${item.type}`}>
+      <article key={item.id} className={`surface media-list-row is-type-${item.type} ${nested ? "is-nested" : ""}`}>
         <div className="media-list-thumb-wrap">
           <MediaPoster
             url={item.posterUrl}
@@ -107,13 +112,14 @@ export function MediaCollectionView({
             {MEDIA_STATUS_LABELS[item.status]}
           </span>
           {(item.type === "movie" || item.type === "series") && item.imdbRating !== undefined && (
-            <span className="media-imdb-badge" title={`IMDb: ${item.imdbRating}/10`}>
-              🟡 {item.imdbRating}
+            <span className="media-imdb-badge" title={`IMDb Puanı: ${item.imdbRating}/10`}>
+              <span className="media-imdb-stamp">IMDb</span>
+              <span className="media-imdb-val">{item.imdbRating}</span>
             </span>
           )}
           {userRating !== undefined && (
             <span className="media-rating-tag" title={`Senin Puanın: ${userRating}/10`}>
-              ⭐ {userRating}/10
+              ★ {userRating}/10
             </span>
           )}
           {item.type === "series" && item.seasonRatings && item.seasonRatings.length > 0 && (
@@ -182,6 +188,68 @@ export function MediaCollectionView({
     );
   };
 
+  const renderSeriesListGroup = (
+    entry: Extract<MediaCollectionEntry, { kind: "series" }>,
+    sectionStatus: MediaStatus
+  ) => {
+    const expandKey = `${sectionStatus}::${entry.key}`;
+    const isExpanded = Boolean(expandedSeries[expandKey]);
+
+    return (
+      <div key={expandKey} className={`media-series-group ${isExpanded ? "is-expanded" : ""}`}>
+        <article className={`surface media-series-card is-type-${entry.type}`}>
+          <div className="media-card-body-row">
+            <div className="media-series-poster-stack">
+              <MediaPoster
+                url={entry.posterUrl}
+                title={entry.title}
+                type={entry.type}
+                className="media-card-poster"
+                placeholderClassName="media-card-poster-placeholder"
+              />
+            </div>
+            <div className="media-card-info">
+              <div className="media-card-top">
+                <span className={`media-list-type-tag is-type-${entry.type}`}>
+                  {MEDIA_TYPE_ICONS[entry.type]} {MEDIA_TYPE_LABELS[entry.type]} Serisi
+                </span>
+                <span className="media-series-count-badge">
+                  {seriesCountLabel(entry.items)}
+                </span>
+              </div>
+
+              <h3 className="media-card-title">
+                {entry.title}
+                {entry.yearRange && <span className="media-card-year"> ({entry.yearRange})</span>}
+              </h3>
+
+              <p className="media-series-preview-list">
+                {entry.items.map((i) => i.year || i.title).join(" · ")}
+              </p>
+
+              <div className="media-card-actions">
+                <button
+                  type="button"
+                  className="media-action-btn is-series-toggle"
+                  onClick={() => toggleSeries(expandKey)}
+                  aria-expanded={isExpanded}
+                >
+                  {isExpanded ? "Seriyi Daralt ▴" : `Seriyi Aç (${entry.items.length}) ▾`}
+                </button>
+              </div>
+            </div>
+          </div>
+        </article>
+
+        {isExpanded && (
+          <div className="media-series-children-list">
+            {entry.items.map((child) => renderListRow(child, true))}
+          </div>
+        )}
+      </div>
+    );
+  };
+
   return (
     <div className="media-sections-stack">
       {sections.map((section) => {
@@ -205,7 +273,9 @@ export function MediaCollectionView({
             {!isCollapsed && (
               <div className="media-compact-list">
                 {section.entries.map((entry) =>
-                  entry.kind === "single" ? renderListRow(entry.item) : null
+                  entry.kind === "series"
+                    ? renderSeriesListGroup(entry, section.status)
+                    : renderListRow(entry.item)
                 )}
               </div>
             )}

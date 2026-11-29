@@ -313,9 +313,9 @@
   background: var(--app-control);
   color: var(--app-secondary);
 }
-:root[data-theme="light"] .media-type-tab.is-type-movie.is-selected { color: #2563eb; border-bottom-color: #2563eb; }
-:root[data-theme="light"] .media-type-tab.is-type-series.is-selected { color: #7c3aed; border-bottom-color: #7c3aed; }
-:root[data-theme="light"] .media-type-tab.is-type-book.is-selected { color: #b45309; border-bottom-color: #b45309; }
+:root[data-theme="light"] .media-type-tab.is-type-movie.is-selected { color: #dc2626; border-bottom-color: #dc2626; }
+:root[data-theme="light"] .media-type-tab.is-type-series.is-selected { color: #0e7490; border-bottom-color: #0e7490; }
+:root[data-theme="light"] .media-type-tab.is-type-book.is-selected { color: #7c3aed; border-bottom-color: #7c3aed; }
 :root[data-theme="light"] .media-type-tab.is-type-game.is-selected { color: #059669; border-bottom-color: #059669; }
 
 :root[data-theme="light"] .media-refresh-icon-btn {

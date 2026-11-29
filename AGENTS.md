@@ -23,8 +23,8 @@ ACKDeck is a personal, local-first Windows desktop application and companion mob
 > [!IMPORTANT]
 > **RUTİNLER VE CANLIYA ALMA DİSİPLİNİ:**
 > 1. **Gereksiz Test Tekrarı Yasağı:** Eğer kodda yeni bir değişiklik yapılmadıysa ve ilgili testler bir önceki adımda zaten başarıyla geçmişse, deploy veya release sırasında testleri İKİNCİ KEZ TEKRARLAMA; doğrudan bir sonraki aşamaya geç. Yalnızca kod değiştiyse veya testler henüz koşulmadıysa çalıştır.
-> 2. Kullanıcı açıkça **"rutinleri yap"** dediyse: Tüm adımları eksiksiz uygula:
->    - **Testler:** Testleri çalıştır (`tests/`, `mobile/tests/`, `cloud/tests/`) (eğer az önce zaten koşulmadıysa).
+> 2. Kullanıcı açıkça **"rutinleri yap"** dediyse: Tüm adımları sırayla eksiksiz uygula:
+>    - **Testler:** Değişen katmanların testlerini çalıştır (`tests/`, `mobile/tests/`, `cloud/tests/`, Rust değiştiyse `cargo test`) (eğer az önce zaten koşulmadıysa).
 >    - **Sürüm Eşitlemesi (Version Bump):** Sürüm yükseltildiğinde 5 dosyada birden eşitlenmelidir: `package.json`, `mobile/package.json`, `cloud/package.json`, `src-tauri/tauri.conf.json` ve **`src-tauri/Cargo.toml`** (Cargo güncellenmezse masaüstü sürüm yanlış görünür).
 >      - **Sürüm Numaralandırma Kuralı (Ondalık / Tek Basamaklı İlerleme):** Sürümler daima ondalık sistem gibi tek basamaklı ilerler (`0`dan `9`a kadar):
 >        - `X.Y.0` ➔ `X.Y.1` ➔ ... ➔ `X.Y.9` olduktan sonra sonraki sürüm `X.(Y+1).0` olur (Örn: `2.0.9` ➔ `2.1.0` ➔ ... ➔ `2.1.9` ➔ `2.2.0`).
@@ -35,9 +35,9 @@ ACKDeck is a personal, local-first Windows desktop application and companion mob
 >      - `npm run tauri build` ile NSIS ve MSI paketlerini derle.
 >      - `node scripts/prepare-update.mjs` ile `latest.json` güncelleme bildirimini oluştur.
 >      - `node scripts/verify-release.mjs` ile doğrula.
->      - `gh release create v<sürüm>` ile setup `.exe`, `.exe.sig`, `.msi` ve `latest.json` dosyalarını GitHub Release'e yükle.
->    - **Cloudflare Worker:** `cloud/` dizininde `npx wrangler deploy` ile worker'ı canlıya al.
->    - **Git:** Değişiklikleri anlamlı bir mesajla `git commit` et ve `git push` ile `origin/main`e gönder.
+>    - **Git (Release etiketinden ÖNCE):** Değişiklikleri anlamlı bir mesajla `git commit` et ve `git push` ile `origin/main`'e gönder (böylece GitHub Release etiketi yeni commit'e oturur).
+>    - **GitHub Release:** `gh release create v<sürüm>` ile setup `.exe`, `.exe.sig`, `.msi` ve `latest.json` dosyalarını GitHub Release'e yükle.
+>    - **Cloudflare Worker:** `mobile/`, `cloud/` veya `shared/` değiştiyse `npm --prefix mobile run build` sonrası `cloud/` dizininde `npx wrangler deploy` ile worker'ı canlıya al (yalnızca masaüstü değiştiyse gereksiz deploy atlanır).
 > 3. Kullanıcı açıkça **"mobili canlıya al"** dediyse: YALNIZCA mobil ve bulut testlerini çalıştır (eğer az önce zaten koşulmadıysa) ve Cloudflare Worker'ı doğrudan canlıya al (`wrangler deploy`). Masaüstü release veya genel push yapma.
 > 4. Kullanıcı bunlardan birini veya benzerini açıkça **demediği sürece**: Canlıya alma, deployment, git commit veya git push işlemlerini **ASLA kendiliğinden yapma**. Kodları hazırla, testleri doğrula ve kullanıcı talimatını bekle.
 
