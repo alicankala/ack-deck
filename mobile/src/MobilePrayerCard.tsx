@@ -1,4 +1,5 @@
 import { useEffect, useRef, useState } from "react";
+import { CollapseChevron } from "./MobileShellParts";
 import { hapticSuccess, hapticLight } from "./haptics";
 import {
   calculatePrayerTimes,
@@ -231,7 +232,7 @@ export function MobilePrayerCard({
               : `${info.city} vakitleri · ${prayedCount}/5 kılındı`}
           </span>
         </div>
-        <span className="mobile-collapsed-arrow" aria-hidden="true">⌄</span>
+        <span className="mobile-collapsed-arrow" aria-hidden="true"><CollapseChevron direction="down" /></span>
       </div>
     );
   }
@@ -263,7 +264,7 @@ export function MobilePrayerCard({
               title="Kartı daralt"
               aria-label="Namaz kartını daralt"
             >
-              ⌃
+              <CollapseChevron direction="up" />
             </button>
           )}
         </div>

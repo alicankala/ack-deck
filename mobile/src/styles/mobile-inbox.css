@@ -499,10 +499,13 @@
   padding: 0;
   cursor: pointer;
 }
-.mobile-sub-ledger-open {
+.subscription-row .mobile-sub-ledger-open {
   display: flex;
+  flex-direction: row;
   align-items: center;
+  justify-content: flex-start;
   gap: 10px;
+  text-align: left;
 }
 .mobile-sub-monogram {
   width: 34px;
@@ -523,6 +526,8 @@
   min-width: 0;
   display: flex;
   flex-direction: column;
+  align-items: stretch;
+  text-align: left;
   gap: 4px;
 }
 .mobile-sub-ledger-top {
@@ -530,6 +535,7 @@
   align-items: baseline;
   justify-content: space-between;
   gap: 8px;
+  width: 100%;
   min-width: 0;
 }
 .mobile-sub-title {

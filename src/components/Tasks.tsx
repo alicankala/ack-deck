@@ -196,17 +196,21 @@ export function Tasks({
               }}
               disabled={loaded.locked}
             >
-              <Icon name="plus" size={17} />Yeni görev
+              <Icon name="plus" size={16} />
+              <span>Yeni görev</span>
             </button>
             <button
-              className="button button-primary task-create-caret"
+              className={`button button-primary task-create-caret ${createMenuOpen ? "is-open" : ""}`}
               type="button"
-              aria-label="Sınav veya ders programı ekle"
+              aria-label="Diğer oluşturma seçenekleri"
               aria-expanded={createMenuOpen}
+              title="Sınav ekle veya ders programını aç"
               onClick={() => setCreateMenuOpen(v => !v)}
               disabled={loaded.locked}
             >
-              ▾
+              <svg className="task-create-caret-icon" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.4" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+                <path d="m6 9 6 6 6-6" />
+              </svg>
             </button>
             {createMenuOpen && (
               <div className="task-create-menu surface" role="menu">
@@ -219,7 +223,10 @@ export function Tasks({
                     setDeleteId(null);
                   }}
                 >
-                  <span>✓</span> Yeni Görev
+                  <span className="task-create-menu-icon" aria-hidden="true">
+                    <Icon name="plus" size={15} />
+                  </span>
+                  <span>Görev ekle</span>
                 </button>
                 <button
                   type="button"
@@ -229,7 +236,14 @@ export function Tasks({
                     setShowExamModal(true);
                   }}
                 >
-                  <span>🎓</span> Sınav Ekle
+                  <span className="task-create-menu-icon" aria-hidden="true">
+                    <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round">
+                      <rect x="3" y="4" width="18" height="17" rx="2" />
+                      <path d="M16 2v4M8 2v4M3 10h18" />
+                      <path d="m9 15 2 2 4-4" />
+                    </svg>
+                  </span>
+                  <span>Sınav ekle</span>
                 </button>
                 <button
                   type="button"
@@ -239,7 +253,13 @@ export function Tasks({
                     setShowProgramsModal(true);
                   }}
                 >
-                  <span>📚</span> Ders Programları ({studyData.entries.length})
+                  <span className="task-create-menu-icon" aria-hidden="true">
+                    <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round">
+                      <path d="M4 19.5A2.5 2.5 0 0 1 6.5 17H20" />
+                      <path d="M6.5 2H20v20H6.5A2.5 2.5 0 0 1 4 19.5v-15A2.5 2.5 0 0 1 6.5 2z" />
+                    </svg>
+                  </span>
+                  <span>Ders programı</span>
                 </button>
               </div>
             )}

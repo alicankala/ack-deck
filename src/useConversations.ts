@@ -17,7 +17,7 @@ export function useConversations() {
         const custom = event as CustomEvent<{ selectId?: string }>;
         if (custom?.detail?.selectId) {
           setActiveId(custom.detail.selectId);
-        } else if (!initial.some(t => t.id === activeId)) {
+        } else if (!initial.some(t => t.id === state.current.activeId)) {
           setActiveId(initial[0].id);
         }
       }).catch(() => setError("Sohbetler yeniden yüklenemedi."));
@@ -28,7 +28,7 @@ export function useConversations() {
       window.removeEventListener("ack-data-restored", reload);
       window.removeEventListener("ack-conversations-changed", reload);
     };
-  }, [activeId]);
+  }, []);
   const current = threads.find(thread => thread.id === activeId);
   const messages = current?.messages ?? [];
   const setMessages: Dispatch<SetStateAction<AiMessage[]>> = update => {

@@ -81,66 +81,54 @@ export function MobileAppHeader(props: {
   );
 }
 
+export function CollapseChevron({ direction, size = 15 }: { direction: "up" | "down"; size?: number }) {
+  return (
+    <svg
+      width={size}
+      height={size}
+      viewBox="0 0 24 24"
+      fill="none"
+      stroke="currentColor"
+      strokeWidth="2.2"
+      strokeLinecap="round"
+      strokeLinejoin="round"
+      aria-hidden="true"
+      style={{ display: "block", flexShrink: 0 }}
+    >
+      {direction === "up" ? <path d="m18 15-6-6-6 6" /> : <path d="m6 9 6 6 6-6" />}
+    </svg>
+  );
+}
+
 export function MobileTodayHero(props: {
   mobileGreeting: string;
   weather: WeatherData | null;
-  unfinishedCount: number;
-  todayStudyCount: number;
-  notesCount: number;
   onOpenWeatherModal: () => void;
-  onOpenPlanCalendar: () => void;
-  onOpenNotes: () => void;
 }) {
-  const {
-    mobileGreeting,
-    weather,
-    unfinishedCount,
-    todayStudyCount,
-    notesCount,
-    onOpenWeatherModal,
-    onOpenPlanCalendar,
-    onOpenNotes,
-  } = props;
+  const { mobileGreeting, weather, onOpenWeatherModal } = props;
 
   return (
-    <>
-      <div className="mobile-greeting-strip">
-        <span className="mobile-greeting-title">{mobileGreeting}</span>
-        {weather ? (
-          <button
-            type="button"
-            className="mobile-greeting-weather"
-            onClick={onOpenWeatherModal}
-            title={`${weather.city} Hava Durumu: ${weather.temperature}°C, ${weather.desc} — Detaylar için tıkla`}
-          >
-            <span className="weather-symbol">{weather.symbol}</span>
-            <span className="weather-text">
-              {weather.city} {weather.temperature}°C · {weather.desc}
-            </span>
-          </button>
-        ) : (
-          <div className="mobile-greeting-weather" title="Hava durumu yükleniyor">
-            <span className="weather-symbol">🌤️</span>
-            <span className="weather-text">Yükleniyor…</span>
-          </div>
-        )}
-      </div>
-
-      <div className="mobile-metrics-bar">
-        <button type="button" className="metric-chip" onClick={onOpenPlanCalendar}>
-          <strong>{unfinishedCount}</strong>
-          <span>Görev</span>
+    <div className="mobile-greeting-strip">
+      <span className="mobile-greeting-title">{mobileGreeting}</span>
+      {weather ? (
+        <button
+          type="button"
+          className="mobile-greeting-weather"
+          onClick={onOpenWeatherModal}
+          title={`${weather.city} Hava Durumu: ${weather.temperature}°C, ${weather.desc} — Detaylar için tıkla`}
+        >
+          <span className="weather-symbol">{weather.symbol}</span>
+          <span className="weather-text">
+            {weather.city} {weather.temperature}°C · {weather.desc}
+          </span>
         </button>
-        <button type="button" className="metric-chip" onClick={onOpenPlanCalendar}>
-          <strong>{todayStudyCount}</strong>
-          <span>Ders</span>
-        </button>
-        <button type="button" className="metric-chip" onClick={onOpenNotes}>
-          <strong>{notesCount}</strong>
-          <span>Not</span>
-        </button>
-      </div>
-    </>
+      ) : (
+        <div className="mobile-greeting-weather" title="Hava durumu yükleniyor">
+          <span className="weather-symbol">🌤️</span>
+          <span className="weather-text">Yükleniyor…</span>
+        </div>
+      )}
+    </div>
   );
 }
 

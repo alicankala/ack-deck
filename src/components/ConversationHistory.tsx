@@ -77,33 +77,53 @@ export function ConversationHistory({ history, disabled }: { history: ReturnType
                   disabled={disabled}
                   aria-current={isActive ? "true" : undefined}
                   className={`conversation-card ${isActive ? "selected" : ""}`}
-                  onClick={() => history.select(thread.id)}
+                  onClick={() => {
+                    setDeleting("");
+                    setEditing("");
+                    history.select(thread.id);
+                  }}
                   title={thread.title}
                 >
                   <span className="conversation-card-title">{thread.title}</span>
                 </button>
 
-                <div className="conversation-card-menu">
-                  <ActionMenu label={thread.title + " işlemleri"}>
-                    <button
-                      type="button"
-                      disabled={disabled}
-                      onClick={() => {
-                        setEditing(thread.id);
-                        setTitle(thread.title);
-                      }}
-                    >
-                      Adlandır
-                    </button>
-                    <button
-                      type="button"
-                      disabled={disabled}
-                      onClick={() => setDeleting(thread.id)}
-                    >
-                      Sil
-                    </button>
-                  </ActionMenu>
-                </div>
+                {deleting !== thread.id && (
+                  <div className="conversation-card-menu">
+                    <ActionMenu label={thread.title + " işlemleri"} compact>
+                      <button
+                        type="button"
+                        disabled={disabled}
+                        onClick={() => {
+                          setDeleting("");
+                          setEditing(thread.id);
+                          setTitle(thread.title);
+                        }}
+                      >
+                        <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.9" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+                          <path d="M12 20h9" />
+                          <path d="M16.5 3.5a2.121 2.121 0 1 1 3 3L7 19l-4 1 1-4L16.5 3.5z" />
+                        </svg>
+                        <span>Adlandır</span>
+                      </button>
+                      <button
+                        type="button"
+                        className="danger-action"
+                        disabled={disabled}
+                        onClick={() => {
+                          setEditing("");
+                          setDeleting(thread.id);
+                        }}
+                      >
+                        <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.9" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+                          <path d="M4 7h16" />
+                          <path d="M9 7V4h6v3" />
+                          <path d="M6 7l1 13h10l1-13" />
+                        </svg>
+                        <span>Sil</span>
+                      </button>
+                    </ActionMenu>
+                  </div>
+                )}
 
                 {editing === thread.id && (
                   <EditorDialog
@@ -137,22 +157,22 @@ export function ConversationHistory({ history, disabled }: { history: ReturnType
 
                 {deleting === thread.id && (
                   <div className="conversation-delete-confirm" role="alert">
-                    <p>Yalnızca bu sohbet silinsin mi?</p>
+                    <p>Bu sohbet silinsin mi?</p>
                     <div className="conversation-delete-actions">
                       <button
                         type="button"
-                        className="button button-primary"
+                        className="conversation-delete-confirm-btn"
                         disabled={disabled}
                         onClick={() => {
                           void history.remove(thread.id);
                           setDeleting("");
                         }}
                       >
-                        Sohbeti sil
+                        Sil
                       </button>
                       <button
                         type="button"
-                        className="button button-secondary"
+                        className="conversation-delete-cancel-btn"
                         onClick={() => setDeleting("")}
                       >
                         İptal

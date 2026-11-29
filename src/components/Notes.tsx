@@ -16,11 +16,6 @@ const dateFormatter = new Intl.DateTimeFormat("tr-TR", {
   minute: "2-digit",
 });
 
-const shortDateFormatter = new Intl.DateTimeFormat("tr-TR", {
-  day: "numeric",
-  month: "short",
-});
-
 function countNoteMetrics(content: string): { words: number; chars: number; lines: number } {
   const trimmed = content.trim();
   const words = trimmed ? trimmed.split(/\s+/).length : 0;
@@ -117,10 +112,6 @@ export function Notes({ initialId, createNew = false }: { initialId?: string; cr
   const search = query.trim().toLocaleLowerCase("tr-TR");
   const attachmentsNotesCount = useMemo(
     () => notes.filter((n) => (n.attachments?.length ?? 0) > 0).length,
-    [notes],
-  );
-  const latestNoteUpdatedAt = useMemo(
-    () => notes.reduce((max, n) => (n.updatedAt > max ? n.updatedAt : max), 0),
     [notes],
   );
 
@@ -289,11 +280,6 @@ export function Notes({ initialId, createNew = false }: { initialId?: string; cr
         </div>
         <div className="notes-header-actions">
           <span className="notes-header-pill">{notes.length} Not</span>
-          {latestNoteUpdatedAt > 0 && (
-            <span className="notes-header-pill is-muted">
-              Son: {shortDateFormatter.format(latestNoteUpdatedAt)}
-            </span>
-          )}
           <button
             className="button button-primary"
             type="button"

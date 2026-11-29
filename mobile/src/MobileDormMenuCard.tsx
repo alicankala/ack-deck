@@ -1,4 +1,5 @@
 import { useState, useEffect, useCallback } from "react";
+import { CollapseChevron } from "./MobileShellParts";
 import {
   fetchDormMenu,
   findMenuForDate,
@@ -110,7 +111,7 @@ export function MobileDormMenuCard({
           <span className="mobile-collapsed-title">Menü:</span>
           <span className="mobile-collapsed-text">{dishSummary}</span>
         </div>
-        <span className="mobile-collapsed-arrow" aria-hidden="true">⌄</span>
+        <span className="mobile-collapsed-arrow" aria-hidden="true"><CollapseChevron direction="down" /></span>
       </div>
     );
   }
@@ -135,7 +136,7 @@ export function MobileDormMenuCard({
             title="Kartı daralt"
             aria-label="Yemek menüsü kartını daralt"
           >
-            ⌃
+            <CollapseChevron direction="up" />
           </button>
         )}
       </div>

@@ -47,7 +47,6 @@ export function MobileTodayView({
   todayTasks,
   todayStudyBlocks,
   allWeekStudyBlocks,
-  notesCount,
   attendance,
   records,
   busy,
@@ -55,7 +54,6 @@ export function MobileTodayView({
   toggleCard,
   onOpenWeatherModal,
   onOpenPlanCalendar,
-  onOpenNotes,
   onOpenTaskForm,
   onNewTask,
   onToggleStudyBlock,
@@ -69,12 +67,7 @@ export function MobileTodayView({
       <MobileTodayHero
         mobileGreeting={mobileGreeting}
         weather={weather}
-        unfinishedCount={unfinished.length}
-        todayStudyCount={todayStudyBlocks.length}
-        notesCount={notesCount}
         onOpenWeatherModal={onOpenWeatherModal}
-        onOpenPlanCalendar={onOpenPlanCalendar}
-        onOpenNotes={onOpenNotes}
       />
 
       <MobileTimelineCard

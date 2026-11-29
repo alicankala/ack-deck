@@ -621,14 +621,25 @@
 .mobile-tasks-more-add {
   width: 28px;
   height: 28px;
+  min-width: 28px;
+  min-height: 28px;
+  padding: 0;
   border-radius: 8px;
   border: 1px solid var(--app-border-strong);
   background: var(--app-control);
-  color: var(--app-text);
-  font-size: 13px;
-  display: inline-grid;
-  place-items: center;
+  color: var(--app-secondary);
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  line-height: 1;
   cursor: pointer;
+  flex-shrink: 0;
+  transition: background 0.14s ease, color 0.14s ease, border-color 0.14s ease;
+}
+.mobile-tasks-more-add[aria-expanded="true"] {
+  background: var(--app-accent-soft);
+  border-color: var(--app-accent-border);
+  color: var(--app-accent);
 }
 .mobile-tasks-quick-add-row {
   display: grid;
@@ -637,7 +648,12 @@
   margin-bottom: 8px;
 }
 .mobile-tasks-quick-add-btn {
-  padding: 7px 10px;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  min-height: 36px;
+  padding: 6px 10px;
   border-radius: 9px;
   border: 1px solid var(--app-border-strong);
   background: var(--app-control);

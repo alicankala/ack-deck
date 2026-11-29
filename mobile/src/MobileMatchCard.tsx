@@ -1,4 +1,5 @@
 import { useEffect, useState } from "react";
+import { CollapseChevron } from "./MobileShellParts";
 import {
   fetchMatches,
   formatMatchChannels,
@@ -171,7 +172,7 @@ export function MobileMatchCard({ isCollapsed, onToggleCollapse }: Props) {
               : "Yaklaşan etkinlik yok"}
           </span>
         </div>
-        <span className="mobile-collapsed-arrow" aria-hidden="true">⌄</span>
+        <span className="mobile-collapsed-arrow" aria-hidden="true"><CollapseChevron direction="down" /></span>
       </div>
     );
   }
@@ -205,7 +206,7 @@ export function MobileMatchCard({ isCollapsed, onToggleCollapse }: Props) {
               title="Kartı daralt"
               aria-label="Maç takvimi kartını daralt"
             >
-              ⌃
+              <CollapseChevron direction="up" />
             </button>
           )}
         </div>

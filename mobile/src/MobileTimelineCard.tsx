@@ -4,6 +4,7 @@ import type { CloudRecord, PhoneTask } from "../../shared/phone";
 import type { StudyBlock } from "../../shared/studyPrograms";
 import type { AttendanceEntry } from "../../shared/studyAttendance";
 import { Icon } from "./Icon";
+import { CollapseChevron } from "./MobileShellParts";
 
 const dateKey = (date = new Date()) =>
   `${date.getFullYear()}-${String(date.getMonth() + 1).padStart(2, "0")}-${String(date.getDate()).padStart(2, "0")}`;
@@ -145,7 +146,7 @@ export function MobileTimelineCard({
               : `${selectedMobileDateLabel} oturumları`}
           </span>
         </div>
-        <span className="mobile-collapsed-arrow" aria-hidden="true">⌄</span>
+        <span className="mobile-collapsed-arrow" aria-hidden="true"><CollapseChevron direction="down" /></span>
       </div>
     );
   }
@@ -187,7 +188,7 @@ export function MobileTimelineCard({
             title="Kartı daralt"
             aria-label="Çizelge kartını daralt"
           >
-            ⌃
+            <CollapseChevron direction="up" />
           </button>
         </div>
       </div>

@@ -19,6 +19,7 @@ import type { CloudRecord, Mutation, PhoneTask } from "../../shared/phone";
 import type { StudyBlock, StudyProgram } from "../../shared/studyPrograms";
 import type { AttendanceEntry } from "../../shared/studyAttendance";
 import { Icon } from "./Icon";
+import { CollapseChevron } from "./MobileShellParts";
 
 const mobileTaskFilters = SHARED_TASK_FILTERS;
 
@@ -153,7 +154,7 @@ export function MobileTasksCard({
             {totalRemainingCount} yapılacak kaldı · {totalCompletedTasksCount} tamamlandı
           </span>
         </div>
-        <span className="mobile-collapsed-arrow" aria-hidden="true">⌄</span>
+        <span className="mobile-collapsed-arrow" aria-hidden="true"><CollapseChevron direction="down" /></span>
       </div>
     );
   }
@@ -185,7 +186,7 @@ export function MobileTasksCard({
               aria-expanded={showAddMenu}
               title="Sınav veya ders programı ekle"
             >
-              ▾
+              <CollapseChevron direction={showAddMenu ? "up" : "down"} size={14} />
             </button>
           )}
           <button
@@ -195,7 +196,7 @@ export function MobileTasksCard({
             title="Kartı daralt"
             aria-label="Görevler kartını daralt"
           >
-            ⌃
+            <CollapseChevron direction="up" />
           </button>
         </div>
       </div>
@@ -207,14 +208,23 @@ export function MobileTasksCard({
             className="mobile-tasks-quick-add-btn"
             onClick={() => { setShowAddMenu(false); setShowExamModal(true); }}
           >
-            🎓 Sınav Ekle
+            <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.9" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+              <rect x="3" y="4" width="18" height="17" rx="2" />
+              <path d="M16 2v4M8 2v4M3 10h18" />
+              <path d="m9 15 2 2 4-4" />
+            </svg>
+            <span>Sınav ekle</span>
           </button>
           <button
             type="button"
             className="mobile-tasks-quick-add-btn"
             onClick={() => { setShowAddMenu(false); setShowProgramsModal(true); }}
           >
-            📚 Programlar ({studyPrograms.length})
+            <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.9" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+              <path d="M4 19.5A2.5 2.5 0 0 1 6.5 17H20" />
+              <path d="M6.5 2H20v20H6.5A2.5 2.5 0 0 1 4 19.5v-15A2.5 2.5 0 0 1 6.5 2z" />
+            </svg>
+            <span>Ders programı</span>
           </button>
         </div>
       )}

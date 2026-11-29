@@ -1,4 +1,5 @@
 import { useEffect, useMemo, useRef, useState } from "react";
+import { CollapseChevron } from "./MobileShellParts";
 import {
   MODE_LABELS,
   dismissMobilePomodoroConfirm,
@@ -209,7 +210,7 @@ export function MobilePomodoroCard({
               : "25 dk odak"}
           </span>
         </div>
-        <span className="mobile-collapsed-arrow" aria-hidden="true">⌄</span>
+        <span className="mobile-collapsed-arrow" aria-hidden="true"><CollapseChevron direction="down" /></span>
       </div>
     );
   }
@@ -252,7 +253,7 @@ export function MobilePomodoroCard({
             title="Kartı daralt"
             aria-label="Pomodoro kartını daralt"
           >
-            ⌃
+            <CollapseChevron direction="up" />
           </button>
         )}
       </div>
