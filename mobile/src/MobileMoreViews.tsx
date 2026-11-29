@@ -2,7 +2,7 @@ import type { Dispatch, SetStateAction } from "react";
 import type { CloudRecord, Mutation } from "../../shared/phone";
 import type { Subscription } from "../../shared/subscriptions";
 import { MobileMediaTracker } from "./MobileMediaTracker";
-import { MobilePlanView } from "./MobilePlanView";
+import { MobileCalendarView, MobileSubscriptionsView } from "./MobilePlanView";
 import { MobileSendView, type MobileInboxItem } from "./MobileSendView";
 import { MobileSettings } from "./MobileSettings";
 import { NotesList } from "./NotesList";
@@ -21,8 +21,8 @@ type MobileMoreViewsProps = {
   inboxLoaded: boolean;
   inbox: MobileInboxItem[];
   setInbox: Dispatch<SetStateAction<MobileInboxItem[]>>;
-  planTab: "calendar" | "subscriptions";
-  setPlanTab: (tab: "calendar" | "subscriptions") => void;
+  notesTab: "notes" | "subscriptions";
+  setNotesTab: (tab: "notes" | "subscriptions") => void;
   sendTab: "ai" | "send";
   setSendTab: (tab: "ai" | "send") => void;
   name: string;
@@ -66,8 +66,8 @@ export function MobileMoreViews({
   inboxLoaded,
   inbox,
   setInbox,
-  planTab,
-  setPlanTab,
+  notesTab,
+  setNotesTab,
   sendTab,
   setSendTab,
   name,
@@ -99,20 +99,45 @@ export function MobileMoreViews({
   return (
     <>
       {page === "notes" && (
-        <NotesList
-          syncLabel={busy ? "Eşitleniyor…" : state.queue.length ? "Eşitleme bekliyor" : "Güncel"}
-          records={state.records}
-          noteOrder={state.noteOrder}
-          onReorder={onReorderNote}
-          onNew={() => onOpenForm("note")}
-          onOpen={row => onOpenForm("note", row)}
-        />
+        <>
+          <div className="mobile-segmented-bar plan-toggle-bar">
+            <button
+              type="button"
+              className={`segment-btn ${notesTab === "notes" ? "is-active" : ""}`}
+              onClick={() => setNotesTab("notes")}
+            >
+              Notlar
+            </button>
+            <button
+              type="button"
+              className={`segment-btn ${notesTab === "subscriptions" ? "is-active" : ""}`}
+              onClick={() => setNotesTab("subscriptions")}
+            >
+              Abonelikler
+            </button>
+          </div>
+          {notesTab === "notes" ? (
+            <NotesList
+              syncLabel={busy ? "Eşitleniyor…" : state.queue.length ? "Eşitleme bekliyor" : "Güncel"}
+              records={state.records}
+              noteOrder={state.noteOrder}
+              onReorder={onReorderNote}
+              onNew={() => onOpenForm("note")}
+              onOpen={row => onOpenForm("note", row)}
+            />
+          ) : (
+            <MobileSubscriptionsView
+              busy={busy}
+              records={state.records}
+              onOpenSubscription={onOpenSubscription}
+              onDeleteSubscription={onDeleteSubscription}
+            />
+          )}
+        </>
       )}
 
-      {page === "plan" && (
-        <MobilePlanView
-          planTab={planTab}
-          setPlanTab={setPlanTab}
+      {(page === "plan" || page === "calendar") && (
+        <MobileCalendarView
           busy={busy}
           records={state.records}
           studyReminders={studyReminders}
@@ -121,7 +146,7 @@ export function MobileMoreViews({
           onNewTaskOnDay={onNewTaskOnDay}
           onOpenSubscription={onOpenSubscription}
           onUpdateStudyReminder={onUpdateStudyReminder}
-          onDeleteSubscription={onDeleteSubscription}
+          onBack={() => onChangePage("today")}
         />
       )}
 

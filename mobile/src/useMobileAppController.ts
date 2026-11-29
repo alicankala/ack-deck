@@ -13,7 +13,7 @@ type UseMobileAppControllerParams = {
 /** Thin controller composing mobile sync, weather, send, editor, attendance, and hash routing hooks. */
 export function useMobileAppController({ audio, setAudio, stopRecording }: UseMobileAppControllerParams) {
   const [page, setPage] = useState<string>("today");
-  const [planTab, setPlanTab] = useState<"calendar" | "subscriptions">("calendar");
+  const [notesTab, setNotesTab] = useState<"notes" | "subscriptions">("notes");
   const [sendTab, setSendTab] = useState<"ai" | "send">("send");
 
   const pageRef = useRef(page);
@@ -66,7 +66,7 @@ export function useMobileAppController({ audio, setAudio, stopRecording }: UseMo
 
   useMobileHashRouting({
     setPage,
-    setPlanTab,
+    setNotesTab,
     setSendTab,
     setNotificationTask: editorState.setNotificationTask,
   });
@@ -82,6 +82,13 @@ export function useMobileAppController({ audio, setAudio, stopRecording }: UseMo
   }, [page, sendTab]);
 
   function changePage(next: string) {
+    if (next === "subscriptions") {
+      setNotesTab("subscriptions");
+      setPage("notes");
+      window.scrollTo(0, 0);
+      return;
+    }
+    if (next === "notes") setNotesTab("notes");
     setPage(next);
     window.scrollTo(0, 0);
   }
@@ -121,8 +128,8 @@ export function useMobileAppController({ audio, setAudio, stopRecording }: UseMo
     setReminderLead: editorState.setReminderLead,
     undo: editorState.undo,
     setUndo: editorState.setUndo,
-    planTab,
-    setPlanTab,
+    notesTab,
+    setNotesTab,
     sendTab,
     setSendTab,
     studyReminders: sync.studyReminders,

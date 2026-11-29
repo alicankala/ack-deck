@@ -271,11 +271,11 @@ export function useMobileStudyAttendance(params: {
 
 export function useMobileHashRouting(params: {
   setPage: (p: string) => void;
-  setPlanTab: (t: "calendar" | "subscriptions") => void;
+  setNotesTab: (t: "notes" | "subscriptions") => void;
   setSendTab: (t: "ai" | "send") => void;
   setNotificationTask: (id: string | null) => void;
 }) {
-  const { setPage, setPlanTab, setSendTab, setNotificationTask } = params;
+  const { setPage, setNotesTab, setSendTab, setNotificationTask } = params;
 
   useEffect(() => {
     function handleHashRoute(urlOrHash?: string) {
@@ -311,13 +311,13 @@ export function useMobileHashRouting(params: {
           document.querySelector(".mobile-prayer-card")?.scrollIntoView({ behavior: "smooth" });
         }, 200);
       } else if (p === "subscriptions") {
-        setPage("plan");
-        setPlanTab("subscriptions");
+        setPage("notes");
+        setNotesTab("subscriptions");
       } else if (p === "plan" || p === "calendar") {
         setPage("plan");
-        setPlanTab("calendar");
       } else if (p === "notes") {
         setPage("notes");
+        setNotesTab("notes");
       } else if (p === "today" || p === "tasks") {
         setPage("today");
       } else if (p === "send") {

@@ -8,7 +8,6 @@ import {
   resetMobilePomodoro,
   setMobilePomodoroAutoBreaks,
   setMobilePomodoroTarget,
-  skipMobilePomodoroPhase,
   switchMobilePomodoroMode,
   syncMobilePomodoroDay,
   toggleMobilePomodoroPause,
@@ -190,6 +189,14 @@ export function MobilePomodoroCard({
   }, [isRunning, mode, timeLeft, totalSeconds, target, pendingConfirm, manualFreeFocus, studySignature]);
 
   if (isCollapsed) {
+    const collapsedTarget = target ?? studyTargets[0] ?? null;
+    const collapsedSummary = isRunning
+      ? `${timeFormatted} · ${target ? target.label : MODE_LABELS[mode].title}`
+      : collapsedTarget
+      ? `${collapsedTarget.label}${collapsedTarget.durationMinutes ? ` · ${collapsedTarget.durationMinutes} dk` : ""}`
+      : displaySessions > 0
+      ? `${displaySessions} seans tamamlandı`
+      : "25 dk odak";
     return (
       <div
         className="mobile-collapsed-card"
@@ -202,13 +209,7 @@ export function MobilePomodoroCard({
         <div className="mobile-collapsed-left">
           <span className="mobile-collapsed-icon" aria-hidden="true">🍅</span>
           <span className="mobile-collapsed-title">Pomodoro:</span>
-          <span className="mobile-collapsed-text">
-            {isRunning
-              ? `${timeFormatted} · ${target ? target.label : MODE_LABELS[mode].title}`
-              : displaySessions > 0
-              ? `${displaySessions} seans tamamlandı`
-              : "25 dk odak"}
-          </span>
+          <span className="mobile-collapsed-text">{collapsedSummary}</span>
         </div>
         <span className="mobile-collapsed-arrow" aria-hidden="true"><CollapseChevron direction="down" /></span>
       </div>
@@ -364,14 +365,6 @@ export function MobilePomodoroCard({
           title="Sıfırla"
         >
           Sıfırla
-        </button>
-        <button
-          type="button"
-          className="mobile-pomodoro-sec-btn"
-          onClick={skipMobilePomodoroPhase}
-          title={mode === "pomodoro" ? "Molaya geç" : "Odağa geç"}
-        >
-          {mode === "pomodoro" ? "Molaya Geç" : "Odağa Dön"}
         </button>
       </div>
 

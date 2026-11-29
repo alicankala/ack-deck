@@ -120,15 +120,6 @@ export function PomodoroTimer() {
     }
   }, [isRunning, mode, timeLeft, totalSeconds, target, pendingConfirm, manualFreeFocus, studies]);
 
-  function skipPhase() {
-    if (mode === "pomodoro") {
-      const nextMode: PomodoroMode = (completedSessions + 1) % 4 === 0 ? "longBreak" : "shortBreak";
-      switchPomodoroMode(nextMode);
-    } else {
-      switchPomodoroMode("pomodoro");
-    }
-  }
-
   const progressPercent = Math.min(100, Math.max(0, ((totalSeconds - timeLeft) / Math.max(1, totalSeconds)) * 100));
   const minutes = Math.floor(timeLeft / 60);
   const seconds = timeLeft % 60;
@@ -300,14 +291,6 @@ export function PomodoroTimer() {
               title="Sayacı sıfırla"
             >
               Sıfırla
-            </button>
-            <button
-              type="button"
-              className="button button-secondary pomodoro-skip-btn"
-              onClick={skipPhase}
-              title={mode === "pomodoro" ? "Molaya geç" : "Odağa geç"}
-            >
-              {mode === "pomodoro" ? "Molaya Geç" : "Odağa Dön"}
             </button>
           </div>
         </div>

@@ -15,13 +15,12 @@ export type Page =
 const navigationItems: { id: Page; label: string; icon: IconName }[] = [
   { id: "home", label: "Ana Sayfa", icon: "grid" },
   { id: "tasks", label: "Görevler", icon: "check" },
-  { id: "calendar", label: "Aylık Plan", icon: "grid" },
   { id: "notes", label: "Notlar", icon: "note" },
-  { id: "inbox", label: "Gelenler", icon: "files" },
-  { id: "ai", label: "ACK AI", icon: "spark" },
-  { id: "projects", label: "Projeler & Araçlar", icon: "folder" },
   { id: "media", label: "Koleksiyon", icon: "archive" },
+  { id: "ai", label: "ACK AI", icon: "spark" },
   { id: "subscriptions", label: "Abonelikler", icon: "archive" },
+  { id: "projects", label: "Atölye", icon: "folder" },
+  { id: "inbox", label: "Gelenler", icon: "files" },
 ];
 
 export function Sidebar({ activePage, onNavigate }: { activePage: Page; onNavigate: (page: Page) => void }) {

@@ -88,6 +88,35 @@
 .plan-toggle-bar {
   margin-bottom: 16px;
 }
+.mobile-plan-back-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  margin-bottom: 12px;
+}
+.mobile-plan-back-btn {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  min-height: 34px;
+  padding: 0 12px;
+  border-radius: 10px;
+  border: 1px solid var(--app-border);
+  background: var(--app-surface);
+  color: var(--app-text);
+  font-size: 13px;
+  font-weight: 600;
+  cursor: pointer;
+}
+.mobile-plan-back-btn:active {
+  background: var(--app-control);
+}
+.mobile-plan-back-title {
+  font-size: 13px;
+  font-weight: 650;
+  color: var(--app-muted);
+}
 .segment-btn {
   flex: 1;
   background: none;

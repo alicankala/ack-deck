@@ -47,7 +47,7 @@ function App() {
     weather, weatherModalOpen, setWeatherModalOpen, form, setForm, editing,
     title, setTitle, content, setContent, date, setDate, time, setTime,
     reminder, setReminder, recurrence, setRecurrence, subscriptionDraft, setSubscriptionDraft,
-    reminderLead, setReminderLead, undo, setUndo, planTab, setPlanTab, sendTab, setSendTab,
+    reminderLead, setReminderLead, undo, setUndo, notesTab, setNotesTab, sendTab, setSendTab,
     studyReminders, updateStudyReminder, formRequestId, sending, inboxLoaded, sendFeedback,
     setSendFeedback, selectedFile, setSelectedFile, code, setCode, name, setName,
     online, push, setPush, isLocked, setIsLocked, inbox, setInbox,
@@ -256,7 +256,7 @@ function App() {
   }
 
   return (
-    <main className={"mobile-app " + (page==="notes" ? "notes-page" : "")}>
+    <main className={"mobile-app " + (page==="notes" && notesTab==="notes" ? "notes-page" : "")}>
       <div className="mobile-content" inert={!!form || !!subscriptionDraft}>
         <MobileAppHeader online={online} busy={busy} onRefresh={() => void refresh()} />
         {error && <p role="alert" className="error">{error}</p>}
@@ -278,10 +278,7 @@ function App() {
             isCollapsed={isCollapsed}
             toggleCard={toggleCard}
             onOpenWeatherModal={() => setWeatherModalOpen(true)}
-            onOpenPlanCalendar={() => {
-              changePage("plan");
-              setPlanTab("calendar");
-            }}
+            onOpenPlanCalendar={() => changePage("plan")}
             onOpenNotes={() => changePage("notes")}
             onOpenTaskForm={row => openForm("task", row)}
             onNewTask={defaultToday => {
@@ -322,8 +319,8 @@ function App() {
           inboxLoaded={inboxLoaded}
           inbox={inbox}
           setInbox={setInbox}
-          planTab={planTab}
-          setPlanTab={setPlanTab}
+          notesTab={notesTab}
+          setNotesTab={setNotesTab}
           sendTab={sendTab}
           setSendTab={setSendTab}
           name={name}

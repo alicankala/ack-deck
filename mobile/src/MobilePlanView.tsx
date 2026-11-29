@@ -18,9 +18,7 @@ import {
 } from "../../shared/subscriptions";
 import type { CloudRecord, Mutation } from "../../shared/phone";
 
-interface MobilePlanViewProps {
-  planTab: "calendar" | "subscriptions";
-  setPlanTab: (tab: "calendar" | "subscriptions") => void;
+interface MobileCalendarViewProps {
   busy: boolean;
   records: CloudRecord[];
   studyReminders: { id: string; leadMinutes: number | null }[];
@@ -29,12 +27,10 @@ interface MobilePlanViewProps {
   onNewTaskOnDay: (day: string) => void;
   onOpenSubscription: (sub: Subscription) => void;
   onUpdateStudyReminder: (programId: string, leadMinutes: number | null) => void;
-  onDeleteSubscription: (row: CloudRecord) => void;
+  onBack: () => void;
 }
 
-export function MobilePlanView({
-  planTab,
-  setPlanTab,
+export function MobileCalendarView({
   busy,
   records,
   studyReminders,
@@ -43,8 +39,50 @@ export function MobilePlanView({
   onNewTaskOnDay,
   onOpenSubscription,
   onUpdateStudyReminder,
+  onBack,
+}: MobileCalendarViewProps) {
+  return (
+    <div className="mobile-calendar-page">
+      <div className="mobile-plan-back-row">
+        <button
+          type="button"
+          className="mobile-plan-back-btn"
+          onClick={onBack}
+          aria-label="Akış ekranına dön"
+        >
+          <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+            <path d="M19 12H5m6-6-6 6 6 6" />
+          </svg>
+          <span>Akış</span>
+        </button>
+        <span className="mobile-plan-back-title">Aylık Plan</span>
+      </div>
+      <MobileWeek
+        disabled={busy}
+        onSave={onSaveMutation}
+        records={records}
+        onOpen={row => (row.kind === "subscriptions" ? onOpenSubscription(row.data as Subscription) : onOpenTask(row))}
+        onNew={onNewTaskOnDay}
+        getReminder={id => studyReminders.find(r => r.id === id)?.leadMinutes ?? null}
+        onReminderChange={onUpdateStudyReminder}
+      />
+    </div>
+  );
+}
+
+interface MobileSubscriptionsViewProps {
+  busy: boolean;
+  records: CloudRecord[];
+  onOpenSubscription: (sub: Subscription) => void;
+  onDeleteSubscription: (row: CloudRecord) => void;
+}
+
+export function MobileSubscriptionsView({
+  busy,
+  records,
+  onOpenSubscription,
   onDeleteSubscription,
-}: MobilePlanViewProps) {
+}: MobileSubscriptionsViewProps) {
   const [hiddenSubs, setHiddenSubs] = useState<string[]>(() => {
     try {
       const raw = localStorage.getItem("ack-deck.mobile-hidden-subs.v1");
@@ -112,28 +150,7 @@ export function MobilePlanView({
 
   return (
     <>
-      <div className="mobile-segmented-bar plan-toggle-bar">
-        <button className={`segment-btn ${planTab === "calendar" ? "is-active" : ""}`} onClick={() => setPlanTab("calendar")}>
-          Aylık Plan & Dersler
-        </button>
-        <button className={`segment-btn ${planTab === "subscriptions" ? "is-active" : ""}`} onClick={() => setPlanTab("subscriptions")}>
-          Abonelikler ({allSubRows.length})
-        </button>
-      </div>
-
-      {planTab === "calendar" ? (
-        <MobileWeek
-          disabled={busy}
-          onSave={onSaveMutation}
-          records={records}
-          onOpen={row => (row.kind === "subscriptions" ? onOpenSubscription(row.data as Subscription) : onOpenTask(row))}
-          onNew={onNewTaskOnDay}
-          getReminder={id => studyReminders.find(r => r.id === id)?.leadMinutes ?? null}
-          onReminderChange={onUpdateStudyReminder}
-        />
-      ) : (
-        <>
-          <div className="subscription-totals">
+      <div className="subscription-totals">
             <div className="subscription-totals-head">
               <div className="subscription-totals-copy">
                 <span className="subscription-totals-label">Aylık Karşılık</span>
@@ -306,8 +323,6 @@ export function MobilePlanView({
               )}
             </div>
           )}
-        </>
-      )}
     </>
   );
 }

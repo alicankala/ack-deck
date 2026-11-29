@@ -5,6 +5,7 @@ import { monthlyPlan } from "../../shared/weeklyPlan";
 import { intelligenceData } from "../productIntelligence";
 import { taskDueAt } from "../taskStore";
 import type { NavigationTarget } from "../navigation";
+import { Icon } from "./Icon";
 
 export function WeeklyPlan({ onNavigate }: {
     onNavigate: (target: NavigationTarget) => void;
@@ -20,6 +21,14 @@ export function WeeklyPlan({ onNavigate }: {
           <h1>Aylık plan</h1>
           <p>Çalışma blokların, görevlerin ve yaklaşan ödemelerin aylık görünümü.</p>
         </div>
+        <button
+          type="button"
+          className="button button-secondary"
+          onClick={() => onNavigate({ page: "home" })}
+        >
+          <Icon name="back" size={16} />
+          <span>Ana Sayfa</span>
+        </button>
       </header>
       {[...data.warnings, ...(programs.warning ? [programs.warning] : [])].map(w => <p key={w} role="alert">{w}</p>)}
       <PlanCalendar

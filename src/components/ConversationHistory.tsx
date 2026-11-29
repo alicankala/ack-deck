@@ -69,60 +69,93 @@ export function ConversationHistory({ history, disabled }: { history: ReturnType
 
             return (
               <div
-                className={`conversation-item ${isActive ? "is-active" : ""}`}
+                className={`conversation-item ${isActive ? "is-active" : ""} ${deleting === thread.id ? "is-deleting" : ""}`}
                 key={thread.id}
               >
-                <button
-                  type="button"
-                  disabled={disabled}
-                  aria-current={isActive ? "true" : undefined}
-                  className={`conversation-card ${isActive ? "selected" : ""}`}
-                  onClick={() => {
-                    setDeleting("");
-                    setEditing("");
-                    history.select(thread.id);
-                  }}
-                  title={thread.title}
-                >
-                  <span className="conversation-card-title">{thread.title}</span>
-                </button>
-
-                {deleting !== thread.id && (
-                  <div className="conversation-card-menu">
-                    <ActionMenu label={thread.title + " işlemleri"} compact>
+                {deleting === thread.id ? (
+                  <div className="conversation-delete-confirm" role="alert">
+                    <span className="conversation-delete-label">
+                      <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+                        <path d="M4 7h16" />
+                        <path d="M9 7V4h6v3" />
+                        <path d="M6 7l1 13h10l1-13" />
+                      </svg>
+                      <span>Silinsin mi?</span>
+                    </span>
+                    <div className="conversation-delete-actions">
                       <button
                         type="button"
+                        className="conversation-delete-cancel-btn"
+                        onClick={() => setDeleting("")}
+                      >
+                        İptal
+                      </button>
+                      <button
+                        type="button"
+                        className="conversation-delete-confirm-btn"
                         disabled={disabled}
                         onClick={() => {
+                          void history.remove(thread.id);
                           setDeleting("");
-                          setEditing(thread.id);
-                          setTitle(thread.title);
                         }}
                       >
-                        <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.9" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
-                          <path d="M12 20h9" />
-                          <path d="M16.5 3.5a2.121 2.121 0 1 1 3 3L7 19l-4 1 1-4L16.5 3.5z" />
-                        </svg>
-                        <span>Adlandır</span>
+                        Sil
                       </button>
-                      <button
-                        type="button"
-                        className="danger-action"
-                        disabled={disabled}
-                        onClick={() => {
-                          setEditing("");
-                          setDeleting(thread.id);
-                        }}
-                      >
-                        <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.9" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
-                          <path d="M4 7h16" />
-                          <path d="M9 7V4h6v3" />
-                          <path d="M6 7l1 13h10l1-13" />
-                        </svg>
-                        <span>Sil</span>
-                      </button>
-                    </ActionMenu>
+                    </div>
                   </div>
+                ) : (
+                  <>
+                    <button
+                      type="button"
+                      disabled={disabled}
+                      aria-current={isActive ? "true" : undefined}
+                      className={`conversation-card ${isActive ? "selected" : ""}`}
+                      onClick={() => {
+                        setDeleting("");
+                        setEditing("");
+                        history.select(thread.id);
+                      }}
+                      title={thread.title}
+                    >
+                      <span className="conversation-card-title">{thread.title}</span>
+                    </button>
+
+                    <div className="conversation-card-menu">
+                      <ActionMenu label={thread.title + " işlemleri"} compact>
+                        <button
+                          type="button"
+                          disabled={disabled}
+                          onClick={() => {
+                            setDeleting("");
+                            setEditing(thread.id);
+                            setTitle(thread.title);
+                          }}
+                        >
+                          <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.9" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+                            <path d="M12 20h9" />
+                            <path d="M16.5 3.5a2.121 2.121 0 1 1 3 3L7 19l-4 1 1-4L16.5 3.5z" />
+                          </svg>
+                          <span>Adlandır</span>
+                        </button>
+                        <button
+                          type="button"
+                          className="danger-action"
+                          disabled={disabled}
+                          onClick={() => {
+                            setEditing("");
+                            setDeleting(thread.id);
+                          }}
+                        >
+                          <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.9" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+                            <path d="M4 7h16" />
+                            <path d="M9 7V4h6v3" />
+                            <path d="M6 7l1 13h10l1-13" />
+                          </svg>
+                          <span>Sil</span>
+                        </button>
+                      </ActionMenu>
+                    </div>
+                  </>
                 )}
 
                 {editing === thread.id && (
@@ -153,32 +186,6 @@ export function ConversationHistory({ history, disabled }: { history: ReturnType
                       </div>
                     </form>
                   </EditorDialog>
-                )}
-
-                {deleting === thread.id && (
-                  <div className="conversation-delete-confirm" role="alert">
-                    <p>Bu sohbet silinsin mi?</p>
-                    <div className="conversation-delete-actions">
-                      <button
-                        type="button"
-                        className="conversation-delete-confirm-btn"
-                        disabled={disabled}
-                        onClick={() => {
-                          void history.remove(thread.id);
-                          setDeleting("");
-                        }}
-                      >
-                        Sil
-                      </button>
-                      <button
-                        type="button"
-                        className="conversation-delete-cancel-btn"
-                        onClick={() => setDeleting("")}
-                      >
-                        İptal
-                      </button>
-                    </div>
-                  </div>
                 )}
               </div>
             );
