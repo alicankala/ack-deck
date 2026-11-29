@@ -150,7 +150,13 @@ export function MobileMediaCards({
                 <span>{item.imdbRating}</span>
               </span>
             )}
-            {userRating !== undefined && <span className="rating-tag">★ {userRating}/10</span>}
+            {userRating !== undefined && (
+              <span className="rating-tag" title={`Senin Puanın: ${userRating}/10`}>
+                <span className="rating-star" aria-hidden="true">★</span>
+                <span className="rating-val">{userRating}</span>
+                <span className="rating-max">/10</span>
+              </span>
+            )}
             {item.type === "series" && item.seasonRatings && item.seasonRatings.length > 0 && (
               <span className="mobile-seasons-chip">📺 {item.seasonRatings.length}S</span>
             )}
@@ -199,8 +205,15 @@ export function MobileMediaCards({
         <div
           className={`mobile-series-card is-type-${entry.type}`}
           onClick={() => toggleSeries(expandKey)}
+          onKeyDown={(e) => {
+            if (e.key === "Enter" || e.key === " ") {
+              e.preventDefault();
+              toggleSeries(expandKey);
+            }
+          }}
           role="button"
           tabIndex={0}
+          aria-expanded={isExpanded}
         >
           <div className="mobile-media-card-row">
             <MobileMediaPoster url={entry.posterUrl} title={entry.title} type={entry.type} />

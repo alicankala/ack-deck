@@ -1,23 +1,8 @@
 import { EditorDialog } from "./EditorDialog";
 import { ActionMenu } from "./ActionMenu";
 import { useState } from "react";
-import { searchConversations, type Conversation } from "../conversationStore";
+import { searchConversations } from "../conversationStore";
 import type { useConversations } from "../useConversations";
-
-const dateFormatter = new Intl.DateTimeFormat("tr-TR", {
-  day: "numeric",
-  month: "short",
-  hour: "2-digit",
-  minute: "2-digit",
-});
-
-function conversationPreview(thread: Conversation): string {
-  for (let i = thread.messages.length - 1; i >= 0; i -= 1) {
-    const text = thread.messages[i]?.text.trim();
-    if (text) return text.replace(/\s+/g, " ");
-  }
-  return "";
-}
 
 export function ConversationHistory({ history, disabled }: { history: ReturnType<typeof useConversations>; disabled: boolean }) {
   disabled = disabled || history.mutating;
@@ -58,22 +43,17 @@ export function ConversationHistory({ history, disabled }: { history: ReturnType
           )}
         </div>
 
-        <div className="ai-sidebar-meta">
-          <span>
-            {hasSearch
-              ? `${visible.length} / ${history.threads.length} eşleşme`
-              : `${history.threads.length} kayıtlı sohbet`}
-          </span>
-        </div>
+        {hasSearch && (
+          <div className="ai-sidebar-meta">
+            <span>{visible.length} / {history.threads.length} eşleşme</span>
+          </div>
+        )}
       </div>
 
       <div className="ai-conversation-list">
         {visible.length > 0 ? (
           visible.map((thread) => {
             const isActive = history.activeId === thread.id;
-            const messageCount = thread.messages.length;
-
-            const preview = conversationPreview(thread);
 
             return (
               <div
@@ -88,16 +68,7 @@ export function ConversationHistory({ history, disabled }: { history: ReturnType
                   onClick={() => history.select(thread.id)}
                   title={thread.title}
                 >
-                  <strong>{thread.title}</strong>
-                  {preview && <span className="conversation-card-excerpt">{preview}</span>}
-                  <div className="conversation-card-meta">
-                    <time dateTime={new Date(thread.updatedAt).toISOString()}>
-                      {dateFormatter.format(thread.updatedAt)}
-                    </time>
-                    {messageCount > 0 && (
-                      <span className="conversation-card-count">{messageCount} mesaj</span>
-                    )}
-                  </div>
+                  <span className="conversation-card-title">{thread.title}</span>
                 </button>
 
                 <div className="conversation-card-menu">

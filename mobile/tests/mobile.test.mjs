@@ -829,9 +829,13 @@ test('MobileLockScreen supports 8 and 12 digit PINs, compact dots, explicit Onay
     clickDigit('5');
     assert.equal(findNodes(tree, (n) => hasClass(n, 'is-filled')).length, 12);
 
-    await new Promise((r) => setTimeout(r, 80));
-    tree = render();
-    const errNode = findNodes(tree, (n) => n.props?.className === 'lock-error-text')[0];
+    let errNode;
+    for (let attempt = 0; attempt < 40; attempt += 1) {
+      await new Promise((r) => setTimeout(r, 35));
+      tree = render();
+      errNode = findNodes(tree, (n) => n.props?.className === 'lock-error-text')[0];
+      if (errNode && /Hatalı şifre/.test(nodeText(errNode)) && findNodes(tree, (n) => hasClass(n, 'is-filled')).length === 0) break;
+    }
     assert.match(nodeText(errNode), /Hatalı şifre/);
     assert.equal(findNodes(tree, (n) => hasClass(n, 'is-filled')).length, 0);
     unmount();

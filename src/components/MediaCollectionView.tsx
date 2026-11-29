@@ -119,7 +119,9 @@ export function MediaCollectionView({
           )}
           {userRating !== undefined && (
             <span className="media-rating-tag" title={`Senin Puanın: ${userRating}/10`}>
-              ★ {userRating}/10
+              <span className="media-rating-star" aria-hidden="true">★</span>
+              <span className="media-rating-val">{userRating}</span>
+              <span className="media-rating-max">/10</span>
             </span>
           )}
           {item.type === "series" && item.seasonRatings && item.seasonRatings.length > 0 && (
@@ -197,7 +199,19 @@ export function MediaCollectionView({
 
     return (
       <div key={expandKey} className={`media-series-group ${isExpanded ? "is-expanded" : ""}`}>
-        <article className={`surface media-series-card is-type-${entry.type}`}>
+        <article
+          className={`surface media-series-card is-type-${entry.type}`}
+          onClick={() => toggleSeries(expandKey)}
+          onKeyDown={(e) => {
+            if (e.key === "Enter" || e.key === " ") {
+              e.preventDefault();
+              toggleSeries(expandKey);
+            }
+          }}
+          role="button"
+          tabIndex={0}
+          aria-expanded={isExpanded}
+        >
           <div className="media-card-body-row">
             <div className="media-series-poster-stack">
               <MediaPoster
@@ -231,7 +245,10 @@ export function MediaCollectionView({
                 <button
                   type="button"
                   className="media-action-btn is-series-toggle"
-                  onClick={() => toggleSeries(expandKey)}
+                  onClick={(e) => {
+                    e.stopPropagation();
+                    toggleSeries(expandKey);
+                  }}
                   aria-expanded={isExpanded}
                 >
                   {isExpanded ? "Seriyi Daralt ▴" : `Seriyi Aç (${entry.items.length}) ▾`}

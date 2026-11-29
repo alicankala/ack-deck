@@ -66,25 +66,86 @@
   grid-template-columns: minmax(0, 1fr);
 }
 
-/* Slim, borderless conversation history items */
+/* Slim, single-line Claude/ChatGPT-style conversation history items */
 .main-content .ai-minimal-workspace .conversation-history {
   background: rgba(11, 15, 22, 0.65);
 }
 
+.main-content .ai-minimal-workspace .ai-sidebar-top {
+  padding: 0.65rem 0.65rem 0.5rem;
+  border-bottom: 1px solid rgba(255, 255, 255, 0.06);
+}
+
+.main-content .ai-minimal-workspace .ai-conversation-list {
+  padding: 0.45rem 0.5rem;
+  gap: 2px;
+}
+
+.main-content .ai-minimal-workspace .conversation-item {
+  position: relative;
+  display: flex;
+  align-items: center;
+  min-height: 0;
+}
+
 .main-content .ai-minimal-workspace .conversation-card {
-  padding: 0.55rem 0.7rem;
-  border-radius: 0.65rem;
-  border: 1px solid transparent;
-  background: transparent;
+  width: 100%;
+  min-height: 0 !important;
+  height: 36px;
+  display: flex !important;
+  align-items: center;
+  padding: 0 2rem 0 0.65rem !important;
+  border-radius: 8px !important;
+  border: 1px solid transparent !important;
+  background: transparent !important;
+  box-shadow: none !important;
+  text-align: left;
+  gap: 0 !important;
+}
+
+.main-content .ai-minimal-workspace .conversation-card-title {
+  display: block;
+  width: 100%;
+  font-size: 0.84rem;
+  font-weight: 500;
+  color: var(--app-secondary, #cbd5e1);
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  line-height: 1.3;
 }
 
 .main-content .ai-minimal-workspace .conversation-card:hover:not(:disabled) {
-  background: rgba(255, 255, 255, 0.05);
+  background: rgba(255, 255, 255, 0.05) !important;
+}
+
+.main-content .ai-minimal-workspace .conversation-card:hover:not(:disabled) .conversation-card-title {
+  color: var(--app-text, #f8fafc);
 }
 
 .main-content .ai-minimal-workspace .conversation-card.selected {
-  background: rgba(56, 189, 248, 0.12);
-  border-color: rgba(56, 189, 248, 0.25);
+  background: rgba(255, 255, 255, 0.085) !important;
+  border-color: transparent !important;
+}
+
+.main-content .ai-minimal-workspace .conversation-card.selected .conversation-card-title {
+  color: var(--app-text, #ffffff);
+  font-weight: 600;
+}
+
+.main-content .ai-minimal-workspace .conversation-card-menu {
+  position: absolute;
+  right: 4px;
+  top: 50%;
+  transform: translateY(-50%);
+  opacity: 0;
+  transition: opacity 0.12s ease;
+}
+
+.main-content .ai-minimal-workspace .conversation-item:hover .conversation-card-menu,
+.main-content .ai-minimal-workspace .conversation-item:focus-within .conversation-card-menu,
+.main-content .ai-minimal-workspace .conversation-item.is-active .conversation-card-menu {
+  opacity: 1;
 }
 
 /* Minimal AI Panel & Centered Empty Hero */
@@ -355,6 +416,22 @@
 
 :root[data-theme="light"] .main-content .ai-minimal-workspace .conversation-history {
   background: var(--app-surface-elevated);
+}
+
+:root[data-theme="light"] .main-content .ai-minimal-workspace .conversation-card:hover:not(:disabled) {
+  background: var(--app-hover) !important;
+}
+
+:root[data-theme="light"] .main-content .ai-minimal-workspace .conversation-card.selected {
+  background: var(--app-control) !important;
+}
+
+:root[data-theme="light"] .main-content .ai-minimal-workspace .conversation-card-title {
+  color: var(--app-secondary);
+}
+
+:root[data-theme="light"] .main-content .ai-minimal-workspace .conversation-card.selected .conversation-card-title {
+  color: var(--app-text);
 }
 
 :root[data-theme="light"] .main-content .ai-minimal-workspace .ai-capsule-form {

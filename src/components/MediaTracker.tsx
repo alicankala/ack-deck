@@ -341,7 +341,13 @@ export function MediaTracker() {
       </header>
 
       {refreshNotice && (
-        <div className="media-refresh-notice surface">
+        <div
+          className="media-refresh-toast surface"
+          role="status"
+          aria-live="polite"
+          onClick={() => setRefreshNotice(null)}
+          title="Kapatmak için tıkla"
+        >
           <span>{refreshNotice}</span>
         </div>
       )}

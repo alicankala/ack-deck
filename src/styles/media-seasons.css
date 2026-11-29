@@ -244,9 +244,10 @@
   font-weight: 650;
 }
 
+/* Calm Neutral Active Tab Accent (no neon per-type color clashes) */
 .media-type-tab.is-selected {
-  color: #e2e8f0;
-  border-bottom-color: #38bdf8;
+  color: var(--app-text, #f1f5f9);
+  border-bottom-color: var(--app-accent, #38bdf8);
   opacity: 1;
 }
 
@@ -254,19 +255,6 @@
   background: rgba(56, 189, 248, 0.16);
   color: #7dd3fc;
 }
-
-/* 4 Distinct Non-Colliding Type Colors: Film=Coral Red, Dizi=Cyan, Kitap=Purple, Oyun=Green */
-.media-type-tab.is-type-movie.is-selected { color: #f87171; border-bottom-color: #f87171; }
-.media-type-tab.is-type-movie.is-selected .media-tab-count { background: rgba(248, 113, 113, 0.16); color: #fca5a5; }
-
-.media-type-tab.is-type-series.is-selected { color: #22d3ee; border-bottom-color: #22d3ee; }
-.media-type-tab.is-type-series.is-selected .media-tab-count { background: rgba(34, 211, 238, 0.16); color: #67e8f9; }
-
-.media-type-tab.is-type-book.is-selected { color: #c084fc; border-bottom-color: #c084fc; }
-.media-type-tab.is-type-book.is-selected .media-tab-count { background: rgba(192, 132, 252, 0.16); color: #d8b4fe; }
-
-.media-type-tab.is-type-game.is-selected { color: #34d399; border-bottom-color: #34d399; }
-.media-type-tab.is-type-game.is-selected .media-tab-count { background: rgba(52, 211, 153, 0.16); color: #6ee7b7; }
 
 .media-toolbar-subrow {
   display: flex;
@@ -327,42 +315,51 @@
   cursor: wait;
 }
 
-/* Color-coded Type Badges & Subtle Left Accent Border (Desktop List & Series Cards) */
-.media-list-row.is-type-movie, .media-series-card.is-type-movie { border-left: 3px solid rgba(248, 113, 113, 0.72); }
-.media-list-row.is-type-series, .media-series-card.is-type-series { border-left: 3px solid rgba(34, 211, 238, 0.72); }
-.media-list-row.is-type-book, .media-series-card.is-type-book { border-left: 3px solid rgba(192, 132, 252, 0.72); }
-.media-list-row.is-type-game, .media-series-card.is-type-game { border-left: 3px solid rgba(52, 211, 153, 0.72); }
-
-.media-list-type-tag.is-type-movie {
-  background: rgba(248, 113, 113, 0.15);
-  color: #f87171;
-  border-color: rgba(248, 113, 113, 0.36);
+/* Fixed-width Neutral Type Tags (instant column scan in "Tümü" without color clutter) */
+.media-list-type-tag {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 4px;
+  min-width: 68px;
+  flex-shrink: 0;
+  padding: 2px 7px;
+  border-radius: 6px;
+  background: rgba(255, 255, 255, 0.055) !important;
+  color: var(--app-text, #e2e8f0) !important;
+  border: 1px solid rgba(255, 255, 255, 0.12) !important;
+  font-size: 0.74rem;
+  font-weight: 600;
+  white-space: nowrap;
 }
 
-.media-list-type-tag.is-type-series {
-  background: rgba(34, 211, 238, 0.15);
-  color: #22d3ee;
-  border-color: rgba(34, 211, 238, 0.36);
+.media-series-card .media-list-type-tag {
+  min-width: auto;
+  padding: 2px 8px;
 }
 
-.media-list-type-tag.is-type-book {
-  background: rgba(192, 132, 252, 0.15);
-  color: #c084fc;
-  border-color: rgba(192, 132, 252, 0.36);
+:root[data-theme="light"] .media-list-type-tag {
+  background: var(--app-control) !important;
+  color: var(--app-text) !important;
+  border-color: var(--app-border-strong) !important;
 }
 
-.media-list-type-tag.is-type-game {
-  background: rgba(52, 211, 153, 0.15);
-  color: #34d399;
-  border-color: rgba(52, 211, 153, 0.36);
+/* Clickable Series Card affordance */
+.media-series-card {
+  cursor: pointer;
+  transition: border-color 0.15s ease, background 0.15s ease;
 }
 
-:root[data-theme="light"] .media-list-type-tag.is-type-movie { color: #dc2626; background: rgba(220, 38, 38, 0.1); border-color: rgba(220, 38, 38, 0.28); }
-:root[data-theme="light"] .media-list-type-tag.is-type-series { color: #0e7490; background: rgba(14, 116, 144, 0.1); border-color: rgba(14, 116, 144, 0.28); }
-:root[data-theme="light"] .media-list-type-tag.is-type-book { color: #7c3aed; background: rgba(124, 58, 237, 0.1); border-color: rgba(124, 58, 237, 0.28); }
-:root[data-theme="light"] .media-list-type-tag.is-type-game { color: #059669; background: rgba(5, 150, 105, 0.1); border-color: rgba(5, 150, 105, 0.28); }
+.media-series-card:hover {
+  border-color: rgba(255, 255, 255, 0.22);
+}
 
-/* Distinct IMDb Stamp vs User Rating Badge */
+.media-series-card:focus-visible {
+  outline: 2px solid var(--app-accent, #38bdf8);
+  outline-offset: 2px;
+}
+
+/* Distinct IMDb Stamp vs User Rating Badge (Matching calm anthracite pill) */
 .media-imdb-badge {
   display: inline-flex;
   align-items: center;
@@ -374,6 +371,7 @@
   color: var(--app-text, #e2e8f0) !important;
   font-size: 0.76rem;
   font-weight: 650;
+  line-height: 1.35;
 }
 
 .media-imdb-stamp {
@@ -388,22 +386,90 @@
 }
 
 .media-rating-tag {
-  background: rgba(56, 189, 248, 0.14) !important;
-  border: 1px solid rgba(56, 189, 248, 0.35);
-  color: #7dd3fc !important;
-  padding: 2px 8px !important;
+  display: inline-flex;
+  align-items: center;
+  gap: 3px;
+  padding: 2px 7px !important;
   border-radius: 6px;
+  background: rgba(255, 255, 255, 0.05) !important;
+  border: 1px solid rgba(255, 255, 255, 0.12) !important;
+  color: var(--app-text, #e2e8f0) !important;
+  font-size: 0.76rem !important;
+  font-weight: 650;
+  line-height: 1.35;
+}
+
+.media-rating-star {
+  color: #f5c518;
+  font-size: 0.78rem;
+  line-height: 1;
+}
+
+.media-rating-val {
+  color: var(--app-text, #f1f5f9);
   font-weight: 700;
 }
 
-:root[data-theme="light"] .media-imdb-badge {
+.media-rating-max {
+  color: var(--app-muted, #94a3b8);
+  font-size: 0.68rem;
+  font-weight: 550;
+}
+
+:root[data-theme="light"] .media-imdb-badge,
+:root[data-theme="light"] .media-rating-tag {
   background: var(--app-control) !important;
   border-color: var(--app-border-strong) !important;
   color: var(--app-text) !important;
 }
 
-:root[data-theme="light"] .media-rating-tag {
-  background: rgba(3, 105, 161, 0.12) !important;
-  border-color: rgba(3, 105, 161, 0.34);
-  color: #0369a1 !important;
+:root[data-theme="light"] .media-rating-star {
+  color: #d97706;
+}
+
+:root[data-theme="light"] .media-rating-val {
+  color: var(--app-text);
+}
+
+:root[data-theme="light"] .media-rating-max {
+  color: var(--app-muted);
+}
+
+/* Floating bottom-right toast for IMDb refresh (zero layout shift) */
+.media-refresh-toast {
+  position: fixed;
+  right: 1.5rem;
+  bottom: 2.75rem;
+  z-index: 95;
+  margin: 0;
+  max-width: min(400px, calc(100vw - 2rem));
+  padding: 0.7rem 1rem;
+  border-radius: 0.75rem;
+  border: 1px solid var(--app-border-strong, rgba(255, 255, 255, 0.16));
+  background: var(--app-surface-elevated, rgba(20, 26, 36, 0.96));
+  color: var(--app-text, #f1f5f9);
+  font-size: 0.84rem;
+  font-weight: 550;
+  box-shadow: 0 12px 28px rgba(0, 0, 0, 0.36);
+  backdrop-filter: blur(10px);
+  cursor: pointer;
+  animation: mediaToastIn 0.18s ease-out;
+}
+
+@keyframes mediaToastIn {
+  from {
+    opacity: 0;
+    transform: translateY(8px);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
+
+:root[data-theme="light"] .media-refresh-toast {
+  background: var(--app-surface);
+  border-color: var(--app-border-strong);
+  color: var(--app-text);
+  box-shadow: 0 8px 24px rgba(28, 25, 23, 0.14);
 }
