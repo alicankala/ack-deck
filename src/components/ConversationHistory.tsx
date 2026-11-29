@@ -16,6 +16,18 @@ export function ConversationHistory({ history, disabled }: { history: ReturnType
   return (
     <aside className="conversation-history surface" aria-label="Sohbet geçmişi">
       <div className="ai-sidebar-top">
+        <button
+          type="button"
+          className="ai-sidebar-new-btn"
+          disabled={disabled || !history.ready}
+          onClick={() => history.newChat()}
+        >
+          <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+            <path d="M12 20h9" />
+            <path d="M16.5 3.5a2.121 2.121 0 1 1 3 3L7 19l-4 1 1-4L16.5 3.5z" />
+          </svg>
+          <span>Yeni sohbet</span>
+        </button>
         <div className="ai-search-wrap">
           <span className="ai-search-icon" aria-hidden="true">
             <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">

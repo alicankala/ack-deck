@@ -430,15 +430,21 @@ function App() {
             >
               ☰
             </button>
-            <button
-              className="ai-topbar-new-btn"
-              type="button"
-              disabled={!history.ready || aiBusy || history.mutating}
-              onClick={() => { setAiPrompt(undefined); history.newChat(); }}
-              title="Yeni sohbet başlat"
-            >
-              <Icon name="plus" size={15} /> Yeni sohbet
-            </button>
+            {!aiHistoryOpen && (
+              <button
+                className="ai-topbar-icon-btn"
+                type="button"
+                disabled={!history.ready || aiBusy || history.mutating}
+                onClick={() => { setAiPrompt(undefined); history.newChat(); }}
+                aria-label="Yeni sohbet başlat"
+                title="Yeni sohbet"
+              >
+                <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+                  <path d="M12 20h9" />
+                  <path d="M16.5 3.5a2.121 2.121 0 1 1 3 3L7 19l-4 1 1-4L16.5 3.5z" />
+                </svg>
+              </button>
+            )}
           </div>
           <div className="ai-minimal-topbar-right">
             <AiQuotaMeter />

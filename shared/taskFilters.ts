@@ -69,7 +69,9 @@ export function filterLessonsForTaskTab(
   attendance: Record<string, AttendanceEntry>,
   today: string,
 ): StudyBlock[] {
-  if (filter === "all" || filter === "today") return todayLessons;
+  if (filter === "all" || filter === "today") {
+    return todayLessons.filter((b) => !attendance[b.id]?.status);
+  }
   if (filter === "upcoming") return weekLessons.filter((b) => b.date > today);
   if (filter === "lessons") {
     return weekLessons
