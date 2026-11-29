@@ -1,4 +1,5 @@
 import { useEffect, useState, useSyncExternalStore } from "react";
+import { createPortal } from "react-dom";
 import { installUpdate, startUpdates, subscribeUpdates, updateSnapshot } from "../updateClient";
 
 export function UpdateNotice({ blocked, hidden = false }: { blocked: boolean; hidden?: boolean }) {
@@ -22,8 +23,8 @@ export function UpdateNotice({ blocked, hidden = false }: { blocked: boolean; hi
     return null;
   }
 
-  return (
-    <aside className="update-notice surface" aria-label="ACKDeck güncellemesi" aria-live="polite">
+  const popup = (
+    <aside className="update-notice-popup" aria-label="ACKDeck güncellemesi" aria-live="polite">
       <div className="update-notice-head">
         <span className="update-notice-badge" aria-hidden="true" />
         <strong className="update-notice-title">
@@ -70,4 +71,6 @@ export function UpdateNotice({ blocked, hidden = false }: { blocked: boolean; hi
       )}
     </aside>
   );
+
+  return typeof document !== "undefined" ? createPortal(popup, document.body) : popup;
 }
