@@ -307,16 +307,6 @@ export function MobileTasksCard({
                       {task.snoozedUntil && " · Ertelendi"}
                     </small>
                   </div>
-                  {isTaskDone && (
-                    <button
-                      type="button"
-                      className="mobile-task-reopen-btn"
-                      disabled={busy}
-                      onClick={() => { if (!isTaskDone) hapticSuccess(); else hapticLight(); onCompleteTask(row); }}
-                    >
-                      Yeniden Aç
-                    </button>
-                  )}
                   <ActionMenu label={task.text + " işlemleri"}>
                     {Boolean(task.recurrence && !task.completed) && (
                       <button disabled={busy} onClick={() => { hapticSuccess(); onCompleteTask(row, true); }}>

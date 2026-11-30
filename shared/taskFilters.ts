@@ -29,7 +29,7 @@ export function filterTaskItems<T extends FilterableTask>(
   const dayAnchor = new Date(today + "T12:00:00").getTime();
   return tasks.filter((task) => {
     if (filter === "lessons") return false;
-    const isCompleted = isOccurrenceCompleted(task);
+    const isCompleted = isOccurrenceCompleted(task, dayAnchor);
     if (filter === "completed") return isCompleted;
     if (isCompleted) return false;
     const date = task.recurrence ? scheduleDate(task, dayAnchor) : task.dueDate;

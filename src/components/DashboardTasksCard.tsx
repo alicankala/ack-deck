@@ -260,17 +260,6 @@ export function DashboardTasksCard({
                     )}
                   </div>
 
-                  {isTaskDone && (
-                    <button
-                      type="button"
-                      className="dashboard-task-reopen-btn"
-                      disabled={tasksLoad.locked}
-                      onClick={() => handleToggleTask(task.id)}
-                    >
-                      Yeniden Aç
-                    </button>
-                  )}
-
                   <ActionMenu label={task.text + " işlemleri"}>
                     {Boolean(task.recurrence && !task.completed) && (
                       <button

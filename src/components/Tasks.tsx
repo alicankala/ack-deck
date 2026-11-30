@@ -387,6 +387,23 @@ export function Tasks({
                       Tamamen bitir
                     </button>
                   )}
+                  {isOccurrenceCompleted(task) && (
+                    <button
+                      type="button"
+                      disabled={loaded.locked}
+                      onClick={() => {
+                        const res = toggleTaskRecordCompletion(task.id);
+                        if (res.ok) {
+                          setTasks(res.next);
+                          setError("");
+                        } else {
+                          setError(res.error);
+                        }
+                      }}
+                    >
+                      Yeniden Aç
+                    </button>
+                  )}
                   <button
                     className="task-details-button"
                     type="button"

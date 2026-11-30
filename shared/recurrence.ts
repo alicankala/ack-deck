@@ -53,7 +53,7 @@ export function recurrenceLabel(r:Recurrence|null|undefined):string {
   const days=[...r.weekdays].sort((a,b)=>(a+6)%7-(b+6)%7).map(d=>names[d]).join(" · ");
   return r.interval===1?days:`Her ${r.interval} haftada · ${days}`;
 }
-export type RecurringFields = { completed:boolean; dueDate?:string|null; dueTime?:string|null; dueAt?:number|null; recurrence?:Recurrence|null; occurrenceAt?:number|null; lastCompletedAt?:number|null; snoozedUntil?:number|null; remindedFor?:string|null };
+export type RecurringFields = { completed:boolean; dueDate?:string|null; dueTime?:string|null; dueAt?:number|null; timezone?:string; recurrence?:Recurrence|null; occurrenceAt?:number|null; lastCompletedAt?:number|null; snoozedUntil?:number|null; remindedFor?:string|null };
 // Presentation only: missed calendar days never become a pile of overdue tasks.
 // The persisted notification cursor and completion history remain unchanged.
 export function scheduleDate(task: RecurringFields, now = Date.now()): string | null {
@@ -98,27 +98,51 @@ export function finishRecurringSeries<T extends RecurringFields>(task: T, now = 
   };
 }
 
-export function isOccurrenceCompleted(task: RecurringFields): boolean {
-  return task.completed || Boolean(task.recurrence && task.lastCompletedAt);
+export function isOccurrenceCompleted(task: RecurringFields, now = Date.now()): boolean {
+  if (task.completed) return true;
+  if (!task.recurrence || !task.lastCompletedAt) return false;
+  const tz = task.recurrence.timezone;
+  const today = zonedParts(now, tz).date;
+  const lastDoneDate = zonedParts(task.lastCompletedAt, tz).date;
+  return lastDoneDate >= today;
 }
 
-export function uncompleteOccurrence<T extends RecurringFields>(task: T): T {
+export function uncompleteOccurrence<T extends RecurringFields>(task: T, now = Date.now()): T {
+  const tz = task.recurrence?.timezone ?? task.timezone ?? Intl.DateTimeFormat().resolvedOptions().timeZone;
+  const today = zonedParts(now, tz).date;
   if (!task.recurrence) {
-    return { ...task, completed: false, lastCompletedAt: null };
+    const isPastDue = Boolean(task.dueDate && task.dueDate < today);
+    const nextDate = isPastDue ? today : (task.dueDate ?? null);
+    const nextDueAt =
+      "dueAt" in task
+        ? isPastDue
+          ? nextDate && task.dueTime
+            ? zonedAt(nextDate, task.dueTime, tz)
+            : null
+          : (task.dueAt ?? null)
+        : undefined;
+    return {
+      ...task,
+      completed: false,
+      lastCompletedAt: null,
+      snoozedUntil: null,
+      ...(isPastDue ? { dueDate: nextDate } : {}),
+      ...(nextDueAt !== undefined ? { dueAt: nextDueAt } : {}),
+      ...("remindedFor" in task ? { remindedFor: null } : {}),
+    };
   }
   const prevTimestamp = task.lastCompletedAt;
-  if (!prevTimestamp) {
-    return { ...task, completed: false, lastCompletedAt: null };
-  }
-  const prevDate = zonedParts(prevTimestamp, task.recurrence.timezone).date;
+  const prevDate = prevTimestamp ? zonedParts(prevTimestamp, tz).date : today;
+  const targetDate = prevDate < today ? today : prevDate;
+  const targetAt = zonedAt(targetDate, task.recurrence.time, tz);
   return {
     ...task,
     completed: false,
     lastCompletedAt: null,
-    occurrenceAt: prevTimestamp,
-    dueDate: prevDate,
+    occurrenceAt: targetAt,
+    dueDate: targetDate,
     dueTime: task.recurrence.time,
-    dueAt: prevTimestamp,
+    ...("dueAt" in task ? { dueAt: targetAt } : {}),
     snoozedUntil: null,
     ...("remindedFor" in task ? { remindedFor: null } : {}),
   };
