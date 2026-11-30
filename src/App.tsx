@@ -85,8 +85,6 @@ import "./components/ackAi-messages.css";
 import "./styles/ackAi-minimal.css";
 
 const LAST_PAGE_KEY = "ack-deck.last-active-page.v1";
-const KEEP_ALIVE_PAGES: readonly Page[] = ["home", "tasks", "calendar", "notes", "media", "subscriptions", "ai"];
-const KEEP_ALIVE_SET = new Set<Page>(KEEP_ALIVE_PAGES);
 
 function getSavedInitialTarget(): NormalizedNavigationTarget {
   try {
@@ -110,17 +108,6 @@ function App() {
   const { route, navigate } = useNavigationHistory(getSavedInitialTarget(), () => restoring || aiBusy || history.mutating);
   const page = route.target.page;
   const setPage = (nextPage: Page) => navigate({ page: nextPage });
-  const [visitedPages, setVisitedPages] = useState<Page[]>(() => (KEEP_ALIVE_SET.has(page) ? [page] : []));
-  const [tabSerials, setTabSerials] = useState<Partial<Record<Page, number>>>({});
-
-  useEffect(() => {
-    if (KEEP_ALIVE_SET.has(page)) {
-      setVisitedPages(prev => (prev.includes(page) ? prev : [...prev, page]));
-      if (route.target.id || route.target.intent || route.target.date) {
-        setTabSerials(prev => (prev[page] === route.serial ? prev : { ...prev, [page]: route.serial }));
-      }
-    }
-  }, [page, route.serial, route.target.id, route.target.intent, route.target.date]);
 
   useEffect(() => {
     try {
@@ -189,7 +176,7 @@ function App() {
   useDormMealReminder(setNotice);
   useMatchReminder(setNotice);
   usePhoneCompanion(restoring, setNotice, desktop.visible);
-  useEffect(() => { const restored = (event: Event) => { const value = loadProjectSnapshot(); setProjectStorage(value); setProjects(value.entries); setPreferences(loadPreferences()); setAiPrompt(undefined); setVisitedPages([]); setTabSerials({}); navigate({ page: "settings" }); void getDesktopStatus().then(desktop.setStatus).catch(() => {}); setNotice((event as CustomEvent).detail === "rollback" ? "Geri yükleme tamamlanamadı; önceki kayıtlar geri getirildi." : "Yedek başarıyla geri yüklendi."); }; window.addEventListener("ack-data-restored", restored); return () => window.removeEventListener("ack-data-restored", restored); }, [navigate, desktop.setStatus]);
+  useEffect(() => { const restored = (event: Event) => { const value = loadProjectSnapshot(); setProjectStorage(value); setProjects(value.entries); setPreferences(loadPreferences()); setAiPrompt(undefined); navigate({ page: "settings" }); void getDesktopStatus().then(desktop.setStatus).catch(() => {}); setNotice((event as CustomEvent).detail === "rollback" ? "Geri yükleme tamamlanamadı; önceki kayıtlar geri getirildi." : "Yedek başarıyla geri yüklendi."); }; window.addEventListener("ack-data-restored", restored); return () => window.removeEventListener("ack-data-restored", restored); }, [navigate, desktop.setStatus]);
   function changeProjects(next: Project[]) {
     if (!saveProjects(next, loadProjectSnapshot())) { setNotice("Projeler kaydedilemedi. Mevcut veriler korunuyor."); return false; }
     setProjects(next); return true;
@@ -498,25 +485,11 @@ function App() {
             <TitleBar />
             <main className={"main-content " + (page === "home" ? "dashboard-main" : "")}>
               {(desktopInitialized.current || desktop.visible) && (
-                <>
-                  {visitedPages.map(warmPage => (
-                    <div
-                      key={tabSerials[warmPage] ? `${warmPage}-${tabSerials[warmPage]}` : warmPage}
-                      style={{ display: page === warmPage ? "block" : "none", height: warmPage === "ai" ? "100%" : undefined }}
-                    >
-                      <Suspense fallback={pageFallback}>
-                        {pageViews[warmPage] ?? pageViews.home}
-                      </Suspense>
-                    </div>
-                  ))}
-                  {!KEEP_ALIVE_SET.has(page) && (
-                    <div key={route.serial}>
-                      <Suspense fallback={pageFallback}>
-                        {pageViews[page] ?? pageViews.home}
-                      </Suspense>
-                    </div>
-                  )}
-                </>
+                <div key={`${page}-${route.serial}`} style={{ height: page === "ai" ? "100%" : undefined }}>
+                  <Suspense fallback={pageFallback}>
+                    {pageViews[page] ?? pageViews.home}
+                  </Suspense>
+                </div>
               )}
             </main>
             {desktop.visible && !restoring && <FooterTicker hidePomodoro={page === "home"} />}

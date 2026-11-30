@@ -130,12 +130,12 @@ export function PrayerMonthModal({
   const modalNode = (
     <div
       className="pm-overlay"
-      onClick={onClose}
+      onMouseDown={(e) => { if (e.target === e.currentTarget) onClose(); }}
       role="dialog"
       aria-modal="true"
       aria-labelledby={titleId}
     >
-      <div className="pm-modal" onClick={e => e.stopPropagation()}>
+      <div className="pm-modal">
         {/* Header */}
         <div className="pm-header">
           <div className="pm-title-box">

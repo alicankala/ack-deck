@@ -391,8 +391,8 @@ export function MobileSettings({
 
       {/* PIN Kurulum / Değiştirme Modalı */}
       {showPinModal && (
-        <div className="prayer-guide-overlay" onClick={() => setShowPinModal(false)} role="dialog" aria-modal="true">
-          <div className="prayer-guide-modal" onClick={e => e.stopPropagation()} style={{ padding: "20px 16px" }}>
+        <div className="prayer-guide-overlay" onMouseDown={e => { if (e.target === e.currentTarget) setShowPinModal(false); }} role="dialog" aria-modal="true">
+          <div className="prayer-guide-modal" style={{ padding: "20px 16px" }}>
             <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", marginBottom: "14px" }}>
               <div style={{ display: "flex", alignItems: "center", gap: "8px" }}>
                 <span style={{ fontSize: "1.4rem" }}>🔒</span>

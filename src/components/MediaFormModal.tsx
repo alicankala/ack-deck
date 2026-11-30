@@ -167,8 +167,8 @@ export function MediaFormModal({
   };
 
   return (
-    <div className="media-modal-overlay" onClick={onClose} role="dialog" aria-modal="true">
-      <div className="surface media-editor-modal" onClick={(e) => e.stopPropagation()}>
+    <div className="media-modal-overlay" onMouseDown={(e) => { if (e.target === e.currentTarget) onClose(); }} role="dialog" aria-modal="true">
+      <div className="surface media-editor-modal">
         <div className="media-editor-header">
           <h3>{isEditingExisting ? "Kaydı Düzenle" : "Yeni Koleksiyon Kaydı Ekle"}</h3>
           <button type="button" className="mobile-modal-close" onClick={onClose}>
@@ -220,7 +220,7 @@ export function MediaFormModal({
                     void triggerImmediateLookup();
                   }
                 }}
-                placeholder="İsim yazın (örn. Interstellar, Breaking Bad, Suç ve Ceza, Elden Ring)..."
+                placeholder="Örn. Interstellar, Breaking Bad, Dune"
                 maxLength={160}
               />
               <button
@@ -360,7 +360,7 @@ export function MediaFormModal({
                 }}
                 title="Başlığa göre otomatik IMDb eşleştir"
               >
-                🔍 IMDb'de Eşle / Güncelle
+                {editor.imdbId ? "🔍 Güncelle" : "🔍 IMDb Eşle"}
               </button>
             </div>
           )}
@@ -390,9 +390,9 @@ export function MediaFormModal({
                   onChangeEditor(updated);
                 }}
               >
-                <option value="planned">Listemde / Planlandı</option>
+                <option value="planned">Listemde</option>
                 <option value="in_progress">Devam Ediyor</option>
-                <option value="completed">Bitirildi / İzlendi / Okundu</option>
+                <option value="completed">Bitirildi</option>
               </select>
             </label>
 
@@ -439,7 +439,7 @@ export function MediaFormModal({
                   type="text"
                   value={editor.progress ?? ""}
                   onChange={(e) => onChangeEditor({ ...editor, progress: e.target.value })}
-                  placeholder="örn. 3. Sezon 4. Bölüm, 120. sayfa..."
+                  placeholder="Örn. 3. Sezon 4. Bölüm"
                   maxLength={60}
                 />
               </label>
@@ -450,7 +450,7 @@ export function MediaFormModal({
                   type="text"
                   value={editor.progress ?? ""}
                   onChange={(e) => onChangeEditor({ ...editor, progress: e.target.value })}
-                  placeholder="örn. Vizyon tarihi, platform, tavsiye eden..."
+                  placeholder="Örn. Vizyon tarihi, platform"
                   maxLength={60}
                 />
               </label>
@@ -518,7 +518,7 @@ export function MediaFormModal({
                   type="text"
                   value={editor.progress ?? ""}
                   onChange={(e) => onChangeEditor({ ...editor, progress: e.target.value })}
-                  placeholder="örn. Tüm sezonlar, 352 sayfa, 40 saat..."
+                  placeholder="Örn. Tüm sezonlar, 352 sayfa"
                   maxLength={60}
                 />
               </label>

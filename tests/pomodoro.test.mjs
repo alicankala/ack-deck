@@ -258,7 +258,7 @@ test("finishRecurringSeries permanently completes recurring tasks while keeping 
   assert.equal(phone.validTask(sampleRecurring), true);
   const finished = recurrence.finishRecurringSeries(sampleRecurring, now);
   assert.equal(finished.completed, true);
-  assert.equal(finished.recurrence, null);
+  assert.deepEqual(finished.recurrence, sampleRecurring.recurrence);
   assert.equal(finished.occurrenceAt, null);
   assert.equal(finished.snoozedUntil, null);
   assert.equal(finished.dueDate, "2026-11-25");

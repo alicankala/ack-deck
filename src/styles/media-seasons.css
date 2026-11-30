@@ -11,9 +11,10 @@
 }
 
 .media-date-quick-btn {
-  padding: 0 10px;
-  height: 36px;
-  border-radius: 8px;
+  padding: 0 11px;
+  height: 40px;
+  flex-shrink: 0;
+  border-radius: 9px;
   border: 1px solid rgba(56, 189, 248, 0.32);
   background: rgba(56, 189, 248, 0.1);
   color: #38bdf8;

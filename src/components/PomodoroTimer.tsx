@@ -136,6 +136,14 @@ export function PomodoroTimer() {
       : ` · Kalan ${Math.ceil(liveTargetRemainingSeconds / 60)} dk`
     : "";
 
+  const targetTotalSeconds = target?.durationMinutes ? target.durationMinutes * 60 : 0;
+  const targetProgressPercent = hasTargetRemaining && targetTotalSeconds > 0
+    ? Math.min(100, Math.max(0, ((targetTotalSeconds - liveTargetRemainingSeconds) / targetTotalSeconds) * 100))
+    : progressPercent;
+  const targetWorkedMinutes = hasTargetRemaining && targetTotalSeconds > 0
+    ? Math.max(0, Math.round((targetTotalSeconds - liveTargetRemainingSeconds) / 60))
+    : 0;
+
   const ringRadius = 72;
   const ringCircumference = 2 * Math.PI * ringRadius;
   const ringDashOffset = ringCircumference * (progressPercent / 100);
@@ -181,49 +189,16 @@ export function PomodoroTimer() {
           <div>
             <h2 id="pomodoro-heading">Pomodoro Odak Sayacı</h2>
             <small>
-              {target
-                ? `Hedef: ${target.label}${targetRemainingLabel}`
-                : mode === "shortBreak"
-                  ? "Kısa mola · 5 dakika dinlen"
-                  : mode === "longBreak"
-                    ? "Uzun mola · 15 dakika dinlen"
-                    : "Hedef: Serbest Odak · 25 dk"}
+              {mode === "shortBreak"
+                ? "Kısa mola · 5 dakika dinlen"
+                : mode === "longBreak"
+                  ? "Uzun mola · 15 dakika dinlen"
+                  : target
+                    ? `Planlı odak${targetRemainingLabel}`
+                    : "Serbest odak · 25 dk"}
             </small>
           </div>
         </div>
-
-        {Boolean(studies.length > 0 || target) && (
-          <div className="pomodoro-target-pills pomodoro-header-targets" role="group" aria-label="Odak seçimi">
-            <button
-              type="button"
-              className={`pomodoro-target-pill ${!target ? "is-active" : ""}`}
-              onClick={() => setPomodoroTarget(undefined, true)}
-              disabled={isRunning}
-            >
-              Serbest · 25 dk
-            </button>
-            {studies.map(s => (
-              <button
-                type="button"
-                key={s.id}
-                className={`pomodoro-target-pill ${target?.id === s.id ? "is-active" : ""}`}
-                onClick={() => setPomodoroTarget(s)}
-                disabled={isRunning}
-              >
-                {s.label}{s.durationMinutes ? ` · ${s.durationMinutes} dk` : ""}
-              </button>
-            ))}
-            {target && !studies.some(s => s.id === target.id) && (target.kind !== "study" || target.id.endsWith(`:${todayKey}`)) && (
-              <button
-                type="button"
-                className="pomodoro-target-pill is-active"
-                disabled={isRunning}
-              >
-                {target.label}
-              </button>
-            )}
-          </div>
-        )}
 
         {/* Mode Selector Tabs */}
         <div className="pomodoro-modes" role="tablist" aria-label="Pomodoro modları">
@@ -273,8 +248,61 @@ export function PomodoroTimer() {
           </div>
         </div>
 
-        {/* Center: Action Controls */}
+        {/* Center: Target Selector + Progress + Action Controls */}
         <div className="pomodoro-center-col">
+          <div className="pomodoro-center-targets">
+            <span className="pomodoro-center-eyebrow">Aktif Hedef</span>
+            <div className="pomodoro-target-pills" role="group" aria-label="Odak seçimi">
+              <button
+                type="button"
+                className={`pomodoro-target-pill ${!target ? "is-active" : ""}`}
+                onClick={() => setPomodoroTarget(undefined, true)}
+                disabled={isRunning}
+              >
+                Serbest · 25 dk
+              </button>
+              {studies.map(s => (
+                <button
+                  type="button"
+                  key={s.id}
+                  className={`pomodoro-target-pill ${target?.id === s.id ? "is-active" : ""}`}
+                  onClick={() => setPomodoroTarget(s)}
+                  disabled={isRunning}
+                >
+                  {s.label}{s.durationMinutes ? ` · ${s.durationMinutes} dk` : ""}
+                </button>
+              ))}
+              {target && !studies.some(s => s.id === target.id) && (target.kind !== "study" || target.id.endsWith(`:${todayKey}`)) && (
+                <button
+                  type="button"
+                  className="pomodoro-target-pill is-active"
+                  disabled={isRunning}
+                >
+                  {target.label}
+                </button>
+              )}
+            </div>
+          </div>
+
+          <div className="pomodoro-target-progress">
+            <div className="pomodoro-target-progress-meta">
+              <strong className="pomodoro-target-name">
+                {target ? target.label : mode === "pomodoro" ? "Serbest Odak" : MODE_LABELS[mode].title}
+              </strong>
+              <span className="pomodoro-target-ratio">
+                {target && target.durationMinutes
+                  ? `${targetWorkedMinutes} / ${target.durationMinutes} dk`
+                  : `${Math.round(progressPercent)}% · ${Math.round(totalSeconds / 60)} dk`}
+              </span>
+            </div>
+            <div className="pomodoro-target-bar" aria-hidden="true">
+              <div
+                className={`pomodoro-target-bar-fill mode-${mode}`}
+                style={{ width: `${Math.round(targetProgressPercent)}%` }}
+              />
+            </div>
+          </div>
+
           <div className="pomodoro-controls">
             <button
               type="button"

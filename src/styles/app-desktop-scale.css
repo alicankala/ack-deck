@@ -308,7 +308,7 @@ dialog { max-width: calc(100vw - 2rem); max-height: calc(100dvh - 2rem); overflo
 .editor-dialog-body form:is(.task-editor, .project-editor, .hub-editor, .subscription-form, .archive-editor) { max-width: none; width: 100%; margin: 0; padding: 0; background: transparent; border: 0; border-radius: 0; box-shadow: none; display: grid; gap: 1rem; }
 .editor-dialog-body form > h2 { display: none; }
 .editor-dialog-body label { font-size: .88rem; color: #d5e1ef; }
-.editor-dialog-body .archive-field, .editor-dialog-body form > label { display: grid; gap: .5rem; }
+.editor-dialog-body .archive-field, .editor-dialog-body form > label { display: grid; gap: .5rem; min-width: 0; }
 .editor-dialog-body input:not([type="checkbox"]), .editor-dialog-body select, .editor-dialog-body textarea { width: 100%; min-width: 0; min-height: 2.7rem; border: 1px solid #465e7c; border-radius: .6rem; background: #111b28; color: #edf4fd; padding: .65rem .8rem; font: inherit; }
 .editor-dialog-body .reminder-toggle { display: flex; align-items: center; gap: .65rem; padding: .75rem; background: #223247; border-radius: .65rem; }
 .editor-dialog-body .reminder-toggle input { width: 1.2rem; height: 1.2rem; }

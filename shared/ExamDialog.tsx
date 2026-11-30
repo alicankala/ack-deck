@@ -77,7 +77,14 @@ export function ExamDialog({
       className="study-dialog exam-dialog-modal"
       onCancel={(e) => {
         e.preventDefault();
-        onClose();
+        if (!busy) onClose();
+      }}
+      onMouseDown={(e) => {
+        if (busy || e.target !== e.currentTarget) return;
+        const r = e.currentTarget.getBoundingClientRect();
+        if (e.clientX < r.left || e.clientX > r.right || e.clientY < r.top || e.clientY > r.bottom) {
+          onClose();
+        }
       }}
     >
       <header className="study-dialog-heading">
@@ -116,7 +123,7 @@ export function ExamDialog({
                 autoFocus
                 value={course}
                 onChange={(e) => setCourse(e.target.value)}
-                placeholder="örn. Matematik 1, Algoritmalar, Fizik..."
+                placeholder="Örn. Matematik 1, Algoritmalar"
                 maxLength={120}
               />
             </label>
@@ -174,7 +181,7 @@ export function ExamDialog({
                 type="text"
                 value={notes}
                 onChange={(e) => setNotes(e.target.value)}
-                placeholder="örn. Formül kağıdı serbest, hesap makinesi..."
+                placeholder="Örn. Formül kağıdı serbest"
                 maxLength={200}
               />
             </label>

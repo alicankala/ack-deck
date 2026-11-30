@@ -39,12 +39,12 @@ export function PomodoroHistoryModal({ logs, todayDate, onClose }: Props) {
   const modalNode = (
     <div
       className="pomo-history-overlay"
-      onClick={onClose}
+      onMouseDown={(e) => { if (e.target === e.currentTarget) onClose(); }}
       role="dialog"
       aria-modal="true"
       aria-labelledby={titleId}
     >
-      <div className="pomo-history-modal" onClick={e => e.stopPropagation()}>
+      <div className="pomo-history-modal">
         <div className="pomo-history-header">
           <div className="pomo-history-title-box">
             <span className="pomo-history-icon" aria-hidden="true">🍅</span>

@@ -88,12 +88,12 @@ export function PrayerGuideModal({ onClose }: { onClose: () => void }) {
   return (
     <div
       className="prayer-guide-overlay"
-      onClick={onClose}
+      onMouseDown={(e) => { if (e.target === e.currentTarget) onClose(); }}
       role="dialog"
       aria-modal="true"
       aria-labelledby={titleId}
     >
-      <div className="prayer-guide-modal" onClick={(e) => e.stopPropagation()}>
+      <div className="prayer-guide-modal">
         {/* Header */}
         <div className="prayer-guide-header">
           <div className="prayer-guide-title-box">

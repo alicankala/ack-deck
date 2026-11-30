@@ -73,7 +73,7 @@ export function completeOccurrence<T extends RecurringFields>(task:T,now=Date.no
   return {...task,completed:!next,lastCompletedAt:current,occurrenceAt:next?.at??current,dueDate:next?.date??task.dueDate,dueTime:task.recurrence.time,dueAt:next?.at??task.dueAt,snoozedUntil:null,...("remindedFor" in task?{remindedFor:null}:{})};
 }
 
-/** Permanently completes a recurring task and turns off future recurrence while keeping valid date/time fields. */
+/** Permanently completes a recurring task while preserving its recurrence rule so reopening restores it. */
 export function finishRecurringSeries<T extends RecurringFields>(task: T, now = Date.now()): T {
   const tz = task.recurrence?.timezone ?? Intl.DateTimeFormat().resolvedOptions().timeZone;
   const finalDate = task.recurrence ? zonedParts(now, tz).date : (task.dueDate ?? null);
@@ -87,7 +87,7 @@ export function finishRecurringSeries<T extends RecurringFields>(task: T, now = 
   return {
     ...task,
     completed: true,
-    recurrence: null,
+    recurrence: task.recurrence ?? null,
     occurrenceAt: null,
     snoozedUntil: null,
     lastCompletedAt: now,
@@ -98,13 +98,8 @@ export function finishRecurringSeries<T extends RecurringFields>(task: T, now = 
   };
 }
 
-export function isOccurrenceCompleted(task: RecurringFields, now = Date.now()): boolean {
-  if (task.completed) return true;
-  if (!task.recurrence || !task.lastCompletedAt) return false;
-  const tz = task.recurrence.timezone;
-  const today = zonedParts(now, tz).date;
-  const lastDoneDate = zonedParts(task.lastCompletedAt, tz).date;
-  return lastDoneDate >= today;
+export function isOccurrenceCompleted(task: RecurringFields, _now = Date.now()): boolean {
+  return Boolean(task.completed);
 }
 
 export function uncompleteOccurrence<T extends RecurringFields>(task: T, now = Date.now()): T {

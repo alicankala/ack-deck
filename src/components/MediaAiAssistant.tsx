@@ -243,8 +243,8 @@ Yanıtını YALNIZCA geçerli bir JSON dizisi formatında ver (markdown veya kod
   }
 
   return (
-    <div className="media-modal-overlay" onClick={onClose} role="dialog" aria-modal="true">
-      <div className="surface media-ai-modal" onClick={(e) => e.stopPropagation()}>
+    <div className="media-modal-overlay" onMouseDown={(e) => { if (e.target === e.currentTarget) onClose(); }} role="dialog" aria-modal="true">
+      <div className="surface media-ai-modal">
         {/* Header */}
         <div className="media-ai-header">
           <div className="media-ai-header-title">

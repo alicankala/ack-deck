@@ -127,26 +127,28 @@ test('tasks, notes, backups, and privacy boundaries keep local data safe and cre
   const mediaModule = env.load('../shared/media');
   assert.equal(mediaModule.validMediaItem({ id: 'm1', type: 'movie', title: 'Safe', status: 'completed', posterUrl: testUrl, createdAt: 100, updatedAt: 100 }), true);
 
-  // Test recurring completion, rollover to next day, uncompletion and past-due reopen
+  // Test recurring completion stays active on next occurrence until finished, and past-due reopen advances to today
   const rec = env.load('../shared/recurrence');
   const rule = { frequency: 'weekly', interval: 1, weekdays: [1, 2, 3, 4, 5], dayOfMonth: 1, start: '2026-10-19', time: '12:00', timezone: 'Europe/Istanbul', endDate: null, count: null };
   const recurringTask = { id: 'rec-1', text: 'Hafta içi görev', completed: false, dueDate: '2026-10-22', dueTime: '12:00', recurrence: rule, remindedFor: 'old' };
   const oct22 = new Date('2026-10-22T12:00:00Z').getTime();
   const oct23 = new Date('2026-10-23T09:00:00Z').getTime();
   const completedRec = rec.completeOccurrence(recurringTask, oct22);
-  assert.equal(rec.isOccurrenceCompleted(completedRec, oct22), true);
-  assert.equal(rec.isOccurrenceCompleted(completedRec, oct23), false);
+  assert.equal(completedRec.completed, false);
+  assert.equal(completedRec.dueDate, '2026-10-23');
+  assert.equal(rec.isOccurrenceCompleted(completedRec, oct22), false);
   const uncompletedRec = rec.uncompleteOccurrence(completedRec, oct22);
   assert.equal(uncompletedRec.dueDate, '2026-10-22');
   assert.equal(rec.isOccurrenceCompleted(uncompletedRec, oct22), false);
 
-  // Finished recurring series reopened on a later day advances stale dueDate to today and clears reminder
+  // Finished recurring series reopened on a later day restores recurrence, advances stale dueDate to today and clears reminder
   const finishedYesterday = rec.finishRecurringSeries(recurringTask, oct22);
   assert.equal(finishedYesterday.completed, true);
-  assert.equal(finishedYesterday.recurrence, null);
+  assert.deepEqual(finishedYesterday.recurrence, rule);
   assert.equal(finishedYesterday.dueDate, '2026-10-22');
   const reopenedNextDay = rec.uncompleteOccurrence(finishedYesterday, oct23);
   assert.equal(reopenedNextDay.completed, false);
+  assert.deepEqual(reopenedNextDay.recurrence, rule);
   assert.equal(reopenedNextDay.dueDate, '2026-10-23');
   assert.equal(reopenedNextDay.remindedFor, null);
 

@@ -382,7 +382,7 @@ function App() {
           role="dialog"
           aria-modal="true"
           aria-label="Abonelik düzenle"
-          onClick={e => {
+          onMouseDown={e => {
             if (e.target === e.currentTarget) setSubscriptionDraft(null);
           }}
         >

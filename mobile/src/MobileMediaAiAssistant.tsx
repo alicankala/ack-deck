@@ -234,8 +234,8 @@ YALNIZCA geçerli bir JSON dizisi formatında yanıt ver:
   }
 
   return (
-    <div className="mobile-modal-overlay" onClick={onClose} role="dialog" aria-modal="true">
-      <div className="mobile-media-editor-modal" onClick={(e) => e.stopPropagation()} style={{ maxWidth: "420px" }}>
+    <div className="mobile-modal-overlay" onMouseDown={(e) => { if (e.target === e.currentTarget) onClose(); }} role="dialog" aria-modal="true">
+      <div className="mobile-media-editor-modal" style={{ maxWidth: "420px" }}>
         {/* Header */}
         <div style={{ display: "flex", justifyContent: "space-between", alignItems: "flex-start", marginBottom: "12px" }}>
           <div style={{ display: "flex", alignItems: "center", gap: "8px" }}>

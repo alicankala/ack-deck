@@ -14,8 +14,8 @@ export function MobileWeatherModal({
   const tempMin = weather.tempMin !== undefined ? Math.round(weather.tempMin) : null;
 
   return (
-    <div className="mobile-modal-overlay" onClick={onClose} role="dialog" aria-modal="true" aria-label="Detaylı Hava Durumu">
-      <div className="mobile-weather-modal surface" onClick={(e) => e.stopPropagation()}>
+    <div className="mobile-modal-overlay" onMouseDown={(e) => { if (e.target === e.currentTarget) onClose(); }} role="dialog" aria-modal="true" aria-label="Detaylı Hava Durumu">
+      <div className="mobile-weather-modal surface">
         {/* Header Row */}
         <div className="mobile-weather-top">
           <div className="mobile-weather-lead">

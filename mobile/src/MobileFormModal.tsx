@@ -68,7 +68,7 @@ export function MobileFormModal({
       role="dialog"
       aria-modal="true"
       aria-labelledby="editor-title"
-      onClick={e => {
+      onMouseDown={e => {
         if (e.target === e.currentTarget) onClose();
       }}
     >

@@ -89,6 +89,7 @@ export function useMobileAppController({ audio, setAudio, stopRecording }: UseMo
       return;
     }
     if (next === "notes") setNotesTab("notes");
+    if (next === "send") setSendTab("send");
     setPage(next);
     window.scrollTo(0, 0);
   }

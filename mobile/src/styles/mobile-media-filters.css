@@ -144,6 +144,8 @@
   animation: scaleUp 0.18s cubic-bezier(0.16, 1, 0.3, 1);
   max-height: calc(100dvh - 40px);
   overflow-y: auto;
+  overflow-x: hidden;
+  box-sizing: border-box;
 }
 
 .mobile-media-card {

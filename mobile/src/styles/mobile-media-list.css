@@ -260,6 +260,10 @@
 }
 
 .mobile-media-field-input {
+  width: 100%;
+  min-width: 0;
+  max-width: 100%;
+  box-sizing: border-box;
   padding: 8px 10px;
   border-radius: 8px;
   border: 1px solid var(--app-border-strong);
@@ -549,6 +553,7 @@
 
 .mobile-media-date-btn {
   padding: 9px 12px;
+  flex-shrink: 0;
   border-radius: 8px;
   border: 1px solid var(--app-accent-border);
   background: var(--app-accent-soft);

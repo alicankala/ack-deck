@@ -169,8 +169,8 @@ export function MobileMediaFormModal({
   };
 
   return (
-    <div className="mobile-modal-overlay" onClick={onClose} role="dialog" aria-modal="true">
-      <div className="mobile-media-editor-modal" onClick={(e) => e.stopPropagation()}>
+    <div className="mobile-modal-overlay" onMouseDown={(e) => { if (e.target === e.currentTarget) onClose(); }} role="dialog" aria-modal="true">
+      <div className="mobile-media-editor-modal">
         <div className="mobile-weather-top">
           <strong style={{ fontSize: "17px", fontWeight: 700 }}>
             {isEditingExisting ? "Kaydı Düzenle" : "Yeni Koleksiyon Kaydı"}
@@ -224,9 +224,9 @@ export function MobileMediaFormModal({
                     void triggerImmediateLookup();
                   }
                 }}
-                placeholder="İsim yazın (örn. Interstellar, Breaking Bad)..."
+                placeholder="Örn. Interstellar, Breaking Bad"
                 maxLength={160}
-                style={{ flex: 1 }}
+                style={{ flex: 1, minWidth: 0 }}
               />
               <button
                 type="button"
@@ -295,13 +295,13 @@ export function MobileMediaFormModal({
                 />
               )}
               <div style={{ flex: 1, minWidth: 0, display: "flex", flexDirection: "column", gap: "6px" }}>
-                <div style={{ display: "grid", gridTemplateColumns: "72px 1fr", gap: "6px" }}>
+                <div style={{ display: "flex", flexDirection: "column", gap: "6px" }}>
                   <input
                     type="text"
                     className="mobile-media-field-input"
                     value={editor.year ?? ""}
                     onChange={(e) => onChangeEditor({ ...editor, year: e.target.value })}
-                    placeholder="Yıl"
+                    placeholder="Yıl (örn. 2024)"
                     maxLength={24}
                     style={{ width: "100%", boxSizing: "border-box", minWidth: 0, padding: "6px 8px", borderRadius: "7px" }}
                   />
@@ -328,8 +328,8 @@ export function MobileMediaFormModal({
             </div>
           )}
 
-          <div style={{ display: "grid", gridTemplateColumns: "1fr 1fr", gap: "8px" }}>
-            <label className="mobile-field" style={{ display: "flex", flexDirection: "column", gap: "4px" }}>
+          <div style={{ display: "grid", gridTemplateColumns: "repeat(2, minmax(0, 1fr))", gap: "8px" }}>
+            <label className="mobile-field" style={{ display: "flex", flexDirection: "column", gap: "4px", minWidth: 0 }}>
               <span className="mobile-media-muted" style={{ fontSize: "12px" }}>Durum</span>
               <select
                 className="mobile-media-field-input"
@@ -362,7 +362,7 @@ export function MobileMediaFormModal({
             </label>
 
             {editor.status === "completed" ? (
-              <label className="mobile-field" style={{ display: "flex", flexDirection: "column", gap: "4px" }}>
+              <label className="mobile-field" style={{ display: "flex", flexDirection: "column", gap: "4px", minWidth: 0 }}>
                 <div className="mobile-media-rating-label-row">
                   <span className="mobile-media-muted" style={{ fontSize: "12px" }}>Puan (1-10)</span>
                   {seasonAvg !== undefined && (
@@ -400,7 +400,7 @@ export function MobileMediaFormModal({
                 />
               </label>
             ) : editor.status === "in_progress" ? (
-              <label className="mobile-field" style={{ display: "flex", flexDirection: "column", gap: "4px" }}>
+              <label className="mobile-field" style={{ display: "flex", flexDirection: "column", gap: "4px", minWidth: 0 }}>
                 <span className="mobile-media-muted" style={{ fontSize: "12px" }}>İlerleme</span>
                 <input
                   type="text"
@@ -413,7 +413,7 @@ export function MobileMediaFormModal({
                 />
               </label>
             ) : (
-              <label className="mobile-field" style={{ display: "flex", flexDirection: "column", gap: "4px" }}>
+              <label className="mobile-field" style={{ display: "flex", flexDirection: "column", gap: "4px", minWidth: 0 }}>
                 <span className="mobile-media-muted" style={{ fontSize: "12px" }}>Hedef / Not</span>
                 <input
                   type="text"
