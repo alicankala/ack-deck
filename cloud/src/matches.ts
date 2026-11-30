@@ -1,7 +1,7 @@
 import type { MatchItem, MatchesPayload, MatchTeamKey } from "../../shared/matches";
 
 const MATCHES_KV_KEY = "matches:cache";
-const MATCHES_KV_TTL_MS = 6 * 60 * 60 * 1000;
+const MATCHES_KV_TTL_MS = 3 * 60 * 60 * 1000;
 
 type SporekraniRawMatch = {
   id?: number;

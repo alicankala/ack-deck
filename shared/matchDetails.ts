@@ -65,7 +65,7 @@ export type MatchLineupPayload = {
 };
 
 const STANDINGS_CACHE_KEY = "ack-deck.standings.v1";
-const STANDINGS_TTL_MS = 2 * 60 * 60 * 1000;
+const STANDINGS_TTL_MS = 60 * 60 * 1000;
 const STANDINGS_LIVE_TTL_MS = 10 * 60 * 1000;
 
 type StorageLike = {

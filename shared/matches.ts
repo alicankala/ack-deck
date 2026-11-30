@@ -37,7 +37,7 @@ export type MatchesPayload = {
 
 export const MATCHES_CACHE_KEY = "ack-deck.matches.v2";
 export const MATCHES_NOTIFIED_KEY = "ack-deck.matches.notified.v1";
-export const MATCHES_TTL_MS = 3 * 60 * 60 * 1000;
+export const MATCHES_TTL_MS = 2 * 60 * 60 * 1000;
 export const DEFAULT_MATCHES_WORKER_URL = "https://ack-deck-phone.ack-deck-cloud.workers.dev";
 
 const TURKEY_WEEKDAYS = ["Paz", "Pzt", "Sal", "Çar", "Per", "Cum", "Cmt"];
@@ -133,7 +133,7 @@ export async function fetchMatches(options?: { workerUrl?: string; force?: boole
 const NON_SENIOR_MATCH_RE = /\b(u21|u20|u19|u18|u17|u16|u15|u14|ümit|umit|gençlik|genclik|kadın|kadin|espor|tefl|ampute|futsal|regions\s+cup|amatör|amator|plaj|beach|rezerv)\b/i;
 
 export function upcomingMatches(matches: MatchItem[], now = Date.now(), limit = 10): MatchItem[] {
-  const cutoff = now - 150 * 60 * 1000; // Keep live/recently finished match visible for 2.5h
+  const cutoff = now - 120 * 60 * 1000; // Keep live/recently finished match visible for 2h
   return [...matches]
     .filter(m => m.timestampMs >= cutoff && !NON_SENIOR_MATCH_RE.test(`${m.home} ${m.away} ${m.league}`))
     .sort((a, b) => a.timestampMs - b.timestampMs)

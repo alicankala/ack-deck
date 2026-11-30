@@ -1,4 +1,4 @@
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { CollapseChevron } from "./MobileShellParts";
 import {
   fetchMatches,
@@ -102,16 +102,22 @@ export function MobileMatchCard({ isCollapsed, onToggleCollapse }: Props) {
   const [standings, setStandings] = useState<StandingsPayload | null>(() => loadStandingsCache());
   const [loading, setLoading] = useState(false);
   const [standingsLoading, setStandingsLoading] = useState(false);
+  const [error, setError] = useState("");
   const [standingsError, setStandingsError] = useState<string | null>(null);
   const [showAll, setShowAll] = useState(false);
   const [now, setNow] = useState(() => Date.now());
+  const tabRef = useRef(tab);
+  tabRef.current = tab;
 
   async function refresh(force = false) {
     setLoading(true);
+    setError("");
     try {
       const payload = await fetchMatches({ force });
       setMatches(payload.matches);
-    } catch {} finally {
+    } catch (err) {
+      setError(err instanceof Error ? err.message : "Maç takvimi yüklenemedi.");
+    } finally {
       setLoading(false);
     }
   }
@@ -135,16 +141,28 @@ export function MobileMatchCard({ isCollapsed, onToggleCollapse }: Props) {
       const cached = loadMatchesCache();
       if (cached) setMatches(cached.matches);
     };
+    const onWake = () => {
+      if (document.visibilityState === "hidden") return;
+      setNow(Date.now());
+      void refresh(false);
+      if (tabRef.current === "standings") {
+        void refreshStandings(false);
+      }
+    };
     const timer = window.setInterval(() => setNow(Date.now()), 60_000);
     window.addEventListener("ack-matches-changed", onUpdated);
+    window.addEventListener("focus", onWake);
+    document.addEventListener("visibilitychange", onWake);
     return () => {
       window.clearInterval(timer);
       window.removeEventListener("ack-matches-changed", onUpdated);
+      window.removeEventListener("focus", onWake);
+      document.removeEventListener("visibilitychange", onWake);
     };
   }, []);
 
   useEffect(() => {
-    if (tab === "standings" && !standings && !standingsLoading) {
+    if (tab === "standings" && !standingsLoading) {
       void refreshStandings(false);
     }
   }, [tab]);
@@ -187,18 +205,8 @@ export function MobileMatchCard({ isCollapsed, onToggleCollapse }: Props) {
             <span className="mobile-match-sub">Galatasaray · A Milli · F1</span>
           </div>
         </div>
-        <div className="mobile-match-actions">
-          <button
-            type="button"
-            className="mobile-match-refresh-btn"
-            onClick={() => (tab === "matches" ? void refresh(true) : void refreshStandings(true))}
-            disabled={tab === "matches" ? loading : standingsLoading}
-            aria-label="Yenile"
-            title="Yenile"
-          >
-            ↻
-          </button>
-          {onToggleCollapse && (
+        {onToggleCollapse && (
+          <div className="mobile-match-actions">
             <button
               type="button"
               className="mobile-card-collapse-btn"
@@ -208,8 +216,8 @@ export function MobileMatchCard({ isCollapsed, onToggleCollapse }: Props) {
             >
               <CollapseChevron direction="up" />
             </button>
-          )}
-        </div>
+          </div>
+        )}
       </div>
 
       <div style={{ display: "flex", alignItems: "center", justifyContent: "space-between", gap: "8px" }}>
@@ -247,6 +255,13 @@ export function MobileMatchCard({ isCollapsed, onToggleCollapse }: Props) {
           error={standingsError}
           onRefresh={() => void refreshStandings(true)}
         />
+      ) : error && matches.length === 0 ? (
+        <div className="ack-lineup-status">
+          <span>{error}</span>
+          <button type="button" className="ack-lineup-check-btn" onClick={() => void refresh(true)}>
+            Tekrar Dene
+          </button>
+        </div>
       ) : showAll ? (
         <div className="mobile-match-list">
           {allUpcoming.map(m => (

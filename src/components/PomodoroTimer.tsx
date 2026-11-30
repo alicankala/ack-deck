@@ -120,29 +120,34 @@ export function PomodoroTimer() {
     }
   }, [isRunning, mode, timeLeft, totalSeconds, target, pendingConfirm, manualFreeFocus, studies]);
 
+  const isFocusMode = mode === "pomodoro";
   const progressPercent = Math.min(100, Math.max(0, ((totalSeconds - timeLeft) / Math.max(1, totalSeconds)) * 100));
   const minutes = Math.floor(timeLeft / 60);
   const seconds = timeLeft % 60;
   const timeFormatted = `${String(minutes).padStart(2, "0")}:${String(seconds).padStart(2, "0")}`;
-  const elapsedInCurrentFocus = mode === "pomodoro" ? Math.max(0, totalSeconds - timeLeft) : 0;
-  const hasTargetRemaining = Boolean(target && targetRemainingSeconds && targetRemainingSeconds > 0);
+  const elapsedInCurrentFocus = isFocusMode ? Math.max(0, totalSeconds - timeLeft) : 0;
+  const hasTargetRemaining = Boolean(isFocusMode && target && targetRemainingSeconds && targetRemainingSeconds > 0);
   const liveTargetRemainingSeconds = hasTargetRemaining
     ? Math.max(0, (targetRemainingSeconds ?? 0) - elapsedInCurrentFocus)
     : 0;
-  const showLiveTargetSeconds = mode === "pomodoro" && (isRunning || timeLeft < totalSeconds);
-  const targetRemainingLabel = hasTargetRemaining
-    ? showLiveTargetSeconds
-      ? ` · Kalan ${String(Math.floor(liveTargetRemainingSeconds / 60)).padStart(2, "0")}:${String(liveTargetRemainingSeconds % 60).padStart(2, "0")}`
-      : ` · Kalan ${Math.ceil(liveTargetRemainingSeconds / 60)} dk`
-    : "";
 
   const targetTotalSeconds = target?.durationMinutes ? target.durationMinutes * 60 : 0;
   const targetProgressPercent = hasTargetRemaining && targetTotalSeconds > 0
     ? Math.min(100, Math.max(0, ((targetTotalSeconds - liveTargetRemainingSeconds) / targetTotalSeconds) * 100))
     : progressPercent;
   const targetWorkedMinutes = hasTargetRemaining && targetTotalSeconds > 0
-    ? Math.max(0, Math.round((targetTotalSeconds - liveTargetRemainingSeconds) / 60))
+    ? Math.max(0, Math.floor((targetTotalSeconds - liveTargetRemainingSeconds) / 60))
     : 0;
+  const sessionWorkedMinutes = Math.max(0, Math.floor((totalSeconds - timeLeft) / 60));
+  const sessionTotalMinutes = Math.max(1, Math.round(totalSeconds / 60));
+  const progressTitle = isFocusMode
+    ? target
+      ? target.label
+      : "Serbest Odak"
+    : MODE_LABELS[mode].title;
+  const progressRatioLabel = isFocusMode && target && target.durationMinutes
+    ? `${targetWorkedMinutes} / ${target.durationMinutes} dk`
+    : `${sessionWorkedMinutes} / ${sessionTotalMinutes} dk`;
 
   const ringRadius = 72;
   const ringCircumference = 2 * Math.PI * ringRadius;
@@ -186,18 +191,7 @@ export function PomodoroTimer() {
           <span className="overview-icon-small">
             <Icon name="spark" size={17} />
           </span>
-          <div>
-            <h2 id="pomodoro-heading">Pomodoro Odak Sayacı</h2>
-            <small>
-              {mode === "shortBreak"
-                ? "Kısa mola · 5 dakika dinlen"
-                : mode === "longBreak"
-                  ? "Uzun mola · 15 dakika dinlen"
-                  : target
-                    ? `Planlı odak${targetRemainingLabel}`
-                    : "Serbest odak · 25 dk"}
-            </small>
-          </div>
+          <h2 id="pomodoro-heading">Pomodoro Sayacı</h2>
         </div>
 
         {/* Mode Selector Tabs */}
@@ -286,14 +280,8 @@ export function PomodoroTimer() {
 
           <div className="pomodoro-target-progress">
             <div className="pomodoro-target-progress-meta">
-              <strong className="pomodoro-target-name">
-                {target ? target.label : mode === "pomodoro" ? "Serbest Odak" : MODE_LABELS[mode].title}
-              </strong>
-              <span className="pomodoro-target-ratio">
-                {target && target.durationMinutes
-                  ? `${targetWorkedMinutes} / ${target.durationMinutes} dk`
-                  : `${Math.round(progressPercent)}% · ${Math.round(totalSeconds / 60)} dk`}
-              </span>
+              <strong className="pomodoro-target-name">{progressTitle}</strong>
+              <span className="pomodoro-target-ratio">{progressRatioLabel}</span>
             </div>
             <div className="pomodoro-target-bar" aria-hidden="true">
               <div

@@ -10,7 +10,7 @@ import type {
 } from "../../shared/matchDetails";
 
 const STANDINGS_KV_KEY = "standings:cache";
-const STANDINGS_KV_TTL_MS = 2 * 60 * 60 * 1000;
+const STANDINGS_KV_TTL_MS = 60 * 60 * 1000;
 const STANDINGS_MATCH_LIVE_TTL_MS = 10 * 60 * 1000;
 const LINEUP_PENDING_COOLDOWN_MS = 2 * 60 * 1000;
 const LINEUP_CONFIRMED_TTL_MS = 6 * 60 * 60 * 1000;

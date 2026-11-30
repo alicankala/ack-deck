@@ -216,35 +216,36 @@ export function MobilePomodoroCard({
     );
   }
 
-  const elapsedInCurrentFocus = mode === "pomodoro" ? Math.max(0, totalSeconds - timeLeft) : 0;
-  const hasTargetRemaining = Boolean(target && targetRemainingSeconds && targetRemainingSeconds > 0);
+  const isFocusMode = mode === "pomodoro";
+  const elapsedInCurrentFocus = isFocusMode ? Math.max(0, totalSeconds - timeLeft) : 0;
+  const hasTargetRemaining = Boolean(isFocusMode && target && targetRemainingSeconds && targetRemainingSeconds > 0);
   const liveTargetRemainingSeconds = hasTargetRemaining
     ? Math.max(0, (targetRemainingSeconds ?? 0) - elapsedInCurrentFocus)
     : 0;
-  const showLiveTargetSeconds = mode === "pomodoro" && (isRunning || timeLeft < totalSeconds);
-  const targetRemainingLabel = hasTargetRemaining
-    ? showLiveTargetSeconds
-      ? ` · Kalan ${String(Math.floor(liveTargetRemainingSeconds / 60)).padStart(2, "0")}:${String(liveTargetRemainingSeconds % 60).padStart(2, "0")}`
-      : ` · Kalan ${Math.ceil(liveTargetRemainingSeconds / 60)} dk`
-    : "";
+  const targetTotalSeconds = target?.durationMinutes ? target.durationMinutes * 60 : 0;
+  const targetProgressPercent = hasTargetRemaining && targetTotalSeconds > 0
+    ? Math.min(100, Math.max(0, ((targetTotalSeconds - liveTargetRemainingSeconds) / targetTotalSeconds) * 100))
+    : progressPercent;
+  const targetWorkedMinutes = hasTargetRemaining && targetTotalSeconds > 0
+    ? Math.max(0, Math.floor((targetTotalSeconds - liveTargetRemainingSeconds) / 60))
+    : 0;
+  const sessionWorkedMinutes = Math.max(0, Math.floor((totalSeconds - timeLeft) / 60));
+  const sessionTotalMinutes = Math.max(1, Math.round(totalSeconds / 60));
+  const progressTitle = isFocusMode
+    ? target
+      ? target.label
+      : "Serbest Odak"
+    : MODE_LABELS[mode].title;
+  const progressRatioLabel = isFocusMode && target && target.durationMinutes
+    ? `${targetWorkedMinutes} / ${target.durationMinutes} dk`
+    : `${sessionWorkedMinutes} / ${sessionTotalMinutes} dk`;
 
   return (
-    <article className="mobile-pomodoro-card" aria-label="Pomodoro Odak Sayacı">
+    <article className="mobile-pomodoro-card" aria-label="Pomodoro Sayacı">
       <div className="mobile-pomodoro-header">
         <div className="mobile-pomodoro-title-group">
           <span className="mobile-pomodoro-icon" aria-hidden="true">🍅</span>
-          <div>
-            <h3>Pomodoro Odak Sayacı</h3>
-            <span className="mobile-pomodoro-sub">
-              {target
-                ? `Hedef: ${target.label}${targetRemainingLabel}`
-                : mode === "shortBreak"
-                ? "Kısa mola · 5 dk dinlen"
-                : mode === "longBreak"
-                ? "Uzun mola · 15 dk dinlen"
-                : "Hedef: Serbest Odak · 25 dk"}
-            </span>
-          </div>
+          <h3>Pomodoro Sayacı</h3>
         </div>
         {onToggleCollapse && (
           <button
@@ -349,6 +350,27 @@ export function MobilePomodoroCard({
         <span className={`mobile-pomodoro-badge mode-${mode}`}>{MODE_LABELS[mode].title}</span>
       </div>
 
+      {/* Aktif Hedef İlerleme Barı */}
+      <div className="mobile-pomodoro-target-progress">
+        <div className="mobile-pomodoro-target-progress-meta">
+          <strong className="mobile-pomodoro-target-name">{progressTitle}</strong>
+          <span className="mobile-pomodoro-target-ratio">{progressRatioLabel}</span>
+        </div>
+        <div
+          className="mobile-pomodoro-target-bar"
+          role="progressbar"
+          aria-valuenow={Math.round(targetProgressPercent)}
+          aria-valuemin={0}
+          aria-valuemax={100}
+          aria-label="Pomodoro ilerleme durumu"
+        >
+          <div
+            className={`mobile-pomodoro-target-bar-fill mode-${mode}`}
+            style={{ width: `${Math.round(targetProgressPercent)}%` }}
+          />
+        </div>
+      </div>
+
       {/* Ana Kontroller */}
       <div className="mobile-pomodoro-controls">
         <button
@@ -399,19 +421,9 @@ export function MobilePomodoroCard({
         className="mobile-pomodoro-history-btn"
         onClick={() => setShowHistory(true)}
       >
-        <span>Odak Geçmişi & Grafik</span>
+        <span>Odak Geçmişi</span>
         <span aria-hidden="true">→</span>
       </button>
-
-      <div
-        className="mobile-pomodoro-progress-bar"
-        role="progressbar"
-        aria-valuenow={progressPercent}
-        aria-valuemin={0}
-        aria-valuemax={100}
-      >
-        <div className={`mobile-pomodoro-progress-fill mode-${mode}`} style={{ width: `${progressPercent}%` }} />
-      </div>
 
       {showHistory && (
         <PomodoroHistoryModal

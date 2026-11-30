@@ -1,4 +1,4 @@
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import {
   fetchMatches,
   formatMatchChannels,
@@ -133,22 +133,37 @@ export function MatchWidget() {
     }
   }
 
+  const tabRef = useRef(tab);
+  tabRef.current = tab;
+
   useEffect(() => {
     void refresh(false);
     const onUpdated = () => {
       const cached = loadMatchesCache();
       if (cached) setMatches(cached.matches);
     };
+    const onWake = () => {
+      if (document.visibilityState === "hidden") return;
+      setNow(Date.now());
+      void refresh(false);
+      if (tabRef.current === "standings") {
+        void refreshStandings(false);
+      }
+    };
     const timer = window.setInterval(() => setNow(Date.now()), 60_000);
     window.addEventListener("ack-matches-changed", onUpdated);
+    window.addEventListener("focus", onWake);
+    document.addEventListener("visibilitychange", onWake);
     return () => {
       window.clearInterval(timer);
       window.removeEventListener("ack-matches-changed", onUpdated);
+      window.removeEventListener("focus", onWake);
+      document.removeEventListener("visibilitychange", onWake);
     };
   }, []);
 
   useEffect(() => {
-    if (tab === "standings" && !standings && !standingsLoading) {
+    if (tab === "standings" && !standingsLoading) {
       void refreshStandings(false);
     }
   }, [tab]);
@@ -171,22 +186,6 @@ export function MatchWidget() {
             <h2 id="matches-heading">Spor Takvimi</h2>
             <small>Galatasaray · A Milli · F1</small>
           </div>
-        </div>
-
-        <div className="match-card-actions">
-          <button
-            type="button"
-            className={`match-refresh-btn ${(tab === "matches" ? loading : standingsLoading) ? "is-spinning" : ""}`}
-            onClick={() => (tab === "matches" ? void refresh(true) : void refreshStandings(true))}
-            disabled={tab === "matches" ? loading : standingsLoading}
-            title="Yenile"
-            aria-label="Yenile"
-          >
-            <svg width="14" height="14" viewBox="0 0 16 16" fill="none" stroke="currentColor" strokeWidth="1.6" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
-              <path d="M14 8a6 6 0 1 1-6-6c1.68 0 3.29.67 4.5 1.83L14 5.3" />
-              <path d="M14 2v3.5h-3.5" />
-            </svg>
-          </button>
         </div>
       </div>
 
@@ -230,7 +229,12 @@ export function MatchWidget() {
           onRefresh={() => void refreshStandings(true)}
         />
       ) : error && matches.length === 0 ? (
-        <p className="match-empty-text">{error}</p>
+        <div className="ack-lineup-status">
+          <span>{error}</span>
+          <button type="button" className="ack-lineup-check-btn" onClick={() => void refresh(true)}>
+            Tekrar Dene
+          </button>
+        </div>
       ) : showAll ? (
         <div className="match-list-scroll">
           {allUpcoming.map(m => (
