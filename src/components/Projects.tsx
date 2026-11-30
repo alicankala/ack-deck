@@ -135,52 +135,33 @@ export function Projects({ projects, onChange, fullPage = false, initialId, init
             <h1 id="projects-heading">Atölye</h1>
             <p className="projects-page-sub">Klasörlerini yönet, VS Code ile aç ve günlük araçları tek yerden kullan.</p>
           </div>
-          <div className="projects-header-actions">
-            <div className="projects-view-pills" role="group" aria-label="Görünüm Düzeni">
-              <button
-                type="button"
-                className={`projects-view-pill ${viewMode === "split" ? "active" : ""}`}
-                onClick={() => setViewMode("split")}
-                title="50 / 50 İkili Görünüm (Varsayılan)"
-              >
-                <Icon name="grid" size={13} /> 50 / 50 İkili
-              </button>
-              <button
-                type="button"
-                className={`projects-view-pill ${viewMode === "projects" ? "active" : ""}`}
-                onClick={() => setViewMode("projects")}
-                title="Yalnızca Projeler"
-              >
-                <Icon name="folder" size={13} /> Projeler
-              </button>
-              <button
-                type="button"
-                className={`projects-view-pill ${viewMode === "tools" ? "active" : ""}`}
-                onClick={() => setViewMode("tools")}
-                title="Yalnızca Araçlar"
-              >
-                <Icon name="files" size={13} /> Araçlar
-              </button>
-            </div>
-            {viewMode === "projects" && (
-              <button type="button" className="button button-primary projects-new-btn" onClick={() => startEdit()}>
-                <Icon name="plus" size={15} /> Yeni Proje
-              </button>
-            )}
-          </div>
         </header>
 
         <div className={`projects-split-layout ${viewMode === "tools" ? "view-tools-only" : viewMode === "projects" ? "view-projects-only" : ""}`}>
           <div className="projects-split-left">
             <div className="projects-column-heading">
               <h2>Projeler</h2>
-              <div className="projects-column-heading-right">
-                <span className="projects-count-pill">{projects.length} proje</span>
-                {viewMode === "split" && (
-                  <button type="button" className="button button-primary projects-new-btn projects-new-btn-compact" onClick={() => startEdit()}>
-                    <Icon name="plus" size={14} /> Yeni Proje
-                  </button>
-                )}
+              <div className="projects-column-controls">
+                <button type="button" className="button button-primary projects-new-btn projects-new-btn-compact" onClick={() => startEdit()}>
+                  <Icon name="plus" size={14} /> Yeni Proje
+                </button>
+                <button
+                  type="button"
+                  className={`projects-expand-btn ${viewMode === "projects" ? "is-active" : ""}`}
+                  onClick={() => setViewMode(viewMode === "projects" ? "split" : "projects")}
+                  title={viewMode === "projects" ? "İkili görünüme dön" : "Projeleri tam ekran aç"}
+                  aria-label={viewMode === "projects" ? "İkili görünüme dön" : "Projeleri tam ekran aç"}
+                >
+                  {viewMode === "projects" ? (
+                    <svg width="14" height="14" viewBox="0 0 16 16" fill="none" stroke="currentColor" strokeWidth="1.6" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+                      <path d="M6 2v4H2M10 14v-4h4M14 6h-4V2M2 10h4v4" />
+                    </svg>
+                  ) : (
+                    <svg width="14" height="14" viewBox="0 0 16 16" fill="none" stroke="currentColor" strokeWidth="1.6" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+                      <path d="M10 2h4v4M6 14H2v-4M14 2l-4.5 4.5M2 14l4.5-4.5" />
+                    </svg>
+                  )}
+                </button>
               </div>
             </div>
             <div className="project-grid" ref={leftGridRef}>
@@ -196,33 +177,52 @@ export function Projects({ projects, onChange, fullPage = false, initialId, init
           <div className="projects-split-right">
             <div className="projects-column-heading">
               <h2>Araçlar</h2>
-              <div className="projects-tools-pills projects-tools-pills-inline" role="tablist" aria-label="Araç seçimi">
+              <div className="projects-column-controls">
+                <div className="projects-tools-pills projects-tools-pills-inline" role="tablist" aria-label="Araç seçimi">
+                  <button
+                    type="button"
+                    role="tab"
+                    aria-selected={toolTab === "speed"}
+                    className={`projects-view-pill ${toolTab === "speed" ? "active" : ""}`}
+                    onClick={() => setToolTab("speed")}
+                  >
+                    ⚡ Hız Testi
+                  </button>
+                  <button
+                    type="button"
+                    role="tab"
+                    aria-selected={toolTab === "ip"}
+                    className={`projects-view-pill ${toolTab === "ip" ? "active" : ""}`}
+                    onClick={() => setToolTab("ip")}
+                  >
+                    🌐 Ağ
+                  </button>
+                  <button
+                    type="button"
+                    role="tab"
+                    aria-selected={toolTab === "converter"}
+                    className={`projects-view-pill ${toolTab === "converter" ? "active" : ""}`}
+                    onClick={() => setToolTab("converter")}
+                  >
+                    📑 Çevirici
+                  </button>
+                </div>
                 <button
                   type="button"
-                  role="tab"
-                  aria-selected={toolTab === "speed"}
-                  className={`projects-view-pill ${toolTab === "speed" ? "active" : ""}`}
-                  onClick={() => setToolTab("speed")}
+                  className={`projects-expand-btn ${viewMode === "tools" ? "is-active" : ""}`}
+                  onClick={() => setViewMode(viewMode === "tools" ? "split" : "tools")}
+                  title={viewMode === "tools" ? "İkili görünüme dön" : "Araçları tam ekran aç"}
+                  aria-label={viewMode === "tools" ? "İkili görünüme dön" : "Araçları tam ekran aç"}
                 >
-                  ⚡ Hız Testi
-                </button>
-                <button
-                  type="button"
-                  role="tab"
-                  aria-selected={toolTab === "ip"}
-                  className={`projects-view-pill ${toolTab === "ip" ? "active" : ""}`}
-                  onClick={() => setToolTab("ip")}
-                >
-                  🌐 Ağ
-                </button>
-                <button
-                  type="button"
-                  role="tab"
-                  aria-selected={toolTab === "converter"}
-                  className={`projects-view-pill ${toolTab === "converter" ? "active" : ""}`}
-                  onClick={() => setToolTab("converter")}
-                >
-                  📑 Çevirici
+                  {viewMode === "tools" ? (
+                    <svg width="14" height="14" viewBox="0 0 16 16" fill="none" stroke="currentColor" strokeWidth="1.6" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+                      <path d="M6 2v4H2M10 14v-4h4M14 6h-4V2M2 10h4v4" />
+                    </svg>
+                  ) : (
+                    <svg width="14" height="14" viewBox="0 0 16 16" fill="none" stroke="currentColor" strokeWidth="1.6" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+                      <path d="M10 2h4v4M6 14H2v-4M14 2l-4.5 4.5M2 14l4.5-4.5" />
+                    </svg>
+                  )}
                 </button>
               </div>
             </div>
