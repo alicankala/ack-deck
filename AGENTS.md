@@ -38,7 +38,7 @@ ACKDeck is a personal, local-first Windows desktop application and companion mob
 >    - **Git (Release etiketinden ÖNCE):** Değişiklikleri anlamlı bir mesajla `git commit` et ve `git push` ile `origin/main`'e gönder (böylece GitHub Release etiketi yeni commit'e oturur).
 >    - **GitHub Release:** `gh release create v<sürüm>` ile setup `.exe`, `.exe.sig`, `.msi` ve `latest.json` dosyalarını GitHub Release'e yükle.
 >    - **Cloudflare Worker:** `mobile/`, `cloud/` veya `shared/` değiştiyse `npm --prefix mobile run build` sonrası `cloud/` dizininde `npx wrangler deploy` ile worker'ı canlıya al (yalnızca masaüstü değiştiyse gereksiz deploy atlanır).
->    - **Yayın Sonrası Birleşik Özet & Kontrol Listesi:** Rutinler bittiğinde iki ayrı tekrarlı liste yazmak yerine **tek bir birleşik liste** (`**Masaüstü**` ve `**Mobil**` başlıkları altında) ver; her `- [ ] **Başlık:**` maddesinde hem **ne yapıldığını** hem **kullanıcının nasıl kontrol edeceğini** tek cümlede net biçimde birleştir.
+>    - **Yayın Sonrası Birleşik Özet & Kontrol Listesi:** Rutinler bittiğinde `**Masaüstü**` ve `**Mobil**` başlıkları altında **tek bir kısa liste** ver; her madde dosya adı veya uzun açıklama olmadan en fazla 1 satır olacak şekilde `- [ ] **Başlık:** <kısa ne değişti> → <kısa neye bak>` formatında yazılır.
 > 3. Kullanıcı açıkça **"mobili canlıya al"** dediyse: YALNIZCA mobil ve bulut testlerini çalıştır (eğer az önce zaten koşulmadıysa) ve Cloudflare Worker'ı doğrudan canlıya al (`wrangler deploy`). Masaüstü release veya genel push yapma.
 > 4. Kullanıcı bunlardan birini veya benzerini açıkça **demediği sürece**: Canlıya alma, deployment, git commit veya git push işlemlerini **ASLA kendiliğinden yapma**. Kodları hazırla, testleri doğrula ve kullanıcı talimatını bekle.
 

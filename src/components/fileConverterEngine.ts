@@ -1,7 +1,7 @@
 import mammoth from "mammoth";
 import { jsPDF } from "jspdf";
 
-export type ConverterMode = "file" | "text" | "multi-image";
+export type ConverterMode = "file" | "multi-image" | "pdf" | "text";
 export type TextConvertType = "md2pdf" | "md2html" | "json2csv" | "csv2json" | "b64enc" | "b64dec";
 
 export interface ConvertedResult {
@@ -561,4 +561,41 @@ export async function combineImagesToPdf(multiImages: ImageItem[]): Promise<Blob
   }
 
   return doc.output("blob");
+}
+
+export async function convertDataUrlImage(
+  item: ImageItem,
+  format: "jpg" | "png" | "webp",
+  quality: number,
+  maxWidthOption: string,
+): Promise<{ fileName: string; blob: Blob; originalSize: number; newSize: number }> {
+  const img = new Image();
+  await new Promise((res, rej) => {
+    img.onload = res;
+    img.onerror = () => rej(new Error(`"${item.name}" yüklenemedi.`));
+    img.src = item.dataUrl;
+  });
+  let w = img.width;
+  let h = img.height;
+  const maxW = Number(maxWidthOption);
+  if (Number.isFinite(maxW) && maxW > 0 && w > maxW) {
+    const ratio = maxW / w;
+    w = Math.round(w * ratio);
+    h = Math.round(h * ratio);
+  }
+  const canvas = document.createElement("canvas");
+  canvas.width = w;
+  canvas.height = h;
+  const ctx = canvas.getContext("2d");
+  if (!ctx) throw new Error("Görsel dönüştürme motoru başlatılamadı.");
+  if (format === "jpg") {
+    ctx.fillStyle = "#ffffff";
+    ctx.fillRect(0, 0, w, h);
+  }
+  ctx.drawImage(img, 0, 0, w, h);
+  const mime = format === "jpg" ? "image/jpeg" : format === "webp" ? "image/webp" : "image/png";
+  const blob = await new Promise<Blob | null>((res) => canvas.toBlob(res, mime, format === "png" ? undefined : quality));
+  if (!blob) throw new Error(`"${item.name}" dönüştürülemedi.`);
+  const baseName = item.name.replace(/\.[^.]+$/, "");
+  return { fileName: `${baseName}.${format}`, blob, originalSize: item.size, newSize: blob.size };
 }

@@ -1,6 +1,6 @@
 import type { Page } from "./components/Sidebar";
 
-export type ProjectTool = "converter" | "speed" | "ip" | "qr";
+export type ProjectTool = "converter" | "speed" | "ip";
 export type LegacyRoutePage = "workspaces" | "tools" | "qr" | "ip" | "files" | "speed" | "pc" | "archive";
 export type RoutePage = Page | LegacyRoutePage;
 
@@ -38,7 +38,7 @@ const PROJECT_TOOL_ROUTE_MAP: Partial<Record<RoutePage, ProjectTool>> = {
   workspaces: "speed",
   tools: "speed",
   speed: "speed",
-  qr: "qr",
+  qr: "speed",
   ip: "ip",
   files: "converter",
 };

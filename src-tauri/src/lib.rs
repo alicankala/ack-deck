@@ -14,7 +14,6 @@ mod prayer_geo;
 mod projects;
 mod privacy;
 mod portable_backup;
-mod qr;
 mod reminders;
 mod system_check;
 mod updates;
@@ -58,9 +57,10 @@ pub fn run() {
             attachments::release_ai_attachment,
             projects::open_project_folder,
             projects::open_project_in_vscode,
-            qr::save_qr_png,
             ip_info::local_ip_info,
             ip_info::public_ip_info,
+            ip_info::list_listening_ports,
+            ip_info::kill_port_process,
             footer_info::footer_rates,
             footer_info::footer_weather,
             prayer_geo::geocode_city,

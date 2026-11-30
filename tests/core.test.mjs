@@ -1939,7 +1939,7 @@ test('Task 9 Part C: normalizeRoute maps legacy desktop routes cleanly and Sideb
   assert.deepEqual(plain(navExports.normalizeRoute({ page: 'workspaces', id: 'w-1' })), { page: 'projects', tool: 'speed', id: 'w-1' });
   assert.deepEqual(plain(navExports.normalizeRoute({ page: 'tools' })), { page: 'projects', tool: 'speed' });
   assert.deepEqual(plain(navExports.normalizeRoute({ page: 'speed', intent: 'start-speed' })), { page: 'projects', tool: 'speed', intent: 'start-speed' });
-  assert.deepEqual(plain(navExports.normalizeRoute({ page: 'qr' })), { page: 'projects', tool: 'qr' });
+  assert.deepEqual(plain(navExports.normalizeRoute({ page: 'qr' })), { page: 'projects', tool: 'speed' });
   assert.deepEqual(plain(navExports.normalizeRoute({ page: 'ip' })), { page: 'projects', tool: 'ip' });
   assert.deepEqual(plain(navExports.normalizeRoute({ page: 'files', id: 'f-1' })), { page: 'projects', tool: 'converter', id: 'f-1' });
   assert.deepEqual(plain(navExports.normalizeRoute({ page: 'tasks', id: 't-1', intent: 'new-task' })), { page: 'tasks', id: 't-1', intent: 'new-task' });

@@ -11,6 +11,8 @@ import {
   convertTextData,
   combineImagesToPdf,
 } from "./fileConverterEngine";
+import { MultiImageTab } from "./converter/MultiImageTab";
+import { PdfToolsTab } from "./converter/PdfToolsTab";
 
 export function FileConverter() {
   const [activeMode, setActiveMode] = useState<ConverterMode>("file");
@@ -182,13 +184,27 @@ export function FileConverter() {
   return (
     <div className="file-converter-widget">
       {/* Üst Sekmeler */}
-      <div className="converter-mode-selector" style={{ display: "flex", gap: "0.4rem", marginBottom: "1rem", borderBottom: "1px solid var(--app-border)", paddingBottom: "0.6rem" }}>
+      <div className="converter-mode-selector" style={{ display: "flex", gap: "0.4rem", flexWrap: "wrap", marginBottom: "1rem", borderBottom: "1px solid var(--app-border)", paddingBottom: "0.6rem" }}>
         <button
           type="button"
           className={`converter-tab-btn ${activeMode === "file" ? "is-active" : ""}`}
           onClick={() => setActiveMode("file")}
         >
-          📁 Dosya & Belge Çevirici
+          📁 Dosya & Belge
+        </button>
+        <button
+          type="button"
+          className={`converter-tab-btn ${activeMode === "multi-image" ? "is-active" : ""}`}
+          onClick={() => setActiveMode("multi-image")}
+        >
+          🖼️ Görseller{multiImages.length > 0 ? ` (${multiImages.length})` : ""}
+        </button>
+        <button
+          type="button"
+          className={`converter-tab-btn ${activeMode === "pdf" ? "is-active" : ""}`}
+          onClick={() => setActiveMode("pdf")}
+        >
+          📄 PDF Araçları
         </button>
         <button
           type="button"
@@ -197,19 +213,6 @@ export function FileConverter() {
         >
           📝 Metin & Veri
         </button>
-        <button
-          type="button"
-          className={`converter-tab-btn ${activeMode === "multi-image" ? "is-active" : ""}`}
-          onClick={() => setActiveMode("multi-image")}
-        >
-          🖼️ Görsellerden PDF ({multiImages.length})
-        </button>
-      </div>
-
-      {/* GİZLİLİK VE BİLGİ ROZETİ */}
-      <div className="converter-privacy-badge" style={{ display: "flex", alignItems: "center", gap: "0.5rem", padding: "0.55rem 0.85rem", background: "rgba(16, 185, 129, 0.1)", border: "1px solid rgba(16, 185, 129, 0.25)", borderRadius: "0.6rem", fontSize: "0.78rem", color: "#34d399", marginBottom: "1rem" }}>
-        <span>🔒</span>
-        <span><strong>%100 Yerel Dönüştürme:</strong> Dosyaların sunuculara yüklenmez; tüm işlemler doğrudan cihazında tamamlanır.</span>
       </div>
 
       {/* --- MOD 1: TEKLİ DOSYA DÖNÜŞTÜRÜCÜ --- */}
@@ -521,105 +524,32 @@ export function FileConverter() {
         </div>
       )}
 
-      {/* --- MOD 3: ÇOKLU GÖRSELDEN PDF --- */}
+      {/* --- MOD 3: GÖRSELLER (TEK PDF + TOPLU ÇEVİR) --- */}
       {activeMode === "multi-image" && (
-        <div className="converter-multi-image-section">
-          <div
-            className="multi-image-dropzone"
-            onClick={() => multiFileInputRef.current?.click()}
-            style={{ border: "2px dashed var(--app-border)", padding: "1.25rem", borderRadius: "0.75rem", textAlign: "center", cursor: "pointer", background: "var(--app-field)" }}
-          >
-            <input
-              type="file"
-              ref={multiFileInputRef}
-              style={{ display: "none" }}
-              multiple
-              accept="image/*"
-              onChange={handleMultiImageFiles}
-            />
-            <span style={{ fontSize: "2rem", display: "block", marginBottom: "0.3rem" }}>📸</span>
-            <strong style={{ fontSize: "0.95rem", display: "block" }}>PDF'e Dönüştürülecek Görselleri Ekle</strong>
-            <p style={{ margin: "0.2rem 0 0", fontSize: "0.8rem", color: "var(--app-secondary)" }}>
-              Birden çok görsel veya fotoğraf seçebilirsin. Her biri PDF'te bir sayfa olacaktır.
-            </p>
-          </div>
+        <MultiImageTab
+          multiImages={multiImages}
+          setMultiImages={setMultiImages}
+          multiFileInputRef={multiFileInputRef}
+          handleMultiImageFiles={handleMultiImageFiles}
+          moveMultiImage={moveMultiImage}
+          removeMultiImage={removeMultiImage}
+          generateMultiImagePdf={generateMultiImagePdf}
+          busy={busy}
+          setBusy={setBusy}
+          progressText={progressText}
+          setMessage={setMessage}
+          downloadBlob={downloadBlob}
+        />
+      )}
 
-          {multiImages.length > 0 && (
-            <div style={{ marginTop: "1rem" }}>
-              <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", marginBottom: "0.6rem" }}>
-                <span style={{ fontSize: "0.85rem", fontWeight: 600 }}>
-                  Yüklenen Görseller ({multiImages.length} adet):
-                </span>
-                <button
-                  type="button"
-                  className="dashboard-text-button"
-                  onClick={() => setMultiImages([])}
-                  style={{ color: "#ef4444", fontSize: "0.78rem" }}
-                >
-                  Tümünü Temizle
-                </button>
-              </div>
-
-              <div className="multi-images-grid" style={{ display: "grid", gridTemplateColumns: "repeat(auto-fill, minmax(130px, 1fr))", gap: "0.6rem", maxHeight: "240px", overflowY: "auto", padding: "0.5rem", background: "var(--app-field)", borderRadius: "0.6rem", border: "1px solid var(--app-border)" }}>
-                {multiImages.map((img, idx) => (
-                  <div key={img.id} className="multi-img-card" style={{ position: "relative", background: "var(--app-surface)", borderRadius: "0.5rem", padding: "0.4rem", border: "1px solid var(--app-border)", textAlign: "center" }}>
-                    <img src={img.dataUrl} alt={img.name} style={{ width: "100%", height: "80px", objectFit: "cover", borderRadius: "0.3rem", display: "block" }} />
-                    <span style={{ display: "block", fontSize: "0.72rem", overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap", marginTop: "0.3rem" }} title={img.name}>
-                      {idx + 1}. {img.name}
-                    </span>
-                    <div style={{ display: "flex", justifyContent: "center", gap: "0.3rem", marginTop: "0.3rem" }}>
-                      <button
-                        type="button"
-                        onClick={e => {
-                          e.stopPropagation();
-                          moveMultiImage(idx, -1);
-                        }}
-                        disabled={idx === 0}
-                        style={{ border: "none", background: "transparent", color: "var(--app-text)", cursor: "pointer", fontSize: "0.8rem", padding: "0 0.2rem" }}
-                        title="Öne taşı"
-                      >
-                        ◀
-                      </button>
-                      <button
-                        type="button"
-                        onClick={e => {
-                          e.stopPropagation();
-                          removeMultiImage(img.id);
-                        }}
-                        style={{ border: "none", background: "transparent", color: "#ef4444", cursor: "pointer", fontSize: "0.8rem", padding: "0 0.2rem" }}
-                        title="Kaldır"
-                      >
-                        ✕
-                      </button>
-                      <button
-                        type="button"
-                        onClick={e => {
-                          e.stopPropagation();
-                          moveMultiImage(idx, 1);
-                        }}
-                        disabled={idx === multiImages.length - 1}
-                        style={{ border: "none", background: "transparent", color: "var(--app-text)", cursor: "pointer", fontSize: "0.8rem", padding: "0 0.2rem" }}
-                        title="Arkaya taşı"
-                      >
-                        ▶
-                      </button>
-                    </div>
-                  </div>
-                ))}
-              </div>
-
-              <button
-                type="button"
-                className="button button-primary"
-                onClick={generateMultiImagePdf}
-                disabled={busy}
-                style={{ width: "100%", marginTop: "1rem", justifyContent: "center", padding: "0.7rem", fontSize: "0.95rem" }}
-              >
-                {busy ? progressText || "İşleniyor..." : `📑 ${multiImages.length} Görseli Tek PDF Olarak İndir`}
-              </button>
-            </div>
-          )}
-        </div>
+      {/* --- MOD 4: PDF ARAÇLARI (BİRLEŞTİR + SAYFA AYIR) --- */}
+      {activeMode === "pdf" && (
+        <PdfToolsTab
+          busy={busy}
+          setBusy={setBusy}
+          setMessage={setMessage}
+          downloadBlob={downloadBlob}
+        />
       )}
 
       {/* Mesaj Bildirimi */}
