@@ -2,7 +2,7 @@ import type { NavigationTarget, ProjectTool } from "../navigation";
 import { moveBy } from "../reorder";
 import { EditorDialog } from "./EditorDialog";
 import { ActionMenu } from "./ActionMenu";
-import { useEffect, useState, lazy, Suspense, type FormEvent } from "react";
+import { useEffect, useRef, useState, lazy, Suspense, type FormEvent } from "react";
 import { invoke } from "@tauri-apps/api/core";
 
 import type { Project } from "../projectStore";
@@ -36,6 +36,25 @@ export function Projects({ projects, onChange, fullPage = false, initialId, init
   const [toolTab, setToolTab] = useState<ProjectTool>(initialTool || "speed");
   useEffect(() => { if (initialTool) setToolTab(initialTool); }, [initialTool]);
   const [viewMode, setViewMode] = useState<ViewMode>("split");
+  const leftGridRef = useRef<HTMLDivElement>(null);
+  const [syncedToolsMinHeight, setSyncedToolsMinHeight] = useState<number | null>(null);
+
+  useEffect(() => {
+    if (!fullPage || viewMode !== "split") {
+      setSyncedToolsMinHeight(null);
+      return;
+    }
+    const el = leftGridRef.current;
+    if (!el || typeof ResizeObserver === "undefined") return;
+    const measure = () => {
+      const h = Math.round(el.getBoundingClientRect().height);
+      setSyncedToolsMinHeight(h > 0 ? h : null);
+    };
+    measure();
+    const ro = new ResizeObserver(measure);
+    ro.observe(el);
+    return () => ro.disconnect();
+  }, [fullPage, viewMode, projects.length]);
 
   function startEdit(project?: Project) {
     setMessage("");
@@ -164,7 +183,7 @@ export function Projects({ projects, onChange, fullPage = false, initialId, init
                 )}
               </div>
             </div>
-            <div className="project-grid">
+            <div className="project-grid" ref={leftGridRef}>
               {projects.map((project, index) => <article id={"project-" + project.id} className={"project-card surface " + (initialId === project.id ? "record-highlight" : "")} key={project.id}>
                 <div className="project-top"><span className="project-avatar">{project.name.trim().charAt(0).toLocaleUpperCase("tr-TR") || "P"}</span><span className="project-number">{String(index + 1).padStart(2, "0")} / {String(projects.length).padStart(2, "0")}</span></div>
                 <div className="project-info"><h3>{project.name}</h3>{project.nextStep&&<p className="project-next-step">→ {project.nextStep}</p>}<p>{project.description || "Açıklama yok"}</p><span className="project-path" title={formatDisplayPath(project.folderPath)}>{formatDisplayPath(project.folderPath) || "Klasör bağlanmadı"}</span></div>
@@ -177,40 +196,42 @@ export function Projects({ projects, onChange, fullPage = false, initialId, init
           <div className="projects-split-right">
             <div className="projects-column-heading">
               <h2>Araçlar</h2>
-              <span className="projects-count-pill">3 araç</span>
+              <div className="projects-tools-pills projects-tools-pills-inline" role="tablist" aria-label="Araç seçimi">
+                <button
+                  type="button"
+                  role="tab"
+                  aria-selected={toolTab === "speed"}
+                  className={`projects-view-pill ${toolTab === "speed" ? "active" : ""}`}
+                  onClick={() => setToolTab("speed")}
+                >
+                  ⚡ Hız Testi
+                </button>
+                <button
+                  type="button"
+                  role="tab"
+                  aria-selected={toolTab === "ip"}
+                  className={`projects-view-pill ${toolTab === "ip" ? "active" : ""}`}
+                  onClick={() => setToolTab("ip")}
+                >
+                  🌐 Ağ
+                </button>
+                <button
+                  type="button"
+                  role="tab"
+                  aria-selected={toolTab === "converter"}
+                  className={`projects-view-pill ${toolTab === "converter" ? "active" : ""}`}
+                  onClick={() => setToolTab("converter")}
+                >
+                  📑 Çevirici
+                </button>
+              </div>
             </div>
 
-            <div className="projects-tools-pills" role="tablist" aria-label="Araç seçimi">
-              <button
-                type="button"
-                role="tab"
-                aria-selected={toolTab === "speed"}
-                className={`projects-view-pill ${toolTab === "speed" ? "active" : ""}`}
-                onClick={() => setToolTab("speed")}
-              >
-                ⚡ Hız Testi
-              </button>
-              <button
-                type="button"
-                role="tab"
-                aria-selected={toolTab === "ip"}
-                className={`projects-view-pill ${toolTab === "ip" ? "active" : ""}`}
-                onClick={() => setToolTab("ip")}
-              >
-                🌐 Ağ
-              </button>
-              <button
-                type="button"
-                role="tab"
-                aria-selected={toolTab === "converter"}
-                className={`projects-view-pill ${toolTab === "converter" ? "active" : ""}`}
-                onClick={() => setToolTab("converter")}
-              >
-                📑 Çevirici
-              </button>
-            </div>
-
-            <section className="project-embedded-tools surface" aria-label="Araçlar">
+            <section
+              className="project-embedded-tools surface"
+              aria-label="Araçlar"
+              style={viewMode === "split" && syncedToolsMinHeight ? { minHeight: `${syncedToolsMinHeight}px` } : undefined}
+            >
               <div className="project-tool-content">
                 <Suspense fallback={<div className="tool-skeleton" style={{ padding: "2.5rem", textAlign: "center", color: "var(--app-secondary)" }}>Araç hazırlanıyor...</div>}>
                   {toolTab === "speed" && <SpeedTest />}

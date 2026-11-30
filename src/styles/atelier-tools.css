@@ -5,6 +5,11 @@
   justify-content: flex-end;
 }
 
+.projects-column-heading {
+  min-height: 2.35rem;
+  margin-bottom: 0.9rem !important;
+}
+
 .projects-column-heading-right {
   display: inline-flex;
   align-items: center;
@@ -12,17 +17,21 @@
 }
 
 .projects-new-btn-compact {
-  padding: 0.34rem 0.72rem;
+  padding: 0.36rem 0.78rem;
   font-size: 0.78rem;
-  min-height: 0;
+  min-height: 2.1rem;
 }
 
-/* 50/50 split dengesi: sağdaki araçlar varsayılan halde 2 satır proje kartının alt hizasına oturur,
+.projects-tools-pills-inline {
+  margin-bottom: 0 !important;
+}
+
+/* 50/50 split dengesi: sağdaki araç kutusu sol proje grid yüksekliğini tek yönlü min-height olarak alır,
    içerik uzarsa sadece sağ sütun aşağı açılır; soldaki proje kartları asla sünmez. */
 .projects-split-layout:not(.view-tools-only):not(.view-projects-only) .project-embedded-tools {
-  min-height: 24.4rem;
   display: flex;
   flex-direction: column;
+  box-sizing: border-box;
 }
 
 .projects-split-layout:not(.view-tools-only):not(.view-projects-only) .project-tool-content {
@@ -31,22 +40,64 @@
   flex-direction: column;
 }
 
-/* Hız Testi split modda aşırı uzun taşmasın */
+/* Hız Testi split modda sol proje kartlarının altından sarkmasın */
 .projects-split-layout:not(.view-tools-only) .speed-page {
-  gap: 0.8rem;
+  flex: 1;
+  display: flex;
+  flex-direction: column;
+}
+.projects-split-layout:not(.view-tools-only) .speed-page .feature-heading {
+  margin-bottom: 0.7rem;
 }
 .projects-split-layout:not(.view-tools-only) .speed-page .feature-heading h1 {
-  font-size: 1.3rem;
+  font-size: 1.32rem;
 }
-.projects-split-layout:not(.view-tools-only) .speed-action-card,
-.projects-split-layout:not(.view-tools-only) .speed-controls {
-  padding: 0.9rem 1rem;
+.projects-split-layout:not(.view-tools-only) .speed-page .feature-heading p {
+  margin-top: 0.2rem;
+  font-size: 0.82rem;
 }
-.projects-split-layout:not(.view-tools-only) .speed-grid {
-  gap: 0.7rem;
+.projects-split-layout:not(.view-tools-only) .speed-control {
+  padding: 0.9rem 1.05rem;
 }
-.projects-split-layout:not(.view-tools-only) .speed-card {
-  padding: 0.85rem 0.9rem;
+.projects-split-layout:not(.view-tools-only) .speed-start {
+  padding: 0.58rem 1.05rem;
+  font-size: 0.88rem;
+}
+.projects-split-layout:not(.view-tools-only) .speed-traffic-note {
+  margin-top: 0.55rem;
+  font-size: 0.76rem;
+  line-height: 1.45;
+}
+.projects-split-layout:not(.view-tools-only) .speed-provider-note {
+  margin-top: 0.2rem;
+  font-size: 0.74rem;
+}
+.projects-split-layout:not(.view-tools-only) .speed-state {
+  padding-top: 0.65rem;
+  margin-top: 0.65rem;
+  font-size: 0.8rem;
+}
+.projects-split-layout:not(.view-tools-only) .speed-results {
+  gap: 0.65rem;
+  margin-top: 0.85rem;
+}
+.projects-split-layout:not(.view-tools-only) .speed-metric {
+  padding: 0.85rem 0.85rem;
+}
+.projects-split-layout:not(.view-tools-only) .speed-metric-icon {
+  margin-bottom: 0.55rem;
+}
+.projects-split-layout:not(.view-tools-only) .speed-metric-value {
+  font-size: clamp(1.45rem, 2.2vw, 1.9rem);
+  margin-top: 0.3rem;
+}
+.projects-split-layout:not(.view-tools-only) .speed-metric p {
+  margin-top: 0.45rem;
+}
+.projects-split-layout:not(.view-tools-only) .speed-last-time {
+  margin-top: auto;
+  padding-top: 0.75rem;
+  font-size: 0.76rem;
 }
 
 /* Çevirici boş dropzone alanı kartın alt hizasına dengeli otursun */
@@ -55,7 +106,9 @@
   display: flex;
   flex-direction: column;
 }
-.projects-split-layout:not(.view-tools-only) .converter-file-section {
+.projects-split-layout:not(.view-tools-only) .converter-file-section,
+.projects-split-layout:not(.view-tools-only) .converter-pdf-section,
+.projects-split-layout:not(.view-tools-only) .converter-multi-image-section {
   flex: 1;
   display: flex;
   flex-direction: column;
@@ -236,6 +289,7 @@
   display: flex;
   flex-direction: column;
   gap: 0.55rem;
+  flex: 1;
 }
 
 .network-ports-head {
