@@ -29,7 +29,7 @@
   display: block;
 }
 
-.prayer-widget .prayer-guide-btn {
+.dashboard-prayer .prayer-guide-btn {
   background: rgba(245, 158, 11, 0.12);
   border: 1px solid rgba(245, 158, 11, 0.32);
   color: #fbbf24;
@@ -43,9 +43,11 @@
   display: inline-flex;
   align-items: center;
   gap: 4px;
+  white-space: nowrap;
+  flex-shrink: 0;
 }
 
-.prayer-guide-btn:hover {
+.dashboard-prayer .prayer-guide-btn:hover {
   background: rgba(245, 158, 11, 0.22);
   border-color: #f59e0b;
   color: #fef08a;
