@@ -1,4 +1,5 @@
 import { useEffect, useState } from "react";
+import { DeleteConfirmBar } from "../../shared/DeleteConfirmBar";
 import {
   loadTrash,
   restoreTrash,
@@ -62,69 +63,70 @@ export function TrashSettings() {
               key={t.id}
               style={{
                 display: "flex",
-                justifyContent: "space-between",
-                alignItems: "center",
+                flexDirection: "column",
+                alignItems: "stretch",
                 padding: "0.75rem 1rem",
                 borderRadius: "8px",
                 background: "rgba(255, 255, 255, 0.02)",
                 border: "1px solid rgba(255, 255, 255, 0.06)",
-                gap: "1rem",
+                gap: "0.35rem",
               }}
             >
-              <div style={{ flex: 1, minWidth: 0 }}>
-                <strong style={{ display: "block", fontSize: "0.9rem", overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap" }}>
-                  {title}
-                </strong>
-                <small style={{ color: "#94a3b8", fontSize: "0.75rem" }}>
-                  {labels[t.source]} · Silinme: {new Date(t.deletedAt).toLocaleDateString("tr-TR")} · {daysLeft} gün kaldı
-                </small>
-              </div>
+              <div
+                style={{
+                  display: "flex",
+                  justifyContent: "space-between",
+                  alignItems: "center",
+                  gap: "1rem",
+                  width: "100%",
+                  minWidth: 0,
+                }}
+              >
+                <div style={{ flex: 1, minWidth: 0 }}>
+                  <strong style={{ display: "block", fontSize: "0.9rem", overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap" }}>
+                    {title}
+                  </strong>
+                  <small style={{ color: "#94a3b8", fontSize: "0.75rem" }}>
+                    {labels[t.source]} · Silinme: {new Date(t.deletedAt).toLocaleDateString("tr-TR")} · {daysLeft} gün kaldı
+                  </small>
+                </div>
 
-              <div style={{ display: "flex", alignItems: "center", gap: "0.5rem", flexShrink: 0 }}>
-                <button
-                  type="button"
-                  className="button button-secondary"
-                  style={{ fontSize: "0.78rem", padding: "0.35rem 0.65rem" }}
-                  onClick={() => {
-                    setError(restoreTrash(t.id) ? "" : "Kayıt geri getirilemedi.");
-                  }}
-                >
-                  Geri Getir
-                </button>
-
-                {confirmId === t.id ? (
-                  <div style={{ display: "flex", alignItems: "center", gap: "0.3rem" }}>
-                    <button
-                      type="button"
-                      className="button button-primary"
-                      style={{ fontSize: "0.78rem", padding: "0.35rem 0.65rem", background: "#ef4444", borderColor: "#ef4444" }}
-                      onClick={() => {
-                        if (!removeTrash(t.id)) setError("Kayıt silinemedi.");
-                        setConfirmId(null);
-                      }}
-                    >
-                      Sil
-                    </button>
-                    <button
-                      type="button"
-                      className="button button-secondary"
-                      style={{ fontSize: "0.78rem", padding: "0.35rem 0.5rem" }}
-                      onClick={() => setConfirmId(null)}
-                    >
-                      ✕
-                    </button>
-                  </div>
-                ) : (
+                <div style={{ display: "flex", alignItems: "center", gap: "0.5rem", flexShrink: 0 }}>
                   <button
                     type="button"
                     className="button button-secondary"
-                    style={{ fontSize: "0.78rem", padding: "0.35rem 0.65rem", color: "#f87171" }}
-                    onClick={() => setConfirmId(t.id)}
+                    style={{ fontSize: "0.78rem", padding: "0.35rem 0.65rem" }}
+                    onClick={() => {
+                      setError(restoreTrash(t.id) ? "" : "Kayıt geri getirilemedi.");
+                    }}
                   >
-                    Kalıcı Sil
+                    Geri Getir
                   </button>
-                )}
+
+                  {confirmId !== t.id && (
+                    <button
+                      type="button"
+                      className="button button-secondary"
+                      style={{ fontSize: "0.78rem", padding: "0.35rem 0.65rem", color: "#f87171" }}
+                      onClick={() => setConfirmId(t.id)}
+                    >
+                      Kalıcı Sil
+                    </button>
+                  )}
+                </div>
               </div>
+
+              {confirmId === t.id && (
+                <DeleteConfirmBar
+                  label="Bu kayıt kalıcı olarak silinsin mi?"
+                  confirmLabel="Kalıcı Sil"
+                  onConfirm={() => {
+                    if (!removeTrash(t.id)) setError("Kayıt silinemedi.");
+                    setConfirmId(null);
+                  }}
+                  onCancel={() => setConfirmId(null)}
+                />
+              )}
             </div>
           );
         })}

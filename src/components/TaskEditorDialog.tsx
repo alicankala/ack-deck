@@ -1,8 +1,9 @@
 import { useEffect, useRef, useState, type FormEvent } from "react";
 import { EditorDialog } from "./EditorDialog";
 import { RecurrenceFields } from "../../shared/RecurrenceFields";
+import "../../shared/taskEditor.css";
 import { saveTaskDraft } from "../taskActions";
-import { loadTasks, type Task } from "../taskStore";
+import { loadTasks, localDateKey, type Task } from "../taskStore";
 
 type TaskEditorDialogProps = {
   task: Task;
@@ -27,8 +28,17 @@ export function TaskEditorDialog({
   useEffect(() => {
     setDraft({ ...task });
     setError("");
-    editorOriginal.current = loadTasks().entries.find(t => t.id === task.id) ?? null;
+    editorOriginal.current = loadTasks().entries.find((t) => t.id === task.id) ?? null;
   }, [task.id]);
+
+  const todayKey = localDateKey();
+  const tomorrowKey = (() => {
+    const d = new Date();
+    d.setDate(d.getDate() + 1);
+    return localDateKey(d);
+  })();
+
+  const canRemind = Boolean(draft.dueDate && draft.dueTime);
 
   function handleSubmit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
@@ -44,15 +54,15 @@ export function TaskEditorDialog({
 
   return (
     <EditorDialog
-      title={isExisting ? "Görevi düzenle" : "Yeni görev"}
-      description="Görev bilgilerini ve hatırlatmayı buradan düzenle."
+      title={isExisting ? "Görevi Düzenle" : "Yeni Görev"}
+      className="task-editor-dialog"
       onClose={onClose}
       error={error}
     >
       <form
-        className="task-editor"
+        className="task-editor ack-task-form"
         onSubmit={handleSubmit}
-        onKeyDown={event => {
+        onKeyDown={(event) => {
           if (event.key === "Escape") {
             event.preventDefault();
             onClose();
@@ -60,23 +70,55 @@ export function TaskEditorDialog({
         }}
         aria-label="Görev düzenleyici"
       >
-        <label className="archive-field">
-          Görev
+        <label className="ack-task-field">
+          <span className="ack-task-label">Görev</span>
           <input
             autoFocus
+            placeholder="Ne yapılacak?"
             value={draft.text}
-            onChange={event => setDraft({ ...draft, text: event.target.value })}
+            onChange={(event) => setDraft({ ...draft, text: event.target.value })}
             maxLength={160}
             required
           />
         </label>
-        <div className="archive-form-grid">
-          <label className="archive-field">
-            {draft.recurrence ? "Başlangıç günü" : "Tarih"}
+
+        <div className="ack-task-row-2">
+          <div className="ack-task-field">
+            <div className="ack-task-label-row">
+              <label className="ack-task-label" htmlFor="desktop-task-date">
+                {draft.recurrence ? "Başlangıç günü" : "Tarih"}
+              </label>
+              <span className="ack-task-quick-chips">
+                <button
+                  type="button"
+                  className={`ack-task-chip${draft.dueDate === todayKey ? " is-active" : ""}`}
+                  onClick={() => setDraft({ ...draft, dueDate: todayKey })}
+                >
+                  Bugün
+                </button>
+                <button
+                  type="button"
+                  className={`ack-task-chip${draft.dueDate === tomorrowKey ? " is-active" : ""}`}
+                  onClick={() => setDraft({ ...draft, dueDate: tomorrowKey })}
+                >
+                  Yarın
+                </button>
+                {draft.dueDate && !draft.recurrence && (
+                  <button
+                    type="button"
+                    className="ack-task-chip"
+                    onClick={() => setDraft({ ...draft, dueDate: null, reminder: false })}
+                  >
+                    Temizle
+                  </button>
+                )}
+              </span>
+            </div>
             <input
+              id="desktop-task-date"
               type="date"
               value={draft.dueDate ?? ""}
-              onChange={event =>
+              onChange={(event) =>
                 setDraft({
                   ...draft,
                   dueDate: event.target.value || null,
@@ -84,13 +126,14 @@ export function TaskEditorDialog({
                 })
               }
             />
-          </label>
-          <label className="archive-field">
-            Saat
+          </div>
+
+          <label className="ack-task-field">
+            <span className="ack-task-label">Saat</span>
             <input
               type="time"
               value={draft.dueTime ?? ""}
-              onChange={event =>
+              onChange={(event) =>
                 setDraft({
                   ...draft,
                   dueTime: event.target.value || null,
@@ -100,12 +143,13 @@ export function TaskEditorDialog({
             />
           </label>
         </div>
+
         <RecurrenceFields
           key={draft.id}
           value={draft.recurrence ?? null}
           date={draft.dueDate ?? ""}
           time={draft.dueTime ?? ""}
-          onChange={recurrence =>
+          onChange={(recurrence) =>
             setDraft({
               ...draft,
               recurrence,
@@ -118,44 +162,54 @@ export function TaskEditorDialog({
             })
           }
         />
-        <label className="reminder-toggle">
-          <input
-            type="checkbox"
-            checked={draft.reminder ?? false}
-            disabled={!draft.dueDate || !draft.dueTime}
-            onChange={event => setDraft({ ...draft, reminder: event.target.checked })}
-          />
-          Hatırlatma
-        </label>
-        {draft.reminder && (
-          <label className="archive-field">
-            Ne zaman hatırlat?
-            <select
-              value={draft.reminderLeadMinutes ?? 0}
-              onChange={e => setDraft({ ...draft, reminderLeadMinutes: Number(e.target.value) })}
-            >
-              <option value="0">Görev saatinde</option>
-              <option value="15">15 dakika önce</option>
-              <option value="60">1 saat önce</option>
-              <option value="1440">1 gün önce</option>
-              {draft.reminderLeadMinutes &&
-                ![0, 15, 60, 1440].includes(draft.reminderLeadMinutes) && (
-                  <option value={draft.reminderLeadMinutes}>
-                    {draft.reminderLeadMinutes} dakika önce
-                  </option>
-                )}
-            </select>
+
+        <div className={`ack-reminder-card${draft.reminder ? " is-enabled" : ""}`}>
+          <label className={`ack-reminder-row${!canRemind ? " is-disabled" : ""}`}>
+            <span className="ack-reminder-copy">
+              <span className="ack-reminder-title">Hatırlatma</span>
+              {!canRemind && (
+                <span className="ack-reminder-sub">Hatırlatma için tarih ve saat seç</span>
+              )}
+            </span>
+            <span className="ack-switch">
+              <input
+                type="checkbox"
+                checked={draft.reminder ?? false}
+                disabled={!canRemind}
+                onChange={(event) => setDraft({ ...draft, reminder: event.target.checked })}
+              />
+              <span className="ack-switch-track" aria-hidden="true" />
+            </span>
           </label>
-        )}
-        <p className="task-hint">
-          Windows bildirimleri ACKDeck çalışırken gönderilir. Telefon eşitlemesi ve bildirimler açıksa, bulut hatırlatmaları bilgisayar kapalıyken de sürer.
-        </p>
-        <div className="settings-actions">
-          <button className="button button-primary" type="submit" disabled={locked}>
-            Kaydet
-          </button>
-          <button className="button button-secondary" type="button" onClick={onClose}>
+
+          {draft.reminder && (
+            <label className="ack-task-field ack-reminder-lead">
+              <span className="ack-task-label">Ne zaman hatırlat?</span>
+              <select
+                value={draft.reminderLeadMinutes ?? 0}
+                onChange={(e) => setDraft({ ...draft, reminderLeadMinutes: Number(e.target.value) })}
+              >
+                <option value="0">Görev saatinde</option>
+                <option value="15">15 dakika önce</option>
+                <option value="60">1 saat önce</option>
+                <option value="1440">1 gün önce</option>
+                {draft.reminderLeadMinutes &&
+                  ![0, 15, 60, 1440].includes(draft.reminderLeadMinutes) && (
+                    <option value={draft.reminderLeadMinutes}>
+                      {draft.reminderLeadMinutes} dakika önce
+                    </option>
+                  )}
+              </select>
+            </label>
+          )}
+        </div>
+
+        <div className="ack-task-actions">
+          <button className="ack-task-btn ack-task-btn-secondary" type="button" onClick={onClose}>
             Vazgeç
+          </button>
+          <button className="ack-task-btn ack-task-btn-primary" type="submit" disabled={locked}>
+            Kaydet
           </button>
         </div>
       </form>

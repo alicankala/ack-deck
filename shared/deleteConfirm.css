@@ -1,5 +1,7 @@
 /* Shared inline delete confirmation bar (Desktop & Mobile) */
 .ack-delete-confirm {
+  position: relative;
+  z-index: 2;
   display: flex;
   align-items: center;
   justify-content: space-between;

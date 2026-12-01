@@ -14,10 +14,9 @@
 
 .pomodoro-cockpit {
   display: grid;
-  grid-template-columns: auto minmax(260px, 420px) minmax(218px, 250px);
-  justify-content: center;
+  grid-template-columns: minmax(168px, 240px) minmax(240px, 1fr) minmax(218px, 240px);
   align-items: center;
-  gap: clamp(1.5rem, 4cqi, 3.75rem);
+  gap: 1.5rem;
   flex: 1;
   min-width: 0;
 }
@@ -192,6 +191,7 @@
 .pomodoro-ring-slot {
   position: relative;
   justify-self: center;
+  margin-left: 0.5rem;
   width: clamp(152px, 19cqi, 196px);
   height: clamp(152px, 19cqi, 196px);
   flex-shrink: 0;
@@ -277,6 +277,10 @@
   .pomodoro-cockpit {
     grid-template-columns: auto minmax(0, 1fr);
     gap: 1.1rem;
+  }
+  .pomodoro-ring-slot {
+    justify-self: center;
+    margin-left: 0;
   }
   .pomodoro-center-col {
     max-width: none;

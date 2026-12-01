@@ -1,4 +1,6 @@
-import type { FormEvent, MutableRefObject, ReactNode } from "react";
+import { useState, type FormEvent, type MutableRefObject, type ReactNode } from "react";
+import { DeleteConfirmBar } from "../../shared/DeleteConfirmBar";
+import "../../shared/taskEditor.css";
 import type { CloudRecord, Mutation } from "../../shared/phone";
 
 export type MobileFormKind = "task" | "link" | "ai_prompt" | "text";
@@ -32,6 +34,12 @@ type MobileFormModalProps = {
   onError: (message: string) => void;
 };
 
+function mobileDateKey(offsetDays = 0): string {
+  const d = new Date();
+  d.setDate(d.getDate() + offsetDays);
+  return d.toLocaleDateString("en-CA");
+}
+
 /** Bottom-sheet/modal editor for tasks, links, text drops, and ACK AI quick messages. */
 export function MobileFormModal({
   editorRef,
@@ -61,22 +69,30 @@ export function MobileFormModal({
   onDeleted,
   onError,
 }: MobileFormModalProps) {
+  const [confirmDelete, setConfirmDelete] = useState(false);
+  const isTask = form === "task";
+  const todayKey = mobileDateKey(0);
+  const tomorrowKey = mobileDateKey(1);
+  const canRemind = Boolean(date && time);
+
   return (
     <section
       ref={editorRef}
-      className="editor"
+      className={`editor${isTask ? " is-task-modal" : ""}`}
       role="dialog"
       aria-modal="true"
       aria-labelledby="editor-title"
-      onMouseDown={e => {
+      onMouseDown={(e) => {
         if (e.target === e.currentTarget) onClose();
       }}
     >
       <div>
         <div className="editor-heading">
           <h2 id="editor-title">
-            {form === "task"
-              ? "Görev"
+            {isTask
+              ? editing
+                ? "Görevi Düzenle"
+                : "Yeni Görev"
               : form === "link"
               ? "Link Gönder"
               : form === "ai_prompt"
@@ -87,91 +103,118 @@ export function MobileFormModal({
             ×
           </button>
         </div>
-        <form onSubmit={onSubmit}>
-          {form === "task" && (
-            <label>
-              Görev metni
-              <input value={title} onChange={e => setTitle(e.target.value)} required maxLength={2000} />
-            </label>
-          )}
-          {form !== "task" && (
-            <label>
-              {form === "link" ? "Web adresi" : "İçerik"}
-              <textarea
-                disabled={busy || sending}
-                value={content}
-                onChange={e => {
-                  setContent(e.target.value);
-                  onResetFormRequestId();
-                }}
-                required
-                maxLength={20000}
-              />
-            </label>
-          )}
-          {form === "task" && (
+
+        <form className={isTask ? "ack-task-form" : undefined} onSubmit={onSubmit}>
+          {isTask ? (
             <>
-              <div className="editor-row">
-                <label>
-                  {hasRecurrence ? "Başlangıç günü" : "Tarih"}
+              <label className="ack-task-field">
+                <span className="ack-task-label">Görev</span>
+                <input
+                  placeholder="Ne yapılacak?"
+                  value={title}
+                  onChange={(e) => setTitle(e.target.value)}
+                  required
+                  maxLength={2000}
+                />
+              </label>
+
+              <div className="ack-task-field">
+                <div className="ack-task-label-row">
+                  <span className="ack-task-label">Tarih & Saat</span>
+                  <span className="ack-task-quick-chips">
+                    <button
+                      type="button"
+                      className={`ack-task-chip${date === todayKey ? " is-active" : ""}`}
+                      onClick={() => setDate(todayKey)}
+                    >
+                      Bugün
+                    </button>
+                    <button
+                      type="button"
+                      className={`ack-task-chip${date === tomorrowKey ? " is-active" : ""}`}
+                      onClick={() => setDate(tomorrowKey)}
+                    >
+                      Yarın
+                    </button>
+                    {date && !hasRecurrence && (
+                      <button
+                        type="button"
+                        className="ack-task-chip"
+                        onClick={() => {
+                          setDate("");
+                          setReminder(false);
+                        }}
+                      >
+                        Temizle
+                      </button>
+                    )}
+                  </span>
+                </div>
+                <div className="ack-task-row-2">
                   <input
+                    id="mobile-task-date"
+                    aria-label={hasRecurrence ? "Başlangıç günü" : "Tarih"}
                     type="date"
                     value={date}
-                    onChange={e => {
+                    onChange={(e) => {
                       setDate(e.target.value);
                       if (!e.target.value) setReminder(false);
                     }}
                   />
-                </label>
-                <label>
-                  Saat
                   <input
+                    aria-label="Saat"
                     type="time"
                     value={time}
-                    onChange={e => {
+                    onChange={(e) => {
                       setTime(e.target.value);
                       if (!e.target.value) setReminder(false);
                     }}
                   />
-                </label>
+                </div>
               </div>
+
               {recurrenceSection}
-              <label className="toggle">
-                <input
-                  type="checkbox"
-                  checked={reminder}
-                  disabled={!date || !time}
-                  onChange={e => setReminder(e.target.checked)}
-                />
-                Hatırlat
-              </label>
-              {reminder && (
-                <label>
-                  Hatırlatma
-                  <select value={reminderLead} onChange={e => setReminderLead(Number(e.target.value))}>
-                    <option value="0">Görev saatinde</option>
-                    <option value="15">15 dakika önce</option>
-                    <option value="60">1 saat önce</option>
-                    <option value="1440">1 gün önce</option>
-                    {reminderLead && ![0, 15, 60, 1440].includes(reminderLead) && (
-                      <option value={reminderLead}>{reminderLead} dakika önce</option>
+
+              <div className={`ack-reminder-card${reminder ? " is-enabled" : ""}`}>
+                <label className={`ack-reminder-row${!canRemind ? " is-disabled" : ""}`}>
+                  <span className="ack-reminder-copy">
+                    <span className="ack-reminder-title">Hatırlatma</span>
+                    {!canRemind && (
+                      <span className="ack-reminder-sub">Tarih ve saat seç</span>
                     )}
-                  </select>
+                  </span>
+                  <span className="ack-switch">
+                    <input
+                      type="checkbox"
+                      checked={reminder}
+                      disabled={!canRemind}
+                      onChange={(e) => setReminder(e.target.checked)}
+                    />
+                    <span className="ack-switch-track" aria-hidden="true" />
+                  </span>
                 </label>
-              )}
-            </>
-          )}
-          <div className="actions">
-            <button disabled={busy}>{form === "task" ? "Kaydet" : "Gönder"}</button>
-            <button type="button" disabled={busy} onClick={onClose}>
-              İptal
-            </button>
-            {editing && (
-              <button
-                type="button"
-                disabled={busy}
-                onClick={() => {
-                  if (confirm("Bu kayıt silinsin mi?")) {
+
+                {reminder && (
+                  <label className="ack-task-field ack-reminder-lead">
+                    <span className="ack-task-label">Ne zaman hatırlat?</span>
+                    <select value={reminderLead} onChange={(e) => setReminderLead(Number(e.target.value))}>
+                      <option value="0">Görev saatinde</option>
+                      <option value="15">15 dakika önce</option>
+                      <option value="60">1 saat önce</option>
+                      <option value="1440">1 gün önce</option>
+                      {reminderLead && ![0, 15, 60, 1440].includes(reminderLead) && (
+                        <option value={reminderLead}>{reminderLead} dakika önce</option>
+                      )}
+                    </select>
+                  </label>
+                )}
+              </div>
+
+              {editing && confirmDelete && (
+                <DeleteConfirmBar
+                  label="Bu görev silinsin mi?"
+                  busy={busy}
+                  onConfirm={() => {
                     void onSaveMutation({
                       mutationId: crypto.randomUUID(),
                       kind: editing.kind,
@@ -181,15 +224,68 @@ export function MobileFormModal({
                       deleted: true,
                     })
                       .then(() => onDeleted(editing))
-                      .catch(e => onError(e.message));
-                  }
-                }}
-              >
-                Kaydı Sil
-              </button>
-            )}
-          </div>
-          {error && <p role="alert" className="error">{error}</p>}
+                      .catch((e) => onError(e.message));
+                  }}
+                  onCancel={() => setConfirmDelete(false)}
+                />
+              )}
+
+              <div className={`ack-task-actions${editing ? " has-delete" : ""}`}>
+                <button
+                  type="button"
+                  className="ack-task-btn ack-task-btn-secondary"
+                  disabled={busy}
+                  onClick={onClose}
+                >
+                  Vazgeç
+                </button>
+                <button
+                  type="submit"
+                  className="ack-task-btn ack-task-btn-primary"
+                  disabled={busy}
+                >
+                  Kaydet
+                </button>
+                {editing && !confirmDelete && (
+                  <button
+                    type="button"
+                    className="ack-task-btn ack-task-btn-danger"
+                    disabled={busy}
+                    onClick={() => setConfirmDelete(true)}
+                  >
+                    Görevi Sil
+                  </button>
+                )}
+              </div>
+            </>
+          ) : (
+            <>
+              <label>
+                {form === "link" ? "Web adresi" : "İçerik"}
+                <textarea
+                  disabled={busy || sending}
+                  value={content}
+                  onChange={(e) => {
+                    setContent(e.target.value);
+                    onResetFormRequestId();
+                  }}
+                  required
+                  maxLength={20000}
+                />
+              </label>
+              <div className="actions">
+                <button disabled={busy}>Gönder</button>
+                <button type="button" disabled={busy} onClick={onClose}>
+                  İptal
+                </button>
+              </div>
+            </>
+          )}
+          {error && (
+            <p role="alert" className="error">
+              {error}
+            </p>
+          )}
         </form>
       </div>
     </section>

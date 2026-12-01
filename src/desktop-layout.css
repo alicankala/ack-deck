@@ -192,7 +192,7 @@
 .task-open:hover>span { color:var(--app-accent); }
 .task-item { position:relative; }
 .task-open::after { content:""; position:absolute; inset:0; border-radius:inherit; }
-.task-toggle,.record-action-menu,.task-delete-confirm,.study-att-pair { position:relative; z-index:2; }
+.task-toggle,.record-action-menu,.task-delete-confirm,.ack-delete-confirm,.study-att-pair { position:relative; z-index:2; }
 .study-task-row .task-open { cursor:default; }
 .study-task-row .task-open::after { display:none; }
 .subscription-row { position:relative; }
