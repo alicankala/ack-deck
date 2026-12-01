@@ -22,6 +22,8 @@ type MobileTodayViewProps = {
   notesCount: number;
   attendance: Record<string, AttendanceEntry>;
   records: CloudRecord[];
+  studyReminders: { id: string; leadMinutes: number | null }[];
+  onUpdateStudyReminder: (id: string, leadMinutes: number | null) => void;
   busy: boolean;
   isCollapsed: (id: string) => boolean;
   toggleCard: (id: string) => void;
@@ -49,6 +51,8 @@ export function MobileTodayView({
   allWeekStudyBlocks,
   attendance,
   records,
+  studyReminders,
+  onUpdateStudyReminder,
   busy,
   isCollapsed,
   toggleCard,
@@ -90,6 +94,8 @@ export function MobileTodayView({
         allWeekStudyBlocks={allWeekStudyBlocks}
         attendance={attendance}
         records={records}
+        studyReminders={studyReminders}
+        onUpdateStudyReminder={onUpdateStudyReminder}
         onSaveMutation={onSaveMutation}
         busy={busy}
         isCollapsed={isCollapsed("tasks")}

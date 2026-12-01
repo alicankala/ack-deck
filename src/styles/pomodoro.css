@@ -14,7 +14,7 @@
 
 .pomodoro-cockpit {
   display: grid;
-  grid-template-columns: auto minmax(220px, 1fr) minmax(218px, 240px);
+  grid-template-columns: minmax(168px, 240px) minmax(240px, 1fr) minmax(218px, 240px);
   align-items: center;
   gap: 1.5rem;
   flex: 1;

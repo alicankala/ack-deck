@@ -240,13 +240,22 @@
   flex-shrink: 0;
 }
 
+.match-channel-badge.is-pending {
+  color: var(--app-muted);
+  background: transparent;
+  border-style: dashed;
+  opacity: 0.85;
+}
+
 .match-list-scroll {
   display: flex;
   flex-direction: column;
   gap: 0.45rem;
   max-height: 13.5rem;
   overflow-y: auto;
-  padding-right: 0.15rem;
+  padding: 0.2rem 0.25rem 0.35rem 0;
+  mask-image: linear-gradient(to bottom, transparent 0, #000 8px, #000 calc(100% - 12px), transparent 100%);
+  -webkit-mask-image: linear-gradient(to bottom, transparent 0, #000 8px, #000 calc(100% - 12px), transparent 100%);
 }
 
 .match-empty-text {

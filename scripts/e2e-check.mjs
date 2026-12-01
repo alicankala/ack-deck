@@ -175,6 +175,52 @@ async function runDesktopFlows(cdp, port) {
   );
 
   results.push(
+    await runFlow(cdp, "desktop-exam-modal-save", async () => {
+      await clickSelector(cdp, 'button[aria-label="Görevler"]', "Görevler sekmesi");
+      await clickSelector(cdp, 'button[title="Sınav ekle veya ders programını aç"]', "Sınav/Program menüsü");
+      await clickButtonText(cdp, "Sınav ekle");
+      await waitFor(cdp, `document.querySelector(".exam-dialog-modal")`, "Sınav Ekle modalı");
+      await clickButtonText(cdp, "Quiz", ".exam-type-selector");
+      await fillControl(cdp, ".exam-dialog-modal input[required]", "E2E Quiz Dersi");
+      await clickSelector(cdp, '.exam-dialog-modal button[type="submit"]', "Quiz kaydet");
+      await waitFor(cdp, `!document.querySelector(".exam-dialog-modal")`, "Sınav Ekle modalı kapanması");
+      await waitFor(cdp, `document.body.innerText.includes("E2E Quiz Dersi")`, "yeni quiz görünürlüğü");
+    }),
+  );
+
+  results.push(
+    await runFlow(cdp, "desktop-study-program-save", async () => {
+      await clickSelector(cdp, 'button[aria-label="Görevler"]', "Görevler sekmesi");
+      await clickSelector(cdp, 'button[title="Sınav ekle veya ders programını aç"]', "Sınav/Program menüsü");
+      await clickButtonText(cdp, "Ders programı");
+      await waitFor(cdp, `document.querySelector(".study-programs-modal-dialog")`, "Ders Programları modalı");
+      await clickButtonText(cdp, "Program", ".study-programs-modal-dialog");
+      await waitFor(cdp, `document.querySelector(".study-dialog:not(.study-programs-modal-dialog)")`, "Program editörü");
+      await fillControl(cdp, '.study-dialog:not(.study-programs-modal-dialog) input[placeholder*="Güz"]', "E2E Programı");
+      await fillControl(cdp, '.study-dialog:not(.study-programs-modal-dialog) input[placeholder*="Matematik"]', "E2E Dersi");
+      await cdp.evalJson(`
+        const pzt = Array.from(document.querySelectorAll(".study-weekdays button")).find(b => (b.textContent || "").trim() === "Pzt");
+        if (pzt && pzt.getAttribute("aria-pressed") !== "true") pzt.click();
+      `);
+      await clickButtonText(cdp, "Programı kaydet", ".study-dialog:not(.study-programs-modal-dialog)");
+      await waitFor(cdp, `!document.querySelector(".study-dialog:not(.study-programs-modal-dialog)")`, "Program editörü kapanması");
+      await clickSelector(cdp, '.study-programs-modal-dialog button[aria-label="Kapat"]', "Ders Programları modalı kapat");
+    }),
+  );
+
+  results.push(
+    await runFlow(cdp, "desktop-media-modal-save", async () => {
+      await clickSelector(cdp, 'button[aria-label="Koleksiyon"]', "Koleksiyon sekmesi");
+      await clickButtonText(cdp, "Yeni Kayıt Ekle");
+      await waitFor(cdp, `document.querySelector(".media-editor-modal")`, "Koleksiyon modalı");
+      await fillControl(cdp, ".media-editor-modal input[required]", "E2E Film");
+      await clickSelector(cdp, '.media-editor-modal button[type="submit"]', "Koleksiyon kaydet");
+      await waitFor(cdp, `!document.querySelector(".media-editor-modal")`, "Koleksiyon modalı kapanması");
+      await waitFor(cdp, `document.body.innerText.includes("E2E Film")`, "yeni koleksiyon görünürlüğü");
+    }),
+  );
+
+  results.push(
     await runFlow(cdp, "desktop-nav-and-theme-switch", async () => {
       for (const label of ["Koleksiyon", "ACK AI", "Atölye", "Ayarlar", "Ana Sayfa"]) {
         await clickSelector(cdp, `button[aria-label=${JSON.stringify(label)}]`, `sekme: ${label}`);
@@ -261,7 +307,42 @@ async function runMobileFlows(cdp, port) {
   );
 
   results.push(
+    await runFlow(cdp, "mobile-exam-modal-save", async () => {
+      await clickButtonText(cdp, "Akış", ".mobile-nav");
+      await clickSelector(cdp, 'button[aria-label="Sınav veya ders programı ekle"]', "Mobil sınav/program menüsü");
+      await clickButtonText(cdp, "Sınav ekle");
+      await waitFor(cdp, `document.querySelector(".exam-dialog-modal")`, "Mobil Sınav Ekle modalı");
+      await clickButtonText(cdp, "Quiz", ".exam-type-selector");
+      await fillControl(cdp, ".exam-dialog-modal input[required]", "Mobil E2E Quiz");
+      await clickSelector(cdp, '.exam-dialog-modal button[type="submit"]', "Mobil quiz kaydet");
+      await waitFor(cdp, `!document.querySelector(".exam-dialog-modal")`, "Mobil Sınav Ekle modalı kapanması");
+      await waitFor(cdp, `document.body.innerText.includes("Mobil E2E Quiz")`, "yeni mobil quiz görünürlüğü");
+    }),
+  );
+
+  results.push(
+    await runFlow(cdp, "mobile-study-program-save", async () => {
+      await clickButtonText(cdp, "Akış", ".mobile-nav");
+      await clickSelector(cdp, 'button[aria-label="Sınav veya ders programı ekle"]', "Mobil sınav/program menüsü");
+      await clickButtonText(cdp, "Ders programı");
+      await waitFor(cdp, `document.querySelector(".study-programs-modal-dialog")`, "Mobil Ders Programları modalı");
+      await clickButtonText(cdp, "Program", ".study-programs-modal-dialog");
+      await waitFor(cdp, `document.querySelector(".study-dialog:not(.study-programs-modal-dialog)")`, "Mobil Program editörü");
+      await fillControl(cdp, '.study-dialog:not(.study-programs-modal-dialog) input[placeholder*="Güz"]', "Mobil E2E Programı");
+      await fillControl(cdp, '.study-dialog:not(.study-programs-modal-dialog) input[placeholder*="Matematik"]', "Mobil E2E Dersi");
+      await cdp.evalJson(`
+        const pzt = Array.from(document.querySelectorAll(".study-weekdays button")).find(b => (b.textContent || "").trim() === "Pzt");
+        if (pzt && pzt.getAttribute("aria-pressed") !== "true") pzt.click();
+      `);
+      await clickButtonText(cdp, "Programı kaydet", ".study-dialog:not(.study-programs-modal-dialog)");
+      await waitFor(cdp, `!document.querySelector(".study-dialog:not(.study-programs-modal-dialog)")`, "Mobil Program editörü kapanması");
+      await clickSelector(cdp, '.study-programs-modal-dialog button[aria-label="Kapat"]', "Mobil Ders Programları modalı kapat");
+    }),
+  );
+
+  results.push(
     await runFlow(cdp, "mobile-segments-and-settings", async () => {
+      await clickButtonText(cdp, "Notlar", ".mobile-nav");
       await clickButtonText(cdp, "Abonelikler", ".mobile-segmented-bar");
       await waitFor(
         cdp,

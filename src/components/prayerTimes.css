@@ -54,6 +54,18 @@
   box-shadow: 0 0 10px rgba(245, 158, 11, 0.2);
 }
 
+:root[data-theme="light"] .dashboard-prayer .prayer-guide-btn {
+  background: rgba(245, 158, 11, 0.16);
+  border-color: rgba(217, 119, 6, 0.38);
+  color: #92400e;
+}
+
+:root[data-theme="light"] .dashboard-prayer .prayer-guide-btn:hover {
+  background: rgba(245, 158, 11, 0.26);
+  border-color: #d97706;
+  color: #78350f;
+}
+
 .prayer-countdown-bar {
   font-size: 0.78rem;
   color: var(--app-secondary, #b9cbe0);

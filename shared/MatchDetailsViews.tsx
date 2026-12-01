@@ -56,7 +56,7 @@ export function StandingsPanel({ standings, loading, error, onRefresh }: Standin
 
       {activeTable.groupName && (
         <div className="ack-standings-group-label">
-          {activeTable.title} · {activeTable.groupName}
+          {activeTable.title} · {activeTable.groupName.replace(/^Group\s+/i, "Grup ")}
         </div>
       )}
 

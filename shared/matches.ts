@@ -164,9 +164,19 @@ export function formatMatchWhen(match: MatchItem, now = Date.now()): string {
   return `${match.dateKey} · ${match.time}`;
 }
 
+export function normalizeMatchLeague(league: string): string {
+  const clean = league.trim();
+  if (/^UEFA\s+Şampiyonlar\s+Ligi$/i.test(clean)) return "Şampiyonlar Ligi";
+  return clean;
+}
+
+export function normalizeChannelName(channel: string): string {
+  return channel.trim().replace(/\bbein\s+sports\b/gi, "beIN Sports");
+}
+
 export function formatMatchChannels(match: MatchItem): string {
   if (!match.channels || match.channels.length === 0) return "Yayıncı bekleniyor";
-  return match.channels.join(" / ");
+  return match.channels.map(normalizeChannelName).filter(Boolean).join(" / ");
 }
 
 export function buildMatchesAiSummary(matches: MatchItem[], now = Date.now()): string {

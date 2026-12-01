@@ -334,9 +334,21 @@
   margin: auto;
 }
 .exam-dialog-modal .study-modal-body {
-  padding: 1.25rem;
-  max-height: calc(100dvh - 10rem);
+  padding: 1.15rem 1.25rem;
+  max-height: calc(100dvh - 11rem);
   overflow-y: auto;
+}
+.exam-dialog-modal .study-fields {
+  padding: 0;
+}
+@media (max-width: 480px) {
+  .exam-dialog-modal .study-modal-body {
+    padding: 0.95rem 1rem;
+  }
+  .exam-dialog-modal input,
+  .exam-dialog-modal select {
+    font-size: 16px;
+  }
 }
 .exam-type-selector {
   display: flex;
@@ -367,5 +379,54 @@
   color: #fff;
   font-weight: 700;
   box-shadow: 0 2px 8px rgba(168, 85, 247, 0.35);
+}
+
+:root[data-theme="light"] .study-dialog,
+:root[data-theme="light"] .study-dialog-actions {
+  background: var(--app-surface, #ffffff);
+  color: var(--app-text, #0f172a);
+  border-color: var(--app-border, rgba(15, 23, 42, 0.14));
+}
+
+:root[data-theme="light"] .study-dialog-heading {
+  border-bottom-color: var(--app-border, rgba(15, 23, 42, 0.12));
+}
+
+:root[data-theme="light"] .study-dialog-heading p,
+:root[data-theme="light"] .study-fields label small,
+:root[data-theme="light"] .study-zone {
+  color: var(--app-muted, #64748b);
+}
+
+:root[data-theme="light"] .study-dialog-heading > button {
+  background: var(--app-control, #f1f5f9);
+  border-color: var(--app-border, rgba(15, 23, 42, 0.14));
+  color: var(--app-text, #0f172a);
+}
+
+:root[data-theme="light"] .study-fields label {
+  color: var(--app-text, #0f172a);
+}
+
+:root[data-theme="light"] .study-fields input,
+:root[data-theme="light"] .study-fields select {
+  background: var(--app-field, #f8fafc);
+  border-color: var(--app-border-strong, rgba(15, 23, 42, 0.2));
+  color: var(--app-text, #0f172a);
+}
+
+:root[data-theme="light"] .exam-type-selector {
+  border-bottom-color: var(--app-border, rgba(15, 23, 42, 0.12));
+}
+
+:root[data-theme="light"] .exam-type-pill {
+  background: var(--app-control, #f1f5f9);
+  border-color: var(--app-border, rgba(15, 23, 42, 0.14));
+  color: var(--app-secondary, #334155);
+}
+
+:root[data-theme="light"] .exam-type-pill:hover {
+  background: var(--app-hover, #e2e8f0);
+  color: var(--app-text, #0f172a);
 }
 

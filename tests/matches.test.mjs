@@ -103,12 +103,12 @@ test("match helpers format dates, channels, upcoming order and AI summary cleanl
   assert.equal(trNext?.id, "turkey:1");
   assert.equal(formatMatchWhen(gsNext, now), "Bugün · 20:00");
   assert.equal(formatMatchWhen(trNext, now), "Yarın · 21:45");
-  assert.equal(formatMatchChannels(gsNext), "Bein Sports 1");
+  assert.equal(formatMatchChannels(gsNext), "beIN Sports 1");
   assert.equal(upcomingMatches(matches, now, 5).map(m => m.id).join(","), "galatasaray:1,turkey:1");
 
   const summary = buildMatchesAiSummary(matches, now);
   assert.match(summary, /Galatasaray - Samsunspor/);
-  assert.match(summary, /Bein Sports 1/);
+  assert.match(summary, /beIN Sports 1/);
   assert.match(summary, /Türkiye - Galler/);
 
   // Both teams present -> 1 GS + 1 TR

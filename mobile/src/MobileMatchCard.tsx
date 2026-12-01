@@ -5,6 +5,7 @@ import {
   formatMatchChannels,
   formatMatchWhen,
   loadMatchesCache,
+  normalizeMatchLeague,
   selectSummaryMatches,
   upcomingMatches,
   type MatchItem,
@@ -79,9 +80,11 @@ function MobileMatchRow({ match, now, showTeamTag = false }: { match: MatchItem;
       </div>
       <div className="mobile-match-row-bottom">
         <span className={`mobile-match-when ${isToday ? "is-today" : ""}`}>
-          {formatMatchWhen(match, now)}{match.league ? ` · ${match.league}` : ""}
+          {formatMatchWhen(match, now)}{match.league ? ` · ${normalizeMatchLeague(match.league)}` : ""}
         </span>
-        <span className="mobile-match-channel">{formatMatchChannels(match)}</span>
+        <span className={`mobile-match-channel ${match.channels && match.channels.length > 0 ? "" : "is-pending"}`}>
+          {formatMatchChannels(match)}
+        </span>
       </div>
       {expanded && lineupOpen && (
         <MatchLineupPitch

@@ -4,6 +4,7 @@ import {
   formatMatchChannels,
   formatMatchWhen,
   loadMatchesCache,
+  normalizeMatchLeague,
   selectSummaryMatches,
   upcomingMatches,
   type MatchItem,
@@ -64,7 +65,7 @@ function MatchRow({ match, now, showTeamTag = false }: { match: MatchItem; now: 
           </div>
           <div className="match-item-meta">
             <span className={`match-when ${isToday ? "is-today" : ""}`}>{formatMatchWhen(match, now)}</span>
-            {match.league && <span className="match-league">· {match.league}</span>}
+            {match.league && <span className="match-league">· {normalizeMatchLeague(match.league)}</span>}
           </div>
         </div>
         <div style={{ display: "flex", alignItems: "center", gap: "6px", flexShrink: 0 }}>
@@ -78,7 +79,10 @@ function MatchRow({ match, now, showTeamTag = false }: { match: MatchItem; now: 
               {expanded ? "İlk 11 ▴" : "İlk 11 ▾"}
             </button>
           )}
-          <span className="match-channel-badge" title="Yayıncı kanal">
+          <span
+            className={`match-channel-badge ${match.channels && match.channels.length > 0 ? "" : "is-pending"}`}
+            title="Yayıncı kanal"
+          >
             {formatMatchChannels(match)}
           </span>
         </div>

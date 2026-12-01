@@ -39,7 +39,9 @@ ACKDeck; tek kişilik, yerel öncelikli (local-first), gizlilik odaklı Windows 
 > - **Onaysız Koda Dalma Yasağı:** Soru, fikir veya öneri istendiğinde açıkça "yap/uygula/başla" denmeden kod veya dosya düzenleme.
 > - **Uydurma / Varsayım Yasağı:** Dosya içeriğini, alan adlarını veya kullanıcı niyetini tahmin etme; önce oku/ara, belirsizse sor.
 > - **Yarıda Bırakma Yasağı:** İşi uçtan uca tamamla ve gerçek derleme/test çıktısıyla doğrula.
-> - **Canlı Görsel & Etkileşimli Doğrulama:** Görsel düzen, bileşen yerleşimi veya hizalama değişikliklerinde ekran görüntüsüyle doğrulamadan "bitti" deme. Kota tasarrufu için `browser` subagent yerine öncelikle sıfır bağımlılıklı yerel CDP araçlarını kullan: görsel/taşma kontrolü için `node scripts/visual-check.mjs --only=<desktop|mobile|all>` (mobil `DEV`-only `?preview=1` ile eşleştirme gerektirmeden 390px koyu+açık tema açar; çıkan PNG'leri `read_file` ile incele ve iş bitince `--clean` ile temizle), kritik form/modal/kaydetme akışları için `node scripts/e2e-check.mjs --only=<desktop|mobile|all>`; `browser` subagent'ı yalnızca bunların kapsamadığı tek seferlik canlı etkileşimlerde kullan.
+> - **Canlı Görsel & Etkileşimli Doğrulama:**
+  - **Veri Kaydeden Formlar (`e2e-check.mjs`):** Veri kaydeden veya `validMutation` / şema üreten yeni bir form/özellik eklendiğinde `scripts/e2e-check.mjs` içine o akışın gerçek kaydetme testi eklenmeden iş "tamam" sayılmaz (ikon/rehber/sekme için test şişirilmez; yalnızca veri kaydeden formlar test edilir). Her değişiklikten sonra `node scripts/e2e-check.mjs --only=<desktop|mobile|all>` çalıştırılır.
+  - **Görsel / Düzen Kontrolü (`visual-check.mjs`):** Yalnızca CSS, bileşen yerleşimi veya modal düzeni değiştiğinde (ve gerekiyorsa değişen ekran/modal açıkken) `node scripts/visual-check.mjs --only=<desktop|mobile|all>` çalıştırılıp çıkan PNG'ler `read_file` ile incelenir ve `--clean` ile temizlenir. İş mantığı/veri değişikliklerinde gereksiz ekran görüntüsü alınmaz. `browser` subagent yalnızca bunların kapsamadığı tek seferlik canlı etkileşimlerde kullanılır.
 > - **Dürüst Raporlama:** Başarısız, doğrulanmamış veya belirsiz adımları açıkça bildir.
 
 ---

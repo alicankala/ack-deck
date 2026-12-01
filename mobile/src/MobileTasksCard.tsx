@@ -8,6 +8,7 @@ import {
   isOccurrenceCompleted,
   recurrenceLabel,
   scheduleDate,
+  zonedAt,
 } from "../../shared/recurrence";
 import {
   SHARED_TASK_FILTERS,
@@ -30,6 +31,8 @@ interface MobileTasksCardProps {
   allWeekStudyBlocks: StudyBlock[];
   attendance: Record<string, AttendanceEntry>;
   records?: CloudRecord[];
+  studyReminders?: { id: string; leadMinutes: number | null }[];
+  onUpdateStudyReminder?: (id: string, leadMinutes: number | null) => void;
   onSaveMutation?: (mutation: Mutation) => Promise<void>;
   busy: boolean;
   isCollapsed: boolean;
@@ -49,6 +52,8 @@ export function MobileTasksCard({
   allWeekStudyBlocks,
   attendance,
   records = [],
+  studyReminders = [],
+  onUpdateStudyReminder,
   onSaveMutation,
   busy,
   isCollapsed,
@@ -351,6 +356,8 @@ export function MobileTasksCard({
           onSave={async (exam) => {
             const id = crypto.randomUUID();
             const text = `🎓 [${exam.type}] ${exam.course}${exam.room ? ` (${exam.room})` : ""}${exam.notes ? ` - ${exam.notes}` : ""}`;
+            const timezone = Intl.DateTimeFormat().resolvedOptions().timeZone || "Europe/Istanbul";
+            const dueTime = exam.time || "10:00";
             await onSaveMutation({
               mutationId: crypto.randomUUID(),
               kind: "tasks",
@@ -358,16 +365,15 @@ export function MobileTasksCard({
               baseVersion: 0,
               deleted: false,
               data: {
-                id,
                 text,
                 completed: false,
                 dueDate: exam.date,
-                dueTime: exam.time,
+                dueTime,
                 priority: "important",
                 reminder: true,
                 reminderLeadMinutes: exam.leadMinutes,
-                timezone: Intl.DateTimeFormat().resolvedOptions().timeZone,
-                dueAt: null,
+                timezone,
+                dueAt: zonedAt(exam.date, dueTime, timezone),
               },
             });
             setShowExamModal(false);
@@ -380,6 +386,8 @@ export function MobileTasksCard({
           programs={studyPrograms}
           selectedId={null}
           disabled={busy}
+          getReminder={id => studyReminders.find(r => r.id === id)?.leadMinutes ?? null}
+          onReminderChange={onUpdateStudyReminder}
           onSave={async (program) => {
             const existing = records.find(r => r.kind === "studyPrograms" && r.id === program.id);
             await onSaveMutation({

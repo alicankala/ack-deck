@@ -160,10 +160,66 @@
   text-overflow: ellipsis;
 }
 
+.mobile-match-channel.is-pending {
+  color: var(--muted, #8b949e);
+  background: transparent;
+  border-style: dashed;
+  opacity: 0.85;
+}
+
 .mobile-match-empty {
   font-size: 0.78rem;
   color: var(--muted, #8b949e);
   padding: 8px 10px;
   border-radius: 10px;
   background: rgba(255, 255, 255, 0.02);
+}
+
+:root[data-theme="light"] .mobile-match-card {
+  background: var(--app-surface);
+  border-color: var(--app-border);
+}
+
+:root[data-theme="light"] .mobile-match-sub,
+:root[data-theme="light"] .mobile-match-empty {
+  color: var(--app-muted);
+}
+
+:root[data-theme="light"] .mobile-match-toggle-btn {
+  background: var(--app-control);
+  border-color: var(--app-border);
+  color: var(--app-text);
+}
+
+:root[data-theme="light"] .mobile-match-row {
+  background: var(--app-control);
+  border-color: var(--app-border);
+}
+
+:root[data-theme="light"] .mobile-match-row.is-today {
+  background: var(--app-accent-soft);
+  border-color: var(--app-accent-border);
+}
+
+:root[data-theme="light"] .mobile-match-title {
+  color: var(--app-text);
+}
+
+:root[data-theme="light"] .mobile-match-when {
+  color: var(--app-secondary);
+}
+
+:root[data-theme="light"] .mobile-match-when.is-today {
+  color: var(--app-accent);
+}
+
+:root[data-theme="light"] .mobile-match-channel {
+  background: var(--app-surface);
+  border-color: var(--app-border);
+  color: var(--app-text);
+}
+
+:root[data-theme="light"] .mobile-match-channel.is-pending {
+  color: var(--app-muted);
+  background: transparent;
 }

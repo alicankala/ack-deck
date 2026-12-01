@@ -97,10 +97,10 @@ export function ExamDialog({
         </button>
       </header>
 
-      <div className="study-modal-body">
-        {error && <p className="planner-error">{error}</p>}
+      <form onSubmit={handleSubmit}>
+        <div className="study-modal-body">
+          {error && <p className="planner-error">{error}</p>}
 
-        <form onSubmit={handleSubmit}>
           <div className="exam-type-selector">
             {(["Vize", "Final", "Büt", "Quiz", "Sınav"] as const).map((t) => (
               <button
@@ -120,7 +120,6 @@ export function ExamDialog({
               <input
                 type="text"
                 required
-                autoFocus
                 value={course}
                 onChange={(e) => setCourse(e.target.value)}
                 placeholder="Örn. Matematik 1, Algoritmalar"
@@ -186,17 +185,17 @@ export function ExamDialog({
               />
             </label>
           </fieldset>
+        </div>
 
-          <footer className="study-dialog-actions">
-            <button type="button" disabled={busy} onClick={onClose} className="planner-secondary">
-              Vazgeç
-            </button>
-            <button type="submit" disabled={busy} className="planner-primary">
-              {busy ? "Kaydediliyor…" : `🎓 ${examType} Ekle`}
-            </button>
-          </footer>
-        </form>
-      </div>
+        <footer className="study-dialog-actions">
+          <button type="button" disabled={busy} onClick={onClose} className="planner-secondary">
+            Vazgeç
+          </button>
+          <button type="submit" disabled={busy} className="planner-primary">
+            {busy ? "Kaydediliyor…" : `🎓 ${examType} Ekle`}
+          </button>
+        </footer>
+      </form>
     </dialog>
   );
 }

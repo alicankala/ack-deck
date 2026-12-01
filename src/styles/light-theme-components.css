@@ -333,4 +333,14 @@
 :root[data-theme="light"] .notification-action-btn.is-danger {
   color: #b91c1c;
 }
+:root[data-theme="light"] .key-status {
+  color: var(--app-secondary);
+  background: var(--app-control);
+  border-color: var(--app-border-strong);
+}
+:root[data-theme="light"] .key-status.saved {
+  color: #166534;
+  background: rgba(21, 128, 61, 0.14);
+  border-color: rgba(21, 128, 61, 0.34);
+}
 

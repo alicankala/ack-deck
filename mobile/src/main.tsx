@@ -274,6 +274,8 @@ function App() {
             notesCount={notesCount}
             attendance={attendance}
             records={state.records}
+            studyReminders={studyReminders}
+            onUpdateStudyReminder={updateStudyReminder}
             busy={busy}
             isCollapsed={isCollapsed}
             toggleCard={toggleCard}

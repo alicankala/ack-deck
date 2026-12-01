@@ -40,6 +40,11 @@
 }
 
 * { box-sizing: border-box; }
+*::-webkit-scrollbar { width: 6px; height: 6px; }
+*::-webkit-scrollbar-track { background: transparent; }
+*::-webkit-scrollbar-thumb { background: var(--app-border-strong); border-radius: 999px; }
+*::-webkit-scrollbar-thumb:hover { background: var(--app-muted); }
+*::-webkit-scrollbar-button { display: none; width: 0; height: 0; }
 body { margin: 0; min-width: 320px; }
 button, input, textarea, select { font: inherit; }
 button { cursor: pointer; }
@@ -250,10 +255,10 @@ h1, h2, h3 { font-family: "Segoe UI Variable", "Segoe UI", sans-serif; }
 .feedback.error { color: #ffd4d0; background: #462a2e; border: 1px solid #8b555a; }
 
 .local-settings { margin-bottom: calc(var(--ui-unit) * 24); }
-.toggle-settings { display: flex; flex-direction: column; gap: calc(var(--ui-unit) * 16); margin-top: calc(var(--ui-unit) * 20); color: #e0e8f0; }
+.toggle-settings { display: flex; flex-direction: column; gap: calc(var(--ui-unit) * 16); margin-top: calc(var(--ui-unit) * 20); color: var(--app-text); }
 .toggle-settings label, .reminder-toggle { display: flex; align-items: center; gap: calc(var(--ui-unit) * 10); }
-.toggle-settings input, .reminder-toggle input { width: calc(var(--ui-unit) * 18); height: calc(var(--ui-unit) * 18); flex: 0 0 auto; accent-color: #9bc8f5; }
-.toggle-settings p, .task-hint { color: #b9c6d1; font-size: calc(var(--ui-unit) * 13); line-height: 1.6; }
+.toggle-settings input, .reminder-toggle input { width: calc(var(--ui-unit) * 18); height: calc(var(--ui-unit) * 18); flex: 0 0 auto; accent-color: var(--app-accent); }
+.toggle-settings p, .task-hint { color: var(--app-muted); font-size: calc(var(--ui-unit) * 13); line-height: 1.6; }
 .tasks-page .task-list { max-height: none; }
 .task-filters { display: flex; gap: calc(var(--ui-unit) * 5); flex-wrap: wrap; margin: calc(var(--ui-unit) * 14) 0; }
 .task-filters button, .task-details-button { color: #c8d7e5; background: transparent; border: 1px solid #516373; border-radius: calc(var(--ui-unit) * 6); padding: calc(var(--ui-unit) * 5) calc(var(--ui-unit) * 8); font-size: calc(var(--ui-unit) * 12); }
