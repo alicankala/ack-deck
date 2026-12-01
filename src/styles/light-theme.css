@@ -147,7 +147,7 @@
 :root[data-theme="light"] .dashboard-text-button,
 :root[data-theme="light"] .dashboard-more,
 :root[data-theme="light"] .project-open,
-:root[data-theme="light"] .project-actions button {
+:root[data-theme="light"] .project-actions > button {
   color: var(--app-accent);
 }
 
@@ -233,12 +233,12 @@
 :root[data-theme="light"] .project-info h3 button { color: var(--app-text); }
 :root[data-theme="light"] .project-info p { color: var(--app-secondary); }
 :root[data-theme="light"] .project-path { color: var(--app-muted); }
-:root[data-theme="light"] .main-content .project-actions button {
+:root[data-theme="light"] .main-content .project-actions > button {
   background: var(--app-control);
   border: 1px solid var(--app-border-strong);
   color: var(--app-text);
 }
-:root[data-theme="light"] .main-content .project-actions button:hover:not(:disabled) {
+:root[data-theme="light"] .main-content .project-actions > button:hover:not(:disabled) {
   background: var(--app-hover);
   color: var(--app-accent);
 }

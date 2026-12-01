@@ -1,5 +1,6 @@
 import { useState } from "react";
 import { ActionMenu } from "./ActionMenu";
+import { DeleteConfirmBar } from "../../shared/DeleteConfirmBar";
 import { Icon } from "./Icon";
 import { TaskEditorDialog } from "./TaskEditorDialog";
 import {
@@ -248,15 +249,11 @@ export function DashboardTasksCard({
                     </div>
 
                     {deleteId === task.id && (
-                      <div className="task-delete-confirm">
-                        <span>Bu görev silinsin mi?</span>
-                        <button type="button" onClick={() => handleDelete(task)}>
-                          Evet, sil
-                        </button>
-                        <button type="button" onClick={() => setDeleteId(null)}>
-                          Vazgeç
-                        </button>
-                      </div>
+                      <DeleteConfirmBar
+                        label="Bu görev silinsin mi?"
+                        onConfirm={() => handleDelete(task)}
+                        onCancel={() => setDeleteId(null)}
+                      />
                     )}
                   </div>
 

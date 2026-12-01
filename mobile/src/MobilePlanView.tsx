@@ -1,4 +1,5 @@
 import { useState } from "react";
+import { DeleteConfirmBar } from "../../shared/DeleteConfirmBar";
 import { ActionMenu } from "../../src/components/ActionMenu";
 import { MobileWeek } from "./ProductViews";
 import { newSubscription } from "../../shared/SubscriptionForm";
@@ -91,6 +92,7 @@ export function MobileSubscriptionsView({
       return [];
     }
   });
+  const [deleteId, setDeleteId] = useState<string | null>(null);
   const [subOrder, setSubOrder] = useState<string[]>(() => {
     try {
       const raw = localStorage.getItem("ack-deck.mobile-sub-order.v1");
@@ -289,12 +291,23 @@ export function MobileSubscriptionsView({
                       <button
                         className="danger-action"
                         disabled={busy}
-                        onClick={() => onDeleteSubscription(row)}
+                        onClick={() => setDeleteId(row.id)}
                       >
                         Kaydı sil
                       </button>
                     </ActionMenu>
                   </div>
+                  {deleteId === row.id && (
+                    <DeleteConfirmBar
+                      label="Bu abonelik kaydı silinsin mi?"
+                      busy={busy}
+                      onConfirm={() => {
+                        setDeleteId(null);
+                        onDeleteSubscription(row);
+                      }}
+                      onCancel={() => setDeleteId(null)}
+                    />
+                  )}
                 </article>
               );
             })}

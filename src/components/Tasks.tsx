@@ -1,4 +1,5 @@
 import { ActionMenu } from "./ActionMenu";
+import { DeleteConfirmBar } from "../../shared/DeleteConfirmBar";
 import { TaskEditorDialog } from "./TaskEditorDialog";
 import { ExamDialog } from "../../shared/ExamDialog";
 import { StudyProgramsModal } from "../../shared/StudyProgramPanel";
@@ -348,25 +349,20 @@ export function Tasks({
                     </small>
                   </div>
                   {deleteId === task.id && (
-                    <div className="task-delete-confirm">
-                      <span>Bu görev silinsin mi?</span>
-                      <button
-                        type="button"
-                        onClick={() => {
-                          const res = deleteTaskRecord(task);
-                          if (res.ok) {
-                            setTasks(res.next);
-                            setError("");
-                            setDeleteId(null);
-                          } else {
-                            setError(res.error);
-                          }
-                        }}
-                      >
-                        Evet, sil
-                      </button>
-                      <button type="button" onClick={() => setDeleteId(null)}>Vazgeç</button>
-                    </div>
+                    <DeleteConfirmBar
+                      label="Bu görev silinsin mi?"
+                      onConfirm={() => {
+                        const res = deleteTaskRecord(task);
+                        if (res.ok) {
+                          setTasks(res.next);
+                          setError("");
+                          setDeleteId(null);
+                        } else {
+                          setError(res.error);
+                        }
+                      }}
+                      onCancel={() => setDeleteId(null)}
+                    />
                   )}
                 </div>
                 <ActionMenu label={task.text + " işlemleri"}>

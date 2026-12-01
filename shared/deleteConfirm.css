@@ -1,0 +1,111 @@
+/* Shared inline delete confirmation bar (Desktop & Mobile) */
+.ack-delete-confirm {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.65rem;
+  flex-wrap: wrap;
+  flex: 1 0 100%;
+  width: 100%;
+  margin-top: 0.45rem;
+  padding: 0.45rem 0.65rem;
+  border-radius: 10px;
+  background: rgba(239, 68, 68, 0.08);
+  border: 1px solid rgba(239, 68, 68, 0.28);
+  color: #fca5a5;
+  box-sizing: border-box;
+}
+
+.ack-delete-confirm.is-compact {
+  flex: 0 1 auto;
+  width: auto;
+  margin-top: 0;
+  padding: 0.3rem 0.5rem;
+  gap: 0.5rem;
+  border-radius: 8px;
+}
+
+.ack-delete-confirm-label {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.4rem;
+  font-size: 0.82rem;
+  font-weight: 600;
+  color: #fca5a5;
+  line-height: 1.25;
+}
+
+.ack-delete-confirm-label svg {
+  flex-shrink: 0;
+  opacity: 0.9;
+}
+
+.ack-delete-confirm-actions {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.4rem;
+  margin-left: auto;
+  flex-shrink: 0;
+}
+
+.ack-delete-confirm-cancel,
+.ack-delete-confirm-submit {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-height: 30px;
+  padding: 0.25rem 0.7rem;
+  border-radius: 7px;
+  font-size: 0.78rem;
+  font-weight: 600;
+  line-height: 1.1;
+  cursor: pointer;
+  white-space: nowrap;
+  transition: background 0.14s ease, border-color 0.14s ease, filter 0.14s ease;
+}
+
+.ack-delete-confirm-cancel {
+  background: rgba(255, 255, 255, 0.06);
+  border: 1px solid rgba(255, 255, 255, 0.14);
+  color: var(--app-text, #e2e8f0);
+}
+
+.ack-delete-confirm-cancel:hover:not(:disabled) {
+  background: rgba(255, 255, 255, 0.12);
+}
+
+.ack-delete-confirm-submit {
+  background: #dc2626;
+  border: 1px solid #ef4444;
+  color: #ffffff;
+}
+
+.ack-delete-confirm-submit:hover:not(:disabled) {
+  background: #ef4444;
+}
+
+.ack-delete-confirm-cancel:disabled,
+.ack-delete-confirm-submit:disabled {
+  opacity: 0.5;
+  cursor: default;
+}
+
+:root[data-theme="light"] .ack-delete-confirm {
+  background: rgba(220, 38, 38, 0.07);
+  border-color: rgba(220, 38, 38, 0.28);
+  color: #b91c1c;
+}
+
+:root[data-theme="light"] .ack-delete-confirm-label {
+  color: #b91c1c;
+}
+
+:root[data-theme="light"] .ack-delete-confirm-cancel {
+  background: var(--app-surface, #ffffff);
+  border-color: var(--app-border-strong, rgba(15, 23, 42, 0.18));
+  color: var(--app-text, #0f172a);
+}
+
+:root[data-theme="light"] .ack-delete-confirm-cancel:hover:not(:disabled) {
+  background: var(--app-hover, #f1f5f9);
+}

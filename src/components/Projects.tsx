@@ -2,6 +2,7 @@ import type { NavigationTarget, ProjectTool } from "../navigation";
 import { moveBy } from "../reorder";
 import { EditorDialog } from "./EditorDialog";
 import { ActionMenu } from "./ActionMenu";
+import { DeleteConfirmBar } from "../../shared/DeleteConfirmBar";
 import { useEffect, useRef, useState, lazy, Suspense, type FormEvent } from "react";
 import { invoke } from "@tauri-apps/api/core";
 
@@ -169,7 +170,13 @@ export function Projects({ projects, onChange, fullPage = false, initialId, init
                 <div className="project-top"><span className="project-avatar">{project.name.trim().charAt(0).toLocaleUpperCase("tr-TR") || "P"}</span><span className="project-number">{String(index + 1).padStart(2, "0")} / {String(projects.length).padStart(2, "0")}</span></div>
                 <div className="project-info"><h3>{project.name}</h3>{project.nextStep&&<p className="project-next-step">→ {project.nextStep}</p>}<p>{project.description || "Açıklama yok"}</p><span className="project-path" title={formatDisplayPath(project.folderPath)}>{formatDisplayPath(project.folderPath) || "Klasör bağlanmadı"}</span></div>
                 <div className="project-actions"><button type="button" aria-label={project.name + " klasörünü aç"} onClick={() => launch(project, "open_project_folder")} disabled={!project.folderPath || busy}>Klasörü Aç</button><button type="button" aria-label={project.name + " projesini VS Code'da aç"} onClick={() => launch(project, "open_project_in_vscode")} disabled={!project.folderPath || busy}>VS Code'da Aç</button><ActionMenu label={project.name+" işlemleri"}><button type="button" disabled={index===0||busy} onClick={()=>onChange(moveBy(projects,project.id,-1))}>Öne taşı</button><button type="button" disabled={index===projects.length-1||busy} onClick={()=>onChange(moveBy(projects,project.id,1))}>Arkaya taşı</button><button type="button" aria-label={project.name + " projesini düzenle"} onClick={() => startEdit(project)}>Düzenle</button><button className="project-delete" type="button" aria-label={project.name + " projesini sil"} onClick={() => setDeleteId(project.id)}>Sil</button></ActionMenu></div>
-                {deleteId === project.id && <div className="project-confirm"><span>Bu proje silinsin mi?</span><button type="button" aria-label={project.name + " projesini silmeyi onayla"} onClick={() => remove(project.id)}>Evet, sil</button><button type="button" onClick={() => setDeleteId(null)}>Vazgeç</button></div>}
+                {deleteId === project.id && (
+                  <DeleteConfirmBar
+                    label="Bu proje silinsin mi?"
+                    onConfirm={() => remove(project.id)}
+                    onCancel={() => setDeleteId(null)}
+                  />
+                )}
               </article>)}
             </div>
           </div>
@@ -250,7 +257,13 @@ export function Projects({ projects, onChange, fullPage = false, initialId, init
             <div className="project-top"><span className="project-avatar">{project.name.trim().charAt(0).toLocaleUpperCase("tr-TR") || "P"}</span><span className="project-number">{String(index + 1).padStart(2, "0")} / {String(projects.length).padStart(2, "0")}</span></div>
             <div className="project-info"><h3>{project.name}</h3>{project.nextStep&&<p className="project-next-step">→ {project.nextStep}</p>}<p>{project.description || "Açıklama yok"}</p><span className="project-path" title={formatDisplayPath(project.folderPath)}>{formatDisplayPath(project.folderPath) || "Klasör bağlanmadı"}</span></div>
             <div className="project-actions"><button type="button" aria-label={project.name + " klasörünü aç"} onClick={() => launch(project, "open_project_folder")} disabled={!project.folderPath || busy}>Klasörü Aç</button><button type="button" aria-label={project.name + " projesini VS Code'da aç"} onClick={() => launch(project, "open_project_in_vscode")} disabled={!project.folderPath || busy}>VS Code'da Aç</button><ActionMenu label={project.name+" işlemleri"}><button type="button" disabled={index===0||busy} onClick={()=>onChange(moveBy(projects,project.id,-1))}>Öne taşı</button><button type="button" disabled={index===projects.length-1||busy} onClick={()=>onChange(moveBy(projects,project.id,1))}>Arkaya taşı</button><button type="button" aria-label={project.name + " projesini düzenle"} onClick={() => startEdit(project)}>Düzenle</button><button className="project-delete" type="button" aria-label={project.name + " projesini sil"} onClick={() => setDeleteId(project.id)}>Sil</button></ActionMenu></div>
-            {deleteId === project.id && <div className="project-confirm"><span>Bu proje silinsin mi?</span><button type="button" aria-label={project.name + " projesini silmeyi onayla"} onClick={() => remove(project.id)}>Evet, sil</button><button type="button" onClick={() => setDeleteId(null)}>Vazgeç</button></div>}
+            {deleteId === project.id && (
+                  <DeleteConfirmBar
+                    label="Bu proje silinsin mi?"
+                    onConfirm={() => remove(project.id)}
+                    onCancel={() => setDeleteId(null)}
+                  />
+                )}
           </article>)}
           <button className="project-add" type="button" onClick={() => startEdit()}><span className="add-icon"><Icon name="plus" size={22} /></span><strong>+ Proje</strong><span>Yeni bir proje ekle</span></button>
         </div>

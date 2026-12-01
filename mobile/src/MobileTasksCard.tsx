@@ -1,6 +1,7 @@
 import { useState } from "react";
 import { hapticSuccess, hapticLight } from "./haptics";
 import { ActionMenu } from "../../src/components/ActionMenu";
+import { DeleteConfirmBar } from "../../shared/DeleteConfirmBar";
 import { ExamDialog } from "../../shared/ExamDialog";
 import { StudyProgramsModal } from "../../shared/StudyProgramPanel";
 import {
@@ -68,6 +69,7 @@ export function MobileTasksCard({
   const [showAddMenu, setShowAddMenu] = useState(false);
   const [showExamModal, setShowExamModal] = useState(false);
   const [showProgramsModal, setShowProgramsModal] = useState(false);
+  const [deleteId, setDeleteId] = useState<string | null>(null);
   const studyPrograms: StudyProgram[] = records
     .filter(r => r.kind === "studyPrograms" && !r.deleted && r.data)
     .map(r => r.data as StudyProgram);
@@ -311,6 +313,17 @@ export function MobileTasksCard({
                       {hasEarlyReminder && ` · ${task.reminderLeadMinutes} dk önce`}
                       {task.snoozedUntil && " · Ertelendi"}
                     </small>
+                    {deleteId === row.id && (
+                      <DeleteConfirmBar
+                        label="Bu görev silinsin mi?"
+                        busy={busy}
+                        onConfirm={() => {
+                          setDeleteId(null);
+                          onDeleteTask(row);
+                        }}
+                        onCancel={() => setDeleteId(null)}
+                      />
+                    )}
                   </div>
                   <ActionMenu label={task.text + " işlemleri"}>
                     {Boolean(task.recurrence && !task.completed) && (
@@ -327,7 +340,7 @@ export function MobileTasksCard({
                     <button
                       disabled={busy}
                       className="danger-action"
-                      onClick={() => onDeleteTask(row)}
+                      onClick={() => setDeleteId(row.id)}
                     >
                       Görevi sil
                     </button>

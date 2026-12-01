@@ -122,10 +122,10 @@ h1, h2, h3 { font-family: "Segoe UI Variable", "Segoe UI", sans-serif; }
 .projects-page .project-grid { grid-template-columns: repeat(3, minmax(0, 1fr)); }
 .project-path { display: block; margin-top: calc(var(--ui-unit) * 11); color: #aebbc8; font-size: calc(var(--ui-unit) * 12); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 .project-actions { display: flex; flex-wrap: wrap; gap: calc(var(--ui-unit) * 8) calc(var(--ui-unit) * 12); margin-top: auto; padding-top: calc(var(--ui-unit) * 20); }
-.project-actions button, .project-confirm button { border: 0; background: transparent; padding: 0; color: #a9d1ff; font-size: calc(var(--ui-unit) * 12); font-weight: 700; text-align: left; }
-.project-actions button:hover:not(:disabled), .project-confirm button:hover { color: #d0e6ff; text-decoration: underline; }
-.project-actions button:disabled { color: #8997a4; cursor: default; }
-.project-actions .project-delete, .project-confirm button:first-of-type { color: #ffb9b4; }
+.project-actions > button, .project-confirm button { border: 0; background: transparent; padding: 0; color: #a9d1ff; font-size: calc(var(--ui-unit) * 12); font-weight: 700; text-align: left; }
+.project-actions > button:hover:not(:disabled), .project-confirm button:hover { color: #d0e6ff; text-decoration: underline; }
+.project-actions > button:disabled { color: #8997a4; cursor: default; }
+.project-actions > .project-delete, .project-confirm button:first-of-type { color: #ffb9b4; }
 .project-confirm { display: flex; flex-wrap: wrap; align-items: center; gap: calc(var(--ui-unit) * 8) calc(var(--ui-unit) * 12); margin-top: calc(var(--ui-unit) * 12); padding-top: calc(var(--ui-unit) * 11); border-top: 1px solid #4d4247; color: #e5ced0; font-size: calc(var(--ui-unit) * 12); }
 .project-feedback { margin-bottom: calc(var(--ui-unit) * 15); padding: calc(var(--ui-unit) * 11) calc(var(--ui-unit) * 13); color: #ffd4d0; background: #462a2e; border: 1px solid #8b555a; border-radius: calc(var(--ui-unit) * 8); font-size: calc(var(--ui-unit) * 13); }
 .project-editor { display: flex; flex-direction: column; align-items: stretch; gap: calc(var(--ui-unit) * 8); margin-bottom: calc(var(--ui-unit) * 18); padding: calc(var(--ui-unit) * 20); }

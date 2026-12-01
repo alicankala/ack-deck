@@ -1,4 +1,5 @@
 import { ActionMenu } from "./ActionMenu";
+import { DeleteConfirmBar } from "../../shared/DeleteConfirmBar";
 import { offerUndo } from "../recordUndo";
 import { PhoneMedia } from "./PhoneMedia";
 import { useEffect, useMemo, useRef, useState } from "react";
@@ -429,23 +430,11 @@ export function Notes({ initialId, createNew = false }: { initialId?: string; cr
                     </div>
 
                     {confirmDeleteId === note.id && (
-                      <div className="notes-delete-confirm is-sidebar" role="group" aria-label="Notu silme onayı">
-                        <span>Bu not silinsin mi?</span>
-                        <button
-                          type="button"
-                          className="button button-secondary"
-                          onClick={() => removeNoteById(note.id)}
-                        >
-                          Evet, sil
-                        </button>
-                        <button
-                          type="button"
-                          className="button button-secondary"
-                          onClick={() => setConfirmDeleteId(null)}
-                        >
-                          Vazgeç
-                        </button>
-                      </div>
+                      <DeleteConfirmBar
+                        label="Bu not silinsin mi?"
+                        onConfirm={() => removeNoteById(note.id)}
+                        onCancel={() => setConfirmDeleteId(null)}
+                      />
                     )}
                   </div>
                 );

@@ -1,4 +1,5 @@
 import { ActionMenu } from "./ActionMenu";
+import { DeleteConfirmBar } from "../../shared/DeleteConfirmBar";
 import { useEffect, useState } from "react";
 import { loadSubscriptions, saveSubscriptions } from "../subscriptionStore";
 import {
@@ -29,6 +30,7 @@ export function Subscriptions({ compact = false, onOpen, initialId }: { compact?
   const [error, setError] = useState("");
   const [draggedId, setDraggedId] = useState<string | null>(null);
   const [dragOverId, setDragOverId] = useState<string | null>(null);
+  const [deleteId, setDeleteId] = useState<string | null>(null);
 
   useEffect(() => {
     const refresh = () => setLoaded(loadSubscriptions());
@@ -449,21 +451,27 @@ export function Subscriptions({ compact = false, onOpen, initialId }: { compact?
                       type="button"
                       className="danger-action"
                       disabled={loaded.locked}
-                      onClick={() => {
-                        if (window.confirm("Yalnızca ACKDeck abonelik kaydı silinsin mi? Hizmet sağlayıcısındaki aboneliğiniz değişmez.")) {
-                          try {
-                            commit(loadSubscriptions().entries.filter(v => v.id !== s.id));
-                            offerUndo({ source: "subscriptions", record: s });
-                          } catch {
-                            setError("Abonelik silinemedi.");
-                          }
-                        }
-                      }}
+                      onClick={() => setDeleteId(s.id)}
                     >
                       Kaydı sil
                     </button>
                   </ActionMenu>
                 </div>
+                {deleteId === s.id && (
+                  <DeleteConfirmBar
+                    label="Bu abonelik kaydı silinsin mi?"
+                    onConfirm={() => {
+                      try {
+                        commit(loadSubscriptions().entries.filter(v => v.id !== s.id));
+                        offerUndo({ source: "subscriptions", record: s });
+                        setDeleteId(null);
+                      } catch {
+                        setError("Abonelik silinemedi.");
+                      }
+                    }}
+                    onCancel={() => setDeleteId(null)}
+                  />
+                )}
               </article>
             );
           })}

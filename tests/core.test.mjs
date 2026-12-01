@@ -755,7 +755,7 @@ test('desktop Notes redesign preserves persistence/shortcuts contract and uses m
   assert.equal(notesTsx.includes('notes-save-btn'), true);
   assert.equal(notesTsx.includes('notes-cancel-btn'), true);
   assert.equal(notesTsx.includes('copySelectedNote'), false);
-  assert.equal(notesTsx.includes('notes-delete-confirm'), true);
+  assert.equal(notesTsx.includes('DeleteConfirmBar'), true);
   assert.equal(notesTsx.includes('offerUndo'), true);
   assert.equal(notesTsx.includes('satır ·'), true);
 

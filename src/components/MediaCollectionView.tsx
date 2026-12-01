@@ -1,4 +1,5 @@
 import { useState } from "react";
+import { DeleteConfirmBar } from "../../shared/DeleteConfirmBar";
 import {
   effectiveMediaRating,
   MEDIA_STATUS_LABELS,
@@ -180,11 +181,11 @@ export function MediaCollectionView({
         </div>
 
         {deleteId === item.id && (
-          <div className="media-delete-confirm">
-            <span>Silinsin mi?</span>
-            <button type="button" onClick={() => onConfirmDelete(item.id)}>Evet</button>
-            <button type="button" onClick={() => onAskDelete(null)}>Vazgeç</button>
-          </div>
+          <DeleteConfirmBar
+            label="Bu kayıt silinsin mi?"
+            onConfirm={() => onConfirmDelete(item.id)}
+            onCancel={() => onAskDelete(null)}
+          />
         )}
       </article>
     );

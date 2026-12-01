@@ -292,18 +292,16 @@ function App() {
             onSnoozeTask={(row, mins) => void snooze(row, mins)}
             onSaveMutation={saveMutation}
             onDeleteTask={row => {
-              if (confirm("Bu görev silinsin mi?")) {
-                void saveMutation({
-                  mutationId: crypto.randomUUID(),
-                  kind: "tasks",
-                  id: row.id,
-                  baseVersion: row.version,
-                  data: null,
-                  deleted: true,
-                })
-                  .then(() => setUndo({ row, expires: Date.now() + 10000 }))
-                  .catch(e => setError(e.message));
-              }
+              void saveMutation({
+                mutationId: crypto.randomUUID(),
+                kind: "tasks",
+                id: row.id,
+                baseVersion: row.version,
+                data: null,
+                deleted: true,
+              })
+                .then(() => setUndo({ row, expires: Date.now() + 10000 }))
+                .catch(e => setError(e.message));
             }}
           />
         )}
@@ -343,18 +341,16 @@ function App() {
           }}
           onOpenSubscription={sub => setSubscriptionDraft(sub)}
           onDeleteSubscription={row => {
-            if (confirm("Yalnızca abonelik kaydı silinsin mi? Hizmet sağlayıcısındaki aboneliğiniz değişmez.")) {
-              void saveMutation({
-                mutationId: crypto.randomUUID(),
-                kind: "subscriptions",
-                id: row.id,
-                baseVersion: row.version,
-                data: null,
-                deleted: true,
-              })
-                .then(() => setUndo({ row, expires: Date.now() + 10000 }))
-                .catch(e => setError(e.message));
-            }
+            void saveMutation({
+              mutationId: crypto.randomUUID(),
+              kind: "subscriptions",
+              id: row.id,
+              baseVersion: row.version,
+              data: null,
+              deleted: true,
+            })
+              .then(() => setUndo({ row, expires: Date.now() + 10000 }))
+              .catch(e => setError(e.message));
           }}
           onUpdateStudyReminder={updateStudyReminder}
           onReorderNote={reorderNote}
