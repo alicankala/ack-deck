@@ -178,9 +178,9 @@
   color: var(--app-secondary, #cbd5e1);
 }
 
-.timing-hint {
-  margin-top: 5px !important;
-  color: var(--app-accent, #38bdf8) !important;
+.guide-rule-box p.timing-hint {
+  margin-top: 5px;
+  color: var(--app-accent, #38bdf8);
 }
 
 /* Dual Reading Grid */
@@ -313,12 +313,12 @@
   border-color: rgba(56, 189, 248, 0.3);
 }
 
-.surah-card-summary {
+.surah-card .surah-card-summary {
   width: 100%;
   background: none;
   border: none;
-  padding: 10px 14px !important;
-  min-height: 42px !important;
+  padding: 10px 14px;
+  min-height: 42px;
   display: flex;
   align-items: center;
   justify-content: space-between;

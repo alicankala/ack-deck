@@ -440,10 +440,11 @@
   color: var(--app-muted);
   flex-shrink: 0;
 }
+.mobile-sub-upcoming-row .mobile-sub-upcoming-name,
 .mobile-sub-upcoming-name {
-  font-size: 12px !important;
-  font-weight: 650 !important;
-  letter-spacing: 0 !important;
+  font-size: 12px;
+  font-weight: 650;
+  letter-spacing: 0;
   color: var(--app-text);
   overflow: hidden;
   text-overflow: ellipsis;

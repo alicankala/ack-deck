@@ -29,14 +29,14 @@
   display: block;
 }
 
-.prayer-guide-btn {
+.prayer-widget .prayer-guide-btn {
   background: rgba(245, 158, 11, 0.12);
   border: 1px solid rgba(245, 158, 11, 0.32);
   color: #fbbf24;
   font-size: 0.72rem;
   font-weight: 650;
   padding: 0.22rem 0.6rem;
-  min-height: 1.8rem !important;
+  min-height: 1.8rem;
   border-radius: 999px;
   cursor: pointer;
   transition: all 0.15s ease;
@@ -162,14 +162,14 @@
   padding: 0.15rem 0.35rem;
 }
 
-.prayer-nav-arrow {
+.prayer-date-nav .prayer-nav-arrow {
   background: transparent;
   border: none;
   color: var(--app-secondary, #b9cbe0);
   font-size: 0.95rem;
   font-weight: 700;
-  padding: 0.1rem 0.5rem !important;
-  min-height: 1.65rem !important;
+  padding: 0.1rem 0.5rem;
+  min-height: 1.65rem;
   border-radius: 0.35rem;
   cursor: pointer;
 }
@@ -190,13 +190,13 @@
   font-size: 0.76rem;
 }
 
-.prayer-today-jump {
+.prayer-date-center .prayer-today-jump {
   background: var(--app-accent-soft, rgba(56, 189, 248, 0.14));
   border: 1px solid var(--app-accent-border, rgba(56, 189, 248, 0.3));
   color: var(--app-accent, #38bdf8);
   font-size: 0.65rem;
-  padding: 0.08rem 0.4rem !important;
-  min-height: 1.45rem !important;
+  padding: 0.08rem 0.4rem;
+  min-height: 1.45rem;
   border-radius: 0.3rem;
   cursor: pointer;
 }
@@ -207,13 +207,13 @@
   gap: 0.3rem;
 }
 
-.prayer-check-btn {
+.prayer-check-grid .prayer-check-btn {
   display: flex;
   flex-direction: column;
   align-items: center;
   gap: 0.1rem;
-  padding: 0.35rem 0.15rem !important;
-  min-height: 3.1rem !important;
+  padding: 0.35rem 0.15rem;
+  min-height: 3.1rem;
   border-radius: 0.5rem;
   background: var(--app-field, rgba(255, 255, 255, 0.025));
   border: 1px solid var(--app-border, rgba(255, 255, 255, 0.08));

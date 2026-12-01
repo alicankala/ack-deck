@@ -154,7 +154,7 @@
   cursor: pointer;
   transition: all 0.12s ease;
   margin: 0 auto;
-  padding: 0 !important;
+  padding: 0;
   -webkit-tap-highlight-color: transparent;
 }
 
@@ -243,10 +243,11 @@
   }
 }
 
+button.active-bio-btn,
 .active-bio-btn {
-  background: rgba(52, 211, 153, 0.15) !important;
-  border-color: rgba(52, 211, 153, 0.4) !important;
-  color: #34d399 !important;
+  background: rgba(52, 211, 153, 0.15);
+  border-color: rgba(52, 211, 153, 0.4);
+  color: #34d399;
 }
 
 .danger-action-sm {

@@ -220,32 +220,32 @@
 
 /* Complete Warm-Paper Overrides for Projects, Tools, Settings, AI, Inbox, Prayer */
 :root[data-theme="light"] .project-card {
-  background: var(--app-surface) !important;
-  border-color: var(--app-border) !important;
-  color: var(--app-text) !important;
+  background: var(--app-surface);
+  border-color: var(--app-border);
+  color: var(--app-text);
   box-shadow: 0 1px 3px rgba(28, 25, 23, 0.06);
 }
 :root[data-theme="light"] .project-avatar {
-  background: var(--app-accent-soft) !important;
-  color: var(--app-accent) !important;
+  background: var(--app-accent-soft);
+  color: var(--app-accent);
 }
-:root[data-theme="light"] .project-number { color: var(--app-muted) !important; }
-:root[data-theme="light"] .project-info h3 button { color: var(--app-text) !important; }
-:root[data-theme="light"] .project-info p { color: var(--app-secondary) !important; }
-:root[data-theme="light"] .project-path { color: var(--app-muted) !important; }
-:root[data-theme="light"] .project-actions button {
-  background: var(--app-control) !important;
-  border: 1px solid var(--app-border-strong) !important;
-  color: var(--app-text) !important;
+:root[data-theme="light"] .project-number { color: var(--app-muted); }
+:root[data-theme="light"] .project-info h3 button { color: var(--app-text); }
+:root[data-theme="light"] .project-info p { color: var(--app-secondary); }
+:root[data-theme="light"] .project-path { color: var(--app-muted); }
+:root[data-theme="light"] .main-content .project-actions button {
+  background: var(--app-control);
+  border: 1px solid var(--app-border-strong);
+  color: var(--app-text);
 }
-:root[data-theme="light"] .project-actions button:hover:not(:disabled) {
-  background: var(--app-hover) !important;
-  color: var(--app-accent) !important;
+:root[data-theme="light"] .main-content .project-actions button:hover:not(:disabled) {
+  background: var(--app-hover);
+  color: var(--app-accent);
 }
 :root[data-theme="light"] .project-add {
-  background: var(--app-surface) !important;
-  border: 2px dashed var(--app-border-strong) !important;
-  color: var(--app-secondary) !important;
+  background: var(--app-surface);
+  border: 2px dashed var(--app-border-strong);
+  color: var(--app-secondary);
 }
 :root[data-theme="light"] .project-embedded-tools,
 :root[data-theme="light"] .speed-control,
@@ -254,9 +254,9 @@
 :root[data-theme="light"] .inbox-feed-card,
 :root[data-theme="light"] .inbox-feed-item,
 :root[data-theme="light"] .prayer-widget {
-  background: var(--app-surface) !important;
-  border-color: var(--app-border) !important;
-  color: var(--app-text) !important;
+  background: var(--app-surface);
+  border-color: var(--app-border);
+  color: var(--app-text);
 }
 :root[data-theme="light"] .pc-metric-tag {
   background: var(--app-control);
@@ -266,8 +266,8 @@
 
 /* Warm-Paper Overrides for Schedule, Pomodoro, and File Converter */
 :root[data-theme="light"] .dashboard-weekly-preview {
-  background: var(--app-surface) !important;
-  border-color: var(--app-border) !important;
+  background: var(--app-surface);
+  border-color: var(--app-border);
   box-shadow: 0 1px 3px rgba(28, 25, 23, 0.06);
 }
 :root[data-theme="light"] .week-mini-cell,
@@ -279,14 +279,14 @@
 :root[data-theme="light"] .converter-result-card,
 :root[data-theme="light"] .text-result-box,
 :root[data-theme="light"] .multi-image-dropzone {
-  background: var(--app-surface-elevated) !important;
-  border-color: var(--app-border) !important;
-  color: var(--app-text) !important;
+  background: var(--app-surface-elevated);
+  border-color: var(--app-border);
+  color: var(--app-text);
 }
 :root[data-theme="light"] .week-mini-cell:hover,
 :root[data-theme="light"] .target-format-btn:hover {
-  background: var(--app-hover) !important;
-  border-color: var(--app-border-strong) !important;
+  background: var(--app-hover);
+  border-color: var(--app-border-strong);
 }
 :root[data-theme="light"] .week-mini-cell.is-selected,
 :root[data-theme="light"] .pomodoro-modes button.is-active,
@@ -294,30 +294,30 @@
 :root[data-theme="light"] .converter-subtab-btn.is-active,
 :root[data-theme="light"] .converter-dropzone:hover,
 :root[data-theme="light"] .converter-dropzone.is-dragover {
-  background: var(--app-accent-soft) !important;
-  border-color: var(--app-accent-border) !important;
-  color: var(--app-accent) !important;
+  background: var(--app-accent-soft);
+  border-color: var(--app-accent-border);
+  color: var(--app-accent);
 }
 :root[data-theme="light"] .week-mini-cell.is-today .mini-cell-day {
-  color: var(--app-accent) !important;
+  color: var(--app-accent);
   font-weight: 700;
 }
 :root[data-theme="light"] .schedule-timeline-item,
 :root[data-theme="light"] .result-preview-box,
 :root[data-theme="light"] .multi-img-card {
-  background: var(--app-field) !important;
-  border-color: var(--app-border) !important;
-  color: var(--app-text) !important;
+  background: var(--app-field);
+  border-color: var(--app-border);
+  color: var(--app-text);
 }
 :root[data-theme="light"] .schedule-timeline-item.session-study {
-  border-left: 3px solid #0369a1 !important;
-  background: rgba(3, 105, 161, 0.08) !important;
+  border-left: 3px solid #0369a1;
+  background: rgba(3, 105, 161, 0.08);
 }
 :root[data-theme="light"] .schedule-timeline-item.session-task {
-  border-left: 3px solid #15803d !important;
-  background: rgba(21, 128, 61, 0.08) !important;
+  border-left: 3px solid #15803d;
+  background: rgba(21, 128, 61, 0.08);
 }
 :root[data-theme="light"] .schedule-timeline-item .timeline-clock {
-  color: var(--app-muted) !important;
+  color: var(--app-muted);
 }
 

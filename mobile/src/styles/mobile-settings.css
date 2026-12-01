@@ -305,21 +305,19 @@
   color: var(--app-text);
 }
 :root[data-theme="light"] .mobile-week-cell.is-selected {
-  background: var(--app-accent) !important;
-  color: #f8fafc !important;
-  border-color: var(--app-accent) !important;
+  background: var(--app-accent);
+  color: #f8fafc;
+  border-color: var(--app-accent);
 }
 :root[data-theme="light"] .mobile-week-cell.is-selected .mobile-week-cell-day,
 :root[data-theme="light"] .mobile-week-cell.is-selected .mobile-week-cell-num {
-  color: #f8fafc !important;
+  color: #f8fafc;
 }
 
-:root[data-theme="light"] input:not([type="checkbox"]):not([type="radio"]),
-:root[data-theme="light"] textarea,
-:root[data-theme="light"] select {
-  background: var(--app-field) !important;
-  border-color: var(--app-border-strong) !important;
-  color: var(--app-text) !important;
+:root[data-theme="light"] :where(input:not([type="checkbox"]):not([type="radio"]), textarea, select) {
+  background: var(--app-field);
+  border-color: var(--app-border-strong);
+  color: var(--app-text);
 }
 
 :root[data-theme="light"] .mobile-empty-card {

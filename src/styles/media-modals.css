@@ -674,7 +674,7 @@
 .editor-imdb-connected .media-imdb-badge {
   white-space: nowrap;
   flex-shrink: 0;
-  padding: 3px 8px !important;
+  padding: 3px 8px;
 }
 .editor-imdb-connected code {
   font-size: 0.75rem;
@@ -688,9 +688,11 @@
   font-size: 0.78rem;
   color: #94a3b8;
 }
+.editor-imdb-connected .editor-imdb-btn,
+.media-modal-body .editor-imdb-btn,
 .editor-imdb-btn {
-  padding: 0.4rem 0.8rem !important;
-  font-size: 0.78rem !important;
+  padding: 0.4rem 0.8rem;
+  font-size: 0.78rem;
   white-space: nowrap;
   flex-shrink: 0;
 }

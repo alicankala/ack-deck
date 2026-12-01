@@ -14,11 +14,13 @@
   font-weight: 600;
 }
 
+.task-item.study-task-row.is-study-attended,
 .study-task-row.is-study-attended {
-  border-color: rgba(52, 211, 153, 0.3) !important;
+  border-color: rgba(52, 211, 153, 0.3);
 }
+.task-item.study-task-row.is-study-skipped,
 .study-task-row.is-study-skipped {
-  border-color: rgba(248, 113, 113, 0.3) !important;
+  border-color: rgba(248, 113, 113, 0.3);
 }
 .study-task-row.is-study-skipped .task-open > span {
   text-decoration: line-through;

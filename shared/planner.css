@@ -9,7 +9,7 @@
 .calendar-nav-group button, .calendar-action-buttons button { min-height: 2.4rem; border: 1px solid #35465a; border-radius: .55rem; background: #1c2a3b; color: #d5e5f6; padding: .4rem .75rem; font-size: .82rem; font-weight: 550; }
 .calendar-nav-group button:hover, .calendar-action-buttons button:hover { background: #26384f; border-color: #526e8d; }
 .calendar-nav-group button:is(:first-child,:last-child) { min-width: 2.4rem; font-size: 1.15rem; padding: .2rem; }
-.calendar-this-month-btn { font-weight: 600 !important; }
+.calendar-nav-group .calendar-this-month-btn { font-weight: 600; }
 .calendar-action-buttons { display: flex; align-items: center; gap: .5rem; flex-wrap: wrap; }
 .calendar-legend { display: flex; flex-wrap: wrap; align-items: center; gap: .85rem; }
 .calendar-legend span { display: inline-flex; align-items: center; gap: .4rem; font-weight: 500; font-size: .78rem; }
@@ -26,7 +26,7 @@
 .calendar-event strong { font-size: .82rem; font-weight: 620; line-height: 1.35; overflow-wrap: break-word; word-break: normal; color: #f2f8ff; }
 .calendar-event span { font-size: .74rem; font-weight: 400; line-height: 1.35; color: #b7d0c8; overflow-wrap: break-word; word-break: normal; }
 .calendar-event small { font-size: .68rem; line-height: 1.35; color: #9cb3ca; overflow-wrap: break-word; }
-.calendar-event-program { color: #84b4a2 !important; font-size: .65rem !important; opacity: .9; }
+.calendar-event .calendar-event-program { color: #84b4a2; font-size: .65rem; opacity: .9; }
 .calendar-event.study { border-color: #2d5246; border-left-color: #6fd1ab; background: #162b26; }
 .calendar-event.study .calendar-event-time { color: #9de2c6; }
 .calendar-event.subscriptions { border-color: #524262; border-left-color: #b7a1df; background: #262136; }
@@ -250,12 +250,14 @@
   padding-top: 0;
   border-top: 0;
 }
+.study-programs button.study-delete-btn,
 .study-delete-btn {
-  color: #fca5a5 !important;
-  border-color: #7f1d1d !important;
+  color: #fca5a5;
+  border-color: #7f1d1d;
 }
+.study-programs button.study-delete-btn:hover,
 .study-delete-btn:hover {
-  background: #450a0a !important;
+  background: #450a0a;
 }
 .study-delete-confirm-inline {
   display: flex;

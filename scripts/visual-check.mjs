@@ -1,0 +1,176 @@
+#!/usr/bin/env node
+/**
+ * Zero-dependency visual verification runner for ACKDeck (desktop + mobile).
+ * Launches temporary Vite dev server(s) and headless Edge/Chrome via CDP,
+ * captures targeted screenshots, checks horizontal overflow & console errors,
+ * and tears down every spawned process cleanly.
+ *
+ * Usage:
+ *   node scripts/visual-check.mjs [--only=all|desktop|mobile] [--desktop-pages=home|all|home,tasks,...] [--mobile-pages=today|all|today,tasks,...] [--themes=dark,light] [--out=<dir>]
+ *   node scripts/visual-check.mjs --clean [--out=<dir>]
+ */
+import fs from "node:fs";
+import os from "node:os";
+import path from "node:path";
+import { parseCliArgs, withBrowserSession } from "./cdp-harness.mjs";
+
+const ROOT = process.cwd();
+const args = parseCliArgs();
+const outDir = args.out ? path.resolve(args.out) : path.join(os.tmpdir(), "ackdeck-visual-check");
+
+if (args.clean === "true") {
+  fs.rmSync(outDir, { recursive: true, force: true });
+  console.log(`Cleaned: ${outDir}`);
+  process.exit(0);
+}
+
+const ALL_DESKTOP_PAGES = ["home", "tasks", "notes", "media", "ai", "subscriptions", "projects", "inbox", "settings"];
+const ALL_MOBILE_PAGES = ["today", "tasks", "notes", "subscriptions", "media", "ai", "send", "settings"];
+
+const DESKTOP_PAGE_LABELS = {
+  home: "Ana Sayfa",
+  tasks: "Görevler",
+  notes: "Notlar",
+  media: "Koleksiyon",
+  ai: "ACK AI",
+  subscriptions: "Abonelikler",
+  projects: "Atölye",
+  inbox: "Gelenler",
+  settings: "Ayarlar",
+};
+
+const only = args.only || "all";
+const themes = (args.themes || "dark,light")
+  .split(",")
+  .map((s) => s.trim())
+  .filter((t) => t === "dark" || t === "light");
+const desktopPages =
+  args["desktop-pages"] === "all"
+    ? ALL_DESKTOP_PAGES
+    : (args["desktop-pages"] || "home")
+        .split(",")
+        .map((s) => s.trim())
+        .filter(Boolean);
+const mobilePages =
+  args["mobile-pages"] === "all"
+    ? ALL_MOBILE_PAGES
+    : (args["mobile-pages"] || "today")
+        .split(",")
+        .map((s) => s.trim())
+        .filter(Boolean);
+
+async function captureTarget(cdp, { name, url, width, height, mobile, theme, clickLabel, waitMs = 700, navigate = true }) {
+  cdp.consoleErrors = [];
+  await cdp.send("Emulation.setDeviceMetricsOverride", {
+    width,
+    height,
+    deviceScaleFactor: mobile ? 2 : 1,
+    mobile: Boolean(mobile),
+  });
+  if (navigate) {
+    await cdp.send("Page.navigate", { url });
+    await new Promise((r) => setTimeout(r, waitMs));
+  }
+
+  if (clickLabel) {
+    await cdp.send("Runtime.evaluate", {
+      expression: `(() => {
+        const btn = document.querySelector('button[aria-label=' + ${JSON.stringify(clickLabel)} + ']');
+        if (btn) btn.click();
+      })()`,
+      awaitPromise: false,
+    });
+    await new Promise((r) => setTimeout(r, 450));
+  }
+
+  if (theme) {
+    await cdp.send("Runtime.evaluate", {
+      expression: `document.documentElement.dataset.theme = ${JSON.stringify(theme)};`,
+      awaitPromise: false,
+    });
+    await new Promise((r) => setTimeout(r, 200));
+  }
+
+  const metrics = await cdp.evalJson(`
+    return {
+      scrollWidth: document.documentElement.scrollWidth,
+      clientWidth: document.documentElement.clientWidth,
+      overflowPx: Math.max(0, document.documentElement.scrollWidth - document.documentElement.clientWidth),
+      theme: document.documentElement.dataset.theme || "dark",
+      title: document.title
+    };
+  `);
+
+  const shot = await cdp.send("Page.captureScreenshot", { format: "png" });
+  const filePath = path.join(outDir, `${name}.png`);
+  fs.writeFileSync(filePath, Buffer.from(shot.data, "base64"));
+
+  return {
+    name,
+    file: filePath,
+    viewport: `${width}x${height}`,
+    theme: metrics?.theme || "dark",
+    overflowPx: metrics?.overflowPx ?? 0,
+    consoleErrors: cdp.getAppErrors(),
+  };
+}
+
+async function main() {
+  fs.mkdirSync(outDir, { recursive: true });
+  const needDesktop = only === "all" || only === "desktop";
+  const needMobile = only === "all" || only === "mobile";
+
+  const results = await withBrowserSession({ rootDir: ROOT, needDesktop, needMobile }, async ({ cdp, desktopPort, mobilePort }) => {
+    const out = [];
+    if (needDesktop) {
+      const base = `http://127.0.0.1:${desktopPort}/`;
+      let loadedDesktop = false;
+      for (const page of desktopPages) {
+        const label = DESKTOP_PAGE_LABELS[page];
+        const suffix = desktopPages.length === 1 && page === "home" ? "" : `-${page}`;
+        for (const theme of themes) {
+          out.push(
+            await captureTarget(cdp, {
+              name: `desktop${suffix}-${theme}`,
+              url: base,
+              width: 1440,
+              height: 900,
+              mobile: false,
+              theme,
+              clickLabel: label || undefined,
+              navigate: !loadedDesktop,
+              waitMs: loadedDesktop ? 350 : 900,
+            }),
+          );
+          loadedDesktop = true;
+        }
+      }
+    }
+    if (needMobile) {
+      for (const page of mobilePages) {
+        const suffix = mobilePages.length === 1 && page === "today" ? "" : `-${page}`;
+        for (const theme of themes) {
+          out.push(
+            await captureTarget(cdp, {
+              name: `mobile${suffix}-${theme}`,
+              url: `http://127.0.0.1:${mobilePort}/?preview=1&theme=${theme}&page=${encodeURIComponent(page)}`,
+              width: 390,
+              height: 844,
+              mobile: true,
+              theme,
+              waitMs: 550,
+            }),
+          );
+        }
+      }
+    }
+    return out;
+  });
+
+  console.log(JSON.stringify({ outDir, results }, null, 2));
+}
+
+main().catch((err) => {
+  console.error(err instanceof Error ? err.message : String(err));
+  process.exit(1);
+});

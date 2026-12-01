@@ -1071,24 +1071,52 @@ test('Task 10 Fix Round 1: useMobileAppController splits cleanly under size limi
       Date,
       Promise,
       require: (id) => {
+        const mediaStub = {
+          MEDIA_TYPE_ICONS: { movie: '🎬', series: '📺', book: '📚', game: '🎮' },
+          MEDIA_TYPE_LABELS: { movie: 'Film', series: 'Dizi', book: 'Kitap', game: 'Oyun' },
+          averageSeasonRating: (list) => (list && list.length ? Math.round((list.reduce((a, b) => a + b.rating, 0) / list.length) * 10) / 10 : undefined),
+          localMediaDate: () => '2026-11-29',
+        };
+        const mediaSearchStub = {
+          proxyPosterUrl: (u) => u,
+          searchMediaCatalog: async (type, q) => {
+            lookupCalls.push({ type, q });
+            return [{ title: 'Dune', suggestedType: 'movie', year: '2021', creator: 'Denis Villeneuve' }];
+          },
+          fetchMediaRating: async () => null,
+        };
         if (id === 'react') return hooks;
-        if (id === '../../shared/media') {
-          return {
-            MEDIA_TYPE_ICONS: { movie: '🎬', series: '📺', book: '📚', game: '🎮' },
-            MEDIA_TYPE_LABELS: { movie: 'Film', series: 'Dizi', book: 'Kitap', game: 'Oyun' },
-            averageSeasonRating: (list) => (list && list.length ? Math.round((list.reduce((a, b) => a + b.rating, 0) / list.length) * 10) / 10 : undefined),
-            localMediaDate: () => '2026-11-29',
-          };
-        }
-        if (id === '../../shared/mediaSearch') {
-          return {
-            proxyPosterUrl: (u) => u,
-            searchMediaCatalog: async (type, q) => {
-              lookupCalls.push({ type, q });
-              return [{ title: 'Dune', suggestedType: 'movie', year: '2021', creator: 'Denis Villeneuve' }];
+        if (id === '../../shared/media' || id === './media') return mediaStub;
+        if (id === '../../shared/mediaSearch' || id === './mediaSearch') return mediaSearchStub;
+        if (id === '../../shared/mediaForm') {
+          const formSrc = readFileSync(new URL('../../shared/mediaForm.ts', import.meta.url), 'utf8');
+          const formCompiled = ts.transpileModule(formSrc, {
+            compilerOptions: { module: ts.ModuleKind.CommonJS, target: ts.ScriptTarget.ES2022 },
+          }).outputText;
+          const formExports = {};
+          runInNewContext(formCompiled, {
+            exports: formExports,
+            window: {
+              setTimeout(fn) {
+                const id = timerId++;
+                pendingTimers.set(id, fn);
+                return id;
+              },
+              clearTimeout(id) {
+                pendingTimers.delete(id);
+              },
             },
-            fetchMediaRating: async () => null,
-          };
+            AbortController,
+            Date,
+            Promise,
+            require: (subId) => {
+              if (subId === 'react') return hooks;
+              if (subId === './media') return mediaStub;
+              if (subId === './mediaSearch') return mediaSearchStub;
+              throw new Error('Unexpected shared/mediaForm import: ' + subId);
+            },
+          });
+          return formExports;
         }
         throw new Error('Unexpected import: ' + id);
       },

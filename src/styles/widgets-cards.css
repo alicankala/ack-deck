@@ -201,7 +201,7 @@
 .match-item-title {
   font-size: 0.85rem;
   font-weight: 600;
-  color: rgba(236, 242, 248, 0.92);
+  color: var(--app-text);
   white-space: nowrap;
   overflow: hidden;
   text-overflow: ellipsis;
@@ -212,14 +212,14 @@
   align-items: center;
   gap: 0.35rem;
   font-size: 0.77rem;
-  color: #9fb0c3;
+  color: var(--app-muted);
   white-space: nowrap;
   overflow: hidden;
   text-overflow: ellipsis;
 }
 
 .match-when {
-  color: #cbd5e1;
+  color: var(--app-secondary);
   font-weight: 500;
 }
 

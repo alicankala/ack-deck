@@ -1,0 +1,313 @@
+/* Flow Chip Color Themes */
+.flow-chip.chip-intro {
+  background: rgba(56, 189, 248, 0.12);
+  color: #38bdf8;
+  border-color: rgba(56, 189, 248, 0.28);
+}
+
+.flow-chip.chip-fatiha {
+  background: rgba(16, 185, 129, 0.15);
+  color: #34d399;
+  border-color: rgba(16, 185, 129, 0.35);
+  font-weight: 700;
+}
+
+.flow-chip.chip-surah {
+  background: rgba(52, 211, 153, 0.12);
+  color: #6ee7b7;
+  border-color: rgba(52, 211, 153, 0.28);
+}
+
+.flow-chip.chip-kamet {
+  background: rgba(245, 158, 11, 0.2);
+  color: #fde047;
+  border-color: rgba(245, 158, 11, 0.45);
+  font-weight: 700;
+}
+
+.flow-chip.chip-dua {
+  background: rgba(168, 85, 247, 0.14);
+  color: #c084fc;
+  border-color: rgba(168, 85, 247, 0.3);
+}
+
+.flow-chip.chip-niyyah {
+  background: rgba(249, 115, 22, 0.12);
+  color: #fb923c;
+  border-color: rgba(249, 115, 22, 0.28);
+}
+
+.flow-chip.chip-action {
+  background: rgba(255, 255, 255, 0.06);
+  color: #e2e8f0;
+  border-color: rgba(255, 255, 255, 0.12);
+}
+
+.flow-chip.chip-tesbih {
+  background: rgba(14, 165, 233, 0.14);
+  color: #7dd3fc;
+  border-color: rgba(14, 165, 233, 0.3);
+}
+
+.flow-chip.chip-default {
+  background: rgba(255, 255, 255, 0.05);
+  color: var(--app-secondary, #cbd5e1);
+  border-color: var(--app-border, #243547);
+}
+
+/* Light Theme Adjustments for Flow Chips & Cards */
+:root[data-theme="light"] .steps-view-switcher {
+  background: #f1f5f9;
+  border-color: #cbd5e1;
+}
+
+:root[data-theme="light"] .flow-step-card {
+  background: #f8fafc;
+  border-color: #e2e8f0;
+}
+
+:root[data-theme="light"] .flow-step-badge-label {
+  color: #0f172a;
+}
+
+:root[data-theme="light"] .flow-step-note {
+  color: #64748b;
+}
+
+:root[data-theme="light"] .flow-chip.chip-intro {
+  background: #e0f2fe;
+  color: #0369a1;
+  border-color: #bae6fd;
+}
+
+:root[data-theme="light"] .flow-chip.chip-fatiha {
+  background: #dcfce7;
+  color: #15803d;
+  border-color: #bbf7d0;
+}
+
+:root[data-theme="light"] .flow-chip.chip-surah {
+  background: #ecfdf5;
+  color: #047857;
+  border-color: #a7f3d0;
+}
+
+:root[data-theme="light"] .flow-chip.chip-kamet {
+  background: #fef3c7;
+  color: #b45309;
+  border-color: #fde68a;
+}
+
+:root[data-theme="light"] .flow-chip.chip-dua {
+  background: #f3e8ff;
+  color: #7e22ce;
+  border-color: #e9d5ff;
+}
+
+:root[data-theme="light"] .flow-chip.chip-niyyah {
+  background: #ffedd5;
+  color: #c2410c;
+  border-color: #fed7aa;
+}
+
+:root[data-theme="light"] .flow-chip.chip-action {
+  background: #f1f5f9;
+  color: #334155;
+  border-color: #cbd5e1;
+}
+
+:root[data-theme="light"] .flow-chip.chip-tesbih {
+  background: #e0f2fe;
+  color: #0284c7;
+  border-color: #bae6fd;
+}
+
+:root[data-theme="light"] .flow-arrow {
+  color: #94a3b8;
+}
+
+/* Reading Switcher & Guide Accordions */
+.prayer-reading-section {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+.prayer-guide-modal .prayer-reading-tabs {
+  display: inline-flex;
+  align-self: flex-start;
+  background: rgba(0, 0, 0, 0.28);
+  border: 1px solid var(--app-border, #243547);
+  border-radius: 8px;
+  padding: 2px;
+  gap: 2px;
+}
+
+.prayer-guide-modal .prayer-reading-tab {
+  background: transparent;
+  border: none;
+  color: var(--app-muted, #94a3b8);
+  font-size: 0.72rem;
+  font-weight: 600;
+  padding: 4px 10px;
+  min-height: 28px;
+  border-radius: 6px;
+  cursor: pointer;
+  line-height: 1.2;
+}
+
+.prayer-guide-modal .prayer-reading-tab.is-active {
+  background: var(--app-accent, #38bdf8);
+  color: #0f172a;
+  font-weight: 700;
+}
+
+.prayer-guide-modal .guide-accordion-card {
+  background: rgba(255, 255, 255, 0.025);
+  border: 1px solid var(--app-border, #243547);
+  border-radius: 10px;
+  padding: 0;
+  overflow: hidden;
+}
+
+.prayer-guide-modal .guide-accordion-card.is-ayatel-kursi {
+  background: rgba(245, 158, 11, 0.05);
+  border-color: rgba(245, 158, 11, 0.35);
+}
+
+.prayer-guide-modal .guide-accordion-head {
+  width: 100%;
+  background: none;
+  border: none;
+  padding: 10px 12px;
+  min-height: 42px;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  cursor: pointer;
+  text-align: left;
+  color: inherit;
+}
+
+.surah-badge.is-highlight {
+  background: rgba(245, 158, 11, 0.2);
+  color: #fbbf24;
+}
+
+:root[data-theme="light"] .prayer-guide-modal .prayer-rules-toggle {
+  background: #f0f9ff;
+  border-color: #bae6fd;
+  color: #0369a1;
+}
+
+:root[data-theme="light"] .prayer-guide-modal .prayer-reading-tabs {
+  background: #f1f5f9;
+  border-color: #cbd5e1;
+}
+
+:root[data-theme="light"] .prayer-guide-modal .prayer-reading-tab {
+  color: #475569;
+}
+
+:root[data-theme="light"] .prayer-guide-modal .prayer-reading-tab.is-active {
+  background: #0284c7;
+  color: #ffffff;
+}
+
+:root[data-theme="light"] .prayer-guide-modal .guide-accordion-card {
+  background: #f8fafc;
+  border-color: #e2e8f0;
+}
+
+:root[data-theme="light"] .prayer-summary-chip {
+  background: #f1f5f9;
+  border-color: #cbd5e1;
+  color: #334155;
+}
+
+:root[data-theme="light"] .prayer-guide-header {
+  background: var(--app-surface, #f8fafc);
+  border-bottom-color: var(--app-border, #e2e8f0);
+}
+
+:root[data-theme="light"] .prayer-guide-title,
+:root[data-theme="light"] .selected-prayer-title,
+:root[data-theme="light"] .sub-heading {
+  color: var(--app-text, #0f172a);
+}
+
+:root[data-theme="light"] .prayer-guide-search-wrap,
+:root[data-theme="light"] .prayer-guide-tabs {
+  background: var(--app-surface, #f1f5f9);
+  border-bottom-color: var(--app-border, #e2e8f0);
+}
+
+:root[data-theme="light"] .prayer-guide-search-wrap input.prayer-guide-search-input {
+  background: #ffffff;
+  color: #0f172a;
+  border-color: #cbd5e1;
+}
+
+:root[data-theme="light"] .prayer-guide-tabs .prayer-tab-btn {
+  background: #ffffff;
+  color: #475569;
+  border-color: #cbd5e1;
+}
+
+:root[data-theme="light"] .prayer-guide-modal .prayer-guide-close {
+  background: rgba(15, 23, 42, 0.06);
+  border-color: #cbd5e1;
+  color: #475569;
+}
+
+:root[data-theme="light"] .prayer-choice-bar .prayer-choice-pill {
+  background: #ffffff;
+  border-color: #cbd5e1;
+  color: #475569;
+}
+
+:root[data-theme="light"] .prayer-choice-pill strong {
+  color: #0f172a;
+}
+
+:root[data-theme="light"] .prayer-choice-pill.is-selected strong {
+  color: var(--app-accent, #0284c7);
+}
+
+:root[data-theme="light"] .prayer-steps-box,
+:root[data-theme="light"] .text-column,
+:root[data-theme="light"] .guide-rule-box {
+  background: #f8fafc;
+  border-color: #e2e8f0;
+  color: #1e293b;
+}
+
+:root[data-theme="light"] .reading-text,
+:root[data-theme="light"] .meaning-text,
+:root[data-theme="light"] .arabic-text {
+  color: #0f172a;
+}
+
+:root[data-theme="light"] .arabic-text {
+  background: #f8fafc;
+  border-color: #e2e8f0;
+}
+
+:root[data-theme="light"] .prayer-guide-modal .surah-card,
+:root[data-theme="light"] .selected-prayer-card {
+  background: #ffffff;
+  border-color: #e2e8f0;
+}
+
+:root[data-theme="light"] .prayer-rule-banner {
+  background: #f0f9ff;
+  border-color: #bae6fd;
+  color: #0f172a;
+}
+
+:root[data-theme="light"] .prayer-rule-banner p,
+:root[data-theme="light"] .selected-prayer-desc,
+:root[data-theme="light"] .steps-ordered-list {
+  color: #334155;
+}

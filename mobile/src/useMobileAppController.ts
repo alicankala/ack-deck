@@ -1,4 +1,5 @@
 import { useEffect, useRef, useState } from "react";
+import { applyDevPreviewParams, isDevPreviewEnabled } from "./devPreview";
 import { useMobileHashRouting, useMobileStudyAttendance, useMobileWeather } from "./mobileAppHelpers";
 import { useMobileEditor } from "./useMobileEditor";
 import { useMobileSend } from "./useMobileSend";
@@ -70,6 +71,12 @@ export function useMobileAppController({ audio, setAudio, stopRecording }: UseMo
     setSendTab,
     setNotificationTask: editorState.setNotificationTask,
   });
+
+  useEffect(() => {
+    if (import.meta.env.DEV && isDevPreviewEnabled()) {
+      applyDevPreviewParams(setPage, setNotesTab, setSendTab);
+    }
+  }, []);
 
   useEffect(() => {
     window.scrollTo(0, 0);

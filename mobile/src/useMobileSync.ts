@@ -3,6 +3,7 @@ import { loadPrayerConfig, savePrayerConfig, shouldApplyRemotePrayerConfig, type
 import { migrateLegacyMobileStorage } from "./mobileAppHelpers";
 import type { MobileInboxItem } from "./MobileSendView";
 import { initAutoLockListener, isSecurityLocked } from "./mobileSecurity";
+import { buildDevPreviewState, isDevPreviewEnabled } from "./devPreview";
 import { api, emptyState, json, readState, saveState, synchronize, type MobileState } from "./store";
 
 type UseMobileSyncParams = {
@@ -72,12 +73,18 @@ export function useMobileSync({ stopRecordingRef }: UseMobileSyncParams) {
   }, []);
 
   async function commit(value: MobileState) {
+    if (import.meta.env.DEV && isDevPreviewEnabled()) {
+      ref.current = value;
+      setState(value);
+      return;
+    }
     await saveState(value);
     ref.current = value;
     setState(value);
   }
 
   async function refresh(value = ref.current, silent = false) {
+    if (import.meta.env.DEV && isDevPreviewEnabled()) return;
     if (!value.token || locked.current) return;
     locked.current = true;
     if (!silent) {
@@ -145,6 +152,16 @@ export function useMobileSync({ stopRecordingRef }: UseMobileSyncParams) {
   }
 
   useEffect(() => {
+    if (import.meta.env.DEV && isDevPreviewEnabled()) {
+      const preview = buildDevPreviewState();
+      ref.current = preview;
+      setState(preview);
+      setName(preview.name);
+      setOnline(true);
+      setIsLocked(false);
+      setReady(true);
+      return;
+    }
     let active = true;
     void readState()
       .then(async (value) => {
@@ -168,6 +185,7 @@ export function useMobileSync({ stopRecordingRef }: UseMobileSyncParams) {
   }, []);
 
   async function checkOnlineStatus() {
+    if (import.meta.env.DEV && isDevPreviewEnabled()) return;
     if (!ref.current.token || document.hidden || !navigator.onLine || locked.current) return;
     try {
       const res = await api<{ online: boolean }>(ref.current, "status");

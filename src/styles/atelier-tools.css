@@ -1,9 +1,9 @@
 /* Atölye 50/50 hizalama, Ağ & Portlar ve Çevirici ek stilleri */
 
-.projects-column-heading {
+.projects-split-layout .projects-column-heading {
   height: 2.5rem;
   min-height: 2.5rem;
-  margin-bottom: 0.9rem !important;
+  margin-bottom: 0.9rem;
 }
 
 .projects-column-controls {
@@ -19,8 +19,8 @@
   min-height: 0;
 }
 
-.projects-tools-pills-inline {
-  margin-bottom: 0 !important;
+.projects-tools-pills.projects-tools-pills-inline {
+  margin-bottom: 0;
   height: 2.25rem;
   box-sizing: border-box;
 }

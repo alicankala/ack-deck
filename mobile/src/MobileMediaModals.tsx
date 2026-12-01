@@ -1,20 +1,13 @@
-import { useEffect, useRef, useState, type FormEvent } from "react";
+import { type FormEvent } from "react";
 import {
-  averageSeasonRating,
   localMediaDate,
   MEDIA_TYPE_ICONS,
   MEDIA_TYPE_LABELS,
   type MediaItem,
   type MediaStatus,
-  type MediaType,
-  type SeasonRating,
 } from "../../shared/media";
-import {
-  fetchMediaRating,
-  proxyPosterUrl,
-  searchMediaCatalog,
-  type MediaSearchCandidate,
-} from "../../shared/mediaSearch";
+import { proxyPosterUrl } from "../../shared/mediaSearch";
+import { useMediaForm } from "../../shared/mediaForm";
 
 type MobileMediaFormModalProps = {
   editor: MediaItem;
@@ -36,137 +29,27 @@ export function MobileMediaFormModal({
   onSave,
   onDelete,
 }: MobileMediaFormModalProps) {
-  const [suggestions, setSuggestions] = useState<MediaSearchCandidate[]>([]);
-  const [searchingMeta, setSearchingMeta] = useState(false);
-  const [searchHasQueried, setSearchHasQueried] = useState(false);
-  const [manualRatingOverride, setManualRatingOverride] = useState<boolean>(() => {
-    const avg = averageSeasonRating(editor.seasonRatings);
-    return editor.rating !== undefined && avg !== undefined && Math.abs(editor.rating - avg) >= 0.01;
+  const {
+    suggestions,
+    searchingMeta,
+    searchHasQueried,
+    setSearchHasQueried,
+    seasonRatings,
+    seasonAvg,
+    isFollowingSeasonAvg,
+    handleAddSeason,
+    handleChangeSeasonRating,
+    handleRemoveSeason,
+    handleStatusChange,
+    handleRatingChange,
+    handleUseSeasonAverage,
+    triggerImmediateLookup,
+    applyCandidate,
+  } = useMediaForm({
+    editor,
+    initialSuppressLookup,
+    onChangeEditor,
   });
-  const suppressedLookupKeyRef = useRef<string | null>(
-    initialSuppressLookup ? `${editor.type}\0${editor.title.trim()}` : null
-  );
-
-  const seasonRatings = editor.seasonRatings ?? [];
-  const seasonAvg = editor.type === "series" ? averageSeasonRating(seasonRatings) : undefined;
-  const isFollowingSeasonAvg =
-    editor.type === "series" &&
-    editor.status === "completed" &&
-    seasonAvg !== undefined &&
-    !manualRatingOverride &&
-    editor.rating !== undefined &&
-    Math.abs(editor.rating - seasonAvg) < 0.01;
-
-  const updateSeasonRatings = (nextSeasons: SeasonRating[]) => {
-    const nextAvg = averageSeasonRating(nextSeasons);
-    const updated: MediaItem = {
-      ...editor,
-      seasonRatings: nextSeasons.length > 0 ? nextSeasons : undefined,
-    };
-    if (editor.status === "completed" && !manualRatingOverride && nextAvg !== undefined) {
-      updated.rating = nextAvg;
-    }
-    onChangeEditor(updated);
-  };
-
-  const handleAddSeason = () => {
-    const nextSeasonNum = seasonRatings.reduce((max, s) => Math.max(max, s.season), 0) + 1;
-    if (nextSeasonNum > 100) return;
-    updateSeasonRatings([...seasonRatings, { season: nextSeasonNum, rating: 8 }]);
-  };
-
-  const handleChangeSeasonRating = (season: number, value: number) => {
-    if (!Number.isFinite(value)) return;
-    const clamped = Math.max(1, Math.min(10, Math.round(value * 10) / 10));
-    updateSeasonRatings(
-      seasonRatings.map((s) => (s.season === season ? { ...s, rating: clamped } : s))
-    );
-  };
-
-  const handleRemoveSeason = (season: number) => {
-    updateSeasonRatings(seasonRatings.filter((s) => s.season !== season));
-  };
-
-  const triggerImmediateLookup = async (forcedQuery?: string) => {
-    const q = (forcedQuery ?? editor.title).trim();
-    if (q.length < 2) return;
-    setSearchingMeta(true);
-    try {
-      const res = await searchMediaCatalog(editor.type, q);
-      setSuggestions(res);
-      setSearchHasQueried(true);
-    } catch {
-      setSuggestions([]);
-      setSearchHasQueried(true);
-    } finally {
-      setSearchingMeta(false);
-    }
-  };
-
-  useEffect(() => {
-    const currentKey = `${editor.type}\0${editor.title.trim()}`;
-    if (suppressedLookupKeyRef.current === currentKey) {
-      return;
-    }
-    suppressedLookupKeyRef.current = null;
-    const q = editor.title.trim();
-    if (q.length < 2) {
-      setSuggestions([]);
-      setSearchingMeta(false);
-      setSearchHasQueried(false);
-      return;
-    }
-    const controller = new AbortController();
-    const timer = window.setTimeout(() => {
-      setSearchingMeta(true);
-      void searchMediaCatalog(editor.type, q, controller.signal)
-        .then((res) => {
-          if (!controller.signal.aborted) {
-            setSuggestions(res);
-            setSearchHasQueried(true);
-          }
-        })
-        .finally(() => {
-          if (!controller.signal.aborted) setSearchingMeta(false);
-        });
-    }, 380);
-    return () => {
-      window.clearTimeout(timer);
-      controller.abort();
-    };
-  }, [editor.type, editor.title]);
-
-  const applyCandidate = (cand: MediaSearchCandidate) => {
-    const nextType = (cand.suggestedType as MediaType) || editor.type;
-    const nextTitle = cand.title.slice(0, 160);
-    suppressedLookupKeyRef.current = `${nextType}\0${nextTitle.trim()}`;
-    const nextItem: MediaItem = {
-      ...editor,
-      type: nextType,
-      title: nextTitle,
-      posterUrl: cand.posterUrl || editor.posterUrl || "",
-      year: cand.year || editor.year || "",
-      creator: cand.creator || editor.creator || "",
-      progress: editor.progress?.trim() ? editor.progress : (cand.progressHint ?? ""),
-      imdbId: cand.imdbId || editor.imdbId,
-      imdbRating: cand.imdbRating || editor.imdbRating,
-    };
-    onChangeEditor(nextItem);
-    setSuggestions([]);
-    setSearchHasQueried(false);
-
-    if ((nextType === "movie" || nextType === "series") && nextItem.imdbId && !nextItem.imdbRating) {
-      void fetchMediaRating(nextItem.imdbId).then((rating) => {
-        if (typeof rating === "number" && rating > 0) {
-          onChangeEditor((curr) =>
-            curr && curr.id === nextItem.id
-              ? { ...curr, imdbRating: rating, imdbUpdatedAt: Date.now() }
-              : curr
-          );
-        }
-      });
-    }
-  };
 
   return (
     <div className="mobile-modal-overlay" onMouseDown={(e) => { if (e.target === e.currentTarget) onClose(); }} role="dialog" aria-modal="true">
@@ -334,25 +217,7 @@ export function MobileMediaFormModal({
               <select
                 className="mobile-media-field-input"
                 value={editor.status}
-                onChange={(e) => {
-                  const nextStatus = e.target.value as MediaStatus;
-                  const updated = { ...editor, status: nextStatus };
-                  if (nextStatus === "completed") {
-                    if (editor.type === "series" && seasonAvg !== undefined && !manualRatingOverride) {
-                      updated.rating = seasonAvg;
-                    } else if (updated.rating === undefined) {
-                      updated.rating = seasonAvg ?? 8;
-                    }
-                  } else if (nextStatus === "planned") {
-                    delete updated.rating;
-                    delete updated.completedDate;
-                    delete updated.seasonRatings;
-                  } else if (nextStatus === "in_progress") {
-                    delete updated.rating;
-                    delete updated.completedDate;
-                  }
-                  onChangeEditor(updated);
-                }}
+                onChange={(e) => handleStatusChange(e.target.value as MediaStatus)}
                 style={{ padding: "8px" }}
               >
                 <option value="planned">Listemde</option>
@@ -372,10 +237,7 @@ export function MobileMediaFormModal({
                       <button
                         type="button"
                         className="mobile-media-avg-btn"
-                        onClick={() => {
-                          setManualRatingOverride(false);
-                          onChangeEditor({ ...editor, rating: seasonAvg });
-                        }}
+                        onClick={handleUseSeasonAverage}
                       >
                         Ort: {seasonAvg}
                       </button>
@@ -389,13 +251,7 @@ export function MobileMediaFormModal({
                   step="0.1"
                   className="mobile-media-field-input"
                   value={editor.rating ?? seasonAvg ?? 8}
-                  onChange={(e) => {
-                    const val = Number(e.target.value);
-                    if (seasonAvg !== undefined && Math.abs(val - seasonAvg) >= 0.01) {
-                      setManualRatingOverride(true);
-                    }
-                    onChangeEditor({ ...editor, rating: val });
-                  }}
+                  onChange={(e) => handleRatingChange(Number(e.target.value))}
                   style={{ padding: "8px" }}
                 />
               </label>

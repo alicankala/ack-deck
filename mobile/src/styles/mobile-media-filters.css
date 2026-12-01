@@ -404,15 +404,16 @@
   border-color: var(--app-border-strong);
 }
 
+.mobile-media-row-sub .mobile-imdb-badge,
 .mobile-imdb-badge {
   display: inline-flex;
   align-items: center;
   gap: 4px;
-  padding: 1px 6px 1px 2px !important;
+  padding: 1px 6px 1px 2px;
   border-radius: 5px;
-  background: rgba(255, 255, 255, 0.06) !important;
+  background: rgba(255, 255, 255, 0.06);
   border: 1px solid rgba(255, 255, 255, 0.12);
-  color: var(--app-text) !important;
+  color: var(--app-text);
 }
 
 .mobile-imdb-stamp {
@@ -453,11 +454,12 @@
   font-weight: 550;
 }
 
+:root[data-theme="light"] .mobile-media-row-sub .mobile-imdb-badge,
 :root[data-theme="light"] .mobile-imdb-badge,
 :root[data-theme="light"] .mobile-media-row-sub .rating-tag {
-  background: var(--app-control) !important;
+  background: var(--app-control);
   border-color: var(--app-border-strong);
-  color: var(--app-text) !important;
+  color: var(--app-text);
 }
 
 :root[data-theme="light"] .mobile-media-row-sub .rating-star {

@@ -1,12 +1,10 @@
-import { useState, useEffect } from "react";
 import {
   type MediaItem,
-  type MediaType,
   MEDIA_TYPE_LABELS,
   MEDIA_TYPE_ICONS,
-  newMediaItem,
 } from "../../shared/media";
-import { proxyPosterUrl, searchMediaCatalog, fetchMediaRating } from "../../shared/mediaSearch";
+import { proxyPosterUrl } from "../../shared/mediaSearch";
+import { useMediaAiAssistant } from "../../shared/mediaAiAssistant";
 import { api, json, type MobileState } from "./store";
 
 type Props = {
@@ -19,15 +17,6 @@ type Props = {
   onError: (msg: string) => void;
 };
 
-type RecItem = {
-  title: string;
-  type: MediaType;
-  year?: string;
-  creator?: string;
-  reason: string;
-  added?: boolean;
-};
-
 export function MobileMediaAiAssistant({
   items,
   state,
@@ -37,201 +26,51 @@ export function MobileMediaAiAssistant({
   onNotice,
   onError,
 }: Props) {
-  const [activeMode, setActiveMode] = useState<"pick" | "recommend" | "custom">("pick");
-  const [typeFilter, setTypeFilter] = useState<MediaType | "all">("all");
-  const [pickedItem, setPickedItem] = useState<MediaItem | null>(null);
-  const [pickedFeedback, setPickedFeedback] = useState<string | null>(null);
-  const [loading, setLoading] = useState(false);
-  const [recs, setRecs] = useState<RecItem[]>([]);
-  const [customQuery, setCustomQuery] = useState("");
-  const [errorMessage, setErrorMessage] = useState<string | null>(null);
-
-  // Backlog pool
-  const plannedItems = items.filter(
-    (i) => i.status === "planned" && (typeFilter === "all" || i.type === typeFilter)
-  );
-
-  useEffect(() => {
-    if (activeMode === "pick" && !pickedItem && plannedItems.length > 0) {
-      handlePickNext();
-    }
-  }, [activeMode, typeFilter, plannedItems.length]);
-
-  function handlePickNext() {
-    if (plannedItems.length === 0) {
-      setPickedItem(null);
-      return;
-    }
-    const pool =
-      plannedItems.length > 1 && pickedItem
-        ? plannedItems.filter((i) => i.id !== pickedItem.id)
-        : plannedItems;
-    const randomChoice = pool[Math.floor(Math.random() * pool.length)];
-    setPickedItem(randomChoice);
-    setPickedFeedback(null);
-  }
-
-  async function handleStartItem(item: MediaItem) {
-    try {
-      await onUpdateItem({
-        ...item,
-        status: "in_progress",
-        progress: item.progress || "Başlandı",
-        updatedAt: Date.now(),
-      });
-      setPickedFeedback("🎉 'Devam Ediyor' durumuna alındı!");
-      onNotice("Eser 'Devam Ediyor' durumuna alındı.");
-    } catch {
-      onError("Durum güncellenemedi.");
-    }
-  }
-
-  async function handleGetRecommendations(customPrompt?: string) {
-    setLoading(true);
-    setErrorMessage(null);
-    setRecs([]);
-
-    // 0. Koleksiyon okunamadıysa veya hiç kayıt yoksa
-    if (!items || items.length === 0) {
-      setLoading(false);
-      setErrorMessage("Koleksiyon verisi okunamadı veya henüz hiç kayıt eklenmedi. Zevkini analiz edebilmem için önce koleksiyonuna eserler eklemelisin.");
-      return;
-    }
-
-    // 1. Diverse, recency-weighted favorites sampling (max 8 items for lean mobile tokens)
-    const completedHighRated = items
-      .filter((i) => i.status === "completed" && (i.rating ?? 0) >= 7)
-      .sort((a, b) => (b.completedDate || "").localeCompare(a.completedDate || "") || (b.updatedAt || 0) - (a.updatedAt || 0));
-
-    const sampledFavorites: MediaItem[] = [];
-    if (typeFilter !== "all") {
-      sampledFavorites.push(...completedHighRated.filter((i) => i.type === typeFilter).slice(0, 6));
-    } else {
-      const types: MediaType[] = ["movie", "series", "book", "game"];
-      for (const t of types) {
-        sampledFavorites.push(...completedHighRated.filter((i) => i.type === t).slice(0, 2));
-      }
-    }
-
-    // Yeterli veri yoksa kesinlikle cevap verme
-    if (!customPrompt && sampledFavorites.length === 0) {
-      setLoading(false);
-      setErrorMessage(
-        typeFilter === "all"
-          ? "Zevkine göre öneri yapabilmek için koleksiyonunda henüz yeterli veri bulunamadı. Zevkini analiz edebilmem için tamamladığın ve beğendiğin (7+ puan verdiğin) en az bir eser eklemelisin."
-          : `Zevkine göre öneri yapabilmek için koleksiyonunda ${MEDIA_TYPE_LABELS[typeFilter]} türünde henüz yeterli veri bulunamadı. Zevkini analiz edebilmem için tamamladığın ve beğendiğin (7+ puan verdiğin) en az bir ${MEDIA_TYPE_LABELS[typeFilter].toLowerCase()} eklemelisin.`
-      );
-      return;
-    }
-
-    const favoritesSummary = sampledFavorites
-      .map(
-        (i) =>
-          `${MEDIA_TYPE_LABELS[i.type]}: "${i.title}" (${i.rating}/10${i.creator ? `, ${i.creator}` : ""})`
-      )
-      .join("; ");
-
-    // 2. Prevent prompt bloating: only send the most recent 60 titles
-    const recentTitles = (
-      typeFilter === "all"
-        ? items.slice(0, 60)
-        : items.filter((i) => i.type === typeFilter).slice(0, 60)
-    )
-      .map((i) => i.title.toLowerCase().trim())
-      .filter(Boolean)
-      .join(", ");
-
-    const existingTitleSet = new Set(items.map((i) => i.title.toLowerCase().trim()));
-
-    const requestedTypeLabel =
-      typeFilter === "all"
-        ? "film, dizi, kitap veya oyun arasından dengeli"
-        : `${MEDIA_TYPE_LABELS[typeFilter]} türünde`;
-
-    const userInstructions = customPrompt
-      ? `Kullanıcının özel isteği: "${customPrompt.slice(0, 250)}".`
-      : `Kullanıcının geçmişte sevdiği bazı eserler: ${favoritesSummary || "Henüz kayıt yok, genel başyapıtlardan seç."}`;
-
-    const promptText = `${userInstructions}
-
-Şu eserleri KESİNLİKLE önerme (zaten listesinde var):
-${recentTitles || "Yok"}
-
-Kullanıcıya ${requestedTypeLabel} tam 2 adet nokta atışı, kaliteli yeni eser öner.
-YALNIZCA geçerli bir JSON dizisi formatında yanıt ver:
-[
-  {
-    "title": "Eser Adı",
-    "type": "${typeFilter === "all" ? "movie" : typeFilter}",
-    "year": "2020",
-    "creator": "Yönetmen / Yazar / Stüdyo",
-    "reason": "Neden seveceğini anlatan 1-2 cümlelik samimi açıklama."
-  }
-]`;
-
-    try {
+  const {
+    activeMode,
+    selectMode,
+    typeFilter,
+    selectTypeFilter,
+    plannedItems,
+    pickedItem,
+    pickedFeedback,
+    loading,
+    recs,
+    customQuery,
+    setCustomQuery,
+    errorMessage,
+    handlePickNext,
+    handleStartItem,
+    handleGetRecommendations,
+    handleAddRecToBacklog,
+  } = useMediaAiAssistant({
+    items,
+    onAddItem,
+    onUpdateItem,
+    requestRecommendations: async (promptText) => {
       const res = await api<{ reply?: string }>(
         state,
         "ai/chat",
-        json({ prompt: promptText, model: "fast" })
+        json({ prompt: promptText, model: "fast" }),
       );
-
-      const raw = (res.reply ?? "").replace(/```json/gi, "").replace(/```/g, "").trim();
-      const start = raw.indexOf("[");
-      const end = raw.lastIndexOf("]");
-      if (start !== -1 && end > start) {
-        const parsed = JSON.parse(raw.slice(start, end + 1)) as RecItem[];
-        const filtered = parsed.filter(
-          (r) => !existingTitleSet.has(r.title.toLowerCase().trim())
-        );
-        if (filtered.length > 0) {
-          setRecs(filtered);
-        } else {
-          setRecs(getMobileCuratedFallbacks(typeFilter).filter(r => !existingTitleSet.has(r.title.toLowerCase().trim())).slice(0, 2));
-        }
-      } else {
-        throw new Error("JSON çözümlenemedi.");
-      }
-    } catch {
-      setErrorMessage("Çevrimdışı kaliteli örnek öneriler hazırlandı.");
-      const fallbacks = getMobileCuratedFallbacks(typeFilter).filter(
-        (r) => !existingTitleSet.has(r.title.toLowerCase().trim())
-      );
-      setRecs(fallbacks.slice(0, 2));
-    } finally {
-      setLoading(false);
-    }
-  }
-
-  async function handleAddRecToBacklog(rec: RecItem, index: number) {
-    const newItem: MediaItem = {
-      ...newMediaItem(rec.type),
-      title: rec.title,
-      status: "planned",
-      year: rec.year,
-      creator: rec.creator,
-      review: rec.reason,
-    };
-
-    try {
-      const candidates = await searchMediaCatalog(rec.type, rec.title);
-      if (candidates.length > 0 && candidates[0].posterUrl) {
-        newItem.posterUrl = candidates[0].posterUrl;
-        if (!newItem.year && candidates[0].year) newItem.year = candidates[0].year;
-        if (!newItem.creator && candidates[0].creator) newItem.creator = candidates[0].creator;
-      }
-    } catch {}
-
-    try {
-      await onAddItem(newItem);
-      setRecs((prev) =>
-        prev.map((r, i) => (i === index ? { ...r, added: true } : r))
-      );
-      onNotice(`"${rec.title}" listene eklendi.`);
-    } catch {
-      onError("Kayıt listeye eklenemedi.");
-    }
-  }
+      return res.reply ?? "";
+    },
+    promptConfig: {
+      minRating: 7,
+      maxFavoritesSingleType: 6,
+      maxFavoritesPerTypeAll: 2,
+      maxRecentTitles: 60,
+      requestedCountLabel: "2",
+      includeReviewSnippet: false,
+      sanitizeCustomPrompt: (raw) => raw.slice(0, 250),
+    },
+    maxFallbackCount: 2,
+    fetchImdbRatingOnAdd: false,
+    startFeedbackMessage: "🎉 'Devam Ediyor' durumuna alındı!",
+    getFallbackErrorMessage: () => "Çevrimdışı kaliteli örnek öneriler hazırlandı.",
+    onNotice,
+    onError,
+  });
 
   return (
     <div className="mobile-modal-overlay" onMouseDown={(e) => { if (e.target === e.currentTarget) onClose(); }} role="dialog" aria-modal="true">
@@ -256,10 +95,7 @@ YALNIZCA geçerli bir JSON dizisi formatında yanıt ver:
             type="button"
             className={`pill-btn ${activeMode === "pick" ? "is-selected" : ""}`}
             style={{ fontSize: "11px", padding: "6px 4px", textAlign: "center" }}
-            onClick={() => {
-              setActiveMode("pick");
-              setErrorMessage(null);
-            }}
+            onClick={() => selectMode("pick")}
           >
             🎲 Listemden
           </button>
@@ -267,11 +103,7 @@ YALNIZCA geçerli bir JSON dizisi formatında yanıt ver:
             type="button"
             className={`pill-btn ${activeMode === "recommend" ? "is-selected" : ""}`}
             style={{ fontSize: "11px", padding: "6px 4px", textAlign: "center" }}
-            onClick={() => {
-              setActiveMode("recommend");
-              setErrorMessage(null);
-              // Explicit user action needed
-            }}
+            onClick={() => selectMode("recommend")}
           >
             ✨ Zevkime Göre
           </button>
@@ -279,10 +111,7 @@ YALNIZCA geçerli bir JSON dizisi formatında yanıt ver:
             type="button"
             className={`pill-btn ${activeMode === "custom" ? "is-selected" : ""}`}
             style={{ fontSize: "11px", padding: "6px 4px", textAlign: "center" }}
-            onClick={() => {
-              setActiveMode("custom");
-              setErrorMessage(null);
-            }}
+            onClick={() => selectMode("custom")}
           >
             💬 Özel İstek
           </button>
@@ -296,10 +125,7 @@ YALNIZCA geçerli bir JSON dizisi formatında yanıt ver:
               key={t}
               className={`pill-btn ${typeFilter === t ? "is-selected" : ""}`}
               style={{ fontSize: "11px", padding: "4px 8px" }}
-              onClick={() => {
-                setTypeFilter(t);
-                if (activeMode === "recommend") { setRecs([]); setErrorMessage(null); }
-              }}
+              onClick={() => selectTypeFilter(t)}
             >
               {t === "all" ? "Tümü" : `${MEDIA_TYPE_ICONS[t]} ${MEDIA_TYPE_LABELS[t]}`}
             </button>
@@ -322,9 +148,7 @@ YALNIZCA geçerli bir JSON dizisi formatında yanıt ver:
                   type="button"
                   className="mobile-button-primary"
                   style={{ marginTop: "12px", padding: "6px 14px", fontSize: "12px" }}
-                  onClick={() => {
-                    setActiveMode("recommend");
-                  }}
+                  onClick={() => selectMode("recommend")}
                 >
                   ✨ Zevkine Göre Eser Keşfet
                 </button>
@@ -518,30 +342,4 @@ YALNIZCA geçerli bir JSON dizisi formatında yanıt ver:
       </div>
     </div>
   );
-}
-
-function getMobileCuratedFallbacks(type: MediaType | "all"): RecItem[] {
-  const pool: Record<MediaType, RecItem[]> = {
-    movie: [
-      { title: "Arrival", type: "movie", year: "2016", creator: "Denis Villeneuve", reason: "Zihin açıcı kurgusu ve derin duygusal hikayesiyle modern bir bilimkurgu başyapıtı." },
-      { title: "Whiplash", type: "movie", year: "2014", creator: "Damien Chazelle", reason: "Tutku, hırs ve mükemmeliyetçilik üzerine soluksuz izlenen bir tempo şaheseri." },
-    ],
-    series: [
-      { title: "Severance", type: "series", year: "2022", creator: "Dan Erickson", reason: "Gizem dozu yüksek, özgün konseptiyle son yılların en zekice kurgulanmış dizisi." },
-      { title: "Chernobyl", type: "series", year: "2019", creator: "Craig Mazin", reason: "Gerçekçiliği ve atmosferik gerilimiyle nefes kesen 5 bölümlük bir mini dizi." },
-    ],
-    book: [
-      { title: "Dune", type: "book", year: "1965", creator: "Frank Herbert", reason: "Politika, ekoloji ve felsefeyi birleştiren eşsiz bir bilimkurgu klasiği." },
-      { title: "1984", type: "book", year: "1949", creator: "George Orwell", reason: "Gözetim toplumu ve insan psikolojisi üzerine zamansız bir başyapıt." },
-    ],
-    game: [
-      { title: "Hades", type: "game", year: "2020", creator: "Supergiant Games", reason: "Akıcı dövüş mekanikleri, mitolojik hikaye anlatımı ve kusursuz müzikleriyle bağımlılık yaratır." },
-      { title: "Disco Elysium", type: "game", year: "2019", creator: "ZA/UM", reason: "Eşi benzeri olmayan derinlikte diyalogları ve edebi kalitesiyle unutulmaz bir RPG." },
-    ],
-  };
-
-  if (type === "all") {
-    return [pool.movie[0], pool.series[0], pool.book[0], pool.game[0]];
-  }
-  return pool[type] || pool.movie;
 }

@@ -502,10 +502,10 @@
   white-space: nowrap;
 }
 
-.mobile-media-season-input {
+input.mobile-media-season-input {
   width: 100%;
   min-width: 0;
-  padding: 4px 6px !important;
+  padding: 4px 6px;
   text-align: center;
   font-size: 16px !important;
 }

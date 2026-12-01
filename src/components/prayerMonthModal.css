@@ -2,6 +2,7 @@
    Aylık Namaz Çetelesi Modalı (Masaüstü & Mobil Ortak — Odak Geçmişi Dili)
    ========================================================================== */
 
+.prayer-date-center .prayer-date-modal-trigger,
 .prayer-date-modal-trigger {
   display: inline-flex;
   align-items: center;
@@ -9,8 +10,8 @@
   background: transparent;
   border: 1px solid transparent;
   border-radius: 0.35rem;
-  padding: 0.14rem 0.45rem !important;
-  min-height: 1.55rem !important;
+  padding: 0.14rem 0.45rem;
+  min-height: 1.55rem;
   color: inherit;
   font-size: inherit;
   cursor: pointer;
@@ -96,11 +97,11 @@
   color: var(--app-muted, #94a3b8);
 }
 
-.pm-close {
+.pm-modal .pm-close {
   width: 2rem;
   height: 2rem;
-  min-height: 2rem !important;
-  padding: 0 !important;
+  min-height: 2rem;
+  padding: 0;
   border-radius: 0.55rem;
   border: 1px solid var(--app-border, rgba(255, 255, 255, 0.1));
   background: var(--app-control, rgba(255, 255, 255, 0.05));
@@ -174,11 +175,11 @@
   gap: 0.4rem;
 }
 
-.pm-nav-btn {
+.pm-month-switcher .pm-nav-btn {
   width: 28px;
   height: 28px;
-  min-height: 28px !important;
-  padding: 0 !important;
+  min-height: 28px;
+  padding: 0;
   border-radius: 0.48rem;
   border: 1px solid var(--app-border, rgba(255, 255, 255, 0.1));
   background: var(--app-field, rgba(255, 255, 255, 0.04));
@@ -210,9 +211,9 @@
   color: var(--app-text, #f8fafc);
 }
 
-.pm-pill-btn {
-  padding: 0.24rem 0.6rem !important;
-  min-height: 26px !important;
+.pm-cal-toolbar .pm-pill-btn {
+  padding: 0.24rem 0.6rem;
+  min-height: 26px;
   border-radius: 999px;
   border: 1px solid var(--app-accent-border, rgba(56, 189, 248, 0.3));
   background: var(--app-accent-soft, rgba(56, 189, 248, 0.12));
@@ -245,9 +246,9 @@
   display: block;
 }
 
-.pm-day-cell {
-  min-height: 42px !important;
-  padding: 0.25rem 0.15rem !important;
+.pm-calendar-grid .pm-day-cell {
+  min-height: 42px;
+  padding: 0.25rem 0.15rem;
   border-radius: 0.5rem;
   border: 1px solid rgba(148, 163, 184, 0.12);
   display: flex;
@@ -366,9 +367,9 @@
   color: #34d399;
 }
 
-.pm-jump-btn {
-  padding: 0.22rem 0.55rem !important;
-  min-height: 26px !important;
+.pm-modal .pm-jump-btn {
+  padding: 0.22rem 0.55rem;
+  min-height: 26px;
   border-radius: 0.45rem;
   border: 1px solid var(--app-border, rgba(255, 255, 255, 0.1));
   background: transparent;
@@ -384,14 +385,14 @@
   gap: 0.4rem;
 }
 
-.pm-prayer-btn {
+.pm-prayer-grid .pm-prayer-btn {
   display: flex;
   flex-direction: column;
   align-items: center;
   justify-content: center;
   gap: 0.2rem;
-  min-height: 48px !important;
-  padding: 0.4rem 0.25rem !important;
+  min-height: 48px;
+  padding: 0.4rem 0.25rem;
   border-radius: 0.6rem;
   border: 1px solid var(--app-border, rgba(255, 255, 255, 0.1));
   background: var(--app-field, rgba(255, 255, 255, 0.03));
@@ -465,17 +466,17 @@
     grid-template-columns: repeat(2, minmax(0, 1fr));
   }
 
-  .pm-day-cell {
-    min-height: 38px !important;
+  .pm-calendar-grid .pm-day-cell {
+    min-height: 38px;
   }
 
   .pm-prayer-grid {
     gap: 0.3rem;
   }
 
-  .pm-prayer-btn {
-    min-height: 44px !important;
+  .pm-prayer-grid .pm-prayer-btn {
+    min-height: 44px;
     font-size: 0.72rem;
-    padding: 0.35rem 0.15rem !important;
+    padding: 0.35rem 0.15rem;
   }
 }

@@ -67,8 +67,6 @@ import "./App.css";
 import "./styles/app-desktop-scale.css";
 import "./content-polish.css";
 import "./desktop-layout.css";
-import "./styles/light-theme.css";
-import "./styles/light-theme-components.css";
 import "./styles/dashboard-schedule.css";
 import "./styles/dashboard-tasks.css";
 import "./styles/pomodoro.css";
@@ -81,6 +79,8 @@ import "./styles/media-seasons.css";
 import "./styles/update-settings.css";
 import "./components/ackAi.css";
 import "./components/ackAi-messages.css";
+import "./styles/light-theme.css";
+import "./styles/light-theme-components.css";
 
 const LAST_PAGE_KEY = "ack-deck.last-active-page.v1";
 

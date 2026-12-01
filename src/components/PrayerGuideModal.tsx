@@ -1,12 +1,12 @@
-import { useState, useId, useEffect } from "react";
+import { Fragment, useEffect, useId, useRef, useState } from "react";
 import {
-  PRAYER_GUIDE_ITEMS,
   KAMET_INFO,
+  NAMAZ_DUALARI,
+  PRAYER_GUIDE_ITEMS,
   TESBIHAT_INFO,
   ZAMMI_SURELER,
-  NAMAZ_DUALARI,
-  type SurahOrDua,
 } from "../../shared/prayerGuideData";
+import { KametTesbihatTab, SurahOrDuaCard } from "./PrayerGuideParts";
 
 type TabKind = "rakats" | "kamet_tesbihat" | "surahs" | "duas";
 
@@ -16,7 +16,16 @@ function getChipClass(badge: string): string {
   if (b.includes("sübhaneke")) return "chip-intro";
   if (b.includes("fatiha")) return "chip-fatiha";
   if (b.includes("zamm-ı") || b.includes("sure")) return "chip-surah";
-  if (b.includes("oturuş") || b.includes("ettehiyyâtü") || b.includes("salli") || b.includes("bârik") || b.includes("rabbenâ") || b.includes("kunut")) return "chip-dua";
+  if (
+    b.includes("oturuş") ||
+    b.includes("ettehiyyâtü") ||
+    b.includes("salli") ||
+    b.includes("bârik") ||
+    b.includes("rabbenâ") ||
+    b.includes("kunut")
+  ) {
+    return "chip-dua";
+  }
   if (b.includes("tekbir") || b.includes("niyet")) return "chip-niyyah";
   if (b.includes("rükû") || b.includes("secde") || b.includes("selam")) return "chip-action";
   if (b.includes("tesbih")) return "chip-tesbih";
@@ -28,16 +37,11 @@ export function PrayerGuideModal({ onClose }: { onClose: () => void }) {
   const [search, setSearch] = useState("");
   const [selectedPrayerId, setSelectedPrayerId] = useState<string>("fajr");
   const [stepViewMode, setStepViewMode] = useState<"flow" | "text">("flow");
-  const [expandedItemIds, setExpandedItemIds] = useState<Record<string, boolean>>({
-    fatiha: true,
-    fil: true,
-    subhaneke: true,
-    kunut_1: true,
-  });
-
+  const [showRules, setShowRules] = useState(false);
+  const [expandedItemIds, setExpandedItemIds] = useState<Record<string, boolean>>({});
+  const contentRef = useRef<HTMLDivElement | null>(null);
   const titleId = useId();
 
-  // Close on Escape
   useEffect(() => {
     const handleKeyDown = (e: KeyboardEvent) => {
       if (e.key === "Escape") {
@@ -49,22 +53,23 @@ export function PrayerGuideModal({ onClose }: { onClose: () => void }) {
     return () => window.removeEventListener("keydown", handleKeyDown);
   }, [onClose]);
 
+  const q = search.trim().toLowerCase();
+  const isSearchActive = Boolean(q);
+
+  useEffect(() => {
+    if (contentRef.current) contentRef.current.scrollTop = 0;
+  }, [activeTab, selectedPrayerId, isSearchActive]);
+
   const toggleExpand = (id: string) => {
-    setExpandedItemIds((prev) => ({
-      ...prev,
-      [id]: !prev[id],
-    }));
+    setExpandedItemIds((prev) => ({ ...prev, [id]: !prev[id] }));
   };
 
-  const q = search.trim().toLowerCase();
-
-  // Search filter
   const matchedSurahs = ZAMMI_SURELER.filter(
     (s) =>
       !q ||
       s.title.toLowerCase().includes(q) ||
       s.turkishReading.toLowerCase().includes(q) ||
-      s.turkishMeaning.toLowerCase().includes(q)
+      s.turkishMeaning.toLowerCase().includes(q),
   );
 
   const matchedDuas = NAMAZ_DUALARI.filter(
@@ -72,7 +77,7 @@ export function PrayerGuideModal({ onClose }: { onClose: () => void }) {
       !q ||
       d.title.toLowerCase().includes(q) ||
       d.turkishReading.toLowerCase().includes(q) ||
-      d.turkishMeaning.toLowerCase().includes(q)
+      d.turkishMeaning.toLowerCase().includes(q),
   );
 
   const matchedPrayers = PRAYER_GUIDE_ITEMS.filter(
@@ -80,21 +85,24 @@ export function PrayerGuideModal({ onClose }: { onClose: () => void }) {
       !q ||
       p.title.toLowerCase().includes(q) ||
       p.description.toLowerCase().includes(q) ||
-      p.stepByStep.some((s) => s.toLowerCase().includes(q))
+      p.stepByStep.some((s) => s.toLowerCase().includes(q)),
   );
 
-  const isSearchActive = Boolean(q);
+  const autoExpandSearch = matchedSurahs.length + matchedDuas.length <= 2;
+  const currentPrayer =
+    PRAYER_GUIDE_ITEMS.find((p) => p.id === selectedPrayerId) || PRAYER_GUIDE_ITEMS[0];
 
   return (
     <div
       className="prayer-guide-overlay"
-      onMouseDown={(e) => { if (e.target === e.currentTarget) onClose(); }}
+      onMouseDown={(e) => {
+        if (e.target === e.currentTarget) onClose();
+      }}
       role="dialog"
       aria-modal="true"
       aria-labelledby={titleId}
     >
       <div className="prayer-guide-modal">
-        {/* Header */}
         <div className="prayer-guide-header">
           <div className="prayer-guide-title-box">
             <span className="prayer-guide-icon" aria-hidden="true">
@@ -115,14 +123,22 @@ export function PrayerGuideModal({ onClose }: { onClose: () => void }) {
             onClick={onClose}
             aria-label="Kapat"
           >
-            <svg width="12" height="12" viewBox="0 0 12 12" fill="none" stroke="currentColor" strokeWidth="1.7" strokeLinecap="round" aria-hidden="true">
+            <svg
+              width="12"
+              height="12"
+              viewBox="0 0 12 12"
+              fill="none"
+              stroke="currentColor"
+              strokeWidth="1.7"
+              strokeLinecap="round"
+              aria-hidden="true"
+            >
               <line x1="2.5" y1="2.5" x2="9.5" y2="9.5" />
               <line x1="9.5" y1="2.5" x2="2.5" y2="9.5" />
             </svg>
           </button>
         </div>
 
-        {/* Search Input */}
         <div className="prayer-guide-search-wrap">
           <span className="prayer-guide-search-icon" aria-hidden="true">
             🔍
@@ -146,7 +162,6 @@ export function PrayerGuideModal({ onClose }: { onClose: () => void }) {
           )}
         </div>
 
-        {/* Navigation Tabs */}
         {!isSearchActive && (
           <div className="prayer-guide-tabs" role="tablist">
             <button
@@ -188,16 +203,11 @@ export function PrayerGuideModal({ onClose }: { onClose: () => void }) {
           </div>
         )}
 
-        {/* Modal Body Content */}
-        <div className="prayer-guide-content">
-          {/* SEARCH RESULTS VIEW */}
+        <div className="prayer-guide-content" ref={contentRef}>
           {isSearchActive ? (
             <div className="prayer-guide-search-results">
-              <div className="search-results-info">
-                "{search}" için bulunan sonuçlar:
-              </div>
+              <div className="search-results-info">"{search}" için bulunan sonuçlar:</div>
 
-              {/* Matched Prayers */}
               {matchedPrayers.length > 0 && (
                 <div className="search-group">
                   <h4 className="search-group-title">🕌 Namazlar</h4>
@@ -224,7 +234,6 @@ export function PrayerGuideModal({ onClose }: { onClose: () => void }) {
                 </div>
               )}
 
-              {/* Matched Kamet or Tesbihat mention */}
               {(q.includes("kamet") || q.includes("ayet") || q.includes("tesbih")) && (
                 <div className="search-group">
                   <h4 className="search-group-title">📢 Kamet & Tesbihat</h4>
@@ -247,7 +256,6 @@ export function PrayerGuideModal({ onClose }: { onClose: () => void }) {
                 </div>
               )}
 
-              {/* Matched Surahs */}
               {matchedSurahs.length > 0 && (
                 <div className="search-group">
                   <h4 className="search-group-title">📖 Zamm-ı Sureler</h4>
@@ -255,14 +263,13 @@ export function PrayerGuideModal({ onClose }: { onClose: () => void }) {
                     <SurahOrDuaCard
                       key={surah.id}
                       item={surah}
-                      expanded={expandedItemIds[surah.id] ?? true}
+                      expanded={expandedItemIds[surah.id] ?? autoExpandSearch}
                       onToggle={() => toggleExpand(surah.id)}
                     />
                   ))}
                 </div>
               )}
 
-              {/* Matched Duas */}
               {matchedDuas.length > 0 && (
                 <div className="search-group">
                   <h4 className="search-group-title">🤲 Dualar</h4>
@@ -270,7 +277,7 @@ export function PrayerGuideModal({ onClose }: { onClose: () => void }) {
                     <SurahOrDuaCard
                       key={dua.id}
                       item={dua}
-                      expanded={expandedItemIds[dua.id] ?? true}
+                      expanded={expandedItemIds[dua.id] ?? autoExpandSearch}
                       onToggle={() => toggleExpand(dua.id)}
                     />
                   ))}
@@ -287,23 +294,40 @@ export function PrayerGuideModal({ onClose }: { onClose: () => void }) {
             </div>
           ) : (
             <>
-              {/* TAB 1: RAKATS & STEP-BY-STEP */}
               {activeTab === "rakats" && (
                 <div className="tab-pane-rakats">
-                  {/* Important Rule Banner */}
-                  <div className="prayer-rule-banner">
-                    <span className="banner-icon" aria-hidden="true">💡</span>
-                    <div>
-                      <strong>Farz ile Sünnet Arasındaki Temel Farklar:</strong>
-                      <p>
-                        • <strong>Zamm-ı Sure Kuralı:</strong> Sünnet namazlarda ve vitirde <u>her rekatta</u> Fatiha'dan sonra zamm-ı sure okunur.
-                        Farz namazlarda (öğle, ikindi, akşam, yatsı farzları) ise zamm-ı sure <u>yalnızca ilk 2 rekatta</u> okunur; 3. ve 4. rekatlarda <strong>sadece Fatiha</strong> okunur.<br />
-                        • <strong>Kamet:</strong> Yalnızca <strong>Farz</strong> namazlara başlamadan hemen önce erkekler tarafından okunur.
-                      </p>
-                    </div>
-                  </div>
+                  <button
+                    type="button"
+                    className="prayer-rules-toggle"
+                    onClick={() => setShowRules((v) => !v)}
+                    aria-expanded={showRules}
+                  >
+                    <span>💡 Farz / Sünnet Kuralları</span>
+                    <span className="expand-chevron" aria-hidden="true">
+                      {showRules ? "▴" : "▾"}
+                    </span>
+                  </button>
 
-                  {/* Prayer Selection Buttons */}
+                  {showRules && (
+                    <div className="prayer-rule-banner">
+                      <span className="banner-icon" aria-hidden="true">
+                        💡
+                      </span>
+                      <div>
+                        <strong>Farz ile Sünnet Arasındaki Temel Farklar:</strong>
+                        <p>
+                          • <strong>Zamm-ı Sure Kuralı:</strong> Sünnet namazlarda ve vitirde{" "}
+                          <u>her rekatta</u> Fatiha'dan sonra zamm-ı sure okunur. Farz namazlarda
+                          (öğle, ikindi, akşam, yatsı farzları) zamm-ı sure{" "}
+                          <u>yalnızca ilk 2 rekatta</u> okunur; 3. ve 4. rekatlarda{" "}
+                          <strong>sadece Fatiha</strong> okunur.
+                          <br />• <strong>Kamet:</strong> Yalnızca <strong>Farz</strong> namazlara
+                          başlamadan hemen önce erkekler tarafından okunur.
+                        </p>
+                      </div>
+                    </div>
+                  )}
+
                   <div className="prayer-choice-bar">
                     {PRAYER_GUIDE_ITEMS.map((item) => (
                       <button
@@ -321,231 +345,137 @@ export function PrayerGuideModal({ onClose }: { onClose: () => void }) {
                     ))}
                   </div>
 
-                  {/* Selected Prayer Detail */}
-                  {(() => {
-                    const current =
-                      PRAYER_GUIDE_ITEMS.find((p) => p.id === selectedPrayerId) ||
-                      PRAYER_GUIDE_ITEMS[0];
-                    return (
-                      <div className="selected-prayer-card">
-                        <div className="selected-prayer-head">
-                          <div>
-                            <h3 className="selected-prayer-title">
-                              {current.title}{" "}
-                              <span className="total-rakat-tag">
-                                Toplam {current.totalRakats} Rekat
-                              </span>
-                            </h3>
-                            <span className="selected-prayer-time">
-                              🕒 Vakti: {current.timeLabel}
+                  <div className="selected-prayer-card">
+                    <div className="selected-prayer-head">
+                      <h3 className="selected-prayer-title">
+                        {currentPrayer.title}{" "}
+                        <span className="total-rakat-tag">
+                          Toplam {currentPrayer.totalRakats} Rekat
+                        </span>
+                      </h3>
+                      <span className="selected-prayer-time">
+                        🕒 Vakti: {currentPrayer.timeLabel}
+                      </span>
+                    </div>
+
+                    <p className="selected-prayer-desc">{currentPrayer.description}</p>
+
+                    <div className="prayer-summary-strip" aria-label="Kılınış özeti">
+                      {currentPrayer.sections.map((sec, idx) => (
+                        <Fragment key={idx}>
+                          {idx > 0 && (
+                            <span className="flow-arrow" aria-hidden="true">
+                              →
                             </span>
-                          </div>
+                          )}
+                          {sec.hasKametBefore && (
+                            <>
+                              <span className="prayer-summary-chip is-kamet">🔔 Kamet</span>
+                              <span className="flow-arrow" aria-hidden="true">
+                                →
+                              </span>
+                            </>
+                          )}
+                          <span className={`prayer-summary-chip is-${sec.type}`}>
+                            {sec.name}
+                          </span>
+                        </Fragment>
+                      ))}
+                    </div>
+
+                    <div className="prayer-steps-box">
+                      <div className="steps-header-row">
+                        <h4 className="sub-heading" style={{ margin: 0 }}>
+                          Adım Adım Kılınış:
+                        </h4>
+                        <div className="steps-view-switcher" role="group" aria-label="Kılınış görünüm modu">
+                          <button
+                            type="button"
+                            className={`view-switch-btn ${stepViewMode === "flow" ? "is-active" : ""}`}
+                            onClick={() => setStepViewMode("flow")}
+                          >
+                            🔲 Görsel Akış
+                          </button>
+                          <button
+                            type="button"
+                            className={`view-switch-btn ${stepViewMode === "text" ? "is-active" : ""}`}
+                            onClick={() => setStepViewMode("text")}
+                          >
+                            📝 Detaylı Cümleler
+                          </button>
                         </div>
+                      </div>
 
-                        <p className="selected-prayer-desc">{current.description}</p>
-
-                        {/* Section Breakdown (Sunnah / Fard / Kamet) */}
-                        <div className="prayer-breakdown-list">
-                          <h4 className="sub-heading">Kılınış Sırası ve Bölümler:</h4>
-                          {current.sections.map((sec, idx) => (
+                      {stepViewMode === "flow" && currentPrayer.rekatFlow ? (
+                        <div className="prayer-flow-list">
+                          {currentPrayer.rekatFlow.map((step, idx) => (
                             <div
                               key={idx}
-                              className={`prayer-section-row is-${sec.type} ${sec.hasKametBefore ? "with-kamet-badge" : ""}`}
+                              className={`prayer-flow-item ${step.isKamet ? "is-kamet-item" : ""}`}
                             >
-                              <div className="section-main-info">
-                                <span className={`type-badge is-${sec.type}`}>
-                                  {sec.typeLabel}
-                                </span>
-                                <strong>{sec.name}</strong>
-                              </div>
-                              {sec.hasKametBefore && (
-                                <div className="kamet-alert-inline">
-                                  🔔 <strong>Farz Öncesi Kamet Getirilir</strong> (Erkekler için)
+                              {step.sectionTitle && (
+                                <div className="flow-section-divider">
+                                  <span className="divider-icon">🔹</span>
+                                  <span className="divider-text">{step.sectionTitle}</span>
                                 </div>
                               )}
-                              {sec.notes && <p className="section-note">{sec.notes}</p>}
+                              <div className="flow-step-card">
+                                <div className="flow-step-top">
+                                  <strong className="flow-step-badge-label">
+                                    {step.rekatLabel}
+                                  </strong>
+                                  {step.note && <span className="flow-step-note">{step.note}</span>}
+                                </div>
+                                <div className="flow-chips-row">
+                                  {step.badges.map((badge, bIdx) => (
+                                    <span key={bIdx} className="flow-chip-group">
+                                      <span className={`flow-chip ${getChipClass(badge)}`}>
+                                        {badge}
+                                      </span>
+                                      {bIdx < step.badges.length - 1 && (
+                                        <span className="flow-arrow" aria-hidden="true">
+                                          ➔
+                                        </span>
+                                      )}
+                                    </span>
+                                  ))}
+                                </div>
+                              </div>
                             </div>
                           ))}
                         </div>
-
-                        {/* Step By Step Guide (Visual Chip Flow or Detailed Text) */}
-                        <div className="prayer-steps-box">
-                          <div className="steps-header-row">
-                            <h4 className="sub-heading" style={{ margin: 0 }}>Adım Adım Kılınış:</h4>
-                            <div className="steps-view-switcher" role="group" aria-label="Kılınış görünüm modu">
-                              <button
-                                type="button"
-                                className={`view-switch-btn ${stepViewMode === "flow" ? "is-active" : ""}`}
-                                onClick={() => setStepViewMode("flow")}
-                                title="Hap kutucuklu görsel akış şeması"
-                              >
-                                🔲 Görsel Akış
-                              </button>
-                              <button
-                                type="button"
-                                className={`view-switch-btn ${stepViewMode === "text" ? "is-active" : ""}`}
-                                onClick={() => setStepViewMode("text")}
-                                title="Detaylı cümleler"
-                              >
-                                📝 Detaylı Cümleler
-                              </button>
-                            </div>
-                          </div>
-
-                          {stepViewMode === "flow" && current.rekatFlow ? (
-                            <div className="prayer-flow-list">
-                              {current.rekatFlow.map((step, idx) => (
-                                <div key={idx} className={`prayer-flow-item ${step.isKamet ? "is-kamet-item" : ""}`}>
-                                  {step.sectionTitle && (
-                                    <div className="flow-section-divider">
-                                      <span className="divider-icon">🔹</span>
-                                      <span className="divider-text">{step.sectionTitle}</span>
-                                    </div>
-                                  )}
-                                  <div className="flow-step-card">
-                                    <div className="flow-step-top">
-                                      <strong className="flow-step-badge-label">{step.rekatLabel}</strong>
-                                      {step.note && <span className="flow-step-note">{step.note}</span>}
-                                    </div>
-                                    <div className="flow-chips-row">
-                                      {step.badges.map((badge, bIdx) => (
-                                        <span key={bIdx} className="flow-chip-group">
-                                          <span className={`flow-chip ${getChipClass(badge)}`}>{badge}</span>
-                                          {bIdx < step.badges.length - 1 && (
-                                            <span className="flow-arrow" aria-hidden="true">➔</span>
-                                          )}
-                                        </span>
-                                      ))}
-                                    </div>
-                                  </div>
-                                </div>
-                              ))}
-                            </div>
-                          ) : (
-                            <ol className="steps-ordered-list">
-                              {current.stepByStep.map((step, idx) => (
-                                <li
-                                  key={idx}
-                                  className={step.includes("KAMET") ? "step-highlight-kamet" : ""}
-                                >
-                                  {step}
-                                </li>
-                              ))}
-                            </ol>
-                          )}
-                        </div>
-                      </div>
-                    );
-                  })()}
+                      ) : (
+                        <ol className="steps-ordered-list">
+                          {currentPrayer.stepByStep.map((step, idx) => (
+                            <li
+                              key={idx}
+                              className={step.includes("KAMET") ? "step-highlight-kamet" : ""}
+                            >
+                              {step}
+                            </li>
+                          ))}
+                        </ol>
+                      )}
+                    </div>
+                  </div>
                 </div>
               )}
 
-              {/* TAB 2: KAMET & TESBIHAT & AYETEL KURSI */}
               {activeTab === "kamet_tesbihat" && (
-                <div className="tab-pane-kamet">
-                  {/* KAMET SECTION */}
-                  <div className="guide-card kamet-card">
-                    <div className="guide-card-header">
-                      <span className="guide-card-icon">🔔</span>
-                      <div>
-                        <h3>{KAMET_INFO.title}</h3>
-                        <span className="guide-card-badge">Farz Öncesi</span>
-                      </div>
-                    </div>
-
-                    <div className="guide-rule-box">
-                      <strong>Hükmü ve Zamanı:</strong>
-                      <p>{KAMET_INFO.rule}</p>
-                      <p className="timing-hint">⏰ <strong>Ne Zaman?:</strong> {KAMET_INFO.timing}</p>
-                    </div>
-
-                    <div className="dual-reading-grid">
-                      <div className="text-column">
-                        <span className="column-label">Türkçe Okunuşu:</span>
-                        <pre className="reading-text">{KAMET_INFO.turkishReading}</pre>
-                      </div>
-                      <div className="text-column meaning-col">
-                        <span className="column-label">Türkçe Anlamı (Meali):</span>
-                        <pre className="meaning-text">{KAMET_INFO.turkishMeaning}</pre>
-                      </div>
-                    </div>
-                  </div>
-
-                  {/* TESBIHAT & AYETEL KURSI SECTION */}
-                  <div className="guide-card tesbihat-card" style={{ marginTop: "16px" }}>
-                    <div className="guide-card-header">
-                      <span className="guide-card-icon">📿</span>
-                      <div>
-                        <h3>{TESBIHAT_INFO.title}</h3>
-                        <span className="guide-card-badge">Namaz Tamamlanınca</span>
-                      </div>
-                    </div>
-
-                    <p className="guide-card-desc">{TESBIHAT_INFO.rule}</p>
-
-                    <div className="tesbihat-steps-list">
-                      {TESBIHAT_INFO.steps.map((st, idx) => (
-                        <div
-                          key={idx}
-                          className={`tesbihat-step-card ${st.isAyatelKursi ? "is-ayatel-kursi" : ""}`}
-                        >
-                          <div className="step-card-top">
-                            <strong className="step-card-title">{st.title}</strong>
-                            <small className="step-card-timing">{st.timing}</small>
-                          </div>
-
-                          {st.isAyatelKursi && (
-                            <div className="ayatel-kursi-badge">
-                              ✨ <strong>Âyet-el Kürsî (Bakara Suresi 255. Ayet)</strong>
-                              <p>
-                                Peygamber Efendimiz (s.a.v.) buyurmuştur: <em>"Her farz namazın ardından Âyet-el Kürsî'yi okuyan kimsenin cennete girmesine ancak ölüm engel olur."</em>
-                              </p>
-                            </div>
-                          )}
-
-                          {st.arabic && (
-                            <div className="arabic-text" dir="rtl">
-                              {st.arabic}
-                            </div>
-                          )}
-
-                          <div className="dual-reading-grid">
-                            <div className="text-column">
-                              <span className="column-label">Türkçe Okunuşu:</span>
-                              <pre className="reading-text">{st.turkishReading}</pre>
-                            </div>
-                            <div className="text-column meaning-col">
-                              <span className="column-label">Türkçe Anlamı:</span>
-                              <pre className="meaning-text">{st.turkishMeaning}</pre>
-                            </div>
-                          </div>
-                        </div>
-                      ))}
-                    </div>
-                  </div>
-                </div>
+                <KametTesbihatTab expandedItemIds={expandedItemIds} onToggle={toggleExpand} />
               )}
 
-              {/* TAB 3: ZAMM-I SURELER */}
               {activeTab === "surahs" && (
                 <div className="tab-pane-surahs">
-                  <div className="prayer-rule-banner">
-                    <span className="banner-icon" aria-hidden="true">📖</span>
-                    <div>
-                      <strong>Zamm-ı Sure Kuralları:</strong>
-                      <p>
-                        • Fatiha suresinden sonra Kur'an-ı Kerim'den en az 3 kısa ayet veya 1 uzun ayet okumak vaciptir.<br />
-                        • Rekatlarda sure okurken Mushaf tertibine (sırasına) dikkat etmek sünnettir (örneğin 1. rekatta Fil, 2. rekatta Kureyş veya Kevser).
-                      </p>
-                    </div>
-                  </div>
-
+                  <p className="prayer-tab-hint">
+                    📖 Fatiha'dan sonra en az 3 kısa ayet veya 1 uzun ayet okunur; okumak için sureye dokunun.
+                  </p>
                   <div className="surahs-list">
                     {ZAMMI_SURELER.map((surah) => (
                       <SurahOrDuaCard
                         key={surah.id}
                         item={surah}
-                        expanded={expandedItemIds[surah.id] ?? false}
+                        expanded={Boolean(expandedItemIds[surah.id])}
                         onToggle={() => toggleExpand(surah.id)}
                       />
                     ))}
@@ -553,25 +483,17 @@ export function PrayerGuideModal({ onClose }: { onClose: () => void }) {
                 </div>
               )}
 
-              {/* TAB 4: NAMAZ DUALARI */}
               {activeTab === "duas" && (
                 <div className="tab-pane-duas">
-                  <div className="prayer-rule-banner">
-                    <span className="banner-icon" aria-hidden="true">🤲</span>
-                    <div>
-                      <strong>Namazda Okunan Temel Dualar:</strong>
-                      <p>
-                        Sübhaneke (başlangıçta), Ettehiyyâtü (tüm oturuşlarda), Allâhümme Salli-Bârik ve Rabbenâ duaları (son oturuşta), Kunut duaları ise vitir namazının 3. rekatında okunur.
-                      </p>
-                    </div>
-                  </div>
-
+                  <p className="prayer-tab-hint">
+                    🤲 Namazın başlangıcında, oturuşlarda ve vitirde okunan dualar; okumak için seçin.
+                  </p>
                   <div className="duas-list">
                     {NAMAZ_DUALARI.map((dua) => (
                       <SurahOrDuaCard
                         key={dua.id}
                         item={dua}
-                        expanded={expandedItemIds[dua.id] ?? false}
+                        expanded={Boolean(expandedItemIds[dua.id])}
                         onToggle={() => toggleExpand(dua.id)}
                       />
                     ))}
@@ -583,61 +505,5 @@ export function PrayerGuideModal({ onClose }: { onClose: () => void }) {
         </div>
       </div>
     </div>
-  );
-}
-
-function SurahOrDuaCard({
-  item,
-  expanded,
-  onToggle,
-}: {
-  item: SurahOrDua;
-  expanded: boolean;
-  onToggle: () => void;
-}) {
-  return (
-    <article className={`surah-card ${expanded ? "is-expanded" : ""}`}>
-      <button
-        type="button"
-        className="surah-card-summary"
-        onClick={onToggle}
-        aria-expanded={expanded}
-      >
-        <div className="surah-title-meta">
-          <span className="surah-badge">{item.categoryLabel}</span>
-          <strong>{item.title}</strong>
-        </div>
-        <div className="surah-toggle-actions">
-          <small className="when-read-hint">{item.whenRead}</small>
-          <span className="expand-chevron" aria-hidden="true">
-            {expanded ? "▴" : "▾"}
-          </span>
-        </div>
-      </button>
-
-      {expanded && (
-        <div className="surah-card-details">
-          {item.whenRead && (
-            <p className="when-read-detail">📌 {item.whenRead}</p>
-          )}
-          {item.arabic && (
-            <div className="arabic-text" dir="rtl">
-              {item.arabic}
-            </div>
-          )}
-
-          <div className="dual-reading-grid">
-            <div className="text-column">
-              <span className="column-label">Türkçe Okunuşu:</span>
-              <pre className="reading-text">{item.turkishReading}</pre>
-            </div>
-            <div className="text-column meaning-col">
-              <span className="column-label">Türkçe Anlamı:</span>
-              <pre className="meaning-text">{item.turkishMeaning}</pre>
-            </div>
-          </div>
-        </div>
-      )}
-    </article>
   );
 }

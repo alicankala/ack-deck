@@ -269,8 +269,8 @@
 
 /* Projects & Tools 50/50 Split Layout */
 .main-content .projects-page {
-  max-width: 100% !important;
-  width: 100% !important;
+  max-width: 100%;
+  width: 100%;
 }
 .projects-split-layout {
   display: grid;
@@ -281,16 +281,16 @@
   box-sizing: border-box;
 }
 .projects-split-layout.view-tools-only {
-  grid-template-columns: minmax(0, 1fr) !important;
+  grid-template-columns: minmax(0, 1fr);
 }
 .projects-split-layout.view-tools-only .projects-split-left {
-  display: none !important;
+  display: none;
 }
 .projects-split-layout.view-projects-only {
-  grid-template-columns: minmax(0, 1fr) !important;
+  grid-template-columns: minmax(0, 1fr);
 }
 .projects-split-layout.view-projects-only .projects-split-right {
-  display: none !important;
+  display: none;
 }
 .projects-split-left,
 .projects-split-right {
@@ -298,13 +298,13 @@
   width: 100%;
   box-sizing: border-box;
 }
-.projects-split-left .project-grid {
-  grid-template-columns: repeat(2, minmax(0, 1fr)) !important;
+.main-content .projects-split-left .project-grid {
+  grid-template-columns: repeat(2, minmax(0, 1fr));
   gap: 1rem;
   align-items: stretch;
 }
-.projects-split-layout.view-projects-only .projects-split-left .project-grid {
-  grid-template-columns: repeat(auto-fill, minmax(17.5rem, 1fr)) !important;
+.main-content .projects-split-layout.view-projects-only .projects-split-left .project-grid {
+  grid-template-columns: repeat(auto-fill, minmax(17.5rem, 1fr));
 }
 .projects-split-left .project-card {
   height: 100%;
@@ -381,13 +381,13 @@
 }
 
 @media (max-width: 1180px) {
-  .projects-split-left .project-grid {
-    grid-template-columns: minmax(0, 1fr) !important;
+  .main-content .projects-split-left .project-grid {
+    grid-template-columns: minmax(0, 1fr);
   }
 }
 @media (max-width: 900px) {
   .projects-split-layout {
-    grid-template-columns: minmax(0, 1fr) !important;
+    grid-template-columns: minmax(0, 1fr);
   }
 }
 

@@ -1,12 +1,11 @@
-import { useState, useEffect } from "react";
+import { useEffect, useState } from "react";
 import {
   type MediaItem,
-  type MediaType,
   MEDIA_TYPE_LABELS,
   MEDIA_TYPE_ICONS,
-  newMediaItem,
 } from "../../shared/media";
-import { proxyPosterUrl, searchMediaCatalog, fetchMediaRating } from "../../shared/mediaSearch";
+import { proxyPosterUrl } from "../../shared/mediaSearch";
+import { useMediaAiAssistant } from "../../shared/mediaAiAssistant";
 import { sendGeminiMessage, getGeminiKeyStatus } from "../geminiClient";
 import { redactSecrets } from "../privacy";
 
@@ -17,25 +16,7 @@ type Props = {
   onClose: () => void;
 };
 
-type RecItem = {
-  title: string;
-  type: MediaType;
-  year?: string;
-  creator?: string;
-  reason: string;
-  added?: boolean;
-  posterUrl?: string;
-};
-
 export function MediaAiAssistant({ items, onAddItem, onUpdateItem, onClose }: Props) {
-  const [activeMode, setActiveMode] = useState<"pick" | "recommend" | "custom">("pick");
-  const [typeFilter, setTypeFilter] = useState<MediaType | "all">("all");
-  const [pickedItem, setPickedItem] = useState<MediaItem | null>(null);
-  const [pickedFeedback, setPickedFeedback] = useState<string | null>(null);
-  const [loading, setLoading] = useState(false);
-  const [recs, setRecs] = useState<RecItem[]>([]);
-  const [customQuery, setCustomQuery] = useState("");
-  const [errorMessage, setErrorMessage] = useState<string | null>(null);
   const [hasGeminiKey, setHasGeminiKey] = useState<boolean | null>(null);
 
   useEffect(() => {
@@ -44,203 +25,54 @@ export function MediaAiAssistant({ items, onAddItem, onUpdateItem, onClose }: Pr
       .catch(() => setHasGeminiKey(false));
   }, []);
 
-  // Filter planned items (backlog)
-  const plannedItems = items.filter(
-    (i) => i.status === "planned" && (typeFilter === "all" || i.type === typeFilter)
-  );
-
-  // Automatically pick an item if none is picked yet in "pick" mode
-  useEffect(() => {
-    if (activeMode === "pick" && !pickedItem && plannedItems.length > 0) {
-      handlePickNext();
-    }
-  }, [activeMode, typeFilter, plannedItems.length]);
-
-  function handlePickNext() {
-    if (plannedItems.length === 0) {
-      setPickedItem(null);
-      return;
-    }
-    const pool = plannedItems.length > 1 && pickedItem
-      ? plannedItems.filter((i) => i.id !== pickedItem.id)
-      : plannedItems;
-    const randomChoice = pool[Math.floor(Math.random() * pool.length)];
-    setPickedItem(randomChoice);
-    setPickedFeedback(null);
-  }
-
-  function handleStartItem(item: MediaItem) {
-    onUpdateItem({
-      ...item,
-      status: "in_progress",
-      progress: item.progress || "Başlandı",
-      updatedAt: Date.now(),
-    });
-    setPickedFeedback("🎉 'Devam Ediyor' durumuna alındı! İyi seyirler/okumalar/oyunlar!");
-  }
-
-  async function handleGetRecommendations(customPrompt?: string) {
-    setLoading(true);
-    setErrorMessage(null);
-    setRecs([]);
-
-    // 0. Koleksiyon okunamadıysa veya hiç kayıt yoksa
-    if (!items || items.length === 0) {
-      setLoading(false);
-      setErrorMessage("Koleksiyon verisi okunamadı veya henüz hiç kayıt eklenmedi. Zevkini analiz edebilmem için önce koleksiyonuna eserler eklemelisin.");
-      return;
-    }
-
-    // 1. Diverse, recency-weighted sampling of top favorites (max 10 items)
-    const completedHighRated = items
-      .filter((i) => i.status === "completed" && (i.rating ?? 0) >= 6)
-      .sort((a, b) => (b.completedDate || "").localeCompare(a.completedDate || "") || (b.updatedAt || 0) - (a.updatedAt || 0));
-
-    const sampledFavorites: MediaItem[] = [];
-    if (typeFilter !== "all") {
-      sampledFavorites.push(...completedHighRated.filter((i) => i.type === typeFilter).slice(0, 8));
-    } else {
-      const types: MediaType[] = ["movie", "series", "book", "game"];
-      for (const t of types) {
-        sampledFavorites.push(...completedHighRated.filter((i) => i.type === t).slice(0, 3));
-      }
-    }
-
-    // Yeterli veri yoksa kesinlikle cevap verme
-    if (!customPrompt && sampledFavorites.length === 0) {
-      setLoading(false);
-      setErrorMessage(
-        typeFilter === "all"
-          ? "Zevkine göre öneri yapabilmek için koleksiyonunda henüz yeterli veri bulunamadı. Zevkini analiz edebilmem için tamamladığın ve beğendiğin (6+ puan verdiğin) en az bir eser eklemelisin."
-          : `Zevkine göre öneri yapabilmek için koleksiyonunda ${MEDIA_TYPE_LABELS[typeFilter]} türünde henüz yeterli veri bulunamadı. Zevkini analiz edebilmem için tamamladığın ve beğendiğin (6+ puan verdiğin) en az bir ${MEDIA_TYPE_LABELS[typeFilter].toLowerCase()} eklemelisin.`
-      );
-      return;
-    }
-
-    const favoritesSummary = sampledFavorites
-      .map(
-        (i) =>
-          `${MEDIA_TYPE_LABELS[i.type]}: "${i.title}" (Puan: ${i.rating}/10${i.creator ? `, Sanatçı: ${i.creator}` : ""}${i.review ? `, Not: ${i.review.slice(0, 50)}` : ""})`
-      )
-      .join("; ");
-
-    // 2. Prevent prompt bloating: only send the most recent 80 titles in prompt
-    const recentOrRelevantTitles = (
-      typeFilter === "all"
-        ? items.slice(0, 80)
-        : items.filter((i) => i.type === typeFilter).slice(0, 80)
-    )
-      .map((i) => i.title.toLowerCase().trim())
-      .filter(Boolean)
-      .join(", ");
-
-    const existingTitleSet = new Set(items.map((i) => i.title.toLowerCase().trim()));
-
-    const requestedTypeLabel =
-      typeFilter === "all"
-        ? "film, dizi, kitap veya oyun arasından dengeli"
-        : `${MEDIA_TYPE_LABELS[typeFilter]} türünde`;
-
-    const userInstructions = customPrompt
-      ? `Kullanıcının özel isteği şudur: "${redactSecrets(customPrompt)}".`
-      : `Kullanıcının geçmişte yüksek puan verdiği bazı eserler şunlardır: ${favoritesSummary || "Henüz yüksek puanlı eser girilmemiş, genel olarak başyapıt niteliğinde sevilen eserlerden seç."}`;
-
-    const promptText = `${userInstructions}
-
-Kullanıcının zaten bildiği ve listesinde olan şu eserleri KESİNLİKLE önerme:
-${recentOrRelevantTitles || "Yok"}
-
-Kullanıcıya ${requestedTypeLabel} tam 2 veya 3 adet nokta atışı, kaliteli yeni eser öner.
-Yanıtını YALNIZCA geçerli bir JSON dizisi formatında ver (markdown veya kod bloğu olmadan saf JSON dizisi):
-[
-  {
-    "title": "Eser Adı",
-    "type": "${typeFilter === "all" ? "movie" : typeFilter}",
-    "year": "2020",
-    "creator": "Yönetmen / Yazar / Stüdyo",
-    "reason": "Kullanıcının geçmiş zevkleriyle bağ kurarak neden seveceğini anlatan 1-2 cümlelik samimi açıklama."
-  }
-]`;
-
-    try {
+  const {
+    activeMode,
+    selectMode,
+    typeFilter,
+    selectTypeFilter,
+    plannedItems,
+    pickedItem,
+    pickedFeedback,
+    loading,
+    recs,
+    customQuery,
+    setCustomQuery,
+    errorMessage,
+    handlePickNext,
+    handleStartItem,
+    handleGetRecommendations,
+    handleAddRecToBacklog,
+  } = useMediaAiAssistant({
+    items,
+    onAddItem,
+    onUpdateItem,
+    requestRecommendations: async (promptText) => {
       const reply = await sendGeminiMessage(
         [{ role: "user", text: promptText }],
         "fast",
         [],
         false,
-        []
+        [],
       );
-
-      const raw = reply.text.replace(/```json/gi, "").replace(/```/g, "").trim();
-      const start = raw.indexOf("[");
-      const end = raw.lastIndexOf("]");
-      if (start !== -1 && end > start) {
-        const parsed = JSON.parse(raw.slice(start, end + 1)) as RecItem[];
-        const nonDuplicates = parsed.filter(
-          (r) => !existingTitleSet.has(r.title.toLowerCase().trim())
-        );
-        if (nonDuplicates.length > 0) {
-          setRecs(nonDuplicates);
-        } else {
-          const fallbacks = getCuratedFallbacks(typeFilter).filter(
-            (r) => !existingTitleSet.has(r.title.toLowerCase().trim())
-          );
-          setRecs(fallbacks.slice(0, 3));
-        }
-      } else {
-        throw new Error("JSON dizisi çözümlenemedi.");
-      }
-    } catch {
-      // Fallback curated recommendations if AI is offline or without key
-      setErrorMessage(
-        hasGeminiKey === false
-          ? "Gemini anahtarı tanımlanmadığı için genel popüler öneriler listelendi. Kişiselleştirilmiş öneriler için Ayarlar > Gemini sayfasından anahtar ekleyebilirsin."
-          : "Yapay zeka yanıt veremedi; örnek kaliteli öneriler hazırlandı."
-      );
-      const fallbacks = getCuratedFallbacks(typeFilter).filter(
-        (r) => !existingTitleSet.has(r.title.toLowerCase().trim())
-      );
-      setRecs(fallbacks.slice(0, 3));
-    } finally {
-      setLoading(false);
-    }
-  }
-
-  async function handleAddRecToBacklog(rec: RecItem, index: number) {
-    const newItem: MediaItem = {
-      ...newMediaItem(rec.type),
-      title: rec.title,
-      status: "planned",
-      year: rec.year,
-      creator: rec.creator,
-      review: rec.reason,
-    };
-
-    // Auto-fetch poster in background
-    try {
-      const candidates = await searchMediaCatalog(rec.type, rec.title);
-      if (candidates.length > 0) {
-        if (candidates[0].posterUrl) newItem.posterUrl = candidates[0].posterUrl;
-        if (!newItem.year && candidates[0].year) newItem.year = candidates[0].year;
-        if (!newItem.creator && candidates[0].creator) newItem.creator = candidates[0].creator;
-        if (candidates[0].imdbId) {
-          newItem.imdbId = candidates[0].imdbId;
-          const r = await fetchMediaRating(candidates[0].imdbId);
-          if (typeof r === "number" && r > 0) {
-            newItem.imdbRating = r;
-            newItem.imdbUpdatedAt = Date.now();
-          }
-        }
-      }
-    } catch {}
-
-    onAddItem(newItem);
-
-    // Mark as added in UI
-    setRecs((prev) =>
-      prev.map((r, i) => (i === index ? { ...r, added: true } : r))
-    );
-  }
+      return reply.text;
+    },
+    promptConfig: {
+      minRating: 6,
+      maxFavoritesSingleType: 8,
+      maxFavoritesPerTypeAll: 3,
+      maxRecentTitles: 80,
+      requestedCountLabel: "2 veya 3",
+      includeReviewSnippet: true,
+      sanitizeCustomPrompt: redactSecrets,
+    },
+    maxFallbackCount: 3,
+    fetchImdbRatingOnAdd: true,
+    startFeedbackMessage: "🎉 'Devam Ediyor' durumuna alındı! İyi seyirler/okumalar/oyunlar!",
+    getFallbackErrorMessage: () =>
+      hasGeminiKey === false
+        ? "Gemini anahtarı tanımlanmadığı için genel popüler öneriler listelendi. Kişiselleştirilmiş öneriler için Ayarlar > Gemini sayfasından anahtar ekleyebilirsin."
+        : "Yapay zeka yanıt veremedi; örnek kaliteli öneriler hazırlandı.",
+  });
 
   return (
     <div className="media-modal-overlay" onMouseDown={(e) => { if (e.target === e.currentTarget) onClose(); }} role="dialog" aria-modal="true">
@@ -264,31 +96,21 @@ Yanıtını YALNIZCA geçerli bir JSON dizisi formatında ver (markdown veya kod
           <button
             type="button"
             className={`media-ai-mode-btn ${activeMode === "pick" ? "is-active" : ""}`}
-            onClick={() => {
-              setActiveMode("pick");
-              setErrorMessage(null);
-            }}
+            onClick={() => selectMode("pick")}
           >
             <span>🎲 Listemden Seç</span>
           </button>
           <button
             type="button"
             className={`media-ai-mode-btn ${activeMode === "recommend" ? "is-active" : ""}`}
-            onClick={() => {
-              setActiveMode("recommend");
-              setErrorMessage(null);
-              // Explicit user action needed
-            }}
+            onClick={() => selectMode("recommend")}
           >
             <span>✨ Zevkime Göre Öner</span>
           </button>
           <button
             type="button"
             className={`media-ai-mode-btn ${activeMode === "custom" ? "is-active" : ""}`}
-            onClick={() => {
-              setActiveMode("custom");
-              setErrorMessage(null);
-            }}
+            onClick={() => selectMode("custom")}
           >
             <span>💬 Özel İstek</span>
           </button>
@@ -302,12 +124,7 @@ Yanıtını YALNIZCA geçerli bir JSON dizisi formatında ver (markdown veya kod
               type="button"
               key={t}
               className={`ai-type-pill ${typeFilter === t ? "is-active" : ""}`}
-              onClick={() => {
-                setTypeFilter(t);
-                setPickedItem(null);
-                setPickedFeedback(null);
-                if (activeMode === "recommend") { setRecs([]); setErrorMessage(null); }
-              }}
+              onClick={() => selectTypeFilter(t)}
             >
               {t === "all" ? "Tümü" : `${MEDIA_TYPE_ICONS[t]} ${MEDIA_TYPE_LABELS[t]}`}
             </button>
@@ -329,9 +146,7 @@ Yanıtını YALNIZCA geçerli bir JSON dizisi formatında ver (markdown veya kod
                   <button
                     type="button"
                     className="button button-primary"
-                    onClick={() => {
-                      setActiveMode("recommend");
-                    }}
+                    onClick={() => selectMode("recommend")}
                   >
                     ✨ Geçmiş Zevklerime Göre Yeni Eser Öner
                   </button>
@@ -378,7 +193,7 @@ Yanıtını YALNIZCA geçerli bir JSON dizisi formatında ver (markdown veya kod
                       <button
                         type="button"
                         className="button button-primary"
-                        onClick={() => handleStartItem(pickedItem)}
+                        onClick={() => void handleStartItem(pickedItem)}
                         disabled={pickedItem.status === "in_progress"}
                       >
                         ▶ Hemen Başla (Devam Ediyor Yap)
@@ -600,40 +415,4 @@ Yanıtını YALNIZCA geçerli bir JSON dizisi formatında ver (markdown veya kod
       </div>
     </div>
   );
-}
-
-function getCuratedFallbacks(type: MediaType | "all"): RecItem[] {
-  const allCurated: RecItem[] = [
-    {
-      title: "Arrival",
-      type: "movie",
-      year: "2016",
-      creator: "Denis Villeneuve",
-      reason: "Zihin açıcı kurgusu, derin duygusal teması ve bilim kurgu estetiğiyle kaçırılmayacak bir yapıt.",
-    },
-    {
-      title: "Severance",
-      type: "series",
-      year: "2022",
-      creator: "Dan Erickson",
-      reason: "İş ve özel hayat ayrımını fütüristik ve gizem dolu bir gerilimle işleyen sürükleyici bir dizi.",
-    },
-    {
-      title: "Cesur Yeni Dünya",
-      type: "book",
-      year: "1932",
-      creator: "Aldous Huxley",
-      reason: "Toplumsal düzen, özgürlük ve insan psikolojisi üzerine kaleme alınmış başyapıt distopya.",
-    },
-    {
-      title: "Hades",
-      type: "game",
-      year: "2020",
-      creator: "Supergiant Games",
-      reason: "Kusursuz oynanış mekanikleri, zengin mitolojik hikaye anlatımı ve görsel tarzıyla olağanüstü bir deneyim.",
-    },
-  ];
-
-  if (type === "all") return allCurated.slice(0, 3);
-  return allCurated.filter((i) => i.type === type).concat(allCurated.slice(0, 2)).slice(0, 2);
 }

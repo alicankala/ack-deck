@@ -211,10 +211,11 @@
   display: inline-flex;
 }
 
+.main-content .inbox-search-box input.inbox-search-input,
 .inbox-search-input {
   width: 100%;
-  padding: 0.42rem 2rem 0.42rem 2.15rem !important;
-  min-height: 2.2rem !important;
+  padding: 0.42rem 2rem 0.42rem 2.15rem;
+  min-height: 2.2rem;
   font-size: 0.85rem;
   border-radius: 0.6rem;
   border: 1px solid var(--app-border);
@@ -443,15 +444,15 @@
   font-size: 0.84rem;
 }
 
-.inbox-copy-btn.is-copied {
-  background: rgba(16, 185, 129, 0.16) !important;
-  border-color: rgba(16, 185, 129, 0.42) !important;
-  color: #34d399 !important;
+.inbox-card .hub-actions .inbox-copy-btn.is-copied {
+  background: rgba(16, 185, 129, 0.16);
+  border-color: rgba(16, 185, 129, 0.42);
+  color: #34d399;
 }
 
-.inbox-delete-btn {
+.inbox-card .hub-actions .inbox-delete-btn {
   margin-left: auto;
-  color: #f87171 !important;
+  color: #f87171;
 }
 
 /* Zengin Boş Durum Kartı */
@@ -593,15 +594,15 @@
   color: #b45309;
 }
 
-:root[data-theme="light"] .inbox-copy-btn.is-copied {
-  background: rgba(22, 163, 74, 0.12) !important;
-  border-color: rgba(22, 163, 74, 0.35) !important;
-  color: #15803d !important;
+:root[data-theme="light"] .inbox-card .hub-actions .inbox-copy-btn.is-copied {
+  background: rgba(22, 163, 74, 0.12);
+  border-color: rgba(22, 163, 74, 0.35);
+  color: #15803d;
 }
 
 :root[data-theme="light"] .inbox-clear-handled-btn,
-:root[data-theme="light"] .inbox-delete-btn {
-  color: #dc2626 !important;
+:root[data-theme="light"] .inbox-card .hub-actions .inbox-delete-btn {
+  color: #dc2626;
 }
 
 :root[data-theme="light"] .inbox-empty-card {

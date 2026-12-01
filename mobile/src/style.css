@@ -242,8 +242,8 @@ nav button.is-active svg {
 }
 html:has(.editor),
 body:has(.editor) {
-  overflow: hidden !important;
-  overscroll-behavior: none !important;
+  overflow: hidden;
+  overscroll-behavior: none;
 }
 body:has(.editor) nav { display: none !important; visibility: hidden; }
 

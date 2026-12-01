@@ -150,7 +150,7 @@
 .rail-prayer { box-sizing:border-box; }
 .rail-prayer .dashboard-prayer { box-sizing:border-box; }
 .rail-dorm { box-sizing:border-box; }
-.rail-dorm .dorm-menu-card { margin-bottom:0 !important; box-sizing:border-box; display:flex; flex-direction:column; }
+.dashboard-right-column .rail-dorm .dorm-menu-card { margin-bottom:0; box-sizing:border-box; display:flex; flex-direction:column; }
 .rail-dorm .dorm-menu-body { display:flex; flex-direction:column; }
 .row-pomodoro { grid-column: 1 / -1; min-width:0; box-sizing:border-box; }
 .row-pomodoro .dashboard-pomodoro { box-sizing:border-box; display:flex; flex-direction:column; height:auto; }
@@ -220,12 +220,12 @@
 .main-content .task-item { padding:.75rem 1rem; gap:.85rem; align-items:center; }
 .main-content .task-item .task-meta { margin-top:.35rem; }
 .main-content .task-filters { padding:.9rem; gap:.4rem; }
-.main-content .subscriptions-page { width: 100% !important; max-width: 100% !important; margin: 0 !important; display: flex; flex-direction: column; gap: 1.35rem; }
+.main-content .subscriptions-page { width: 100%; max-width: 100%; margin: 0; display: flex; flex-direction: column; gap: 1.35rem; }
 .main-content .section-heading-titles { display: flex; flex-direction: column; gap: 0.25rem; }
 .main-content .section-subtext { margin: 0; font-size: 0.88rem; color: #8da4b5; }
 
-.main-content .settings-page { width: 100% !important; max-width: 100% !important; margin: 0 !important; }
-.main-content .tasks-page { width: 100% !important; max-width: 100% !important; margin: 0 !important; }
+.main-content .settings-page { width: 100%; max-width: 100%; margin: 0; }
+.main-content .tasks-page { width: 100%; max-width: 100%; margin: 0; }
 .main-content .settings-section-panel .settings-card> :is(h2,h3,p,form,.settings-actions,.archive-form-grid,.trash-list) { margin:0; }
 .main-content .settings-section-panel .settings-card-heading p { margin-bottom:0; }
 .main-content .settings-section-panel .api-key-form { padding-top:0; }
@@ -281,7 +281,7 @@
 .task-template-save label { flex:1 1 14rem; }
 .project-hub-open { border:0; padding:0; background:transparent; color:inherit; font:inherit; text-align:left; cursor:pointer; }
 .project-hub-open:hover { color:var(--app-accent); }
-.project-next-step { color:var(--app-accent)!important; }
+.project-info .project-next-step, .project-next-step { color:var(--app-accent); }
 .project-hub { padding:1.5rem; margin-block:1.3rem; background:#172330; border:1px solid #344960; border-radius:1rem; display:grid; gap:1.3rem; }
 .project-hub > header { display:flex; flex-wrap:wrap; align-items:center; justify-content:space-between; gap:1rem; }
 .project-hub > header h2 { font-size:1.25rem; margin:0; }
@@ -310,11 +310,11 @@
   margin-top: 0.5rem;
 }
 
-.theme-choice-card {
+.main-content .theme-toggle-options .theme-choice-card {
   display: flex;
   align-items: center;
   gap: 0.85rem;
-  padding: 0.95rem 1.1rem !important;
+  padding: 0.95rem 1.1rem;
   border-radius: 0.85rem;
   background: var(--app-field);
   border: 1px solid var(--app-border);
@@ -375,10 +375,10 @@
     grid-template-columns: minmax(0, 1fr);
   }
 }
-.projects-split-left .project-grid {
-  display: grid !important;
-  grid-template-columns: repeat(auto-fill, minmax(280px, 1fr)) !important;
-  gap: 1.1rem !important;
+.main-content .projects-split-left .project-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(280px, 1fr));
+  gap: 1.1rem;
 }
 .projects-split-right .project-embedded-tools {
   background: var(--app-surface);

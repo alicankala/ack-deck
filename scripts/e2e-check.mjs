@@ -1,0 +1,304 @@
+#!/usr/bin/env node
+/**
+ * Zero-dependency interactive E2E smoke runner for ACKDeck (desktop + mobile).
+ * Runs critical click / fill / modal / save / navigation flows inside headless Edge via CDP
+ * with zero extra npm packages and zero extra LLM turns.
+ *
+ * Usage:
+ *   node scripts/e2e-check.mjs [--only=all|desktop|mobile]
+ */
+import { parseCliArgs, withBrowserSession } from "./cdp-harness.mjs";
+
+const ROOT = process.cwd();
+const args = parseCliArgs();
+const only = args.only || "all";
+
+const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
+
+async function waitFor(cdp, checkExpr, label, timeoutMs = 6000) {
+  const deadline = Date.now() + timeoutMs;
+  while (Date.now() < deadline) {
+    const ok = await cdp.evalJson(`return Boolean(${checkExpr});`);
+    if (ok) return;
+    await sleep(100);
+  }
+  throw new Error(`Zaman aşımı (${label})`);
+}
+
+async function clickSelector(cdp, selector, label = selector) {
+  await waitFor(cdp, `document.querySelector(${JSON.stringify(selector)})`, label);
+  const clicked = await cdp.evalJson(`
+    const el = document.querySelector(${JSON.stringify(selector)});
+    if (!el) return false;
+    el.scrollIntoView({ block: "center" });
+    el.click();
+    return true;
+  `);
+  if (!clicked) throw new Error(`Tıklanamadı: ${label}`);
+  await sleep(180);
+}
+
+async function clickButtonText(cdp, text, scopeSelector = "body") {
+  await waitFor(
+    cdp,
+    `Array.from((document.querySelector(${JSON.stringify(scopeSelector)}) || document).querySelectorAll("button")).some(b => !b.disabled && (b.textContent || "").trim().includes(${JSON.stringify(text)}))`,
+    `buton: ${text}`,
+  );
+  const ok = await cdp.evalJson(`
+    const root = document.querySelector(${JSON.stringify(scopeSelector)}) || document;
+    const btn = Array.from(root.querySelectorAll("button")).find(
+      b => !b.disabled && (b.textContent || "").trim().includes(${JSON.stringify(text)})
+    );
+    if (!btn) return false;
+    btn.scrollIntoView({ block: "center" });
+    btn.click();
+    return true;
+  `);
+  if (!ok) throw new Error(`Buton tıklanamadı: ${text}`);
+  await sleep(180);
+}
+
+async function fillControl(cdp, selector, value) {
+  await waitFor(cdp, `document.querySelector(${JSON.stringify(selector)})`, `alan: ${selector}`);
+  const ok = await cdp.evalJson(`
+    const el = document.querySelector(${JSON.stringify(selector)});
+    if (!el) return false;
+    const proto = el.tagName === "TEXTAREA" ? HTMLTextAreaElement.prototype : HTMLInputElement.prototype;
+    const setter = Object.getOwnPropertyDescriptor(proto, "value")?.set;
+    el.focus();
+    if (setter) setter.call(el, ${JSON.stringify(String(value))});
+    else el.value = ${JSON.stringify(String(value))};
+    el.dispatchEvent(new Event("input", { bubbles: true }));
+    el.dispatchEvent(new Event("change", { bubbles: true }));
+    return true;
+  `);
+  if (!ok) throw new Error(`Alan doldurulamadı: ${selector}`);
+  await sleep(100);
+}
+
+async function assertNoOverflowAndErrors(cdp, contextLabel) {
+  const overflowPx = await cdp.evalJson(`
+    return Math.max(0, document.documentElement.scrollWidth - document.documentElement.clientWidth);
+  `);
+  if (overflowPx > 0) {
+    throw new Error(`${contextLabel}: yatay taşma (${overflowPx}px)`);
+  }
+  const errs = cdp.getAppErrors();
+  if (errs.length > 0) {
+    throw new Error(`${contextLabel}: JS hatası -> ${errs.join(" | ")}`);
+  }
+}
+
+async function runFlow(cdp, name, fn) {
+  cdp.consoleErrors = [];
+  const start = Date.now();
+  try {
+    await fn();
+    await assertNoOverflowAndErrors(cdp, name);
+    return { name, ok: true, ms: Date.now() - start };
+  } catch (err) {
+    return {
+      name,
+      ok: false,
+      ms: Date.now() - start,
+      error: err instanceof Error ? err.message : String(err),
+    };
+  }
+}
+
+async function runDesktopFlows(cdp, port) {
+  await cdp.send("Emulation.setDeviceMetricsOverride", {
+    width: 1440,
+    height: 900,
+    deviceScaleFactor: 1,
+    mobile: false,
+  });
+  await cdp.send("Page.navigate", { url: `http://127.0.0.1:${port}/` });
+  await waitFor(cdp, `document.querySelector('button[aria-label="Görevler"]')`, "desktop sidebar");
+  await sleep(300);
+
+  const results = [];
+
+  results.push(
+    await runFlow(cdp, "desktop-task-create-and-complete", async () => {
+      await clickSelector(cdp, 'button[aria-label="Görevler"]', "Görevler sekmesi");
+      await clickSelector(cdp, ".task-create-main", "Yeni görev butonu");
+      await fillControl(cdp, ".task-editor input[required]", "E2E Test Görevi");
+      await clickSelector(cdp, '.task-editor button[type="submit"]', "Görevi kaydet");
+      await waitFor(cdp, `!document.querySelector(".task-editor")`, "görev modalı kapanması");
+      await waitFor(cdp, `document.body.innerText.includes("E2E Test Görevi")`, "yeni görev görünürlüğü");
+
+      const toggled = await cdp.evalJson(`
+        const row = Array.from(document.querySelectorAll(".task-item")).find(
+          el => (el.textContent || "").includes("E2E Test Görevi")
+        );
+        const toggle = row?.querySelector("button.task-toggle");
+        if (!toggle) return false;
+        toggle.click();
+        return true;
+      `);
+      if (!toggled) throw new Error("Yeni görev tamamlandı olarak işaretlenemedi.");
+      await clickButtonText(cdp, "Tamamlanan", ".dashboard-task-filters");
+      await waitFor(
+        cdp,
+        `Array.from(document.querySelectorAll(".task-item")).some(el => (el.textContent || "").includes("E2E Test Görevi") && el.classList.contains("completed"))`,
+        "görev tamamlandı durumu",
+      );
+    }),
+  );
+
+  results.push(
+    await runFlow(cdp, "desktop-note-create-and-save", async () => {
+      await clickSelector(cdp, 'button[aria-label="Notlar"]', "Notlar sekmesi");
+      await clickButtonText(cdp, "Yeni Not");
+      await fillControl(cdp, "#note-title", "E2E Not Başlığı");
+      await fillControl(cdp, ".notes-editor textarea, #note-content", "E2E otomatik içerik doğrulaması.");
+      await clickButtonText(cdp, "Kaydet");
+      await waitFor(
+        cdp,
+        `document.querySelector(".notes-list")?.textContent?.includes("E2E Not Başlığı")`,
+        "kaydedilen not listede",
+      );
+    }),
+  );
+
+  results.push(
+    await runFlow(cdp, "desktop-subscription-modal-save", async () => {
+      await clickSelector(cdp, 'button[aria-label="Abonelikler"]', "Abonelikler sekmesi");
+      await clickButtonText(cdp, "Yeni Abonelik");
+      await fillControl(cdp, ".subscription-form input[required]", "E2E Bulut Servisi");
+      await fillControl(cdp, '.subscription-form input[type="number"]', "149.9");
+      await clickButtonText(cdp, "Kaydet", ".subscription-form");
+      await waitFor(cdp, `!document.querySelector(".subscription-form")`, "abonelik modalı kapanması");
+      await waitFor(cdp, `document.body.innerText.includes("E2E Bulut Servisi")`, "yeni abonelik görünürlüğü");
+    }),
+  );
+
+  results.push(
+    await runFlow(cdp, "desktop-nav-and-theme-switch", async () => {
+      for (const label of ["Koleksiyon", "ACK AI", "Atölye", "Ayarlar", "Ana Sayfa"]) {
+        await clickSelector(cdp, `button[aria-label=${JSON.stringify(label)}]`, `sekme: ${label}`);
+        await sleep(220);
+      }
+      await clickSelector(cdp, 'button[aria-label="Ayarlar"]', "Ayarlar sekmesi");
+      await clickButtonText(cdp, "Açık");
+      await waitFor(cdp, `document.documentElement.dataset.theme === "light"`, "açık tema geçişi");
+      await clickButtonText(cdp, "Koyu");
+      await waitFor(cdp, `document.documentElement.dataset.theme === "dark"`, "koyu tema geçişi");
+    }),
+  );
+
+  return results;
+}
+
+async function runMobileFlows(cdp, port) {
+  await cdp.send("Emulation.setDeviceMetricsOverride", {
+    width: 390,
+    height: 844,
+    deviceScaleFactor: 2,
+    mobile: true,
+  });
+  await cdp.send("Page.navigate", { url: `http://127.0.0.1:${port}/?preview=1&theme=dark&page=today` });
+  await waitFor(cdp, `document.querySelector(".mobile-nav")`, "mobil alt menü");
+  await sleep(300);
+
+  const results = [];
+
+  results.push(
+    await runFlow(cdp, "mobile-nav-tabs", async () => {
+      for (const tab of ["Notlar", "Koleksiyon", "Gönder", "Akış"]) {
+        await clickButtonText(cdp, tab, ".mobile-nav");
+        await waitFor(
+          cdp,
+          `Array.from(document.querySelectorAll(".mobile-nav-btn.is-active")).some(b => (b.textContent || "").includes(${JSON.stringify(tab)}))`,
+          `aktif sekme: ${tab}`,
+        );
+      }
+    }),
+  );
+
+  results.push(
+    await runFlow(cdp, "mobile-task-create-and-complete", async () => {
+      await clickSelector(cdp, 'button[title="Görev Ekle"]', "Mobil görev ekle (+)");
+      await fillControl(cdp, ".editor input[required]", "Mobil E2E Görevi");
+      await clickButtonText(cdp, "Kaydet", ".editor");
+      await waitFor(cdp, `!document.querySelector(".editor")`, "mobil görev modalı kapanması");
+      await waitFor(cdp, `document.body.innerText.includes("Mobil E2E Görevi")`, "yeni mobil görev görünürlüğü");
+
+      const toggled = await cdp.evalJson(`
+        const row = Array.from(document.querySelectorAll(".mobile-task-item")).find(
+          el => (el.textContent || "").includes("Mobil E2E Görevi")
+        );
+        const btn = row?.querySelector("button.mobile-task-toggle");
+        if (!btn) return false;
+        btn.click();
+        return true;
+      `);
+      if (!toggled) throw new Error("Mobil görev tamamlandı işaretlenemedi.");
+      await clickButtonText(cdp, "Tamamlanan", ".mobile-task-filters");
+      await waitFor(
+        cdp,
+        `Array.from(document.querySelectorAll(".mobile-task-item")).some(el => (el.textContent || "").includes("Mobil E2E Görevi") && el.classList.contains("completed"))`,
+        "mobil görev tamamlandı durumu",
+      );
+    }),
+  );
+
+  results.push(
+    await runFlow(cdp, "mobile-note-create-and-save", async () => {
+      await clickButtonText(cdp, "Notlar", ".mobile-nav");
+      await clickSelector(cdp, ".new-note-button", "Yeni not butonu");
+      await fillControl(cdp, "#mobile-note-title", "Mobil E2E Notu");
+      await fillControl(cdp, "#mobile-note-content", "Mobil önizleme E2E içerik testi.");
+      await clickSelector(cdp, ".note-done", "Not kaydet");
+      await waitFor(cdp, `!document.querySelector(".note-sheet")`, "not editörü kapanması");
+      await waitFor(
+        cdp,
+        `document.querySelector(".notebook-list")?.textContent?.includes("Mobil E2E Notu")`,
+        "kaydedilen mobil not listede",
+      );
+    }),
+  );
+
+  results.push(
+    await runFlow(cdp, "mobile-segments-and-settings", async () => {
+      await clickButtonText(cdp, "Abonelikler", ".mobile-segmented-bar");
+      await waitFor(
+        cdp,
+        `document.querySelector(".mobile-segmented-bar .segment-btn.is-active")?.textContent?.includes("Abonelikler")`,
+        "Abonelikler segmenti",
+      );
+      await clickButtonText(cdp, "Gönder", ".mobile-nav");
+      await clickButtonText(cdp, "ACK AI", ".mobile-segmented-bar");
+      await clickButtonText(cdp, "Gönder", ".mobile-segmented-bar");
+      await clickSelector(cdp, 'button[aria-label="Ayarlar"], button[title="Ayarlar"]', "Mobil Ayarlar butonu");
+      await waitFor(cdp, `document.querySelector(".back-to-send-btn")`, "Ayarlar sayfası açıldı");
+      await clickSelector(cdp, ".back-to-send-btn", "Gönder'e dön butonu");
+      await waitFor(cdp, `document.querySelector(".mobile-segmented-bar")`, "Gönder sayfasına dönüş");
+    }),
+  );
+
+  return results;
+}
+
+async function main() {
+  const needDesktop = only === "all" || only === "desktop";
+  const needMobile = only === "all" || only === "mobile";
+
+  const results = await withBrowserSession({ rootDir: ROOT, needDesktop, needMobile }, async ({ cdp, desktopPort, mobilePort }) => {
+    const out = [];
+    if (needDesktop) out.push(...(await runDesktopFlows(cdp, desktopPort)));
+    if (needMobile) out.push(...(await runMobileFlows(cdp, mobilePort)));
+    return out;
+  });
+
+  const passed = results.filter((r) => r.ok).length;
+  const failed = results.length - passed;
+  console.log(JSON.stringify({ summary: { total: results.length, passed, failed }, results }, null, 2));
+  if (failed > 0) process.exit(1);
+}
+
+main().catch((err) => {
+  console.error(err instanceof Error ? err.message : String(err));
+  process.exit(1);
+});

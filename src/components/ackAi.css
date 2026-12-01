@@ -181,8 +181,8 @@
 .main-content .ai-workspace-page input.ai-search-input {
   width: 100%;
   min-width: 0;
-  padding: 0.48rem 2rem 0.48rem 2.2rem !important;
-  min-height: 2.3rem !important;
+  padding: 0.48rem 2rem 0.48rem 2.2rem;
+  min-height: 2.3rem;
   font-size: 0.86rem;
   border-radius: 0.65rem;
   border: 1px solid var(--app-border);

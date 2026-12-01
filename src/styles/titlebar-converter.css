@@ -274,9 +274,9 @@ dialog,
   align-items: center;
   height: 100%;
   flex-shrink: 0;
-  pointer-events: auto !important;
-  -webkit-app-region: no-drag !important;
-  app-region: no-drag !important;
+  pointer-events: auto;
+  -webkit-app-region: no-drag;
+  app-region: no-drag;
   border-left: 1px solid var(--app-border, rgba(255, 255, 255, 0.06));
 }
 
@@ -291,9 +291,9 @@ dialog,
   color: var(--app-text-muted, #94a3b8);
   cursor: pointer;
   transition: background 0.12s ease, color 0.12s ease;
-  pointer-events: auto !important;
-  -webkit-app-region: no-drag !important;
-  app-region: no-drag !important;
+  pointer-events: auto;
+  -webkit-app-region: no-drag;
+  app-region: no-drag;
 }
 
 :root[data-theme="light"] .window-ctrl-btn {
@@ -314,9 +314,10 @@ dialog,
   width: 50px;
 }
 
-.window-ctrl-btn.btn-close:hover {
-  background: #e81123 !important;
-  color: #ffffff !important;
+.window-ctrl-btn.btn-close:hover,
+:root[data-theme="light"] .window-ctrl-btn.btn-close:hover {
+  background: #e81123;
+  color: #ffffff;
 }
 
 .desktop-window-container {
