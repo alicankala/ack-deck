@@ -585,11 +585,6 @@
   color: var(--app-secondary);
 }
 
-:root[data-theme="light"] .main-content .notes-page .note-order-btn {
-  background: #ffffff;
-  border-color: var(--app-border);
-}
-
 :root[data-theme="light"] .main-content .notes-page .notes-editor {
   background: #ffffff;
   color: var(--app-text);

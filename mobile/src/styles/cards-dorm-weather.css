@@ -96,35 +96,6 @@
   align-items: center;
 }
 
-.mobile-task-reopen-btn {
-  flex-shrink: 0;
-  min-height: 32px;
-  padding: 4px 10px;
-  font-size: 11.5px;
-  font-weight: 600;
-  border-radius: 8px;
-  background: var(--app-control, rgba(255, 255, 255, 0.08));
-  color: var(--app-accent, #38bdf8);
-  border: 1px solid var(--app-border, rgba(255, 255, 255, 0.12));
-  cursor: pointer;
-  white-space: nowrap;
-  display: inline-flex;
-  align-items: center;
-  justify-content: center;
-  transition: all 0.15s ease;
-  -webkit-tap-highlight-color: transparent;
-}
-
-.mobile-task-reopen-btn:active {
-  background: var(--app-accent-soft, rgba(56, 189, 248, 0.2));
-}
-
-:root[data-theme="light"] .mobile-task-reopen-btn {
-  background: #e0f2fe;
-  color: #0284c7;
-  border-color: #bae6fd;
-}
-
 .mobile-tasks-title-group {
   display: flex;
   align-items: center;
@@ -147,12 +118,6 @@
   font-size: 16px;
   font-weight: 700;
   color: var(--app-text);
-}
-
-.mobile-tasks-subtitle {
-  margin: 2px 0 0;
-  font-size: 12px;
-  color: var(--app-secondary);
 }
 
 .mobile-tasks-list {
@@ -243,16 +208,7 @@
   text-decoration: line-through;
   color: var(--app-muted);
 }
-.mobile-task-toggle.study-status-toggle.is-attended {
-  background: #10b981;
-  border-color: #10b981;
-  color: #ffffff;
-}
-.mobile-task-toggle.study-status-toggle.is-skipped {
-  background: #ef4444;
-  border-color: #ef4444;
-  color: #ffffff;
-}
+
 .study-toggle-x {
   font-size: 11px;
   font-weight: 800;
@@ -266,10 +222,7 @@
   color: #f87171;
   font-weight: 600;
 }
-.study-att-hint {
-  color: var(--app-muted);
-  opacity: 0.8;
-}
+
 .mobile-study-att-pair {
   display: inline-flex;
   align-items: center;
@@ -328,11 +281,6 @@
   background: rgba(239, 68, 68, 0.11);
   color: #dc2626;
 }
-
-
-
-
-
 
 /* Mobile Weather Detailed Modal */
 .mobile-modal-overlay {
@@ -403,16 +351,7 @@
   font-weight: 600;
   color: var(--app-text, #f4f4f5);
 }
-.mobile-weather-change-btn {
-  background: none;
-  border: none;
-  color: var(--app-accent, #60a5fa);
-  font-size: 12px;
-  font-weight: 500;
-  cursor: pointer;
-  padding: 2px 6px;
-  border-radius: 6px;
-}
+
 .mobile-modal-close {
   background: rgba(255, 255, 255, 0.08);
   border: 1px solid rgba(255, 255, 255, 0.1);
@@ -509,40 +448,6 @@
   color: var(--app-text-muted, #a1a1aa);
   font-size: 11.5px;
 }
-.mobile-weather-close-btn {
-  background: rgba(255, 255, 255, 0.06);
-  border: 1px solid rgba(255, 255, 255, 0.1);
-  color: var(--app-text, #fafafa);
-  font-size: 12px;
-  font-weight: 600;
-  cursor: pointer;
-  padding: 4px 12px;
-  border-radius: 8px;
-  transition: all 0.15s ease;
-}
-.mobile-weather-close-btn:active {
-  background: rgba(255, 255, 255, 0.12);
-  transform: scale(0.97);
-}
-.mobile-weather-city-form {
-  display: flex;
-  flex-direction: column;
-  gap: 6px;
-  margin-top: 6px;
-}
-.mobile-weather-city-form input {
-  padding: 6px 10px;
-  border-radius: 8px;
-  border: 1px solid var(--app-border-strong, #3f3f46);
-  background: var(--app-surface, #18181b);
-  color: #fff;
-  font-size: 13px;
-}
-.city-form-btns {
-  display: flex;
-  gap: 6px;
-}
-
 
 /* Mobile Dorm Menu Card */
 .mobile-dorm-menu-card {
@@ -576,19 +481,7 @@
   font-size: 11px;
   color: var(--app-text-muted, #a1a1aa);
 }
-.mobile-dorm-refresh {
-  background: rgba(255, 255, 255, 0.06);
-  border: 1px solid rgba(255, 255, 255, 0.08);
-  color: var(--app-text-muted, #a1a1aa);
-  font-size: 14px;
-  width: 28px;
-  height: 28px;
-  border-radius: 50%;
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  cursor: pointer;
-}
+
 .mobile-dorm-dishes {
   display: flex;
   flex-direction: column;
@@ -615,7 +508,6 @@
   padding: 6px 0;
   color: var(--app-text-muted, #a1a1aa);
 }
-
 
 /* Mobile Tasks Exam & Study Programs Quick Add */
 .mobile-tasks-more-add {

@@ -211,12 +211,6 @@
   color: #0f172a;
 }
 
-
-
-
-
-
-
 html, body, #root {
   height: 100vh;
   width: 100%;
@@ -256,41 +250,6 @@ html, body, #root {
   -webkit-app-region: drag;
   app-region: drag;
   cursor: grab;
-}
-
-.window-drag-pill {
-  display: inline-flex;
-  align-items: center;
-  gap: 7px;
-  height: 20px;
-  padding: 0 13px;
-  border-radius: 999px;
-  background: rgba(255, 255, 255, 0.05);
-  border: 1px solid rgba(255, 255, 255, 0.11);
-  color: #94a3b8;
-  pointer-events: none;
-}
-
-:root[data-theme="light"] .window-drag-pill {
-  background: rgba(15, 23, 42, 0.06);
-  border-color: rgba(15, 23, 42, 0.14);
-  color: #475569;
-}
-
-.window-drag-dots {
-  flex-shrink: 0;
-  opacity: 0.85;
-}
-
-.window-drag-bar {
-  width: 34px;
-  height: 3.5px;
-  border-radius: 999px;
-  background: rgba(148, 163, 184, 0.55);
-}
-
-:root[data-theme="light"] .window-drag-bar {
-  background: rgba(71, 85, 105, 0.5);
 }
 
 .desktop-window-container .sidebar .brand {
@@ -428,7 +387,6 @@ dialog,
   padding: calc(var(--ui-unit) * 10) calc(var(--ui-unit) * 24);
 }
 
-
 /* Dorm Menu Card */
 .dorm-menu-card {
   width: 100%;
@@ -497,8 +455,6 @@ dialog,
   color: var(--app-text-muted, #94a3b8);
   font-size: 0.88rem;
 }
-
-
 
 /* Window Refresh Button */
 .window-ctrl-btn.btn-refresh {

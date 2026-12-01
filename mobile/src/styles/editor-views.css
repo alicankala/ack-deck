@@ -1,55 +1,7 @@
 /* Settings Screen */
-.mobile-settings-card {
-  background: var(--app-surface);
-  border: 1px solid var(--app-border);
-  border-radius: 18px;
-  padding: 18px;
-  margin-bottom: 16px;
-  box-shadow: 0 4px 16px -2px rgba(0, 0, 0, 0.3);
-}
-.mobile-settings-card h2 {
-  font-size: 16px;
-  font-weight: 700;
-  margin: 0 0 10px;
-  padding-bottom: 8px;
-  border-bottom: 1px solid var(--app-border);
-}
-.mobile-settings-card p { font-size: 13px; line-height: 1.5; margin-bottom: 12px; }
-.settings-device-status strong { color: var(--app-accent); }
-.settings-status-pill {
-  font-size: 11px;
-  font-weight: 600;
-  padding: 2px 8px;
-  border-radius: 8px;
-  background: var(--app-control);
-}
-.settings-status-pill.active {
-  background: rgba(52, 211, 153, 0.15);
-  color: #6ee7b7;
-  border: 1px solid rgba(52, 211, 153, 0.3);
-}
-.mobile-settings-card > button { width: 100%; margin-top: 8px; }
-.mobile-settings-card .disconnect-button {
-  color: #fca5a5;
-  background: rgba(239, 68, 68, 0.12);
-  border: 1px solid rgba(239, 68, 68, 0.28);
-}
-.settings-test-details { margin-top: 12px; border-top: 1px solid var(--app-border); padding-top: 8px; }
-.settings-test-details summary { font-size: 12px; color: var(--app-muted); cursor: pointer; }
 
 /* Workspaces Screen */
 .mobile-work-hint { font-size: 13px; color: var(--app-muted); margin-bottom: 14px; }
-.mobile-work-grid { display: flex; flex-direction: column; gap: 10px; }
-.mobile-workspace-card {
-  background: var(--app-surface);
-  border: 1px solid var(--app-border);
-  border-radius: 16px;
-  padding: 16px;
-}
-.mobile-workspace-card h3 { font-size: 15px; font-weight: 600; margin-bottom: 6px; }
-.workspace-icon { margin-right: 6px; }
-.mobile-workspace-card p { font-size: 13px; color: var(--app-muted); margin-bottom: 14px; }
-.mobile-workspace-card button { width: 100%; }
 
 /* Projects & Calendar / Week Views */
 .mobile-project-list > article {
@@ -71,13 +23,7 @@
   border-radius: 12px;
   background: var(--app-surface-elevated);
 }
-.mobile-project-field {
-  display: grid;
-  gap: 6px;
-  color: var(--app-muted);
-  font-size: 12px;
-  margin-bottom: 10px;
-}
+
 .checklist-editor {
   border: 1px solid var(--app-border);
   padding: 14px;
@@ -94,32 +40,6 @@
   margin: 6px 0;
 }
 .checklist-row input:not([type=checkbox]) { min-height: 44px; font-size: 16px; padding: 8px 12px; }
-
-.mobile-week-toolbar { display: flex; gap: 8px; justify-content: space-between; margin: 12px 0; }
-.mobile-week-day { padding-block: 10px; border-bottom: 1px solid var(--app-border); }
-.mobile-week-heading {
-  width: 100%;
-  display: flex;
-  justify-content: space-between;
-  gap: 8px;
-  text-align: left;
-  background: transparent;
-  padding: 8px 0;
-}
-.mobile-week-heading span { font-size: 12px; color: var(--app-accent); }
-.mobile-plan-event {
-  display: grid;
-  gap: 4px;
-  width: 100%;
-  text-align: left;
-  margin: 8px 0;
-  padding: 8px 12px;
-  border-radius: 10px;
-  background: var(--app-surface);
-  border-left: 3px solid var(--app-accent);
-}
-.mobile-plan-event.subscriptions { border-left-color: #a78bfa; }
-.mobile-plan-event small { color: var(--app-muted); }
 
 /* Recurrence & Form Extras */
 .recurrence-fields { display: grid; gap: 8px; min-width: 0; }
@@ -410,61 +330,6 @@
   white-space: nowrap;
 }
 
-.mobile-metrics-bar {
-  display: grid;
-  grid-template-columns: repeat(3, minmax(0, 1fr));
-  gap: 10px;
-  margin-bottom: 16px;
-}
-.metric-chip {
-  display: flex;
-  flex-direction: column;
-  align-items: center;
-  justify-content: center;
-  background: var(--app-surface);
-  border: 1px solid var(--app-border);
-  border-radius: 14px;
-  padding: 8px 6px;
-  min-height: 52px;
-  cursor: pointer;
-  transition: transform 0.12s ease, border-color 0.12s ease;
-}
-.metric-chip:active {
-  transform: scale(0.96);
-  border-color: var(--app-accent-border);
-}
-.metric-chip strong {
-  font-size: 16px;
-  font-weight: 700;
-  color: var(--app-text);
-  line-height: 1.1;
-}
-.metric-chip span {
-  font-size: 11px;
-  color: var(--app-muted);
-  margin-top: 2px;
-}
-
-.section-title-row {
-  display: flex;
-  justify-content: space-between;
-  align-items: center;
-  margin: 18px 0 10px;
-}
-.section-title-row h3 {
-  font-size: 15px;
-  font-weight: 700;
-  letter-spacing: -0.01em;
-  color: var(--app-text);
-}
-.section-count {
-  font-size: 12px;
-  font-weight: 700;
-  background: var(--app-surface-elevated);
-  color: var(--app-accent);
-  padding: 2px 8px;
-  border-radius: 10px;
-}
 .text-action {
   background: none;
   border: none;

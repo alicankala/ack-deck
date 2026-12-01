@@ -1,11 +1,5 @@
 /* Unified Mobile Timeline & Agenda */
-.timeline-header-row {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  gap: 12px;
-  margin: 18px 0 12px;
-}
+
 .mobile-timeline-list {
   display: flex;
   flex-direction: column;
@@ -45,12 +39,7 @@
   margin: 0;
   line-height: 1.25;
 }
-.timeline-subtitle-text {
-  font-size: 12px;
-  color: var(--app-muted);
-  margin: 2px 0 0;
-  line-height: 1.2;
-}
+
 .timeline-header-actions {
   display: flex;
   align-items: center;
@@ -256,26 +245,7 @@
 }
 
 /* Mobile Week Calendar Strip */
-.mobile-week-strip-card {
-  background: var(--app-surface);
-  border: 1px solid var(--app-border);
-  border-radius: 16px;
-  padding: 12px 14px;
-  margin-bottom: 12px;
-}
-.mobile-week-strip-header {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  margin-bottom: 10px;
-}
-.mobile-week-strip-header span {
-  font-size: 12px;
-  font-weight: 700;
-  text-transform: uppercase;
-  letter-spacing: 0.05em;
-  color: var(--app-muted);
-}
+
 .mobile-week-strip-grid {
   display: grid;
   grid-template-columns: repeat(7, 1fr);
@@ -324,18 +294,6 @@
   color: var(--app-text);
 }
 
-.timeline-title-group {
-  display: flex;
-  align-items: center;
-  gap: 8px;
-  flex-wrap: wrap;
-}
-.timeline-title-group h3 {
-  margin: 0;
-  font-size: 15px;
-  font-weight: 700;
-  color: var(--app-text);
-}
 .mobile-back-today-pill {
   font-size: 11px;
   font-weight: 600;
@@ -346,18 +304,6 @@
   border-radius: 12px;
   cursor: pointer;
 }
-.mobile-timeline-empty {
-  text-align: center;
-  padding: 32px 16px;
-  background: var(--app-surface);
-  border: 1px solid var(--app-border);
-  border-radius: 16px;
-  color: var(--app-muted);
-  display: flex;
-  flex-direction: column;
-  align-items: center;
-  gap: 8px;
-}
 
 .mobile-timeline-section.unified-schedule-box {
   background: var(--app-surface);
@@ -366,9 +312,7 @@
   padding: 16px 14px;
   margin-bottom: 16px;
 }
-.mobile-timeline-section.unified-schedule-box .timeline-header-row {
-  margin-bottom: 12px;
-}
+
 .mobile-timeline-section.unified-schedule-box .mobile-week-strip-grid {
   margin-bottom: 14px;
   background: rgba(0, 0, 0, 0.2);
@@ -382,30 +326,6 @@
   padding-top: 10px;
 }
 
-.send-view-container {
-  display: flex;
-  flex-direction: column;
-  gap: 10px;
-  padding-top: 0;
-}
-.send-tab-header {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  gap: 8px;
-  min-height: 38px;
-  margin: 0 0 2px;
-  padding: 0;
-}
-.send-tab-header h2 {
-  margin: 0;
-  font-size: 20px;
-  font-weight: 700;
-  letter-spacing: -0.025em;
-  color: var(--app-text, #ffffff);
-  line-height: 1.2;
-}
-.send-tab-header .settings-open-btn,
 .settings-open-btn {
   display: inline-flex;
   align-items: center;
@@ -424,48 +344,11 @@
   box-sizing: border-box;
   transition: all 0.15s ease;
 }
-.send-tab-header .settings-open-btn:active,
 .settings-open-btn:active {
   background: var(--app-hover);
   transform: scale(0.97);
 }
-.send-toggle-bar {
-  display: flex;
-  width: 100%;
-  margin: 0;
-  padding: 3px;
-  gap: 4px;
-  background: var(--app-surface, #1e293b);
-  border: 1px solid var(--app-border, rgba(255, 255, 255, 0.1));
-  border-radius: 12px;
-  box-sizing: border-box;
-}
-.send-toggle-bar .segment-btn {
-  flex: 1;
-  padding: 7px 12px;
-  font-size: 13px;
-  font-weight: 600;
-  border-radius: 9px;
-  min-height: 34px;
-  height: 34px;
-  display: inline-flex;
-  align-items: center;
-  justify-content: center;
-  gap: 6px;
-  border: none;
-  background: transparent;
-  color: var(--app-muted);
-  cursor: pointer;
-  transition: all 0.15s ease;
-  white-space: nowrap;
-  box-sizing: border-box;
-}
-.send-toggle-bar .segment-btn.is-active {
-  background: var(--app-control, #253347);
-  color: #ffffff;
-  font-weight: 700;
-  box-shadow: 0 1px 3px rgba(0, 0, 0, 0.25);
-}
+
 .settings-header-bar {
   display: flex;
   align-items: center;

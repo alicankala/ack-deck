@@ -36,7 +36,7 @@
   user-select: none;
 }
 
-input, textarea, [contenteditable="true"], .selectable, .note-body, .note-detail-text {
+input, textarea, [contenteditable="true"] {
   -webkit-touch-callout: default;
   -webkit-user-select: text;
   user-select: text;
@@ -328,50 +328,8 @@ body:has(.editor) nav { display: none !important; visibility: hidden; }
 @keyframes spin { from { transform: rotate(0deg); } to { transform: rotate(360deg); } }
 
 /* Sync Status Bar */
-.mobile-sync-status {
-  display: flex;
-  justify-content: space-between;
-  align-items: center;
-  padding: 7px 12px;
-  margin: 4px 0 14px;
-  background: rgba(255, 255, 255, 0.02);
-  border: 1px solid var(--app-border);
-  border-radius: 12px;
-  font-size: 11px;
-  color: var(--app-muted);
-  font-weight: 500;
-}
-.mobile-sync-status .online { color: #6ee7b7; font-weight: 600; }
 
 /* Page Heading */
-.mobile-page-heading { padding: 8px 0 16px; }
-.mobile-back {
-  display: inline-flex;
-  align-items: center;
-  gap: 5px;
-  padding: 6px 12px;
-  margin-bottom: 10px;
-  border-radius: 10px;
-  background: var(--app-surface);
-  border: 1px solid var(--app-border);
-  color: var(--app-accent);
-  font-size: 13px;
-  font-weight: 600;
-  cursor: pointer;
-}
-.mobile-page-heading h1 {
-  font-size: 28px;
-  font-weight: 750;
-  letter-spacing: -0.04em;
-  margin: 0 0 4px;
-  line-height: 1.2;
-}
-.mobile-page-heading p {
-  font-size: 13px;
-  color: var(--app-muted);
-  line-height: 1.4;
-  margin: 0;
-}
 
 /* Today Summary / Focus Widget */
 .mobile-daily-summary { display: grid; gap: 10px; margin-bottom: 18px; }
@@ -438,16 +396,4 @@ body:has(.editor) nav { display: none !important; visibility: hidden; }
   color: var(--app-muted);
   font-weight: 500;
 }
-.mobile-next-step {
-  display: flex;
-  flex-direction: column;
-  gap: 3px;
-  border: 1px solid var(--app-border);
-  border-left: 3px solid var(--app-accent);
-  border-radius: 14px;
-  background: var(--app-surface);
-  padding: 12px 14px;
-  text-align: left;
-}
-.mobile-next-step small { font-size: 11px; font-weight: 600; color: var(--app-accent); }
-.mobile-next-step strong { font-size: 13px; font-weight: 600; color: var(--app-text); line-height: 1.4; }
+

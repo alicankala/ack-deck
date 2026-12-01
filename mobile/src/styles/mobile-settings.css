@@ -145,63 +145,7 @@
   border: none;
   cursor: pointer;
 }
-.settings-rename-form {
-  display: flex;
-  flex-direction: column;
-  gap: 6px;
-}
-.settings-rename-form label {
-  font-size: 13px;
-  color: var(--app-muted);
-}
-.input-with-button {
-  display: flex;
-  gap: 8px;
-}
-.input-with-button input {
-  flex: 1;
-  background: var(--app-control);
-  border: 1px solid var(--app-border);
-  border-radius: 10px;
-  padding: 8px 12px;
-  color: var(--app-text);
-  font-size: 14px;
-}
-.secondary-action.full-width {
-  width: 100%;
-  padding: 10px;
-  font-size: 13px;
-  font-weight: 600;
-  background: var(--app-control);
-  border: 1px solid var(--app-border);
-  color: var(--app-text);
-  border-radius: 10px;
-  cursor: pointer;
-}
-.settings-stats-grid {
-  display: grid;
-  grid-template-columns: repeat(3, 1fr);
-  gap: 8px;
-}
-.stat-pill {
-  background: var(--app-control);
-  border: 1px solid var(--app-border);
-  border-radius: 12px;
-  padding: 10px 8px;
-  text-align: center;
-  display: flex;
-  flex-direction: column;
-  gap: 2px;
-}
-.stat-pill strong {
-  font-size: 18px;
-  font-weight: 800;
-  color: var(--app-text);
-}
-.stat-pill small {
-  font-size: 11px;
-  color: var(--app-muted);
-}
+
 .danger-zone {
   border-color: rgba(239, 68, 68, 0.3);
   background: rgba(239, 68, 68, 0.05);
@@ -287,13 +231,7 @@
   color: var(--app-accent);
 }
 
-:root[data-theme="light"] .mobile-metrics-bar,
 :root[data-theme="light"] .unified-schedule-box,
-:root[data-theme="light"] .mobile-card,
-:root[data-theme="light"] .action-choice-card,
-:root[data-theme="light"] .action-sheet-box,
-:root[data-theme="light"] .mobile-task-card,
-:root[data-theme="light"] .mobile-note-card,
 :root[data-theme="light"] .subscription-card {
   background: var(--app-surface);
   border-color: var(--app-border);
@@ -325,18 +263,6 @@
 :root[data-theme="light"] .mobile-prayer-title small {
   color: var(--app-secondary);
 }
-:root[data-theme="light"] .prayer-cell {
-  background: var(--app-surface-elevated);
-  border-color: var(--app-border);
-  color: var(--app-text);
-}
-:root[data-theme="light"] .prayer-cell .p-time {
-  color: var(--app-accent);
-}
-:root[data-theme="light"] .prayer-cell.is-next {
-  background: var(--app-accent-soft);
-  border-color: var(--app-accent-border);
-}
 
 :root[data-theme="light"] .subscription-totals {
   background: var(--app-surface);
@@ -346,9 +272,7 @@
 :root[data-theme="light"] .subscription-totals strong {
   color: var(--app-text);
 }
-:root[data-theme="light"] .subscription-totals .sub-total-item span {
-  color: var(--app-secondary);
-}
+
 :root[data-theme="light"] .mobile-sub-shares,
 :root[data-theme="light"] .mobile-sub-upcoming-line {
   border-top-color: var(--app-border);
@@ -390,29 +314,12 @@
   color: #f8fafc !important;
 }
 
-:root[data-theme="light"] .mobile-timeline-item {
-  background: var(--app-surface);
-  border-color: var(--app-border);
-  color: var(--app-text);
-}
-:root[data-theme="light"] .mobile-timeline-item.is-study {
-  background: rgba(21, 128, 61, 0.08);
-  border-color: rgba(21, 128, 61, 0.28);
-}
-
 :root[data-theme="light"] input:not([type="checkbox"]):not([type="radio"]),
 :root[data-theme="light"] textarea,
 :root[data-theme="light"] select {
   background: var(--app-field) !important;
   border-color: var(--app-border-strong) !important;
   color: var(--app-text) !important;
-}
-
-:root[data-theme="light"] .action-choice-card strong {
-  color: var(--app-text);
-}
-:root[data-theme="light"] .action-choice-card p {
-  color: var(--app-secondary);
 }
 
 :root[data-theme="light"] .mobile-empty-card {

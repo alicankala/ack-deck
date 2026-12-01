@@ -1,10 +1,5 @@
 /* Atölye 50/50 hizalama, Ağ & Portlar ve Çevirici ek stilleri */
 
-.projects-header-actions {
-  margin-left: auto;
-  justify-content: flex-end;
-}
-
 .projects-column-heading {
   height: 2.5rem;
   min-height: 2.5rem;

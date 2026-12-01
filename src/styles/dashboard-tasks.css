@@ -360,26 +360,6 @@
   font-weight: 600;
 }
 
-.dashboard-task-reopen-btn {
-  flex-shrink: 0;
-  padding: 0.2rem 0.55rem;
-  font-size: 0.71rem;
-  font-weight: 600;
-  min-height: 0;
-  border-radius: 0.45rem;
-  background: var(--app-field, rgba(255, 255, 255, 0.06));
-  color: var(--app-accent, #38bdf8);
-  border: 1px solid var(--app-border, rgba(255, 255, 255, 0.12));
-  cursor: pointer;
-  white-space: nowrap;
-  transition: all 0.15s ease;
-}
-
-.dashboard-task-reopen-btn:hover:not(:disabled) {
-  background: var(--app-accent-soft, rgba(56, 189, 248, 0.18));
-  border-color: var(--app-accent, #38bdf8);
-}
-
 .dashboard-tasks-footer-stats {
   margin-top: auto;
   padding-top: 0.4rem;
@@ -428,12 +408,6 @@
   color: #64748b;
 }
 
-:root[data-theme="light"] .dashboard-task-reopen-btn {
-  background: #e0f2fe;
-  color: #0284c7;
-  border-color: #bae6fd;
-}
-
 :root[data-theme="light"] .dashboard-tasks-remaining-pill {
   background: rgba(2, 132, 199, 0.1);
   color: #0284c7;
@@ -446,10 +420,6 @@
   align-items: center;
   gap: 0.75rem;
   flex-shrink: 0;
-}
-.tasks-filters-centered {
-  margin-inline: auto;
-  justify-content: center;
 }
 
 /* Tasks Split Create Button & Lessons Manage Bar */

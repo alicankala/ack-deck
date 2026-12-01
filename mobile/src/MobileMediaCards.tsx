@@ -1,5 +1,4 @@
 import { useEffect, useMemo, useState } from "react";
-import "./styles/media-showcase.css";
 import {
   effectiveMediaRating,
   MEDIA_STATUS_LABELS,

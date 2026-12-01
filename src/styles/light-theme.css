@@ -57,9 +57,7 @@
 :root[data-theme="light"] h3,
 :root[data-theme="light"] .dashboard-section-top h2,
 :root[data-theme="light"] .section-heading h2,
-:root[data-theme="light"] .metric-value,
 :root[data-theme="light"] .footer-ticker strong,
-:root[data-theme="light"] .dashboard-task-open,
 :root[data-theme="light"] .task-text,
 :root[data-theme="light"] .note-list-item,
 :root[data-theme="light"] .notes-editor .notes-title,
@@ -68,20 +66,15 @@
 }
 
 :root[data-theme="light"] .brand-copy span,
-:root[data-theme="light"] .sidebar-section-label,
 :root[data-theme="light"] .footer-ticker,
 :root[data-theme="light"] .dashboard-header p,
 :root[data-theme="light"] .work-dashboard .dashboard-header time,
 :root[data-theme="light"] .dashboard-empty,
-:root[data-theme="light"] .dashboard-project p,
-:root[data-theme="light"] .dashboard-recent small,
-:root[data-theme="light"] .dashboard-task-open small,
 :root[data-theme="light"] .main-content :is(.feature-heading, .section-heading) p,
 :root[data-theme="light"] .tasks-description,
 :root[data-theme="light"] .task-meta,
 :root[data-theme="light"] .task-footer,
 :root[data-theme="light"] .settings-card-heading p,
-:root[data-theme="light"] .display-settings p,
 :root[data-theme="light"] .api-key-form p {
   color: var(--app-secondary);
 }
@@ -138,21 +131,14 @@
   color: var(--app-muted);
 }
 
-:root[data-theme="light"] .dashboard-suggestions button,
-:root[data-theme="light"] .dashboard-project-actions button,
-:root[data-theme="light"] .dashboard-shortcuts button,
 :root[data-theme="light"] .main-content .button-secondary,
 :root[data-theme="light"] .tasks-page .task-filters button,
-:root[data-theme="light"] .file-actions button,
-:root[data-theme="light"] .archive-card-actions button {
+:root[data-theme="light"] .file-actions button {
   background: var(--app-control);
   border-color: var(--app-border-strong);
   color: var(--app-text);
 }
 
-:root[data-theme="light"] .dashboard-suggestions button:hover,
-:root[data-theme="light"] .dashboard-project-actions button:hover:not(:disabled),
-:root[data-theme="light"] .dashboard-shortcuts button:hover,
 :root[data-theme="light"] .main-content .button-secondary:hover:not(:disabled) {
   background: var(--app-hover);
   border-color: var(--app-accent-border);
@@ -181,8 +167,7 @@
   color: var(--app-secondary);
 }
 
-:root[data-theme="light"] .notes-sidebar,
-:root[data-theme="light"] .conversation-history {
+:root[data-theme="light"] .notes-sidebar {
   background: var(--app-control);
   border-color: var(--app-border);
 }
@@ -263,49 +248,15 @@
   color: var(--app-secondary) !important;
 }
 :root[data-theme="light"] .project-embedded-tools,
-:root[data-theme="light"] .ip-card,
-:root[data-theme="light"] .qr-input-card,
-:root[data-theme="light"] .qr-output-card,
-:root[data-theme="light"] .project-embedded-tools .qr-preview,
 :root[data-theme="light"] .speed-control,
 :root[data-theme="light"] .speed-metric,
 :root[data-theme="light"] .settings-card,
-:root[data-theme="light"] .phone-inbox,
 :root[data-theme="light"] .inbox-feed-card,
 :root[data-theme="light"] .inbox-feed-item,
-:root[data-theme="light"] .prayer-widget,
-:root[data-theme="light"] .prayer-time-item,
-:root[data-theme="light"] .prayer-compact-box,
-:root[data-theme="light"] .today-schedule-unified-card,
-:root[data-theme="light"] .calendar-day-cell {
+:root[data-theme="light"] .prayer-widget {
   background: var(--app-surface) !important;
   border-color: var(--app-border) !important;
   color: var(--app-text) !important;
-}
-:root[data-theme="light"] .ai-panel {
-  background: var(--app-surface) !important;
-  border-color: var(--app-border) !important;
-}
-:root[data-theme="light"] .ai-composer {
-  background: var(--app-surface-elevated) !important;
-  border-color: var(--app-border) !important;
-}
-:root[data-theme="light"] .ai-composer textarea {
-  background: var(--app-field) !important;
-  border-color: var(--app-border-strong) !important;
-  color: var(--app-text) !important;
-}
-:root[data-theme="light"] .ai-bubble {
-  background: var(--app-control) !important;
-  color: var(--app-text) !important;
-}
-:root[data-theme="light"] .ai-message.user .ai-bubble {
-  background: var(--app-accent-soft) !important;
-  color: var(--app-accent) !important;
-}
-:root[data-theme="light"] .ai-quota-meter {
-  background: var(--app-surface);
-  border-color: var(--app-border);
 }
 :root[data-theme="light"] .pc-metric-tag {
   background: var(--app-control);
@@ -314,8 +265,7 @@
 }
 
 /* Warm-Paper Overrides for Schedule, Pomodoro, and File Converter */
-:root[data-theme="light"] .dashboard-weekly-preview,
-:root[data-theme="light"] .pomodoro-widget {
+:root[data-theme="light"] .dashboard-weekly-preview {
   background: var(--app-surface) !important;
   border-color: var(--app-border) !important;
   box-shadow: 0 1px 3px rgba(28, 25, 23, 0.06);
@@ -328,15 +278,13 @@
 :root[data-theme="light"] .converter-subtab-btn,
 :root[data-theme="light"] .converter-result-card,
 :root[data-theme="light"] .text-result-box,
-:root[data-theme="light"] .multi-image-dropzone,
-:root[data-theme="light"] .today-badge-btn {
+:root[data-theme="light"] .multi-image-dropzone {
   background: var(--app-surface-elevated) !important;
   border-color: var(--app-border) !important;
   color: var(--app-text) !important;
 }
 :root[data-theme="light"] .week-mini-cell:hover,
-:root[data-theme="light"] .target-format-btn:hover,
-:root[data-theme="light"] .today-badge-btn:hover {
+:root[data-theme="light"] .target-format-btn:hover {
   background: var(--app-hover) !important;
   border-color: var(--app-border-strong) !important;
 }
@@ -372,6 +320,4 @@
 :root[data-theme="light"] .schedule-timeline-item .timeline-clock {
   color: var(--app-muted) !important;
 }
-:root[data-theme="light"] .pomodoro-display strong {
-  color: var(--app-text) !important;
-}
+

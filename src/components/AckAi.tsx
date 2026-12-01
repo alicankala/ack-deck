@@ -21,7 +21,6 @@ import type { NavigationTarget } from "../navigation";
 import { takeDashboardPrompt, type AiPromptHandoff } from "../aiPromptHandoff";
 import { getAiQuotaUsage, type QuotaInfo } from "../aiQuotaStore";
 import { AiQuotaMeter } from "./AiQuotaMeter";
-import "./ackAi.css";
 
 type Props = {
   prefill?: { id: string; text: string; attachment?: AiAttachment };

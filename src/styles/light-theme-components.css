@@ -15,8 +15,7 @@
 :root[data-theme="light"] .agenda-box-header h3,
 :root[data-theme="light"] .study-program-open,
 :root[data-theme="light"] .study-program-open h3,
-:root[data-theme="light"] .month-day-num,
-:root[data-theme="light"] .calendar-day > header strong {
+:root[data-theme="light"] .month-day-num {
   color: var(--app-text);
 }
 
@@ -40,7 +39,6 @@
 
 :root[data-theme="light"] .calendar-nav-group button,
 :root[data-theme="light"] .calendar-action-buttons button,
-:root[data-theme="light"] .calendar-add,
 :root[data-theme="light"] .calendar-programs-btn,
 :root[data-theme="light"] .planner-secondary {
   background: var(--app-control);
@@ -50,7 +48,6 @@
 
 :root[data-theme="light"] .calendar-nav-group button:hover,
 :root[data-theme="light"] .calendar-action-buttons button:hover,
-:root[data-theme="light"] .calendar-add:hover,
 :root[data-theme="light"] .calendar-programs-btn:hover,
 :root[data-theme="light"] .planner-secondary:hover:not(:disabled) {
   background: var(--app-hover);
@@ -68,8 +65,7 @@
   color: #15803d;
 }
 
-:root[data-theme="light"] .month-day-cell,
-:root[data-theme="light"] .calendar-day {
+:root[data-theme="light"] .month-day-cell {
   background: var(--app-surface);
   border-color: var(--app-border);
   color: var(--app-text);
@@ -85,8 +81,7 @@
   opacity: 0.62;
 }
 
-:root[data-theme="light"] .month-day-cell.is-today,
-:root[data-theme="light"] .calendar-day.is-today {
+:root[data-theme="light"] .month-day-cell.is-today {
   background: var(--app-field);
   border-color: #0369a1;
   box-shadow: inset 0 2px 0 #0369a1;
@@ -338,7 +333,4 @@
 :root[data-theme="light"] .notification-action-btn.is-danger {
   color: #b91c1c;
 }
-:root[data-theme="light"] .device-status-ok,
-:root[data-theme="light"] .notification-device-status.is-active {
-  color: #15803d;
-}
+

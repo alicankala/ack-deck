@@ -108,28 +108,6 @@
   }
 }
 
-.notification-section-header {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  border-bottom: 1px solid var(--app-border);
-  padding-bottom: 1rem;
-  margin-bottom: 1rem;
-  flex-wrap: wrap;
-  gap: 0.75rem;
-}
-
-.notification-section-header h2 {
-  margin: 0;
-  font-size: 1.15rem;
-  color: var(--app-text);
-}
-
-.notification-section-header .notification-subtitle {
-  margin-top: 0.2rem;
-  font-size: 0.85rem;
-}
-
 .notification-master-toggle {
   display: inline-flex;
   align-items: center;
@@ -158,61 +136,6 @@
 .notification-master-toggle.is-mobile-active {
   background: var(--app-accent-soft);
   border-color: var(--app-accent-border);
-}
-
-.notification-warning-banner {
-  margin: 0 0 1rem;
-  padding: 0.6rem 0.85rem;
-  background: rgba(239, 68, 68, 0.08);
-  border: 1px solid rgba(239, 68, 68, 0.24);
-  border-radius: 0.5rem;
-  color: #fca5a5;
-  font-size: 0.84rem;
-}
-
-.notification-channel-list {
-  display: grid;
-  gap: 0.85rem;
-}
-
-.notification-channel-list.is-disabled {
-  opacity: 0.45;
-  pointer-events: none;
-}
-
-.notification-channel-row {
-  display: flex;
-  align-items: flex-start;
-  gap: 0.75rem;
-  padding: 0.75rem;
-  border-radius: 0.5rem;
-  background: var(--app-field);
-  border: 1px solid var(--app-border);
-  cursor: pointer;
-}
-
-.notification-channel-row input {
-  margin-top: 0.2rem;
-  width: 18px;
-  height: 18px;
-  flex-shrink: 0;
-}
-
-.notification-channel-copy {
-  flex: 1;
-}
-
-.notification-channel-copy strong {
-  display: block;
-  font-size: 0.92rem;
-  color: var(--app-text);
-}
-
-.notification-channel-copy small {
-  color: var(--app-muted);
-  display: block;
-  margin-top: 0.15rem;
-  line-height: 1.4;
 }
 
 .notification-device-list {
@@ -274,40 +197,14 @@
   flex-shrink: 0;
 }
 
-.notification-tips-card {
-  background: var(--app-control);
-  border: 1px solid var(--app-border);
-  padding: 1rem 1.25rem;
-}
-
-.notification-tips-card h3 {
-  font-size: 0.94rem;
-  margin: 0 0 0.4rem;
-  color: var(--app-accent);
-}
-
-.notification-tips-list {
-  margin: 0;
-  padding-left: 1.2rem;
-  font-size: 0.84rem;
-  color: var(--app-secondary);
-  line-height: 1.6;
-}
-
 :root[data-theme="light"] .notification-status-chip.is-desktop-on,
 :root[data-theme="light"] .notification-device-state.is-allowed {
   color: #15803d;
 }
 
 :root[data-theme="light"] .notification-action-btn.is-danger,
-:root[data-theme="light"] .notification-device-state.is-missing,
-:root[data-theme="light"] .notification-warning-banner {
+:root[data-theme="light"] .notification-device-state.is-missing {
   color: #b91c1c;
-}
-
-:root[data-theme="light"] .notification-warning-banner {
-  background: rgba(220, 38, 38, 0.08);
-  border-color: rgba(220, 38, 38, 0.25);
 }
 
 :root[data-theme="light"] .notification-master-toggle.is-desktop-active {

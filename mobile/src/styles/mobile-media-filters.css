@@ -20,29 +20,7 @@
   color: var(--app-text, #ffffff);
   line-height: 1.2;
 }
-.mobile-media-subtitle {
-  display: none;
-}
-.mobile-media-stats {
-  display: grid;
-  grid-template-columns: repeat(2, 1fr);
-  gap: 8px;
-}
-.mobile-media-stats .stat-chip {
-  background: var(--app-surface-elevated, #1c1c1f);
-  border: 1px solid var(--app-border-strong, rgba(255, 255, 255, 0.1));
-  border-radius: 12px;
-  padding: 8px 12px;
-  color: var(--app-text);
-  font-size: 13px;
-  font-weight: 600;
-  text-align: left;
-  cursor: pointer;
-}
-.mobile-media-stats .stat-chip.active {
-  border-color: var(--app-accent);
-  background: var(--app-accent-soft);
-}
+
 .mobile-media-filters {
   display: flex;
   flex-direction: column;
@@ -148,21 +126,6 @@
   box-sizing: border-box;
 }
 
-.mobile-media-card {
-  background: var(--app-surface, #11141b);
-  border: 1px solid var(--app-border, rgba(255, 255, 255, 0.08));
-  border-radius: 14px;
-  padding: 12px 13px;
-  cursor: pointer;
-  display: flex;
-  flex-direction: column;
-  gap: 5px;
-  width: 100%;
-  box-sizing: border-box;
-}
-.mobile-media-card.is-nested {
-  background: rgba(255, 255, 255, 0.025);
-}
 .mobile-media-card-top {
   display: flex;
   justify-content: space-between;
@@ -202,26 +165,7 @@
   color: var(--app-text, #fff);
   margin-top: 2px;
 }
-.mobile-media-meta {
-  display: flex;
-  flex-wrap: wrap;
-  gap: 6px;
-  font-size: 11px;
-  margin-top: 2px;
-}
-.mobile-media-meta .rating-tag {
-  background: rgba(250, 204, 21, 0.15);
-  color: #fde047;
-  padding: 1px 6px;
-  border-radius: 5px;
-  font-weight: 600;
-}
-.mobile-media-meta .progress-tag, .mobile-media-meta .date-tag {
-  background: var(--app-control);
-  color: var(--app-muted);
-  padding: 1px 6px;
-  border-radius: 5px;
-}
+
 .mobile-media-review {
   font-size: 12px;
   color: var(--app-muted);
@@ -231,47 +175,6 @@
 }
 
 /* Mobile Study Attendance Toolbar & Buttons */
-.study-att-toolbar {
-  display: inline-flex;
-  align-items: center;
-  gap: 8px;
-  margin-top: 8px;
-  padding-top: 6px;
-  border-top: 1px solid var(--app-border);
-  width: 100%;
-}
-.study-att-btn {
-  display: inline-flex;
-  align-items: center;
-  justify-content: center;
-  gap: 4px;
-  background: var(--app-control);
-  border: 1px solid var(--app-border-strong);
-  border-radius: 8px;
-  color: var(--app-muted);
-  font-size: 11.5px;
-  font-weight: 600;
-  padding: 5px 11px;
-  cursor: pointer;
-  line-height: 1.2;
-  transition: all 0.15s ease;
-  -webkit-tap-highlight-color: transparent;
-}
-.study-att-btn:active {
-  transform: scale(0.97);
-}
-.study-att-btn.is-active-attended {
-  background: rgba(34, 197, 94, 0.2);
-  border-color: #22c55e;
-  color: #4ade80;
-  font-weight: 650;
-}
-.study-att-btn.is-active-skipped {
-  background: rgba(239, 68, 68, 0.2);
-  border-color: #ef4444;
-  color: #f87171;
-  font-weight: 650;
-}
 
 /* Mobile Media Poster & Catalog Auto-Fill */
 .mobile-media-card-row {
@@ -371,7 +274,6 @@
 }
 .mobile-media-suggestion-thumb,
 .mobile-media-suggestion-item img,
-.mobile-media-suggestion-fallback,
 .mobile-media-suggestion-placeholder {
   width: 32px;
   height: 46px;
@@ -401,7 +303,6 @@
   font-size: 11px;
   color: var(--app-muted, #94a3b8);
 }
-
 
 /* Clean Mobile Koleksiyon Tabs + Status Select + Color-Coded Type Pills */
 .mobile-media-type-tabs {

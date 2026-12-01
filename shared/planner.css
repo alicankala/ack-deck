@@ -6,8 +6,8 @@
 .calendar-range strong { font-size: 1.1rem; font-weight: 650; color: #eef5fc; }
 .calendar-range span, .calendar-legend, .study-summary { color: #a5b5c8; font-size: .8rem; }
 .calendar-nav-group { display: flex; align-items: center; gap: .35rem; flex: 0 0 auto; }
-.calendar-nav-group button, .calendar-action-buttons button, .calendar-add { min-height: 2.4rem; border: 1px solid #35465a; border-radius: .55rem; background: #1c2a3b; color: #d5e5f6; padding: .4rem .75rem; font-size: .82rem; font-weight: 550; }
-.calendar-nav-group button:hover, .calendar-action-buttons button:hover, .calendar-add:hover { background: #26384f; border-color: #526e8d; }
+.calendar-nav-group button, .calendar-action-buttons button { min-height: 2.4rem; border: 1px solid #35465a; border-radius: .55rem; background: #1c2a3b; color: #d5e5f6; padding: .4rem .75rem; font-size: .82rem; font-weight: 550; }
+.calendar-nav-group button:hover, .calendar-action-buttons button:hover { background: #26384f; border-color: #526e8d; }
 .calendar-nav-group button:is(:first-child,:last-child) { min-width: 2.4rem; font-size: 1.15rem; padding: .2rem; }
 .calendar-this-month-btn { font-weight: 600 !important; }
 .calendar-action-buttons { display: flex; align-items: center; gap: .5rem; flex-wrap: wrap; }
@@ -16,15 +16,7 @@
 .calendar-legend span::before { content: ""; display: inline-block; width: .5rem; height: .5rem; border-radius: 50%; background: #9ccbf5; }
 .calendar-legend .study::before { background: #7dd3b0; }
 .calendar-legend .subscriptions::before { background: #b8a1e8; }
-.calendar-grid { display: grid; grid-template-columns: repeat(7, minmax(0, 1fr)); gap: .55rem; align-items: stretch; }
-.calendar-day { min-width: 0; min-height: 13.5rem; display: flex; flex-direction: column; border: 1px solid #2b3b4d; border-radius: .8rem; padding: .6rem; background: #141d28; }
-.calendar-day.is-today { border-color: #4f79a4; background: #162230; box-shadow: inset 0 2px 0 #5ba4e5; }
-.calendar-day > header { display: flex; align-items: center; justify-content: space-between; gap: .35rem; padding: .15rem .1rem .55rem; border-bottom: 1px solid #263647; margin-bottom: .5rem; }
-.calendar-day > header > div { flex: 1; min-width: 0; display: grid; gap: .12rem; }
-.calendar-day > header strong { font-size: .84rem; font-weight: 650; color: #ecf3fb; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
-.calendar-day > header small { font-size: .7rem; color: #91a8c2; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
-.calendar-add { background: rgba(255, 255, 255, 0.04); border-color: #2f4256; padding: 0; min-width: 1.85rem; min-height: 1.85rem; font-size: 1.1rem; line-height: 1; display: grid; place-items: center; }
-.calendar-day-body { display: flex; flex-direction: column; gap: .45rem; flex: 1; min-width: 0; }
+
 .calendar-empty { color: #6e8399; font-size: .76rem; padding: .8rem .15rem; margin: 0; }
 .calendar-event { display: grid; gap: .28rem; width: 100%; min-width: 0; margin: 0; border: 1px solid #314961; border-left: 3px solid #7cb8ee; background: #1b2a3b; color: #e7f0fa; border-radius: .55rem; padding: .55rem .6rem; text-align: left; transition: transform .12s ease, border-color .12s ease; }
 .calendar-event:hover { filter: brightness(1.08); transform: translateY(-1px); }
@@ -76,15 +68,8 @@
   .agenda-box-list { grid-template-columns: minmax(0, 1fr); }
 }
 
-.calendar-days { display: grid; grid-template-columns: repeat(7,minmax(0,1fr)); gap: .25rem; margin-bottom: 1rem; }
-.calendar-days button { display: grid; justify-items: center; gap: .15rem; min-width: 0; min-height: 4.4rem; padding: .35rem 0; background: transparent; color: #9db1c8; border: 1px solid transparent; border-radius: .65rem; }
-.calendar-days button strong { font-size: 1rem; }
-.calendar-days button small { font-size: .65rem; }
-.calendar-days button span { font-size: .7rem; line-height: .8; }
-.calendar-days button[aria-pressed="true"] { color: #e8f2ff; background: #29425e; border-color: #6082a8; }
 .calendar-days .is-today:not([aria-pressed="true"]) { border-color: #3b526e; }
-.mobile-calendar .calendar-grid { grid-template-columns: minmax(0,1fr); }
-.mobile-calendar .calendar-day { min-height: 0; padding: .9rem; }
+
 .mobile-calendar .calendar-event { padding: .85rem; }
 .mobile-calendar .calendar-event strong { font-size: .95rem; }
 .mobile-calendar .calendar-event small { font-size: .78rem; }
@@ -167,8 +152,8 @@
 .ai-program-session-row { display: grid; gap: .45rem; padding: .75rem; background: #182534; border: 1px solid #2d4258; border-radius: .65rem; }
 .ai-program-session-top { display: grid; grid-template-columns: 1.4fr .8fr .6fr 1.6fr auto; gap: .45rem; align-items: center; }
 .ai-program-actions { display: flex; flex-wrap: wrap; gap: .55rem; align-items: center; }
-@container (max-width: 54rem) { .desktop-calendar .calendar-grid, .study-timetable { grid-template-columns: repeat(2, minmax(0, 1fr)); } .ai-program-meta, .ai-program-session-top { grid-template-columns: minmax(0, 1fr); } }
-@container (max-width: 32rem) { .desktop-calendar .calendar-grid, .study-timetable { grid-template-columns: repeat(2, minmax(0, 1fr)); } .study-timetable-day:not(.has-sessions) { display: none; } .study-section-heading { flex-direction: column; align-items: start; } .study-section-actions { width: 100%; display: grid; grid-template-columns: repeat(auto-fit, minmax(10rem, 1fr)); } }
+@container (max-width: 54rem) { .study-timetable { grid-template-columns: repeat(2, minmax(0, 1fr)); } .ai-program-meta, .ai-program-session-top { grid-template-columns: minmax(0, 1fr); } }
+@container (max-width: 32rem) { .study-timetable { grid-template-columns: repeat(2, minmax(0, 1fr)); } .study-timetable-day:not(.has-sessions) { display: none; } .study-section-heading { flex-direction: column; align-items: start; } .study-section-actions { width: 100%; display: grid; grid-template-columns: repeat(auto-fit, minmax(10rem, 1fr)); } }
 @media (max-width: 600px) {
   .calendar-toolbar {
     padding: 0.75rem 0.85rem;
@@ -298,7 +283,6 @@
   border: 0;
 }
 
-
 /* Exam & Attendance Calendar Enhancements (Distinct 4-color legend: Green Study, Coral Red Exam, Blue Task, Purple Payment) */
 .calendar-legend .exam { color: inherit; font-weight: 500; }
 .calendar-legend .exam::before { background: #f87171; }
@@ -338,39 +322,6 @@
 }
 
 /* Study Attendance Controls */
-.study-att-toolbar {
-  display: flex;
-  align-items: center;
-  gap: .4rem;
-  margin-top: .45rem;
-  padding-top: .4rem;
-  border-top: 1px solid rgba(255, 255, 255, 0.08);
-}
-.study-att-btn {
-  background: rgba(255, 255, 255, 0.06);
-  border: 1px solid rgba(255, 255, 255, 0.12);
-  color: var(--app-text-muted, #94a3b8);
-  font-size: .75rem;
-  font-weight: 600;
-  padding: .25rem .55rem;
-  border-radius: .4rem;
-  cursor: pointer;
-  transition: all .12s ease;
-}
-.study-att-btn:hover {
-  background: rgba(255, 255, 255, 0.12);
-  color: #fff;
-}
-.study-att-btn.is-active-attended {
-  background: rgba(34, 197, 94, 0.25);
-  border-color: #22c55e;
-  color: #4ade80;
-}
-.study-att-btn.is-active-skipped {
-  background: rgba(239, 68, 68, 0.2);
-  border-color: #ef4444;
-  color: #f87171;
-}
 
 /* Exam Dialog Modal */
 .exam-dialog-modal {
@@ -416,36 +367,3 @@
   box-shadow: 0 2px 8px rgba(168, 85, 247, 0.35);
 }
 
-.exam-form {
-  display: flex;
-  flex-direction: column;
-  gap: .85rem;
-}
-.exam-form-row {
-  display: grid;
-  grid-template-columns: 1fr 1fr;
-  gap: .75rem;
-}
-.exam-field {
-  display: flex;
-  flex-direction: column;
-  gap: .35rem;
-}
-.exam-field span {
-  font-size: .8rem;
-  font-weight: 600;
-  color: var(--app-text-muted, #94a3b8);
-}
-.exam-field input, .exam-field select {
-  padding: .55rem .8rem;
-  border-radius: 8px;
-  border: 1px solid var(--app-border, rgba(255, 255, 255, 0.12));
-  background: var(--app-surface, #11141b);
-  color: #fff;
-  font-size: .9rem;
-}
-.exam-form-actions {
-  display: flex;
-  gap: .75rem;
-  margin-top: .6rem;
-}
