@@ -5,7 +5,7 @@
   justify-content: space-between;
   gap: 0.65rem;
   flex-wrap: wrap;
-  flex: 1 0 100%;
+  flex: 0 0 auto;
   width: 100%;
   margin-top: 0.45rem;
   padding: 0.45rem 0.65rem;
@@ -14,6 +14,13 @@
   border: 1px solid rgba(239, 68, 68, 0.28);
   color: #fca5a5;
   box-sizing: border-box;
+}
+
+.subscription-ledger-row > .ack-delete-confirm,
+.subscription-row > .ack-delete-confirm,
+.media-list-row > .ack-delete-confirm {
+  flex: 1 0 100%;
+  margin-top: 0.35rem;
 }
 
 .ack-delete-confirm.is-compact {
