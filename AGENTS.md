@@ -67,7 +67,7 @@ ACKDeck; tek kişilik, yerel öncelikli (local-first), gizlilik odaklı Windows 
 
 ## 6. Mobil PWA & Senkronizasyon Standartları
 
-1. **iPhone 11 (350px Usable Genişlik):** Kart içinde başlık, sayaç ve butonlar tek satıra sıkıştırılmaz (2 satırlı yapı). iOS otomatik zoom'u önlemek için tüm mobil form elemanlarında `font-size: 16px !important` kullanılır; alt sayfalarda `autoFocus` kullanılmaz.
+1. **Hedef Cihaz Ölçüleri & iPhone 11 (`414×896 @2x`, kart içi ~350px usable):** Masaüstü ana monitör **2560×1440 @ %125** (`2048×1152` CSS px, `1.25x`), ikinci monitör **2560×1600 @ %110** (`2327×1455` CSS px, `1.1x`), mobil **iPhone 11** (`414×896` CSS px, `2x`). Kart içinde başlık, sayaç ve butonlar tek satıra sıkıştırılmaz (2 satırlı yapı). iOS otomatik zoom'u önlemek için tüm mobil form elemanlarında `font-size: 16px !important` kullanılır; alt sayfalarda `autoFocus` kullanılmaz.
 2. **Başlık & Hava Durumu:** Mobil üst şeritte solda karşılama ("İyi günler, Alican"), sağda hava durumu butonu bulunur; araya ekstra buton konmaz.
 3. **Tek Seferlik Face ID:** Biyometrik kilit açıkken açılışta yalnızca 1 kez sorulur; çift prompt veya zorlayıcı tekrar düğmesi eklenmez.
 4. **Altınkalem Yemek Menüsü 2-Kademeli Önbellek:** 1. Kademe Worker KV `dorm-menu:cache` (3 saat TTL), 2. Kademe istemci `isDormMenuFresh()` (2.5 saat).

@@ -6,7 +6,7 @@
  * and tears down every spawned process cleanly.
  *
  * Usage:
- *   node scripts/visual-check.mjs [--only=all|desktop|mobile] [--desktop-pages=home|all|home,tasks,...] [--mobile-pages=today|all|today,tasks,...] [--themes=dark,light] [--out=<dir>]
+ *   node scripts/visual-check.mjs [--only=all|desktop|mobile] [--desktop-profile=primary|secondary] [--desktop-pages=home|all|home,tasks,...] [--mobile-pages=today|all|today,tasks,...] [--themes=dark,light] [--out=<dir>]
  *   node scripts/visual-check.mjs --clean [--out=<dir>]
  */
 import fs from "node:fs";
@@ -39,7 +39,14 @@ const DESKTOP_PAGE_LABELS = {
   settings: "Ayarlar",
 };
 
+const DESKTOP_PROFILES = {
+  primary: { width: 2048, height: 1152, deviceScaleFactor: 1.25 }, // 2560x1440 @ 125%
+  secondary: { width: 2327, height: 1455, deviceScaleFactor: 1.1 }, // 2560x1600 @ 110%
+};
+const MOBILE_VIEWPORT = { width: 414, height: 896, deviceScaleFactor: 2 }; // iPhone 11
+
 const only = args.only || "all";
+const desktopProfile = DESKTOP_PROFILES[args["desktop-profile"]] || DESKTOP_PROFILES.primary;
 const themes = (args.themes || "dark,light")
   .split(",")
   .map((s) => s.trim())
@@ -59,16 +66,26 @@ const mobilePages =
         .map((s) => s.trim())
         .filter(Boolean);
 
-async function captureTarget(cdp, { name, url, width, height, mobile, theme, clickLabel, waitMs = 700, navigate = true }) {
+async function waitForSelector(cdp, selector, timeoutMs = 8000) {
+  const deadline = Date.now() + timeoutMs;
+  while (Date.now() < deadline) {
+    const ok = await cdp.evalJson(`return Boolean(document.querySelector(${JSON.stringify(selector)}));`);
+    if (ok) return;
+    await new Promise((r) => setTimeout(r, 100));
+  }
+}
+
+async function captureTarget(cdp, { name, url, width, height, deviceScaleFactor, mobile, theme, clickLabel, readySelector, waitMs = 700, navigate = true }) {
   cdp.consoleErrors = [];
   await cdp.send("Emulation.setDeviceMetricsOverride", {
     width,
     height,
-    deviceScaleFactor: mobile ? 2 : 1,
+    deviceScaleFactor: deviceScaleFactor ?? (mobile ? 2 : 1),
     mobile: Boolean(mobile),
   });
   if (navigate) {
     await cdp.send("Page.navigate", { url });
+    if (readySelector) await waitForSelector(cdp, readySelector);
     await new Promise((r) => setTimeout(r, waitMs));
   }
 
@@ -133,13 +150,15 @@ async function main() {
             await captureTarget(cdp, {
               name: `desktop${suffix}-${theme}`,
               url: base,
-              width: 1440,
-              height: 900,
+              width: desktopProfile.width,
+              height: desktopProfile.height,
+              deviceScaleFactor: desktopProfile.deviceScaleFactor,
               mobile: false,
               theme,
               clickLabel: label || undefined,
+              readySelector: 'button[aria-label="Görevler"]',
               navigate: !loadedDesktop,
-              waitMs: loadedDesktop ? 350 : 900,
+              waitMs: loadedDesktop ? 350 : 600,
             }),
           );
           loadedDesktop = true;
@@ -154,11 +173,13 @@ async function main() {
             await captureTarget(cdp, {
               name: `mobile${suffix}-${theme}`,
               url: `http://127.0.0.1:${mobilePort}/?preview=1&theme=${theme}&page=${encodeURIComponent(page)}`,
-              width: 390,
-              height: 844,
+              width: MOBILE_VIEWPORT.width,
+              height: MOBILE_VIEWPORT.height,
+              deviceScaleFactor: MOBILE_VIEWPORT.deviceScaleFactor,
               mobile: true,
               theme,
-              waitMs: 550,
+              readySelector: ".mobile-nav",
+              waitMs: 450,
             }),
           );
         }

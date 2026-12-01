@@ -108,9 +108,9 @@ async function runFlow(cdp, name, fn) {
 
 async function runDesktopFlows(cdp, port) {
   await cdp.send("Emulation.setDeviceMetricsOverride", {
-    width: 1440,
-    height: 900,
-    deviceScaleFactor: 1,
+    width: 2048,
+    height: 1152,
+    deviceScaleFactor: 1.25,
     mobile: false,
   });
   await cdp.send("Page.navigate", { url: `http://127.0.0.1:${port}/` });
@@ -239,8 +239,8 @@ async function runDesktopFlows(cdp, port) {
 
 async function runMobileFlows(cdp, port) {
   await cdp.send("Emulation.setDeviceMetricsOverride", {
-    width: 390,
-    height: 844,
+    width: 414,
+    height: 896,
     deviceScaleFactor: 2,
     mobile: true,
   });
