@@ -75,3 +75,39 @@ test("hybrid season rating helpers compute averages and preserve manual overall 
     9.5
   );
 });
+
+test("incrementMediaProgress, toggleMediaDropped, and recordMediaRewatch preserve validMediaItem schema", () => {
+  const {
+    incrementMediaProgress,
+    mediaRewatchCount,
+    mediaStatusLabel,
+    recordMediaRewatch,
+    toggleMediaDropped,
+  } = setupModules().load("../shared/media");
+
+  const series = {
+    id: "series-progress-1",
+    type: "series",
+    title: "Dark",
+    status: "in_progress",
+    progress: "S2 B4",
+    createdAt: 1700000000000,
+    updatedAt: 1700000000000,
+  };
+  const nextEp = incrementMediaProgress(series, 1700000005000);
+  assert.equal(nextEp.currentSeason, 2);
+  assert.equal(nextEp.currentEpisode, 5);
+  assert.equal(nextEp.progress, "S2 B5");
+  assert.equal(validMediaItem(nextEp), true);
+
+  const dropped = toggleMediaDropped(nextEp, new Date(2026, 11, 3));
+  assert.equal(dropped.droppedAt, "2026-12-03");
+  assert.equal(mediaStatusLabel(dropped), "Yarım Bıraktım");
+  assert.equal(validMediaItem(dropped), true);
+
+  const completed = { ...series, status: "completed", completedDate: "2026-01-10" };
+  const rewatch = recordMediaRewatch(completed, new Date(2026, 11, 3));
+  assert.equal(rewatch.status, "in_progress");
+  assert.equal(mediaRewatchCount(rewatch), 1);
+  assert.equal(validMediaItem(rewatch), true);
+});

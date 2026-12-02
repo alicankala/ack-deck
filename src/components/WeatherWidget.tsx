@@ -1,4 +1,5 @@
 import { useEffect, useRef, useState } from "react";
+import { WeatherHourlyChart } from "../../shared/WeatherHourlyChart";
 import {
   fetchWeather,
   loadWeatherCity,
@@ -166,10 +167,11 @@ export function WeatherWidget() {
             </div>
           </div>
 
-          {/* Hourly Forecast Strip */}
+          {/* Hourly Forecast Chart & Strip */}
           {weather?.hourly && weather.hourly.length > 0 && (
             <div className="weather-hourly-section">
               <span className="weather-hourly-title">Günün Saatlik Akışı</span>
+              <WeatherHourlyChart hourly={weather.hourly} maxPoints={12} />
               <div className="weather-hourly-strip">
                 {weather.hourly.slice(0, 8).map((hour, idx) => (
                   <div className="weather-hour-cell" key={idx}>

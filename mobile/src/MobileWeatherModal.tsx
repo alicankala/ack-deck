@@ -1,5 +1,6 @@
 import type { WeatherData } from "../../shared/weather";
 import { weatherSymbol } from "../../shared/weather";
+import { WeatherHourlyChart } from "../../shared/WeatherHourlyChart";
 
 export function MobileWeatherModal({
   weather,
@@ -59,10 +60,11 @@ export function MobileWeatherModal({
           </div>
         </div>
 
-        {/* 24-Hour Forecast Scroll */}
+        {/* 24-Hour Forecast Chart & Scroll */}
         {weather.hourly && weather.hourly.length > 0 && (
           <div className="mobile-weather-hourly-wrap">
             <span className="mobile-weather-hourly-title">Günün Saatlik Akışı</span>
+            <WeatherHourlyChart hourly={weather.hourly} maxPoints={12} />
             <div className="mobile-weather-hourly-strip">
               {weather.hourly.map((h, i) => (
                 <div key={i} className="mobile-weather-hour-box">

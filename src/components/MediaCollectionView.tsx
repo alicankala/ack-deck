@@ -2,9 +2,10 @@ import { useState } from "react";
 import { DeleteConfirmBar } from "../../shared/DeleteConfirmBar";
 import {
   effectiveMediaRating,
-  MEDIA_STATUS_LABELS,
   MEDIA_TYPE_ICONS,
   MEDIA_TYPE_LABELS,
+  mediaRewatchCount,
+  mediaStatusLabel,
   type MediaItem,
   type MediaStatus,
 } from "../../shared/media";
@@ -21,6 +22,9 @@ type MediaCollectionViewProps = {
   onOpenAi: () => void;
   onQuickStart: (item: MediaItem) => void;
   onQuickFinish: (item: MediaItem) => void;
+  onQuickStep?: (item: MediaItem) => void;
+  onToggleDropped?: (item: MediaItem) => void;
+  onRewatch?: (item: MediaItem) => void;
   onEdit: (item: MediaItem) => void;
   onAskDelete: (id: string | null) => void;
   onConfirmDelete: (id: string) => void;
@@ -38,6 +42,9 @@ export function MediaCollectionView({
   onOpenAi,
   onQuickStart,
   onQuickFinish,
+  onQuickStep,
+  onToggleDropped,
+  onRewatch,
   onEdit,
   onAskDelete,
   onConfirmDelete,
@@ -109,9 +116,14 @@ export function MediaCollectionView({
         </div>
 
         <div className="media-list-meta-cols">
-          <span className={`media-status-chip is-${item.status}`}>
-            {MEDIA_STATUS_LABELS[item.status]}
+          <span className={`media-status-chip is-${item.droppedAt ? "dropped" : item.status}`}>
+            {mediaStatusLabel(item)}
           </span>
+          {mediaRewatchCount(item) > 0 && (
+            <span className="media-seasons-tag" title={`${mediaRewatchCount(item) + 1}. kez izleme/okuma`}>
+              🔁 {mediaRewatchCount(item) + 1}. kez
+            </span>
+          )}
           {(item.type === "movie" || item.type === "series") && item.imdbRating !== undefined && (
             <span className="media-imdb-badge" title={`IMDb Puanı: ${item.imdbRating}/10`}>
               <span className="media-imdb-stamp">IMDb</span>
@@ -154,6 +166,16 @@ export function MediaCollectionView({
               ▶ Başla
             </button>
           )}
+          {item.status === "in_progress" && !item.droppedAt && onQuickStep && (item.type === "series" || item.type === "book") && (
+            <button
+              type="button"
+              className="media-action-btn is-start"
+              onClick={() => onQuickStep(item)}
+              title={item.type === "series" ? "Sonraki bölüme geç" : "10 sayfa ilerle"}
+            >
+              {item.type === "series" ? "+1 Bölüm" : "+10 s."}
+            </button>
+          )}
           {item.status === "in_progress" && (
             <button
               type="button"
@@ -162,6 +184,26 @@ export function MediaCollectionView({
               title="Bitir"
             >
               ✓ Bitir
+            </button>
+          )}
+          {item.status === "in_progress" && onToggleDropped && (
+            <button
+              type="button"
+              className="media-action-btn is-neutral"
+              onClick={() => onToggleDropped(item)}
+              title={item.droppedAt ? "Devam et" : "Yarım bırakıldı olarak işaretle"}
+            >
+              {item.droppedAt ? "↩ Devam" : "⏸ Yarım"}
+            </button>
+          )}
+          {item.status === "completed" && onRewatch && (
+            <button
+              type="button"
+              className="media-action-btn is-neutral"
+              onClick={() => onRewatch(item)}
+              title="Tekrar başla"
+            >
+              🔁 Tekrar
             </button>
           )}
           <button

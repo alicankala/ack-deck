@@ -1,12 +1,15 @@
 import { useEffect, useState, type FormEvent } from "react";
 import {
   averageSeasonRating,
+  incrementMediaProgress,
   localMediaDate,
   MEDIA_STATUS_LABELS,
   MEDIA_TYPE_ICONS,
   MEDIA_TYPE_LABELS,
   newMediaItem,
   normalizeSeasonRatings,
+  recordMediaRewatch,
+  toggleMediaDropped,
   type MediaItem,
   type MediaStatus,
   type MediaType,
@@ -16,7 +19,16 @@ import type { CloudRecord, Mutation } from "../../shared/phone";
 import { MobileMediaAiAssistant } from "./MobileMediaAiAssistant";
 import { MobileMediaCards, sanitizeMediaProgress } from "./MobileMediaCards";
 import { MobileMediaFormModal } from "./MobileMediaModals";
-import type { MobileState } from "./store";
+import { api, type MobileState } from "./store";
+
+type UpcomingRelease = {
+  mediaId: string;
+  title: string;
+  season: number;
+  episode: number;
+  episodeName: string;
+  airDate: string;
+};
 
 type EditorState = {
   item: MediaItem;
@@ -44,6 +56,21 @@ export function MobileMediaTracker({
   const [editorState, setEditorState] = useState<EditorState | null>(null);
   const [aiModalOpen, setAiModalOpen] = useState(false);
   const [refreshingRatings, setRefreshingRatings] = useState(false);
+  const [releases, setReleases] = useState<UpcomingRelease[]>([]);
+
+  const hasActiveSeries = items.some((i) => i.type === "series" && i.status !== "completed" && !i.droppedAt);
+  useEffect(() => {
+    if (!hasActiveSeries || !state.token) return;
+    let active = true;
+    void api<{ releases?: UpcomingRelease[] }>(state, "media-releases")
+      .then((res) => {
+        if (active && Array.isArray(res.releases)) setReleases(res.releases.slice(0, 4));
+      })
+      .catch(() => {});
+    return () => {
+      active = false;
+    };
+  }, [hasActiveSeries, state.token]);
 
   const PAGE_SIZE = 24;
   const [visibleCount, setVisibleCount] = useState(PAGE_SIZE);
@@ -86,10 +113,41 @@ export function MobileMediaTracker({
       item: {
         ...item,
         status: "completed",
+        droppedAt: undefined,
         rating: item.rating ?? seasonAvg ?? 8,
         completedDate: item.completedDate || localMediaDate(),
       },
     });
+  };
+
+  const handleQuickStep = async (item: MediaItem) => {
+    const updated = incrementMediaProgress(item);
+    try {
+      await onCommitMutation({ kind: "media", id: item.id, deleted: false, data: updated });
+      onNotice(updated.progress ? `İlerleme güncellendi: ${updated.progress}` : "İlerleme güncellendi.");
+    } catch (err) {
+      onError?.(err instanceof Error ? err.message : "İlerleme güncellenemedi.");
+    }
+  };
+
+  const handleToggleDropped = async (item: MediaItem) => {
+    const updated = toggleMediaDropped(item);
+    try {
+      await onCommitMutation({ kind: "media", id: item.id, deleted: false, data: updated });
+      onNotice(updated.droppedAt ? "Yarım bırakıldı olarak işaretlendi." : "Tekrar devam ediyor durumuna alındı.");
+    } catch (err) {
+      onError?.(err instanceof Error ? err.message : "Durum güncellenemedi.");
+    }
+  };
+
+  const handleRewatch = async (item: MediaItem) => {
+    const updated = recordMediaRewatch(item);
+    try {
+      await onCommitMutation({ kind: "media", id: item.id, deleted: false, data: updated });
+      onNotice("Tekrar izleme/okuma başlatıldı.");
+    } catch (err) {
+      onError?.(err instanceof Error ? err.message : "İşlem kaydedilemedi.");
+    }
   };
 
   const handleRefreshImdbRatings = async () => {
@@ -400,6 +458,38 @@ export function MobileMediaTracker({
         </button>
       </div>
 
+      {/* Upcoming Episode Releases Strip */}
+      {releases.length > 0 && (
+        <div
+          className="mobile-media-releases-strip"
+          style={{
+            display: "flex",
+            flexDirection: "column",
+            gap: "6px",
+            padding: "10px 12px",
+            marginBottom: "10px",
+            borderRadius: "12px",
+            background: "var(--app-surface)",
+            border: "1px solid var(--app-border)",
+          }}
+        >
+          <strong style={{ fontSize: "12px", color: "var(--app-accent)" }}>📺 Yaklaşan Yeni Bölümler</strong>
+          {releases.map((r) => (
+            <div
+              key={`${r.mediaId}-${r.season}x${r.episode}`}
+              style={{ display: "flex", justifyContent: "space-between", alignItems: "center", gap: "8px", fontSize: "12px" }}
+            >
+              <span style={{ color: "var(--app-text)", overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap" }}>
+                <strong>{r.title}</strong> · S{r.season} B{r.episode}
+              </span>
+              <span style={{ color: "var(--app-muted)", flexShrink: 0, fontVariantNumeric: "tabular-nums" }}>
+                {r.airDate.split("-").reverse().join(".")}
+              </span>
+            </div>
+          ))}
+        </div>
+      )}
+
       {/* Compact List */}
       <MobileMediaCards
         totalCount={items.length}
@@ -408,6 +498,9 @@ export function MobileMediaTracker({
         onOpenItem={(item) => setEditorState({ item: { ...item }, suppressLookup: true })}
         onQuickStart={(item) => void handleQuickStart(item)}
         onQuickFinish={handleQuickFinish}
+        onQuickStep={(item) => void handleQuickStep(item)}
+        onToggleDropped={(item) => void handleToggleDropped(item)}
+        onRewatch={(item) => void handleRewatch(item)}
         onLoadMore={() => setVisibleCount((prev) => prev + PAGE_SIZE)}
       />
 

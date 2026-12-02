@@ -79,11 +79,11 @@
   color: var(--app-accent);
 }
 .mobile-ai-model-select {
-  min-height: 28px;
-  height: 28px;
-  padding: 2px 5px;
-  font-size: 11px;
-  max-width: 82px;
+  min-height: 30px;
+  height: auto;
+  padding: 2px 6px;
+  font-size: 16px !important;
+  max-width: 108px;
   border-radius: 8px;
   background: var(--app-field);
   border: 1px solid var(--app-border);

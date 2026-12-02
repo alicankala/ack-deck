@@ -1,5 +1,6 @@
 import { useState } from "react";
 import { DeleteConfirmBar } from "../../shared/DeleteConfirmBar";
+import { SubscriptionLogo } from "../../shared/SubscriptionLogo";
 import { ActionMenu } from "../../src/components/ActionMenu";
 import { MobileWeek } from "./ProductViews";
 import { newSubscription } from "../../shared/SubscriptionForm";
@@ -234,13 +235,13 @@ export function MobileSubscriptionsView({
               return (
                 <article className={`subscription-row ${sub.status !== "active" ? "is-inactive-sub" : ""}`} key={row.id}>
                   <button className="mobile-task-open mobile-sub-ledger-open" type="button" onClick={() => onOpenSubscription(sub)}>
-                    <span
+                    <SubscriptionLogo
+                      name={sub.name}
+                      website={sub.website}
+                      icon={sub.icon}
                       className="mobile-sub-monogram"
-                      style={shareColor ? { borderColor: `${shareColor}44`, color: shareColor } : undefined}
-                      aria-hidden="true"
-                    >
-                      {sub.icon || sub.name.slice(0, 1).toLocaleUpperCase("tr")}
-                    </span>
+                      fallbackColor={shareColor}
+                    />
 
                     <span className="mobile-sub-ledger-body">
                       <span className="mobile-sub-ledger-top">

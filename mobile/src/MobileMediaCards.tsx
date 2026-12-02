@@ -1,9 +1,10 @@
 import { useEffect, useMemo, useState } from "react";
 import {
   effectiveMediaRating,
-  MEDIA_STATUS_LABELS,
   MEDIA_TYPE_ICONS,
   MEDIA_TYPE_LABELS,
+  mediaRewatchCount,
+  mediaStatusLabel,
   type MediaItem,
   type MediaStatus,
   type MediaType,
@@ -70,6 +71,9 @@ type MobileMediaCardsProps = {
   onOpenItem: (item: MediaItem) => void;
   onQuickStart: (item: MediaItem) => void;
   onQuickFinish: (item: MediaItem) => void;
+  onQuickStep?: (item: MediaItem) => void;
+  onToggleDropped?: (item: MediaItem) => void;
+  onRewatch?: (item: MediaItem) => void;
   onLoadMore: () => void;
 };
 
@@ -81,6 +85,9 @@ export function MobileMediaCards({
   onOpenItem,
   onQuickStart,
   onQuickFinish,
+  onQuickStep,
+  onToggleDropped,
+  onRewatch,
   onLoadMore,
 }: MobileMediaCardsProps) {
   const [expandedSeries, setExpandedSeries] = useState<Record<string, boolean>>({});
@@ -142,7 +149,10 @@ export function MobileMediaCards({
             <span className={`mobile-media-type-pill is-type-${item.type}`}>
               {MEDIA_TYPE_ICONS[item.type]} {MEDIA_TYPE_LABELS[item.type]}
             </span>
-            <span className={`status-badge is-${item.status}`}>{MEDIA_STATUS_LABELS[item.status]}</span>
+            <span className={`status-badge is-${item.droppedAt ? "dropped" : item.status}`}>{mediaStatusLabel(item)}</span>
+            {mediaRewatchCount(item) > 0 && (
+              <span className="mobile-seasons-chip">🔁 {mediaRewatchCount(item) + 1}×</span>
+            )}
             {(item.type === "movie" || item.type === "series") && item.imdbRating !== undefined && (
               <span className="mobile-imdb-badge">
                 <span className="mobile-imdb-stamp">IMDb</span>
@@ -177,6 +187,16 @@ export function MobileMediaCards({
               ▶ Başla
             </button>
           )}
+          {item.status === "in_progress" && !item.droppedAt && onQuickStep && (item.type === "series" || item.type === "book") && (
+            <button
+              type="button"
+              className="mobile-row-quick-btn is-start"
+              onClick={() => onQuickStep(item)}
+              title={item.type === "series" ? "Sonraki bölüme geç" : "10 sayfa ilerle"}
+            >
+              {item.type === "series" ? "+1 B." : "+10 s."}
+            </button>
+          )}
           {item.status === "in_progress" && (
             <button
               type="button"
@@ -185,6 +205,26 @@ export function MobileMediaCards({
               title="Bitir"
             >
               ✓ Bitir
+            </button>
+          )}
+          {item.status === "in_progress" && onToggleDropped && (
+            <button
+              type="button"
+              className="mobile-row-quick-btn"
+              onClick={() => onToggleDropped(item)}
+              title={item.droppedAt ? "Devam et" : "Yarım bırak"}
+            >
+              {item.droppedAt ? "↩" : "⏸"}
+            </button>
+          )}
+          {item.status === "completed" && onRewatch && (
+            <button
+              type="button"
+              className="mobile-row-quick-btn"
+              onClick={() => onRewatch(item)}
+              title="Tekrar başla"
+            >
+              🔁
             </button>
           )}
         </div>

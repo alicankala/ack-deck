@@ -18,10 +18,12 @@ fn tag<'a>(text: &'a str, name: &str) -> Option<&'a str> {
 }
 
 #[derive(Serialize)]
+#[serde(rename_all = "camelCase")]
 pub struct Rate {
     code: String,
     buying: f64,
     selling: f64,
+    change_percent: Option<f64>,
 }
 #[derive(Serialize)]
 pub struct Rates {
@@ -47,12 +49,36 @@ fn parse_rates(xml: &str) -> Option<Rates> {
             code: code.into(),
             buying,
             selling,
+            change_percent: None,
         });
     }
     Some(Rates { date, rates })
 }
 
-async fn fetch_truncgil_rates(client: &reqwest::Client) -> (Option<Rate>, Option<Rate>) {
+fn parse_change_percent(val: &Value) -> Option<f64> {
+    let raw = val.as_f64().or_else(|| {
+        val.as_str()?
+            .trim()
+            .trim_start_matches('%')
+            .trim_end_matches('%')
+            .replace(',', ".")
+            .parse::<f64>()
+            .ok()
+    })?;
+    if raw.is_finite() && raw.abs() < 500.0 {
+        Some((raw * 100.0).round() / 100.0)
+    } else {
+        None
+    }
+}
+
+struct TruncgilPayload {
+    gra: Option<Rate>,
+    xu100: Option<Rate>,
+    fiat_changes: Vec<(&'static str, f64)>,
+}
+
+async fn fetch_truncgil_rates(client: &reqwest::Client) -> TruncgilPayload {
     let json: Value = match client
         .get("https://finans.truncgil.com/v4/today.json")
         .send()
@@ -78,6 +104,7 @@ async fn fetch_truncgil_rates(client: &reqwest::Client) -> (Option<Rate>, Option
                 code: "GRA".into(),
                 buying,
                 selling,
+                change_percent: parse_change_percent(&gra["Change"]),
             })
         } else {
             None
@@ -98,19 +125,31 @@ async fn fetch_truncgil_rates(client: &reqwest::Client) -> (Option<Rate>, Option
                 code: "XU100".into(),
                 buying,
                 selling,
+                change_percent: parse_change_percent(&xu["Change"]),
             })
         } else {
             None
         }
     })();
 
-    (gra_rate, xu100_rate)
+    let mut fiat_changes = Vec::new();
+    for code in ["USD", "EUR", "GBP"] {
+        if let Some(chg) = parse_change_percent(&json[code]["Change"]) {
+            fiat_changes.push((code, chg));
+        }
+    }
+
+    TruncgilPayload {
+        gra: gra_rate,
+        xu100: xu100_rate,
+        fiat_changes,
+    }
 }
 
 async fn fetch_crypto_rates(client: &reqwest::Client) -> (Option<Rate>, Option<Rate>) {
-    // 1. Try Binance public ticker API
+    // 1. Try Binance 24hr public ticker API (price + 24h % change in one call)
     let binance_res = client
-        .get("https://api.binance.com/api/v3/ticker/price?symbols=%5B%22BTCUSDT%22,%22ETHUSDT%22%5D")
+        .get("https://api.binance.com/api/v3/ticker/24hr?symbols=%5B%22BTCUSDT%22,%22ETHUSDT%22%5D")
         .send()
         .await;
 
@@ -120,22 +159,25 @@ async fn fetch_crypto_rates(client: &reqwest::Client) -> (Option<Rate>, Option<R
             let mut eth = None;
             for item in items {
                 let sym = item["symbol"].as_str().unwrap_or_default();
-                let price: f64 = item["price"]
+                let price: f64 = item["lastPrice"]
                     .as_str()
                     .and_then(|s| s.parse().ok())
                     .unwrap_or_default();
+                let change_percent = parse_change_percent(&item["priceChangePercent"]);
                 if price > 0.0 {
                     if sym == "BTCUSDT" {
                         btc = Some(Rate {
                             code: "BTC".into(),
                             buying: price,
                             selling: price,
+                            change_percent,
                         });
                     } else if sym == "ETHUSDT" {
                         eth = Some(Rate {
                             code: "ETH".into(),
                             buying: price,
                             selling: price,
+                            change_percent,
                         });
                     }
                 }
@@ -148,7 +190,7 @@ async fn fetch_crypto_rates(client: &reqwest::Client) -> (Option<Rate>, Option<R
 
     // 2. Fallback to CoinGecko
     let cg_res = client
-        .get("https://api.coingecko.com/api/v3/simple/price?ids=bitcoin,ethereum&vs_currencies=usd")
+        .get("https://api.coingecko.com/api/v3/simple/price?ids=bitcoin,ethereum&vs_currencies=usd&include_24hr_change=true")
         .send()
         .await;
 
@@ -161,6 +203,7 @@ async fn fetch_crypto_rates(client: &reqwest::Client) -> (Option<Rate>, Option<R
                     code: "BTC".into(),
                     buying: btc_price,
                     selling: btc_price,
+                    change_percent: parse_change_percent(&json["bitcoin"]["usd_24h_change"]),
                 })
             } else {
                 None
@@ -170,6 +213,7 @@ async fn fetch_crypto_rates(client: &reqwest::Client) -> (Option<Rate>, Option<R
                     code: "ETH".into(),
                     buying: eth_price,
                     selling: eth_price,
+                    change_percent: parse_change_percent(&json["ethereum"]["usd_24h_change"]),
                 })
             } else {
                 None
@@ -229,9 +273,20 @@ pub async fn footer_rates() -> Result<Rates, String> {
     let truncgil_task =
         tauri::async_runtime::spawn(async move { fetch_truncgil_rates(&c_truncgil).await });
     let (btc_rate, eth_rate) = fetch_crypto_rates(&c).await;
-    let tcmb_rates = tcmb_task.await.ok().flatten();
-    let (gold_rate, xu100_rate) = truncgil_task.await.ok().unwrap_or((None, None));
-    build_rates_result(tcmb_rates, gold_rate, btc_rate, eth_rate, xu100_rate)
+    let mut tcmb_rates = tcmb_task.await.ok().flatten();
+    let truncgil = truncgil_task.await.ok().unwrap_or(TruncgilPayload {
+        gra: None,
+        xu100: None,
+        fiat_changes: Vec::new(),
+    });
+    if let Some(ref mut tcmb) = tcmb_rates {
+        for r in &mut tcmb.rates {
+            if let Some((_, chg)) = truncgil.fiat_changes.iter().find(|(c, _)| *c == r.code) {
+                r.change_percent = Some(*chg);
+            }
+        }
+    }
+    build_rates_result(tcmb_rates, truncgil.gra, btc_rate, eth_rate, truncgil.xu100)
 }
 
 #[derive(Serialize)]
@@ -240,6 +295,7 @@ pub struct HourlyForecast {
     pub time: String,
     pub temperature: f64,
     pub code: u64,
+    pub precip_prob: Option<u64>,
 }
 
 #[derive(Serialize)]
@@ -290,7 +346,7 @@ pub async fn footer_weather(city: String) -> Result<Weather, String> {
                 "temperature_2m,relative_humidity_2m,apparent_temperature,weather_code,wind_speed_10m".into(),
             ),
             ("daily", "temperature_2m_max,temperature_2m_min".into()),
-            ("hourly", "temperature_2m,weather_code".into()),
+            ("hourly", "temperature_2m,weather_code,precipitation_probability".into()),
             ("forecast_hours", "24".into()),
             ("timezone", "auto".into()),
         ])
@@ -321,6 +377,7 @@ pub async fn footer_weather(city: String) -> Result<Weather, String> {
         .and_then(|v| v.as_f64());
 
     let mut hourly = Vec::new();
+    let precips = data["hourly"]["precipitation_probability"].as_array();
     if let (Some(times), Some(temps), Some(codes)) = (
         data["hourly"]["time"].as_array(),
         data["hourly"]["temperature_2m"].as_array(),
@@ -334,10 +391,15 @@ pub async fn footer_weather(city: String) -> Result<Weather, String> {
                 codes[i].as_u64(),
             ) {
                 let time = t_str.split('T').nth(1).unwrap_or(t_str).to_string();
+                let precip_prob = precips
+                    .and_then(|arr| arr.get(i))
+                    .and_then(|v| v.as_u64().or_else(|| v.as_f64().map(|f| f.round().clamp(0.0, 100.0) as u64)))
+                    .map(|p| p.min(100));
                 hourly.push(HourlyForecast {
                     time,
                     temperature: temp,
                     code: c,
+                    precip_prob,
                 });
             }
         }
@@ -380,17 +442,21 @@ mod tests {
             code: "GRA".into(),
             buying: 3100.0,
             selling: 3150.0,
+            change_percent: Some(1.25),
         };
         let btc = Rate {
             code: "BTC".into(),
             buying: 90000.0,
             selling: 90000.0,
+            change_percent: Some(-0.85),
         };
         let partial = build_rates_result(None, Some(gra), Some(btc), None, None).unwrap();
         assert_eq!(partial.date, "");
         assert_eq!(partial.rates.len(), 2);
         assert_eq!(partial.rates[0].code, "GRA");
         assert_eq!(partial.rates[1].code, "BTC");
+        assert_eq!(parse_change_percent(&serde_json::json!("%1,45")), Some(1.45));
+        assert_eq!(parse_change_percent(&serde_json::json!("-2.34%")), Some(-2.34));
 
         let empty_err = build_rates_result(None, None, None, None, None);
         assert_eq!(empty_err.err().as_deref(), Some("Kurlar alınamadı."));
@@ -401,12 +467,14 @@ mod tests {
                 code: "USD".into(),
                 buying: 41.0,
                 selling: 41.2,
+                change_percent: None,
             }],
         };
         let xu = Rate {
             code: "XU100".into(),
             buying: 9500.0,
             selling: 9500.0,
+            change_percent: Some(0.5),
         };
         let full = build_rates_result(Some(tcmb), None, None, None, Some(xu)).unwrap();
         assert_eq!(full.date, "12.11.2026");

@@ -1,5 +1,6 @@
 import { ActionMenu } from "./ActionMenu";
 import { DeleteConfirmBar } from "../../shared/DeleteConfirmBar";
+import { SubscriptionLogo } from "../../shared/SubscriptionLogo";
 import { useEffect, useState } from "react";
 import { loadSubscriptions, saveSubscriptions } from "../subscriptionStore";
 import {
@@ -339,13 +340,13 @@ export function Subscriptions({ compact = false, onOpen, initialId }: { compact?
                   disabled={loaded.locked}
                   onClick={() => setDraft(s)}
                 >
-                  <span
+                  <SubscriptionLogo
+                    name={s.name}
+                    website={s.website}
+                    icon={s.icon}
                     className="subscription-monogram"
-                    style={shareColor ? { borderColor: `${shareColor}44`, color: shareColor } : undefined}
-                    aria-hidden="true"
-                  >
-                    {s.icon || s.name.slice(0, 1).toLocaleUpperCase("tr")}
-                  </span>
+                    fallbackColor={shareColor}
+                  />
 
                   <span className="subscription-col-identity">
                     <span className="subscription-title">{s.name}</span>

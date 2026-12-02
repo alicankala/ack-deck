@@ -1,4 +1,5 @@
 import { authenticate, rate, type RouteContext } from "./http";
+import { collectUpcomingMediaReleases } from "./mediaReleases";
 import { PushFailure, runReminders } from "./reminders";
 import { handleAiRoutes } from "./routes/aiRoutes";
 import { handleInboxRoutes } from "./routes/inboxRoutes";
@@ -38,6 +39,11 @@ async function handle(request: Request, env: Env): Promise<Response> {
   const actor = await authenticate(request, env);
   if (path !== "/api/heartbeat" && request.method !== "GET") {
     await rate(env, `api:${actor.id}`, 120);
+  }
+
+  if (path === "/api/media-releases" && request.method === "GET") {
+    const releases = await collectUpcomingMediaReleases(env, 6);
+    return reply({ ok: true, releases });
   }
 
   const syncResponse = await handleSyncRoutes(ctx, actor);

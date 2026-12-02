@@ -245,7 +245,8 @@ body:has(.editor) {
   overflow: hidden;
   overscroll-behavior: none;
 }
-body:has(.editor) nav { display: none !important; visibility: hidden; }
+body:has(.editor) nav,
+body.ios-keyboard-open nav { display: none; visibility: hidden; }
 
 /* Mobile App Header */
 .mobile-header {

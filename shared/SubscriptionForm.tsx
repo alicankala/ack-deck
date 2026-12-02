@@ -90,7 +90,7 @@ export function SubscriptionForm({
       <label className="archive-field">
         Ad
         <input
-          autoFocus
+          autoFocus={typeof window !== "undefined" && !window.matchMedia?.("(pointer: coarse)").matches}
           required
           maxLength={160}
           value={draft.name}

@@ -212,7 +212,7 @@ export async function handleWeatherRoute({ request, url, env }: RouteContext): P
   const cityData = lookupTurkeyCity(query) || { city: query, lat: 41.20488, lng: 32.62768 };
   try {
     const res = await fetch(
-      `https://api.open-meteo.com/v1/forecast?latitude=${cityData.lat}&longitude=${cityData.lng}&current=temperature_2m,relative_humidity_2m,apparent_temperature,weather_code,wind_speed_10m&daily=temperature_2m_max,temperature_2m_min&hourly=temperature_2m,weather_code&forecast_hours=24&timezone=auto`,
+      `https://api.open-meteo.com/v1/forecast?latitude=${cityData.lat}&longitude=${cityData.lng}&current=temperature_2m,relative_humidity_2m,apparent_temperature,weather_code,wind_speed_10m&daily=temperature_2m_max,temperature_2m_min&hourly=temperature_2m,weather_code,precipitation_probability&forecast_hours=24&timezone=auto`,
     );
     if (res.ok) {
       const data = (await res.json()) as any;
@@ -230,12 +230,21 @@ export async function handleWeatherRoute({ request, url, env }: RouteContext): P
         const tempMin = Array.isArray(data.daily?.temperature_2m_min)
           ? Math.round(Number(data.daily.temperature_2m_min[0]))
           : undefined;
+        const precipArr = Array.isArray(data.hourly?.precipitation_probability) ? data.hourly.precipitation_probability : [];
         const hourly = Array.isArray(data.hourly?.time)
-          ? data.hourly.time.slice(0, 12).map((t: string, idx: number) => ({
-              time: t.slice(11, 16),
-              temperature: Math.round(Number(data.hourly.temperature_2m[idx])),
-              code: Number(data.hourly.weather_code[idx]),
-            }))
+          ? data.hourly.time.slice(0, 12).map((t: string, idx: number) => {
+              const rawPrecip = precipArr[idx];
+              const precipProb =
+                rawPrecip !== null && rawPrecip !== undefined && Number.isFinite(Number(rawPrecip))
+                  ? Math.max(0, Math.min(100, Math.round(Number(rawPrecip))))
+                  : null;
+              return {
+                time: t.slice(11, 16),
+                temperature: Math.round(Number(data.hourly.temperature_2m[idx])),
+                code: Number(data.hourly.weather_code[idx]),
+                precipProb,
+              };
+            })
           : [];
         return reply({
           city: cityData.city,

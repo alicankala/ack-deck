@@ -72,7 +72,7 @@
   border-radius: 10px;
   color: var(--app-text);
   padding: 8px 12px;
-  font-size: 14px;
+  font-size: 16px !important;
   outline: none;
   max-width: 55%;
 }

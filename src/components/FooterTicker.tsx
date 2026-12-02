@@ -1,5 +1,5 @@
 import { useEffect, useState } from "react";
-import { fetchRates, FOOTER_REFRESH_MS, type Rates } from "../footerInfo";
+import { fetchRates, FOOTER_REFRESH_MS, loadRateHistory, recordRateHistory, type RateHistoryMap, type Rates } from "../footerInfo";
 import {
   MODE_LABELS,
   clearPomodoroTargetAndReset,
@@ -101,8 +101,44 @@ function PomodoroFooterPill() {
   );
 }
 
+function TickerSparkline({ values, positive }: { values: number[]; positive: boolean }) {
+  if (values.length < 2) return null;
+  const min = Math.min(...values);
+  const max = Math.max(...values);
+  const span = Math.max(1e-6, max - min);
+  const W = 38;
+  const H = 13;
+  const pts = values
+    .map((v, i) => {
+      const x = (i / (values.length - 1)) * W;
+      const y = 1.5 + ((max - v) / span) * (H - 3);
+      return `${x.toFixed(1)},${y.toFixed(1)}`;
+    })
+    .join(" ");
+  const color = positive ? "#34d399" : "#f87171";
+  return (
+    <svg
+      width={W}
+      height={H}
+      viewBox={`0 0 ${W} ${H}`}
+      aria-hidden="true"
+      style={{ display: "inline-block", verticalAlign: "middle", flexShrink: 0, marginLeft: "4px" }}
+    >
+      <polyline
+        fill="none"
+        stroke={color}
+        strokeWidth="1.6"
+        strokeLinecap="round"
+        strokeLinejoin="round"
+        points={pts}
+      />
+    </svg>
+  );
+}
+
 export function FooterTicker({ hidePomodoro = false }: { hidePomodoro?: boolean } = {}) {
   const [rates, setRates] = useState(rateCache?.data);
+  const [history, setHistory] = useState<RateHistoryMap>(() => loadRateHistory());
   const [rateError, setRateError] = useState(false);
   const [index, setIndex] = useState(0);
   const [hovered, setHovered] = useState(false);
@@ -120,6 +156,7 @@ export function FooterTicker({ hidePomodoro = false }: { hidePomodoro?: boolean 
         if (active) {
           rateCache = { data, at: Date.now() };
           setRates(data);
+          setHistory(recordRateHistory(data));
           setRateError(false);
         }
       } catch {
@@ -170,14 +207,31 @@ export function FooterTicker({ hidePomodoro = false }: { hidePomodoro?: boolean 
         formattedValue = "Alınamadı";
       }
 
+      const changePercent = typeof rate?.changePercent === "number" && Number.isFinite(rate.changePercent) ? rate.changePercent : null;
+      const recorded = (history[def.code] ?? []).map((p) => p.value);
+      let sparkValues = recorded;
+      if (sparkValues.length < 2 && rate && changePercent !== null) {
+        const prev = rate.selling / (1 + changePercent / 100);
+        if (Number.isFinite(prev) && prev > 0) sparkValues = [prev, rate.selling];
+      }
+
       return {
         label: def.label,
         symbol: def.symbol,
         value: formattedValue,
+        changePercent,
+        sparkValues,
         title: `${sourceTitle}${rates?.date ? ` · ${rates.date}` : ""}${rateError ? " · Yenileme başarısız" : ""}`,
       };
     })
-    .filter(Boolean) as { label: string; symbol: string; value: string; title: string }[];
+    .filter(Boolean) as {
+      label: string;
+      symbol: string;
+      value: string;
+      changePercent: number | null;
+      sparkValues: number[];
+      title: string;
+    }[];
 
   useEffect(() => {
     if (hovered || focused || items.length === 0) return;
@@ -206,6 +260,24 @@ export function FooterTicker({ hidePomodoro = false }: { hidePomodoro?: boolean 
           </span>
           <span>{item.label}:</span>
           <strong>{item.value}</strong>
+          {item.changePercent !== null && (
+            <span
+              style={{
+                fontSize: "0.72rem",
+                fontWeight: 600,
+                marginLeft: "4px",
+                color: item.changePercent >= 0 ? "#34d399" : "#f87171",
+                fontVariantNumeric: "tabular-nums",
+              }}
+            >
+              {item.changePercent >= 0 ? "+" : ""}
+              {item.changePercent.toFixed(2)}%
+            </span>
+          )}
+          <TickerSparkline
+            values={item.sparkValues}
+            positive={(item.changePercent ?? (item.sparkValues[item.sparkValues.length - 1] - item.sparkValues[0])) >= 0}
+          />
         </span>
       </button>
     </footer>

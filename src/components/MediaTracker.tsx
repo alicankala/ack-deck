@@ -1,12 +1,15 @@
 import { useEffect, useMemo, useState, type FormEvent } from "react";
 import {
   averageSeasonRating,
+  incrementMediaProgress,
   localMediaDate,
   MEDIA_STATUS_LABELS,
   MEDIA_TYPE_ICONS,
   MEDIA_TYPE_LABELS,
   newMediaItem,
   normalizeSeasonRatings,
+  recordMediaRewatch,
+  toggleMediaDropped,
   type MediaItem,
   type MediaStatus,
   type MediaType,
@@ -64,10 +67,26 @@ export function MediaTracker() {
         ...item,
         progress: sanitizeMediaProgress(item.progress),
         status: "completed",
+        droppedAt: undefined,
         rating: item.rating ?? seasonAvg ?? 8,
         completedDate: item.completedDate || localMediaDate(),
       },
     });
+  };
+
+  const handleQuickStep = (item: MediaItem) => {
+    const updated = incrementMediaProgress(item);
+    commit(items.map((i) => (i.id === item.id ? updated : i)));
+  };
+
+  const handleToggleDropped = (item: MediaItem) => {
+    const updated = toggleMediaDropped(item);
+    commit(items.map((i) => (i.id === item.id ? updated : i)));
+  };
+
+  const handleRewatch = (item: MediaItem) => {
+    const updated = recordMediaRewatch(item);
+    commit(items.map((i) => (i.id === item.id ? updated : i)));
   };
 
   const handleRefreshImdbRatings = async () => {
@@ -428,6 +447,9 @@ export function MediaTracker() {
         onOpenAi={() => setAiModalOpen(true)}
         onQuickStart={handleQuickStart}
         onQuickFinish={handleQuickFinish}
+        onQuickStep={handleQuickStep}
+        onToggleDropped={handleToggleDropped}
+        onRewatch={handleRewatch}
         onEdit={(item) => setEditorState({ item: { ...item }, suppressLookup: true })}
         onAskDelete={setDeleteId}
         onConfirmDelete={handleDeleteItem}

@@ -1,0 +1,143 @@
+.weather-chart-card {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  padding: 10px 12px 8px;
+  border-radius: 12px;
+  background: var(--app-control);
+  border: 1px solid var(--app-border);
+  margin-bottom: 10px;
+}
+
+.weather-chart-readout {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  font-size: 12px;
+}
+
+.weather-chart-readout-main {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+}
+
+.weather-chart-time {
+  color: var(--app-secondary);
+  font-weight: 500;
+}
+
+.weather-chart-symbol {
+  font-size: 14px;
+  line-height: 1;
+}
+
+.weather-chart-temp {
+  color: var(--app-text);
+  font-size: 13px;
+  font-weight: 700;
+}
+
+.weather-chart-readout-meta {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+}
+
+.weather-chart-precip {
+  font-size: 11px;
+  font-weight: 600;
+  color: var(--app-muted);
+  padding: 2px 6px;
+  border-radius: 999px;
+  background: var(--app-surface);
+  border: 1px solid var(--app-border);
+}
+
+.weather-chart-precip.is-wet {
+  color: #38bdf8;
+  border-color: rgba(56, 189, 248, 0.35);
+  background: rgba(56, 189, 248, 0.12);
+}
+
+.weather-chart-range {
+  font-size: 11px;
+  color: var(--app-muted);
+}
+
+.weather-chart-canvas {
+  position: relative;
+  height: 82px;
+  width: 100%;
+  touch-action: pan-y;
+  cursor: crosshair;
+  user-select: none;
+}
+
+.weather-chart-svg {
+  width: 100%;
+  height: 100%;
+  display: block;
+  overflow: visible;
+}
+
+.weather-chart-line {
+  stroke: var(--app-accent);
+  stroke-width: 2.25;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+
+.weather-chart-rain-bar {
+  fill: rgba(56, 189, 248, 0.25);
+  transition: fill 0.12s ease;
+}
+
+.weather-chart-rain-bar.is-active {
+  fill: rgba(56, 189, 248, 0.55);
+}
+
+.weather-chart-zero-line {
+  stroke: var(--app-border-strong);
+  stroke-width: 1;
+  stroke-dasharray: 3 3;
+}
+
+.weather-chart-cursor {
+  stroke: var(--app-accent-border);
+  stroke-width: 1;
+  stroke-dasharray: 2 2;
+}
+
+.weather-chart-dot {
+  position: absolute;
+  width: 9px;
+  height: 9px;
+  border-radius: 999px;
+  background: var(--app-accent);
+  border: 2px solid var(--app-surface);
+  transform: translate(-50%, -50%);
+  pointer-events: none;
+  box-shadow: 0 0 0 3px var(--app-accent-soft);
+}
+
+.weather-chart-axis {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  font-size: 10px;
+  color: var(--app-muted);
+  padding-top: 2px;
+}
+
+.weather-chart-axis-tick {
+  text-align: center;
+  font-variant-numeric: tabular-nums;
+}
+
+.weather-chart-axis-tick.is-active {
+  color: var(--app-accent);
+  font-weight: 700;
+  opacity: 1;
+}

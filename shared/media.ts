@@ -8,6 +8,11 @@ export type SeasonRating = {
   rating: number; // 0..10
 };
 
+export type MediaRun = {
+  start?: string; // YYYY-MM-DD
+  end?: string; // YYYY-MM-DD
+};
+
 export type MediaItem = {
   id: string;
   type: MediaType;
@@ -17,6 +22,12 @@ export type MediaItem = {
   seasonRatings?: SeasonRating[];
   review?: string;
   progress?: string;
+  currentSeason?: number; // 1..100
+  currentEpisode?: number; // 0..10000
+  currentPage?: number; // 0..100000
+  totalPages?: number; // 1..100000
+  droppedAt?: string; // YYYY-MM-DD
+  runs?: MediaRun[];
   completedDate?: string; // YYYY-MM-DD
   posterUrl?: string;
   year?: string;
@@ -57,6 +68,12 @@ const MEDIA_ALLOWED_KEYS = new Set([
   "seasonRatings",
   "review",
   "progress",
+  "currentSeason",
+  "currentEpisode",
+  "currentPage",
+  "totalPages",
+  "droppedAt",
+  "runs",
   "completedDate",
   "posterUrl",
   "year",
@@ -114,6 +131,21 @@ export function validMediaItem(v: unknown): v is MediaItem {
   }
   if (item.review !== undefined && !safeMediaText(item.review, 5000)) return false;
   if (item.progress !== undefined && !safeMediaText(item.progress, 200)) return false;
+  if (item.currentSeason !== undefined && (typeof item.currentSeason !== "number" || !Number.isInteger(item.currentSeason) || item.currentSeason < 1 || item.currentSeason > 100)) return false;
+  if (item.currentEpisode !== undefined && (typeof item.currentEpisode !== "number" || !Number.isInteger(item.currentEpisode) || item.currentEpisode < 0 || item.currentEpisode > 10000)) return false;
+  if (item.currentPage !== undefined && (typeof item.currentPage !== "number" || !Number.isInteger(item.currentPage) || item.currentPage < 0 || item.currentPage > 100000)) return false;
+  if (item.totalPages !== undefined && (typeof item.totalPages !== "number" || !Number.isInteger(item.totalPages) || item.totalPages < 1 || item.totalPages > 100000)) return false;
+  if (item.droppedAt !== undefined && item.droppedAt !== "" && (typeof item.droppedAt !== "string" || !/^\d{4}-\d{2}-\d{2}$/.test(item.droppedAt))) return false;
+  if (item.runs !== undefined) {
+    if (!Array.isArray(item.runs) || item.runs.length > 50) return false;
+    for (const run of item.runs) {
+      if (!run || typeof run !== "object" || Array.isArray(run)) return false;
+      const rec = run as Record<string, unknown>;
+      if (!Object.keys(rec).every((k) => k === "start" || k === "end")) return false;
+      if (rec.start !== undefined && (typeof rec.start !== "string" || !/^\d{4}-\d{2}-\d{2}$/.test(rec.start))) return false;
+      if (rec.end !== undefined && (typeof rec.end !== "string" || !/^\d{4}-\d{2}-\d{2}$/.test(rec.end))) return false;
+    }
+  }
   if (item.completedDate !== undefined && item.completedDate !== "" && (typeof item.completedDate !== "string" || !/^\d{4}-\d{2}-\d{2}$/.test(item.completedDate))) return false;
   if (!safeHttpsPoster(item.posterUrl)) return false;
   if (item.year !== undefined && !safeMediaText(item.year, 24)) return false;
@@ -176,5 +208,91 @@ export function newMediaItem(type: MediaType = "movie"): MediaItem {
     progress: "",
     createdAt: Date.now(),
     updatedAt: Date.now(),
+  };
+}
+
+export function mediaStatusLabel(item: Pick<MediaItem, "status" | "droppedAt">): string {
+  return item.droppedAt ? "Yarım Bıraktım" : MEDIA_STATUS_LABELS[item.status];
+}
+
+export function mediaRewatchCount(item: Pick<MediaItem, "runs">): number {
+  return Array.isArray(item.runs) && item.runs.length > 1 ? item.runs.length - 1 : 0;
+}
+
+export function incrementMediaProgress(item: MediaItem, now: number = Date.now()): MediaItem {
+  if (item.type === "series") {
+    let season = item.currentSeason;
+    let episode = item.currentEpisode;
+    if (season === undefined || episode === undefined) {
+      const m = (item.progress ?? "").match(/S(\d+)\s*B(\d+)/i);
+      if (m) {
+        season = season ?? Math.max(1, Math.min(100, Number(m[1])));
+        episode = episode ?? Math.max(0, Math.min(10000, Number(m[2])));
+      } else {
+        const bOnly = (item.progress ?? "").match(/(\d+)\s*\.?\s*b[oö]l[uü]m/i);
+        season = season ?? 1;
+        episode = episode ?? (bOnly ? Math.max(0, Number(bOnly[1])) : 0);
+      }
+    }
+    const nextEp = Math.min(10000, episode + 1);
+    return {
+      ...item,
+      status: "in_progress",
+      droppedAt: undefined,
+      currentSeason: season,
+      currentEpisode: nextEp,
+      progress: `S${season} B${nextEp}`,
+      updatedAt: now,
+    };
+  }
+  if (item.type === "book") {
+    let page = item.currentPage;
+    if (page === undefined) {
+      const m = (item.progress ?? "").match(/(\d+)/);
+      page = m ? Math.max(0, Number(m[1])) : 0;
+    }
+    const nextPage = item.totalPages ? Math.min(item.totalPages, page + 10) : Math.min(100000, page + 10);
+    return {
+      ...item,
+      status: "in_progress",
+      droppedAt: undefined,
+      currentPage: nextPage,
+      progress: item.totalPages ? `${nextPage} / ${item.totalPages} s.` : `${nextPage}. sayfa`,
+      updatedAt: now,
+    };
+  }
+  return item;
+}
+
+export function toggleMediaDropped(item: MediaItem, now: Date = new Date()): MediaItem {
+  const isDropped = Boolean(item.droppedAt);
+  return {
+    ...item,
+    droppedAt: isDropped ? undefined : localMediaDate(now),
+    updatedAt: now.getTime(),
+  };
+}
+
+export function recordMediaRewatch(item: MediaItem, now: Date = new Date()): MediaItem {
+  const today = localMediaDate(now);
+  const existingRuns: MediaRun[] =
+    item.runs && item.runs.length > 0
+      ? [...item.runs]
+      : item.completedDate
+        ? [{ end: item.completedDate }]
+        : item.status === "completed"
+          ? [{ end: today }]
+          : [];
+  const nextRuns = [...existingRuns, { start: today }].slice(-50);
+  return {
+    ...item,
+    status: "in_progress",
+    droppedAt: undefined,
+    runs: nextRuns,
+    currentSeason: item.type === "series" ? 1 : item.currentSeason,
+    currentEpisode: item.type === "series" ? 0 : item.currentEpisode,
+    currentPage: item.type === "book" ? 0 : item.currentPage,
+    progress: item.type === "series" ? "S1 B0" : item.type === "book" ? "0. sayfa" : item.progress,
+    updatedAt: now.getTime(),
   };
 }

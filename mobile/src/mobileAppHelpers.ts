@@ -332,10 +332,50 @@ export function useMobileHashRouting(params: {
       }
     }
 
+    function consumePendingNav(): Promise<string | null> {
+      if (typeof indexedDB === "undefined") return Promise.resolve(null);
+      return new Promise((resolve) => {
+        try {
+          const req = indexedDB.open("ack-deck-sw-nav", 1);
+          req.onupgradeneeded = () => {
+            if (!req.result.objectStoreNames.contains("nav")) req.result.createObjectStore("nav");
+          };
+          req.onsuccess = () => {
+            try {
+              const db = req.result;
+              const tx = db.transaction("nav", "readwrite");
+              const store = tx.objectStore("nav");
+              const getReq = store.get("pending");
+              getReq.onsuccess = () => {
+                const val = getReq.result as { url?: string; at?: number } | undefined;
+                if (val) store.delete("pending");
+                tx.oncomplete = () => {
+                  db.close();
+                  if (val?.url && typeof val.at === "number" && Date.now() - val.at < 45_000) {
+                    resolve(val.url);
+                  } else {
+                    resolve(null);
+                  }
+                };
+              };
+              getReq.onerror = () => { db.close(); resolve(null); };
+            } catch {
+              resolve(null);
+            }
+          };
+          req.onerror = () => resolve(null);
+        } catch {
+          resolve(null);
+        }
+      });
+    }
+
     const raw = location.hash.startsWith("#") ? location.hash.slice(1) : location.hash;
     const urlParams = new URLSearchParams(raw);
-    const hasTaskOrPair = Boolean(urlParams.get("task") || raw.startsWith("pair="));
-    if (hasTaskOrPair) {
+    const hasRouteTarget = Boolean(
+      urlParams.get("task") || urlParams.get("page") || raw.startsWith("pair="),
+    );
+    if (hasRouteTarget) {
       handleHashRoute();
     } else if (raw) {
       try {
@@ -343,17 +383,63 @@ export function useMobileHashRouting(params: {
       } catch {}
     }
 
+    const checkPendingNav = () => {
+      void consumePendingNav().then((pendingUrl) => {
+        if (pendingUrl) handleHashRoute(pendingUrl);
+      });
+    };
+    checkPendingNav();
+
     const change = () => handleHashRoute();
     window.addEventListener("hashchange", change);
+    const onVisibility = () => {
+      if (document.visibilityState === "visible") checkPendingNav();
+    };
+    document.addEventListener("visibilitychange", onVisibility);
     const onMessage = (e: MessageEvent) => {
       if (e.data?.type === "ack-navigate" && typeof e.data?.url === "string") {
         handleHashRoute(e.data.url);
       }
     };
     navigator.serviceWorker?.addEventListener("message", onMessage);
+
+    // iOS standalone PWA keyboard guard: hide fixed bottom nav while typing
+    // and settle viewport scroll offset after blur.
+    let blurTimer: number | null = null;
+    const isEditable = (el: EventTarget | null) =>
+      el instanceof HTMLElement &&
+      (el.tagName === "INPUT" || el.tagName === "TEXTAREA" || el.tagName === "SELECT" || el.isContentEditable);
+    const onFocusIn = (e: FocusEvent) => {
+      if (!isEditable(e.target)) return;
+      if (blurTimer !== null) {
+        window.clearTimeout(blurTimer);
+        blurTimer = null;
+      }
+      document.body.classList.add("ios-keyboard-open");
+    };
+    const onFocusOut = (e: FocusEvent) => {
+      if (!isEditable(e.target)) return;
+      blurTimer = window.setTimeout(() => {
+        blurTimer = null;
+        if (!isEditable(document.activeElement)) {
+          document.body.classList.remove("ios-keyboard-open");
+          if (window.visualViewport && window.visualViewport.offsetTop > 0) {
+            window.scrollTo(0, window.scrollY);
+          }
+        }
+      }, 120);
+    };
+    document.addEventListener("focusin", onFocusIn);
+    document.addEventListener("focusout", onFocusOut);
+
     return () => {
+      if (blurTimer !== null) window.clearTimeout(blurTimer);
+      document.body.classList.remove("ios-keyboard-open");
       window.removeEventListener("hashchange", change);
+      document.removeEventListener("visibilitychange", onVisibility);
       navigator.serviceWorker?.removeEventListener("message", onMessage);
+      document.removeEventListener("focusin", onFocusIn);
+      document.removeEventListener("focusout", onFocusOut);
     };
   }, []);
 }

@@ -1,7 +1,7 @@
 import { invoke } from "@tauri-apps/api/core";
 const KEY = "ack-deck.weather-city.v1";
 export const FOOTER_REFRESH_MS = 30 * 60 * 1000;
-export type HourlyForecast = { time: string; temperature: number; code: number };
+export type HourlyForecast = { time: string; temperature: number; code: number; precipProb?: number | null };
 export type Weather = {
   city: string;
   temperature: number;
@@ -13,7 +13,44 @@ export type Weather = {
   tempMin?: number;
   hourly?: HourlyForecast[];
 };
-export type Rates = { date: string; rates: { code: string; buying: number; selling: number }[] };
+export type RateItem = { code: string; buying: number; selling: number; changePercent?: number | null };
+export type Rates = { date: string; rates: RateItem[] };
+
+const RATE_HISTORY_KEY = "ack-deck.rate-history.v1";
+export type RateHistoryMap = Record<string, { at: number; value: number }[]>;
+
+export function loadRateHistory(): RateHistoryMap {
+  try {
+    const raw = window.localStorage.getItem(RATE_HISTORY_KEY);
+    if (!raw) return {};
+    const parsed = JSON.parse(raw);
+    return parsed && typeof parsed === "object" ? (parsed as RateHistoryMap) : {};
+  } catch {
+    return {};
+  }
+}
+
+export function recordRateHistory(rates: Rates): RateHistoryMap {
+  const history = loadRateHistory();
+  const now = Date.now();
+  let changed = false;
+  for (const r of rates.rates) {
+    if (!Number.isFinite(r.selling) || r.selling <= 0) continue;
+    const list = Array.isArray(history[r.code]) ? [...history[r.code]] : [];
+    const last = list[list.length - 1];
+    if (!last || Math.abs(last.value - r.selling) > 1e-6 || now - last.at >= 25 * 60 * 1000) {
+      list.push({ at: now, value: r.selling });
+      history[r.code] = list.slice(-20);
+      changed = true;
+    }
+  }
+  if (changed) {
+    try {
+      window.localStorage.setItem(RATE_HISTORY_KEY, JSON.stringify(history));
+    } catch {}
+  }
+  return history;
+}
 export function loadWeatherCity(): string {
   try { const raw = window.localStorage.getItem(KEY); if (raw === null) return "Ankara"; const value = JSON.parse(raw); return validCity(value) ? value.trim() : "Ankara"; } catch { return "Ankara"; }
 }

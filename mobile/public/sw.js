@@ -32,6 +32,27 @@ self.addEventListener('push', event => {
   const title = (typeof data.title === 'string' && data.title) ? data.title : 'ACKDeck';
   event.waitUntil(self.registration.showNotification(title, {body:data.body.slice(0,600),tag:String(data.tag || 'ackdeck'),icon:'/icon-192.png',badge:'/icon-192.png',data:{url}}));
 });
+function savePendingNav(url) {
+  if (typeof indexedDB === 'undefined') return Promise.resolve();
+  return new Promise(resolve => {
+    try {
+      const req = indexedDB.open('ack-deck-sw-nav', 1);
+      req.onupgradeneeded = () => {
+        if (!req.result.objectStoreNames.contains('nav')) req.result.createObjectStore('nav');
+      };
+      req.onsuccess = () => {
+        try {
+          const db = req.result;
+          const tx = db.transaction('nav', 'readwrite');
+          tx.objectStore('nav').put({ url, at: Date.now() }, 'pending');
+          tx.oncomplete = () => { db.close(); resolve(); };
+          tx.onerror = () => { db.close(); resolve(); };
+        } catch { resolve(); }
+      };
+      req.onerror = () => resolve();
+    } catch { resolve(); }
+  });
+}
 self.addEventListener('notificationclick', event => {
   event.notification.close();
   event.waitUntil(self.clients.matchAll({type:'window',includeUncontrolled:true}).then(async clients => {
@@ -45,6 +66,7 @@ self.addEventListener('notificationclick', event => {
         return client.focus();
       }
     }
+    await savePendingNav(target);
     return self.clients.openWindow(target);
   }));
 });

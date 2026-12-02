@@ -8,6 +8,7 @@ import type { StudyProgram } from "../../shared/studyPrograms";
 import type { StudyAttendanceDay } from "../../shared/studyAttendance";
 import type { PhoneTask } from "../../shared/phone";
 import { buildPushPayload, vapidHeaders } from "@block65/webcrypto-web-push";
+import { collectUpcomingMediaReleases } from "./mediaReleases";
 import type { Env } from "./types";
 export class PushFailure extends Error {constructor(public code:string,public status=502){super(code);}}
 const decode=(value:string)=>Uint8Array.from(atob(value.replaceAll("-","+").replaceAll("_","/")+"=".repeat((4-value.length%4)%4)),char=>char.charCodeAt(0));
@@ -413,6 +414,54 @@ export async function runReminders(env: Env, send = sendNotification, now = Date
     }
   } catch (error) {
     console.warn("Match reminder processing error:", error);
+  }
+
+  // Daily 10:00–10:20 Istanbul TV episode release push alerts (deduplicated via reminder_deliveries)
+  try {
+    const minsOfDay = istanbulMinutesOfDay(now);
+    if (minsOfDay >= 10 * 60 && minsOfDay <= 10 * 60 + 20) {
+      const todayKey = turkeyDateKey(new Date(now));
+      const releases = await collectUpcomingMediaReleases(env, 6, fetch, now);
+      const todaysReleases = releases.filter((r) => r.airDate === todayKey);
+      if (todaysReleases.length > 0) {
+        const devices = await env.DB.prepare(
+          "SELECT p.device_id, p.subscription FROM push_subscriptions p JOIN devices d ON d.id=p.device_id WHERE p.active=1 AND d.revoked_at IS NULL",
+        ).all<{ device_id: string; subscription: string }>();
+        for (const r of todaysReleases) {
+          const gen = `media-release:${r.mediaId}:${r.season}x${r.episode}`;
+          const body = `${r.title} · S${r.season} B${r.episode}${r.episodeName ? ` — ${r.episodeName}` : ""}`;
+          for (const device of devices.results) {
+            const claim = await env.DB.prepare(
+              "INSERT INTO reminder_deliveries(generation,device_id,state,attempts,retry_at) VALUES(?,?,'sending',1,0) ON CONFLICT(generation,device_id) DO UPDATE SET state='sending',attempts=attempts+1 WHERE state='retry' AND retry_at<=? AND attempts<3 RETURNING generation",
+            )
+              .bind(gen, device.device_id, now)
+              .first();
+            if (!claim) continue;
+            try {
+              const response = await send(env, device.subscription, {
+                title: "📺 Yeni Bölüm Bugün!",
+                body,
+                url: "/#page=media",
+                tag: gen,
+              });
+              if ([404, 410].includes(response.status)) {
+                await env.DB.prepare("UPDATE push_subscriptions SET active=0 WHERE device_id=?").bind(device.device_id).run();
+              }
+              const state = response.ok ? "sent" : response.status === 429 || response.status >= 500 ? "retry" : "failed";
+              await env.DB.prepare("UPDATE reminder_deliveries SET state=?,retry_at=? WHERE generation=? AND device_id=?")
+                .bind(state, now + 120000, gen, device.device_id)
+                .run();
+            } catch {
+              await env.DB.prepare("UPDATE reminder_deliveries SET state='uncertain' WHERE generation=? AND device_id=?")
+                .bind(gen, device.device_id)
+                .run();
+            }
+          }
+        }
+      }
+    }
+  } catch (error) {
+    console.warn("Media release reminder processing error:", error);
   }
 
   // Advance the notification cursor only, not the user's overdue task. The
