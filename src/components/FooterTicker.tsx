@@ -208,8 +208,9 @@ export function FooterTicker({ hidePomodoro = false }: { hidePomodoro?: boolean 
       }
 
       const changePercent = typeof rate?.changePercent === "number" && Number.isFinite(rate.changePercent) ? rate.changePercent : null;
+      const apiSpark = Array.isArray(rate?.sparkline) ? rate.sparkline.filter((v) => typeof v === "number" && Number.isFinite(v)) : [];
       const recorded = (history[def.code] ?? []).map((p) => p.value);
-      let sparkValues = recorded;
+      let sparkValues = apiSpark.length >= 2 ? apiSpark : recorded;
       if (sparkValues.length < 2 && rate && changePercent !== null) {
         const prev = rate.selling / (1 + changePercent / 100);
         if (Number.isFinite(prev) && prev > 0) sparkValues = [prev, rate.selling];

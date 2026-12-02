@@ -1,6 +1,6 @@
 import { invoke } from "@tauri-apps/api/core";
 const KEY = "ack-deck.weather-city.v1";
-export const FOOTER_REFRESH_MS = 30 * 60 * 1000;
+export const FOOTER_REFRESH_MS = 15 * 60 * 1000;
 export type HourlyForecast = { time: string; temperature: number; code: number; precipProb?: number | null };
 export type Weather = {
   city: string;
@@ -13,7 +13,13 @@ export type Weather = {
   tempMin?: number;
   hourly?: HourlyForecast[];
 };
-export type RateItem = { code: string; buying: number; selling: number; changePercent?: number | null };
+export type RateItem = {
+  code: string;
+  buying: number;
+  selling: number;
+  changePercent?: number | null;
+  sparkline?: number[];
+};
 export type Rates = { date: string; rates: RateItem[] };
 
 const RATE_HISTORY_KEY = "ack-deck.rate-history.v1";

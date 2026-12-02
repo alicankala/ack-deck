@@ -24,6 +24,8 @@ pub struct Rate {
     buying: f64,
     selling: f64,
     change_percent: Option<f64>,
+    #[serde(skip_serializing_if = "Vec::is_empty")]
+    sparkline: Vec<f64>,
 }
 #[derive(Serialize)]
 pub struct Rates {
@@ -50,6 +52,7 @@ fn parse_rates(xml: &str) -> Option<Rates> {
             buying,
             selling,
             change_percent: None,
+            sparkline: Vec::new(),
         });
     }
     Some(Rates { date, rates })
@@ -105,6 +108,7 @@ async fn fetch_truncgil_rates(client: &reqwest::Client) -> TruncgilPayload {
                 buying,
                 selling,
                 change_percent: parse_change_percent(&gra["Change"]),
+                sparkline: Vec::new(),
             })
         } else {
             None
@@ -126,6 +130,7 @@ async fn fetch_truncgil_rates(client: &reqwest::Client) -> TruncgilPayload {
                 buying,
                 selling,
                 change_percent: parse_change_percent(&xu["Change"]),
+                sparkline: Vec::new(),
             })
         } else {
             None
@@ -171,6 +176,7 @@ async fn fetch_crypto_rates(client: &reqwest::Client) -> (Option<Rate>, Option<R
                             buying: price,
                             selling: price,
                             change_percent,
+                            sparkline: Vec::new(),
                         });
                     } else if sym == "ETHUSDT" {
                         eth = Some(Rate {
@@ -178,6 +184,7 @@ async fn fetch_crypto_rates(client: &reqwest::Client) -> (Option<Rate>, Option<R
                             buying: price,
                             selling: price,
                             change_percent,
+                            sparkline: Vec::new(),
                         });
                     }
                 }
@@ -204,6 +211,7 @@ async fn fetch_crypto_rates(client: &reqwest::Client) -> (Option<Rate>, Option<R
                     buying: btc_price,
                     selling: btc_price,
                     change_percent: parse_change_percent(&json["bitcoin"]["usd_24h_change"]),
+                    sparkline: Vec::new(),
                 })
             } else {
                 None
@@ -214,6 +222,7 @@ async fn fetch_crypto_rates(client: &reqwest::Client) -> (Option<Rate>, Option<R
                     buying: eth_price,
                     selling: eth_price,
                     change_percent: parse_change_percent(&json["ethereum"]["usd_24h_change"]),
+                    sparkline: Vec::new(),
                 })
             } else {
                 None
@@ -264,28 +273,179 @@ fn build_rates_result(
     Ok(Rates { date, rates })
 }
 
+async fn fetch_yahoo_chart(client: &reqwest::Client, symbol: &str) -> (Vec<f64>, Option<f64>) {
+    let url = format!(
+        "https://query1.finance.yahoo.com/v8/finance/chart/{symbol}?range=5d&interval=1h"
+    );
+    let Ok(res) = client
+        .get(&url)
+        .header(
+            "User-Agent",
+            "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/120.0.0.0 Safari/537.36",
+        )
+        .send()
+        .await
+    else {
+        return (Vec::new(), None);
+    };
+    let Ok(res) = res.error_for_status() else {
+        return (Vec::new(), None);
+    };
+    let Ok(json) = res.json::<Value>().await else {
+        return (Vec::new(), None);
+    };
+    let Some(result) = json["chart"]["result"].get(0) else {
+        return (Vec::new(), None);
+    };
+    let mut closes: Vec<f64> = result["indicators"]["quote"]
+        .get(0)
+        .and_then(|q| q["close"].as_array())
+        .map(|arr| {
+            arr.iter()
+                .filter_map(|v| v.as_f64())
+                .filter(|v| v.is_finite() && *v > 0.0)
+                .collect()
+        })
+        .unwrap_or_default();
+    if closes.len() > 24 {
+        closes = closes[closes.len() - 24..].to_vec();
+    }
+    let change = if let Some(&last) = closes.last() {
+        let base = if closes.len() >= 2 {
+            closes[0]
+        } else {
+            result["meta"]["chartPreviousClose"]
+                .as_f64()
+                .unwrap_or(0.0)
+        };
+        if base.is_finite() && base > 0.0 {
+            let pct = ((last - base) / base) * 100.0;
+            if pct.is_finite() && pct.abs() < 500.0 {
+                Some((pct * 100.0).round() / 100.0)
+            } else {
+                None
+            }
+        } else {
+            None
+        }
+    } else {
+        None
+    };
+    (closes, change)
+}
+
+async fn fetch_binance_sparkline(client: &reqwest::Client, symbol: &str) -> Vec<f64> {
+    let url = format!(
+        "https://api.binance.com/api/v3/klines?symbol={symbol}&interval=1h&limit=24"
+    );
+    let Ok(res) = client.get(&url).send().await else {
+        return Vec::new();
+    };
+    let Ok(res) = res.error_for_status() else {
+        return Vec::new();
+    };
+    let Ok(rows) = res.json::<Vec<Value>>().await else {
+        return Vec::new();
+    };
+    rows.iter()
+        .filter_map(|row| row.get(4)?.as_str()?.parse::<f64>().ok())
+        .filter(|v| v.is_finite() && *v > 0.0)
+        .collect()
+}
+
 #[tauri::command]
 pub async fn footer_rates() -> Result<Rates, String> {
     let c = client()?;
     let c_tcmb = c.clone();
     let c_truncgil = c.clone();
+    let c_usd = c.clone();
+    let c_eur = c.clone();
+    let c_gbp = c.clone();
+    let c_gra = c.clone();
+    let c_xu = c.clone();
+    let c_btc = c.clone();
+    let c_eth = c.clone();
+
     let tcmb_task = tauri::async_runtime::spawn(async move { fetch_tcmb_rates(&c_tcmb).await });
     let truncgil_task =
         tauri::async_runtime::spawn(async move { fetch_truncgil_rates(&c_truncgil).await });
-    let (btc_rate, eth_rate) = fetch_crypto_rates(&c).await;
+    let usd_spark_task =
+        tauri::async_runtime::spawn(async move { fetch_yahoo_chart(&c_usd, "USDTRY=X").await });
+    let eur_spark_task =
+        tauri::async_runtime::spawn(async move { fetch_yahoo_chart(&c_eur, "EURTRY=X").await });
+    let gbp_spark_task =
+        tauri::async_runtime::spawn(async move { fetch_yahoo_chart(&c_gbp, "GBPTRY=X").await });
+    let gra_spark_task =
+        tauri::async_runtime::spawn(async move { fetch_yahoo_chart(&c_gra, "GC=F").await });
+    let xu_spark_task =
+        tauri::async_runtime::spawn(async move { fetch_yahoo_chart(&c_xu, "XU100.IS").await });
+    let btc_spark_task =
+        tauri::async_runtime::spawn(async move { fetch_binance_sparkline(&c_btc, "BTCUSDT").await });
+    let eth_spark_task =
+        tauri::async_runtime::spawn(async move { fetch_binance_sparkline(&c_eth, "ETHUSDT").await });
+
+    let (mut btc_rate, mut eth_rate) = fetch_crypto_rates(&c).await;
     let mut tcmb_rates = tcmb_task.await.ok().flatten();
-    let truncgil = truncgil_task.await.ok().unwrap_or(TruncgilPayload {
+    let mut truncgil = truncgil_task.await.ok().unwrap_or(TruncgilPayload {
         gra: None,
         xu100: None,
         fiat_changes: Vec::new(),
     });
+    let (usd_spark, usd_chg) = usd_spark_task.await.ok().unwrap_or_default();
+    let (eur_spark, eur_chg) = eur_spark_task.await.ok().unwrap_or_default();
+    let (gbp_spark, gbp_chg) = gbp_spark_task.await.ok().unwrap_or_default();
+    let (gra_spark, gra_chg) = gra_spark_task.await.ok().unwrap_or_default();
+    let (xu_spark, xu_chg) = xu_spark_task.await.ok().unwrap_or_default();
+    let btc_spark = btc_spark_task.await.ok().unwrap_or_default();
+    let eth_spark = eth_spark_task.await.ok().unwrap_or_default();
+
     if let Some(ref mut tcmb) = tcmb_rates {
         for r in &mut tcmb.rates {
             if let Some((_, chg)) = truncgil.fiat_changes.iter().find(|(c, _)| *c == r.code) {
                 r.change_percent = Some(*chg);
             }
+            match r.code.as_str() {
+                "USD" => {
+                    r.sparkline = usd_spark.clone();
+                    if r.change_percent.is_none() {
+                        r.change_percent = usd_chg;
+                    }
+                }
+                "EUR" => {
+                    r.sparkline = eur_spark.clone();
+                    if r.change_percent.is_none() {
+                        r.change_percent = eur_chg;
+                    }
+                }
+                "GBP" => {
+                    r.sparkline = gbp_spark.clone();
+                    if r.change_percent.is_none() {
+                        r.change_percent = gbp_chg;
+                    }
+                }
+                _ => {}
+            }
         }
     }
+    if let Some(ref mut gra) = truncgil.gra {
+        gra.sparkline = gra_spark;
+        if gra.change_percent.is_none() {
+            gra.change_percent = gra_chg;
+        }
+    }
+    if let Some(ref mut xu) = truncgil.xu100 {
+        xu.sparkline = xu_spark;
+        if xu.change_percent.is_none() {
+            xu.change_percent = xu_chg;
+        }
+    }
+    if let Some(ref mut btc) = btc_rate {
+        btc.sparkline = btc_spark;
+    }
+    if let Some(ref mut eth) = eth_rate {
+        eth.sparkline = eth_spark;
+    }
+
     build_rates_result(tcmb_rates, truncgil.gra, btc_rate, eth_rate, truncgil.xu100)
 }
 
@@ -443,12 +603,14 @@ mod tests {
             buying: 3100.0,
             selling: 3150.0,
             change_percent: Some(1.25),
+            sparkline: vec![3100.0, 3120.0, 3150.0],
         };
         let btc = Rate {
             code: "BTC".into(),
             buying: 90000.0,
             selling: 90000.0,
             change_percent: Some(-0.85),
+            sparkline: Vec::new(),
         };
         let partial = build_rates_result(None, Some(gra), Some(btc), None, None).unwrap();
         assert_eq!(partial.date, "");
@@ -468,6 +630,7 @@ mod tests {
                 buying: 41.0,
                 selling: 41.2,
                 change_percent: None,
+                sparkline: Vec::new(),
             }],
         };
         let xu = Rate {
@@ -475,6 +638,7 @@ mod tests {
             buying: 9500.0,
             selling: 9500.0,
             change_percent: Some(0.5),
+            sparkline: Vec::new(),
         };
         let full = build_rates_result(Some(tcmb), None, None, None, Some(xu)).unwrap();
         assert_eq!(full.date, "12.11.2026");

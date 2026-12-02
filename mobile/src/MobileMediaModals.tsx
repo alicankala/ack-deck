@@ -216,12 +216,27 @@ export function MobileMediaFormModal({
               <span className="mobile-media-muted" style={{ fontSize: "12px" }}>Durum</span>
               <select
                 className="mobile-media-field-input"
-                value={editor.status}
-                onChange={(e) => handleStatusChange(e.target.value as MediaStatus)}
+                value={editor.droppedAt ? "dropped" : editor.status}
+                onChange={(e) => {
+                  const val = e.target.value;
+                  if (val === "dropped") {
+                    onChangeEditor({
+                      ...editor,
+                      status: "in_progress",
+                      droppedAt: editor.droppedAt || localMediaDate(),
+                      rating: undefined,
+                      completedDate: undefined,
+                    });
+                  } else {
+                    onChangeEditor({ ...editor, droppedAt: undefined });
+                    handleStatusChange(val as MediaStatus);
+                  }
+                }}
                 style={{ padding: "8px" }}
               >
                 <option value="planned">Listemde</option>
                 <option value="in_progress">Devam Ediyor</option>
+                <option value="dropped">Yarım Bıraktım</option>
                 <option value="completed">Bitirildi</option>
               </select>
             </label>
@@ -256,18 +271,103 @@ export function MobileMediaFormModal({
                 />
               </label>
             ) : editor.status === "in_progress" ? (
-              <label className="mobile-field" style={{ display: "flex", flexDirection: "column", gap: "4px", minWidth: 0 }}>
-                <span className="mobile-media-muted" style={{ fontSize: "12px" }}>İlerleme</span>
-                <input
-                  type="text"
-                  className="mobile-media-field-input"
-                  value={editor.progress ?? ""}
-                  onChange={(e) => onChangeEditor({ ...editor, progress: e.target.value })}
-                  placeholder="örn. S3 B2, 120. sayfa"
-                  maxLength={60}
-                  style={{ padding: "8px" }}
-                />
-              </label>
+              editor.type === "series" ? (
+                <div className="mobile-field" style={{ display: "flex", flexDirection: "column", gap: "4px", minWidth: 0 }}>
+                  <span className="mobile-media-muted" style={{ fontSize: "12px" }}>Sezon / Bölüm</span>
+                  <div style={{ display: "grid", gridTemplateColumns: "1fr 1fr", gap: "6px" }}>
+                    <input
+                      type="number"
+                      min="1"
+                      max="100"
+                      className="mobile-media-field-input"
+                      placeholder="S"
+                      value={editor.currentSeason ?? ""}
+                      onChange={(e) => {
+                        const s = e.target.value ? Math.max(1, Math.min(100, Number(e.target.value))) : undefined;
+                        const ep = editor.currentEpisode ?? 1;
+                        onChangeEditor({
+                          ...editor,
+                          currentSeason: s,
+                          progress: s ? `S${s} B${ep}` : editor.progress,
+                        });
+                      }}
+                      style={{ padding: "8px" }}
+                    />
+                    <input
+                      type="number"
+                      min="0"
+                      max="10000"
+                      className="mobile-media-field-input"
+                      placeholder="B"
+                      value={editor.currentEpisode ?? ""}
+                      onChange={(e) => {
+                        const ep = e.target.value ? Math.max(0, Math.min(10000, Number(e.target.value))) : undefined;
+                        const s = editor.currentSeason ?? 1;
+                        onChangeEditor({
+                          ...editor,
+                          currentSeason: ep !== undefined ? s : editor.currentSeason,
+                          currentEpisode: ep,
+                          progress: ep !== undefined ? `S${s} B${ep}` : editor.progress,
+                        });
+                      }}
+                      style={{ padding: "8px" }}
+                    />
+                  </div>
+                </div>
+              ) : editor.type === "book" ? (
+                <div className="mobile-field" style={{ display: "flex", flexDirection: "column", gap: "4px", minWidth: 0 }}>
+                  <span className="mobile-media-muted" style={{ fontSize: "12px" }}>Sayfa / Toplam</span>
+                  <div style={{ display: "grid", gridTemplateColumns: "1fr 1fr", gap: "6px" }}>
+                    <input
+                      type="number"
+                      min="0"
+                      max="100000"
+                      className="mobile-media-field-input"
+                      placeholder="Sayfa"
+                      value={editor.currentPage ?? ""}
+                      onChange={(e) => {
+                        const p = e.target.value ? Math.max(0, Math.min(100000, Number(e.target.value))) : undefined;
+                        onChangeEditor({
+                          ...editor,
+                          currentPage: p,
+                          progress: p !== undefined ? (editor.totalPages ? `${p} / ${editor.totalPages} s.` : `${p}. sayfa`) : editor.progress,
+                        });
+                      }}
+                      style={{ padding: "8px" }}
+                    />
+                    <input
+                      type="number"
+                      min="1"
+                      max="100000"
+                      className="mobile-media-field-input"
+                      placeholder="Toplam"
+                      value={editor.totalPages ?? ""}
+                      onChange={(e) => {
+                        const t = e.target.value ? Math.max(1, Math.min(100000, Number(e.target.value))) : undefined;
+                        onChangeEditor({
+                          ...editor,
+                          totalPages: t,
+                          progress: editor.currentPage !== undefined ? (t ? `${editor.currentPage} / ${t} s.` : `${editor.currentPage}. sayfa`) : editor.progress,
+                        });
+                      }}
+                      style={{ padding: "8px" }}
+                    />
+                  </div>
+                </div>
+              ) : (
+                <label className="mobile-field" style={{ display: "flex", flexDirection: "column", gap: "4px", minWidth: 0 }}>
+                  <span className="mobile-media-muted" style={{ fontSize: "12px" }}>İlerleme</span>
+                  <input
+                    type="text"
+                    className="mobile-media-field-input"
+                    value={editor.progress ?? ""}
+                    onChange={(e) => onChangeEditor({ ...editor, progress: e.target.value })}
+                    placeholder="örn. %45, 2. saat"
+                    maxLength={60}
+                    style={{ padding: "8px" }}
+                  />
+                </label>
+              )
             ) : (
               <label className="mobile-field" style={{ display: "flex", flexDirection: "column", gap: "4px", minWidth: 0 }}>
                 <span className="mobile-media-muted" style={{ fontSize: "12px" }}>Hedef / Not</span>

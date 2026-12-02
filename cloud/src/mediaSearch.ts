@@ -20,7 +20,13 @@ async function searchImdb(
   const clean = encodeURIComponent(q.toLowerCase().trim());
   const url = `https://v3.sg.media-imdb.com/suggestion/x/${clean}.json`;
   try {
-    const res = await fetcher(url, { signal: AbortSignal.timeout(6000) });
+    const res = await fetcher(url, {
+      headers: {
+        "User-Agent": "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/120.0.0.0 Safari/537.36",
+        Accept: "application/json",
+      },
+      signal: AbortSignal.timeout(6000),
+    });
     if (!res.ok) return [];
     const data = (await res.json()) as { d?: Array<Record<string, unknown>> };
     if (!Array.isArray(data?.d)) return [];
@@ -129,9 +135,37 @@ export async function searchPublicMedia(
       }
     };
 
+    let itunesMovies: MediaSearchCandidate[] = [];
+    if (type === "movie" && imdbItems.length === 0) {
+      try {
+        const itUrl = `https://itunes.apple.com/search?term=${encodeURIComponent(q)}&media=movie&limit=6`;
+        const res = await fetcher(itUrl, { signal: AbortSignal.timeout(6000) });
+        if (res.ok) {
+          const data = (await res.json()) as { results?: Array<Record<string, unknown>> };
+          itunesMovies = (Array.isArray(data?.results) ? data.results : [])
+            .filter((r) => typeof r.trackName === "string")
+            .slice(0, 6)
+            .map((r) => {
+              const rel = typeof r.releaseDate === "string" ? r.releaseDate.slice(0, 4) : undefined;
+              const rawArt = typeof r.artworkUrl100 === "string" ? r.artworkUrl100.replace("100x100bb", "400x400bb") : undefined;
+              return {
+                title: String(r.trackName).slice(0, 160),
+                year: rel && /^\d{4}$/.test(rel) ? rel : undefined,
+                creator: typeof r.artistName === "string" ? r.artistName.slice(0, 140) : undefined,
+                posterUrl: toHttps(rawArt),
+                suggestedType: "movie" as MediaType,
+              };
+            });
+        }
+      } catch {}
+    }
+
     // Pass 1: exact requested type
     for (const item of imdbItems) {
       if (item.suggestedType === type) addCand(item);
+    }
+    if (type === "movie") {
+      for (const m of itunesMovies) addCand(m);
     }
     if (type === "series") {
       for (const tm of tvMazeItems) addCand(tm);
@@ -140,6 +174,9 @@ export async function searchPublicMedia(
     // Pass 2: cross-type matches (e.g. user selected movie but searched Breaking Bad, or vice versa)
     for (const item of imdbItems) {
       if (item.suggestedType && item.suggestedType !== type) addCand(item);
+    }
+    if (type === "movie" && tvMazeItems.length > 0) {
+      for (const tm of tvMazeItems) addCand(tm);
     }
 
     // Pass 3: untyped franchise/general matches

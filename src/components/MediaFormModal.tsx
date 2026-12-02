@@ -238,11 +238,26 @@ export function MediaFormModal({
             <label className="editor-field">
               <span>Durum</span>
               <select
-                value={editor.status}
-                onChange={(e) => handleStatusChange(e.target.value as MediaStatus)}
+                value={editor.droppedAt ? "dropped" : editor.status}
+                onChange={(e) => {
+                  const val = e.target.value;
+                  if (val === "dropped") {
+                    onChangeEditor({
+                      ...editor,
+                      status: "in_progress",
+                      droppedAt: editor.droppedAt || localMediaDate(),
+                      rating: undefined,
+                      completedDate: undefined,
+                    });
+                  } else {
+                    onChangeEditor({ ...editor, droppedAt: undefined });
+                    handleStatusChange(val as MediaStatus);
+                  }
+                }}
               >
                 <option value="planned">Listemde</option>
                 <option value="in_progress">Devam Ediyor</option>
+                <option value="dropped">Yarım Bıraktım</option>
                 <option value="completed">Bitirildi</option>
               </select>
             </label>
@@ -275,16 +290,93 @@ export function MediaFormModal({
                 />
               </label>
             ) : editor.status === "in_progress" ? (
-              <label className="editor-field">
-                <span>İlerleme Durumu</span>
-                <input
-                  type="text"
-                  value={editor.progress ?? ""}
-                  onChange={(e) => onChangeEditor({ ...editor, progress: e.target.value })}
-                  placeholder="Örn. 3. Sezon 4. Bölüm"
-                  maxLength={60}
-                />
-              </label>
+              editor.type === "series" ? (
+                <div className="editor-field">
+                  <span>Sezon / Bölüm</span>
+                  <div style={{ display: "grid", gridTemplateColumns: "1fr 1fr", gap: "8px" }}>
+                    <input
+                      type="number"
+                      min="1"
+                      max="100"
+                      placeholder="Sezon"
+                      value={editor.currentSeason ?? ""}
+                      onChange={(e) => {
+                        const s = e.target.value ? Math.max(1, Math.min(100, Number(e.target.value))) : undefined;
+                        const ep = editor.currentEpisode ?? 1;
+                        onChangeEditor({
+                          ...editor,
+                          currentSeason: s,
+                          progress: s ? `S${s} B${ep}` : editor.progress,
+                        });
+                      }}
+                    />
+                    <input
+                      type="number"
+                      min="0"
+                      max="10000"
+                      placeholder="Bölüm"
+                      value={editor.currentEpisode ?? ""}
+                      onChange={(e) => {
+                        const ep = e.target.value ? Math.max(0, Math.min(10000, Number(e.target.value))) : undefined;
+                        const s = editor.currentSeason ?? 1;
+                        onChangeEditor({
+                          ...editor,
+                          currentSeason: ep !== undefined ? s : editor.currentSeason,
+                          currentEpisode: ep,
+                          progress: ep !== undefined ? `S${s} B${ep}` : editor.progress,
+                        });
+                      }}
+                    />
+                  </div>
+                </div>
+              ) : editor.type === "book" ? (
+                <div className="editor-field">
+                  <span>Sayfa / Toplam</span>
+                  <div style={{ display: "grid", gridTemplateColumns: "1fr 1fr", gap: "8px" }}>
+                    <input
+                      type="number"
+                      min="0"
+                      max="100000"
+                      placeholder="Sayfa"
+                      value={editor.currentPage ?? ""}
+                      onChange={(e) => {
+                        const p = e.target.value ? Math.max(0, Math.min(100000, Number(e.target.value))) : undefined;
+                        onChangeEditor({
+                          ...editor,
+                          currentPage: p,
+                          progress: p !== undefined ? (editor.totalPages ? `${p} / ${editor.totalPages} s.` : `${p}. sayfa`) : editor.progress,
+                        });
+                      }}
+                    />
+                    <input
+                      type="number"
+                      min="1"
+                      max="100000"
+                      placeholder="Toplam"
+                      value={editor.totalPages ?? ""}
+                      onChange={(e) => {
+                        const t = e.target.value ? Math.max(1, Math.min(100000, Number(e.target.value))) : undefined;
+                        onChangeEditor({
+                          ...editor,
+                          totalPages: t,
+                          progress: editor.currentPage !== undefined ? (t ? `${editor.currentPage} / ${t} s.` : `${editor.currentPage}. sayfa`) : editor.progress,
+                        });
+                      }}
+                    />
+                  </div>
+                </div>
+              ) : (
+                <label className="editor-field">
+                  <span>İlerleme Durumu</span>
+                  <input
+                    type="text"
+                    value={editor.progress ?? ""}
+                    onChange={(e) => onChangeEditor({ ...editor, progress: e.target.value })}
+                    placeholder="Örn. %45, 2. saat"
+                    maxLength={60}
+                  />
+                </label>
+              )
             ) : (
               <label className="editor-field">
                 <span>Not / Hedef (opsiyonel)</span>
