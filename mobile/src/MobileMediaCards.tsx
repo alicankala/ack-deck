@@ -1,4 +1,5 @@
 import { useEffect, useMemo, useState } from "react";
+import { createPortal } from "react-dom";
 import {
   effectiveMediaRating,
   MEDIA_TYPE_ICONS,
@@ -92,7 +93,7 @@ export function MobileMediaCards({
 }: MobileMediaCardsProps) {
   const [expandedSeries, setExpandedSeries] = useState<Record<string, boolean>>({});
   const [collapsedSections, setCollapsedSections] = useState<Partial<Record<MediaStatus, boolean>>>({});
-  const [openMenuId, setOpenMenuId] = useState<string | null>(null);
+  const [menuItem, setMenuItem] = useState<MediaItem | null>(null);
 
   if (filtered.length === 0) {
     return (
@@ -116,6 +117,12 @@ export function MobileMediaCards({
 
   const renderListRow = (item: MediaItem, nested = false) => {
     const userRating = effectiveMediaRating(item);
+    const hasQuickAction =
+      item.status === "planned" ||
+      (item.status === "in_progress" &&
+        !item.droppedAt &&
+        (item.type === "series" || item.type === "book" ? Boolean(onQuickStep) : true));
+
     return (
       <div
         key={item.id}
@@ -142,7 +149,9 @@ export function MobileMediaCards({
               <span className={`mobile-media-type-pill is-type-${item.type}`}>
                 {MEDIA_TYPE_ICONS[item.type]} {MEDIA_TYPE_LABELS[item.type]}
               </span>
-              <span className={`status-badge is-${item.droppedAt ? "dropped" : item.status}`}>{mediaStatusLabel(item)}</span>
+              {item.droppedAt && (
+                <span className="status-badge is-dropped">{mediaStatusLabel(item)}</span>
+              )}
               {mediaRewatchCount(item) > 0 && (
                 <span className="mobile-seasons-chip">🔁 {mediaRewatchCount(item) + 1}×</span>
               )}
@@ -169,100 +178,59 @@ export function MobileMediaCards({
             {item.review && <p className="mobile-media-review">"{item.review}"</p>}
           </div>
 
-          <button
-            type="button"
-            className="mobile-media-more-btn"
-            aria-label="İşlemler"
-            aria-expanded={openMenuId === item.id}
-            onClick={(e) => {
-              e.stopPropagation();
-              setOpenMenuId((prev) => (prev === item.id ? null : item.id));
-            }}
-          >
-            ···
-          </button>
-        </div>
-
-        {(item.status === "planned" ||
-          (item.status === "in_progress" && !item.droppedAt && (item.type === "series" || item.type === "book" ? Boolean(onQuickStep) : true))) && (
-          <div className="mobile-media-row-footer" onClick={(e) => e.stopPropagation()}>
-            {item.status === "planned" && (
-              <button
-                type="button"
-                className="mobile-row-quick-btn is-start"
-                onClick={() => onQuickStart(item)}
-              >
-                ▶ Başla
-              </button>
-            )}
-            {item.status === "in_progress" && !item.droppedAt && onQuickStep && (item.type === "series" || item.type === "book") && (
-              <button
-                type="button"
-                className="mobile-row-quick-btn is-start"
-                onClick={() => onQuickStep(item)}
-              >
-                {item.type === "series" ? "+1 Bölüm" : "+10 Sayfa"}
-              </button>
-            )}
-            {item.status === "in_progress" && !item.droppedAt && (item.type === "movie" || item.type === "game") && (
-              <button
-                type="button"
-                className="mobile-row-quick-btn is-finish"
-                onClick={() => onQuickFinish(item)}
-              >
-                ✓ Bitir
-              </button>
-            )}
-          </div>
-        )}
-
-        {openMenuId === item.id && (
-          <div className="mobile-media-row-menu" onClick={(e) => e.stopPropagation()}>
-            {item.status === "in_progress" && (item.type === "series" || item.type === "book" || Boolean(item.droppedAt)) && (
-              <button
-                type="button"
-                className="mobile-media-menu-chip"
-                onClick={() => {
-                  setOpenMenuId(null);
-                  onQuickFinish(item);
-                }}
-              >
-                ✓ Bitir
-              </button>
-            )}
-            {item.status === "in_progress" && onToggleDropped && (
-              <button
-                type="button"
-                className="mobile-media-menu-chip"
-                onClick={() => {
-                  setOpenMenuId(null);
-                  onToggleDropped(item);
-                }}
-              >
-                {item.droppedAt ? "↩ Devam Et" : "⏸ Yarım Bıraktım"}
-              </button>
-            )}
-            {item.status === "completed" && onRewatch && (
-              <button
-                type="button"
-                className="mobile-media-menu-chip"
-                onClick={() => {
-                  setOpenMenuId(null);
-                  onRewatch(item);
-                }}
-              >
-                🔁 Tekrar Başla
-              </button>
-            )}
+          {!hasQuickAction && (
             <button
               type="button"
-              className="mobile-media-menu-chip"
-              onClick={() => {
-                setOpenMenuId(null);
-                onOpenItem(item);
+              className="mobile-media-more-btn"
+              aria-label="İşlemler"
+              onClick={(e) => {
+                e.stopPropagation();
+                setMenuItem(item);
               }}
             >
-              ✏️ Düzenle
+              ···
+            </button>
+          )}
+        </div>
+
+        {hasQuickAction && (
+          <div className="mobile-media-row-footer" onClick={(e) => e.stopPropagation()}>
+            <div className="mobile-media-row-footer-left">
+              {item.status === "planned" && (
+                <button
+                  type="button"
+                  className="mobile-row-quick-btn is-start"
+                  onClick={() => onQuickStart(item)}
+                >
+                  ▶ Başla
+                </button>
+              )}
+              {item.status === "in_progress" && !item.droppedAt && onQuickStep && (item.type === "series" || item.type === "book") && (
+                <button
+                  type="button"
+                  className="mobile-row-quick-btn is-start"
+                  onClick={() => onQuickStep(item)}
+                >
+                  {item.type === "series" ? "+1 Bölüm" : "+10 Sayfa"}
+                </button>
+              )}
+              {item.status === "in_progress" && !item.droppedAt && (item.type === "movie" || item.type === "game") && (
+                <button
+                  type="button"
+                  className="mobile-row-quick-btn is-finish"
+                  onClick={() => onQuickFinish(item)}
+                >
+                  ✓ Bitir
+                </button>
+              )}
+            </div>
+            <button
+              type="button"
+              className="mobile-media-more-btn"
+              aria-label="İşlemler"
+              onClick={() => setMenuItem(item)}
+            >
+              ···
             </button>
           </div>
         )}
@@ -371,6 +339,78 @@ export function MobileMediaCards({
         >
           Daha Fazla Göster ({visibleCount} / {filtered.length})
         </button>
+      )}
+
+      {menuItem && typeof document !== "undefined" && createPortal(
+        <div
+          className="mobile-media-sheet-backdrop"
+          role="dialog"
+          aria-modal="true"
+          onClick={() => setMenuItem(null)}
+        >
+          <div className="mobile-media-sheet" onClick={(e) => e.stopPropagation()}>
+            <div className="mobile-media-sheet-title">{menuItem.title}</div>
+            {menuItem.status === "in_progress" &&
+              (menuItem.type === "series" || menuItem.type === "book" || Boolean(menuItem.droppedAt)) && (
+                <button
+                  type="button"
+                  className="mobile-media-sheet-btn"
+                  onClick={() => {
+                    const target = menuItem;
+                    setMenuItem(null);
+                    onQuickFinish(target);
+                  }}
+                >
+                  ✓ Bitir
+                </button>
+              )}
+            {menuItem.status === "in_progress" && onToggleDropped && (
+              <button
+                type="button"
+                className="mobile-media-sheet-btn"
+                onClick={() => {
+                  const target = menuItem;
+                  setMenuItem(null);
+                  onToggleDropped(target);
+                }}
+              >
+                {menuItem.droppedAt ? "↩ Devam Et" : "⏸ Yarım Bıraktım"}
+              </button>
+            )}
+            {menuItem.status === "completed" && onRewatch && (
+              <button
+                type="button"
+                className="mobile-media-sheet-btn"
+                onClick={() => {
+                  const target = menuItem;
+                  setMenuItem(null);
+                  onRewatch(target);
+                }}
+              >
+                🔁 Tekrar Başla
+              </button>
+            )}
+            <button
+              type="button"
+              className="mobile-media-sheet-btn"
+              onClick={() => {
+                const target = menuItem;
+                setMenuItem(null);
+                onOpenItem(target);
+              }}
+            >
+              ✏️ Düzenle
+            </button>
+            <button
+              type="button"
+              className="mobile-media-sheet-btn is-cancel"
+              onClick={() => setMenuItem(null)}
+            >
+              Vazgeç
+            </button>
+          </div>
+        </div>,
+        document.body
       )}
     </div>
   );
