@@ -1,4 +1,5 @@
 import { useEffect, useState } from "react";
+import { createPortal } from "react-dom";
 import { DeleteConfirmBar } from "../../shared/DeleteConfirmBar";
 import {
   effectiveMediaRating,
@@ -52,24 +53,47 @@ export function MediaCollectionView({
 }: MediaCollectionViewProps) {
   const [expandedSeries, setExpandedSeries] = useState<Record<string, boolean>>({});
   const [collapsedSections, setCollapsedSections] = useState<Partial<Record<MediaStatus, boolean>>>({});
-  const [openMenuId, setOpenMenuId] = useState<string | null>(null);
+  const [openMenu, setOpenMenu] = useState<{ item: MediaItem; top: number; left: number } | null>(null);
 
   useEffect(() => {
-    if (!openMenuId) return;
+    if (!openMenu) return;
     const onDown = (e: MouseEvent) => {
       const target = e.target as HTMLElement | null;
-      if (!target?.closest?.(".media-row-menu-wrap")) setOpenMenuId(null);
+      if (!target?.closest?.(".media-row-menu") && !target?.closest?.(".media-more-btn")) {
+        setOpenMenu(null);
+      }
     };
     const onKey = (e: KeyboardEvent) => {
-      if (e.key === "Escape") setOpenMenuId(null);
+      if (e.key === "Escape") setOpenMenu(null);
     };
+    const onScroll = () => setOpenMenu(null);
     window.addEventListener("mousedown", onDown);
     window.addEventListener("keydown", onKey);
+    window.addEventListener("scroll", onScroll, true);
+    window.addEventListener("resize", onScroll);
     return () => {
       window.removeEventListener("mousedown", onDown);
       window.removeEventListener("keydown", onKey);
+      window.removeEventListener("scroll", onScroll, true);
+      window.removeEventListener("resize", onScroll);
     };
-  }, [openMenuId]);
+  }, [openMenu]);
+
+  const toggleItemMenu = (item: MediaItem, btn: HTMLButtonElement) => {
+    if (openMenu?.item.id === item.id) {
+      setOpenMenu(null);
+      return;
+    }
+    const rect = btn.getBoundingClientRect();
+    const menuWidth = 168;
+    const estHeight = 190;
+    const spaceBelow = window.innerHeight - rect.bottom;
+    const top = spaceBelow < estHeight && rect.top > estHeight
+      ? Math.max(8, rect.top - estHeight - 6)
+      : Math.min(window.innerHeight - estHeight - 8, rect.bottom + 6);
+    const left = Math.max(8, Math.min(window.innerWidth - menuWidth - 8, rect.right - menuWidth));
+    setOpenMenu({ item, top, left });
+  };
 
   if (filteredCount === 0) {
     return (
@@ -204,82 +228,15 @@ export function MediaCollectionView({
               ✓ Bitir
             </button>
           )}
-          <div className="media-row-menu-wrap">
-            <button
-              type="button"
-              className="media-action-btn is-neutral media-more-btn"
-              aria-label="İşlemler"
-              aria-expanded={openMenuId === item.id}
-              onClick={() => setOpenMenuId((prev) => (prev === item.id ? null : item.id))}
-            >
-              ···
-            </button>
-            {openMenuId === item.id && (
-              <div className="media-row-menu" role="menu">
-                {item.status === "in_progress" && (item.type === "series" || item.type === "book" || Boolean(item.droppedAt)) && (
-                  <button
-                    type="button"
-                    role="menuitem"
-                    className="media-row-menu-item"
-                    onClick={() => {
-                      setOpenMenuId(null);
-                      onQuickFinish(item);
-                    }}
-                  >
-                    ✓ Bitir
-                  </button>
-                )}
-                {item.status === "in_progress" && onToggleDropped && (
-                  <button
-                    type="button"
-                    role="menuitem"
-                    className="media-row-menu-item"
-                    onClick={() => {
-                      setOpenMenuId(null);
-                      onToggleDropped(item);
-                    }}
-                  >
-                    {item.droppedAt ? "↩ Devam Et" : "⏸ Yarım Bıraktım"}
-                  </button>
-                )}
-                {item.status === "completed" && onRewatch && (
-                  <button
-                    type="button"
-                    role="menuitem"
-                    className="media-row-menu-item"
-                    onClick={() => {
-                      setOpenMenuId(null);
-                      onRewatch(item);
-                    }}
-                  >
-                    🔁 Tekrar Başla
-                  </button>
-                )}
-                <button
-                  type="button"
-                  role="menuitem"
-                  className="media-row-menu-item"
-                  onClick={() => {
-                    setOpenMenuId(null);
-                    onEdit(item);
-                  }}
-                >
-                  ✏️ Düzenle
-                </button>
-                <button
-                  type="button"
-                  role="menuitem"
-                  className="media-row-menu-item is-danger"
-                  onClick={() => {
-                    setOpenMenuId(null);
-                    onAskDelete(item.id);
-                  }}
-                >
-                  🗑️ Sil
-                </button>
-              </div>
-            )}
-          </div>
+          <button
+            type="button"
+            className="media-action-btn is-neutral media-more-btn"
+            aria-label="İşlemler"
+            aria-expanded={openMenu?.item.id === item.id}
+            onClick={(e) => toggleItemMenu(item, e.currentTarget)}
+          >
+            ···
+          </button>
         </div>
 
         {deleteId === item.id && (
@@ -414,6 +371,83 @@ export function MediaCollectionView({
             Daha Fazla Göster ({visibleCount} / {filteredCount})
           </button>
         </div>
+      )}
+
+      {openMenu && typeof document !== "undefined" && createPortal(
+        <div
+          className="media-row-menu"
+          role="menu"
+          style={{ top: `${openMenu.top}px`, left: `${openMenu.left}px` }}
+        >
+          {openMenu.item.status === "in_progress" &&
+            (openMenu.item.type === "series" || openMenu.item.type === "book" || Boolean(openMenu.item.droppedAt)) && (
+              <button
+                type="button"
+                role="menuitem"
+                className="media-row-menu-item"
+                onClick={() => {
+                  const target = openMenu.item;
+                  setOpenMenu(null);
+                  onQuickFinish(target);
+                }}
+              >
+                ✓ Bitir
+              </button>
+            )}
+          {openMenu.item.status === "in_progress" && onToggleDropped && (
+            <button
+              type="button"
+              role="menuitem"
+              className="media-row-menu-item"
+              onClick={() => {
+                const target = openMenu.item;
+                setOpenMenu(null);
+                onToggleDropped(target);
+              }}
+            >
+              {openMenu.item.droppedAt ? "↩ Devam Et" : "⏸ Yarım Bıraktım"}
+            </button>
+          )}
+          {openMenu.item.status === "completed" && onRewatch && (
+            <button
+              type="button"
+              role="menuitem"
+              className="media-row-menu-item"
+              onClick={() => {
+                const target = openMenu.item;
+                setOpenMenu(null);
+                onRewatch(target);
+              }}
+            >
+              🔁 Tekrar Başla
+            </button>
+          )}
+          <button
+            type="button"
+            role="menuitem"
+            className="media-row-menu-item"
+            onClick={() => {
+              const target = openMenu.item;
+              setOpenMenu(null);
+              onEdit(target);
+            }}
+          >
+            ✏️ Düzenle
+          </button>
+          <button
+            type="button"
+            role="menuitem"
+            className="media-row-menu-item is-danger"
+            onClick={() => {
+              const targetId = openMenu.item.id;
+              setOpenMenu(null);
+              onAskDelete(targetId);
+            }}
+          >
+            🗑️ Sil
+          </button>
+        </div>,
+        document.body
       )}
     </div>
   );
