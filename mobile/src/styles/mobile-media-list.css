@@ -7,10 +7,9 @@
 
 .mobile-media-row-item {
   display: flex;
-  flex-direction: column;
-  align-items: stretch;
-  gap: 8px;
-  padding: 10px;
+  align-items: center;
+  gap: 10px;
+  padding: 9px 10px;
   width: 100%;
   box-sizing: border-box;
   overflow: hidden;
@@ -110,6 +109,11 @@
   font-weight: 600;
   text-align: left;
   cursor: pointer;
+}
+
+.mobile-media-sheet-btn.is-primary {
+  background: rgba(16, 185, 129, 0.18);
+  color: #34d399;
 }
 
 .mobile-media-sheet-btn.is-cancel {

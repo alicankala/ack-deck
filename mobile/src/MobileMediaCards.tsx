@@ -117,123 +117,71 @@ export function MobileMediaCards({
 
   const renderListRow = (item: MediaItem, nested = false) => {
     const userRating = effectiveMediaRating(item);
-    const hasQuickAction =
-      item.status === "planned" ||
-      (item.status === "in_progress" &&
-        !item.droppedAt &&
-        (item.type === "series" || item.type === "book" ? Boolean(onQuickStep) : true));
-
     return (
       <div
         key={item.id}
         className={`mobile-media-row-item is-type-${item.type} ${nested ? "is-nested" : ""}`}
         onClick={() => onOpenItem(item)}
       >
-        <div className="mobile-media-row-main">
-          <MobileMediaPoster
-            url={item.posterUrl}
-            title={item.title}
-            type={item.type}
-            className="mobile-media-row-thumb"
-            placeholderClassName="mobile-media-row-placeholder"
-          />
+        <MobileMediaPoster
+          url={item.posterUrl}
+          title={item.title}
+          type={item.type}
+          className="mobile-media-row-thumb"
+          placeholderClassName="mobile-media-row-placeholder"
+        />
 
-          <div className="mobile-media-row-body">
-            <div className="mobile-media-row-top">
-              <strong className="mobile-media-row-title">
-                {item.title}
-                {item.year && <span className="mobile-media-year"> ({item.year})</span>}
-              </strong>
-            </div>
-            <div className="mobile-media-row-sub">
-              <span className={`mobile-media-type-pill is-type-${item.type}`}>
-                {MEDIA_TYPE_ICONS[item.type]} {MEDIA_TYPE_LABELS[item.type]}
-              </span>
-              {item.droppedAt && (
-                <span className="status-badge is-dropped">{mediaStatusLabel(item)}</span>
-              )}
-              {mediaRewatchCount(item) > 0 && (
-                <span className="mobile-seasons-chip">🔁 {mediaRewatchCount(item) + 1}×</span>
-              )}
-              {(item.type === "movie" || item.type === "series") && item.imdbRating !== undefined && (
-                <span className="mobile-imdb-badge">
-                  <span className="mobile-imdb-stamp">IMDb</span>
-                  <span>{item.imdbRating}</span>
-                </span>
-              )}
-              {userRating !== undefined && (
-                <span className="rating-tag" title={`Senin Puanın: ${userRating}/10`}>
-                  <span className="rating-star" aria-hidden="true">★</span>
-                  <span className="rating-val">{userRating}</span>
-                  <span className="rating-max">/10</span>
-                </span>
-              )}
-              {item.type === "series" && item.seasonRatings && item.seasonRatings.length > 0 && (
-                <span className="mobile-seasons-chip">📺 {item.seasonRatings.length}S</span>
-              )}
-              {sanitizeMediaProgress(item.progress) && (
-                <span className="mobile-progress-tag">📌 {sanitizeMediaProgress(item.progress)}</span>
-              )}
-            </div>
-            {item.review && <p className="mobile-media-review">"{item.review}"</p>}
+        <div className="mobile-media-row-body">
+          <div className="mobile-media-row-top">
+            <strong className="mobile-media-row-title">
+              {item.title}
+              {item.year && <span className="mobile-media-year"> ({item.year})</span>}
+            </strong>
           </div>
-
-          {!hasQuickAction && (
-            <button
-              type="button"
-              className="mobile-media-more-btn"
-              aria-label="İşlemler"
-              onClick={(e) => {
-                e.stopPropagation();
-                setMenuItem(item);
-              }}
-            >
-              ···
-            </button>
-          )}
+          <div className="mobile-media-row-sub">
+            <span className={`mobile-media-type-pill is-type-${item.type}`}>
+              {MEDIA_TYPE_ICONS[item.type]} {MEDIA_TYPE_LABELS[item.type]}
+            </span>
+            {item.droppedAt && (
+              <span className="status-badge is-dropped">{mediaStatusLabel(item)}</span>
+            )}
+            {mediaRewatchCount(item) > 0 && (
+              <span className="mobile-seasons-chip">🔁 {mediaRewatchCount(item) + 1}×</span>
+            )}
+            {(item.type === "movie" || item.type === "series") && item.imdbRating !== undefined && (
+              <span className="mobile-imdb-badge">
+                <span className="mobile-imdb-stamp">IMDb</span>
+                <span>{item.imdbRating}</span>
+              </span>
+            )}
+            {userRating !== undefined && (
+              <span className="rating-tag" title={`Senin Puanın: ${userRating}/10`}>
+                <span className="rating-star" aria-hidden="true">★</span>
+                <span className="rating-val">{userRating}</span>
+                <span className="rating-max">/10</span>
+              </span>
+            )}
+            {item.type === "series" && item.seasonRatings && item.seasonRatings.length > 0 && (
+              <span className="mobile-seasons-chip">📺 {item.seasonRatings.length}S</span>
+            )}
+            {sanitizeMediaProgress(item.progress) && (
+              <span className="mobile-progress-tag">📌 {sanitizeMediaProgress(item.progress)}</span>
+            )}
+          </div>
+          {item.review && <p className="mobile-media-review">"{item.review}"</p>}
         </div>
 
-        {hasQuickAction && (
-          <div className="mobile-media-row-footer" onClick={(e) => e.stopPropagation()}>
-            <div className="mobile-media-row-footer-left">
-              {item.status === "planned" && (
-                <button
-                  type="button"
-                  className="mobile-row-quick-btn is-start"
-                  onClick={() => onQuickStart(item)}
-                >
-                  ▶ Başla
-                </button>
-              )}
-              {item.status === "in_progress" && !item.droppedAt && onQuickStep && (item.type === "series" || item.type === "book") && (
-                <button
-                  type="button"
-                  className="mobile-row-quick-btn is-start"
-                  onClick={() => onQuickStep(item)}
-                >
-                  {item.type === "series" ? "+1 Bölüm" : "+10 Sayfa"}
-                </button>
-              )}
-              {item.status === "in_progress" && !item.droppedAt && (item.type === "movie" || item.type === "game") && (
-                <button
-                  type="button"
-                  className="mobile-row-quick-btn is-finish"
-                  onClick={() => onQuickFinish(item)}
-                >
-                  ✓ Bitir
-                </button>
-              )}
-            </div>
-            <button
-              type="button"
-              className="mobile-media-more-btn"
-              aria-label="İşlemler"
-              onClick={() => setMenuItem(item)}
-            >
-              ···
-            </button>
-          </div>
-        )}
+        <button
+          type="button"
+          className="mobile-media-more-btn"
+          aria-label="İşlemler"
+          onClick={(e) => {
+            e.stopPropagation();
+            setMenuItem(item);
+          }}
+        >
+          ···
+        </button>
       </div>
     );
   };
@@ -350,20 +298,45 @@ export function MobileMediaCards({
         >
           <div className="mobile-media-sheet" onClick={(e) => e.stopPropagation()}>
             <div className="mobile-media-sheet-title">{menuItem.title}</div>
-            {menuItem.status === "in_progress" &&
-              (menuItem.type === "series" || menuItem.type === "book" || Boolean(menuItem.droppedAt)) && (
-                <button
-                  type="button"
-                  className="mobile-media-sheet-btn"
-                  onClick={() => {
-                    const target = menuItem;
-                    setMenuItem(null);
-                    onQuickFinish(target);
-                  }}
-                >
-                  ✓ Bitir
-                </button>
-              )}
+            {menuItem.status === "planned" && (
+              <button
+                type="button"
+                className="mobile-media-sheet-btn is-primary"
+                onClick={() => {
+                  const target = menuItem;
+                  setMenuItem(null);
+                  onQuickStart(target);
+                }}
+              >
+                ▶ Başla
+              </button>
+            )}
+            {menuItem.status === "in_progress" && !menuItem.droppedAt && onQuickStep && (menuItem.type === "series" || menuItem.type === "book") && (
+              <button
+                type="button"
+                className="mobile-media-sheet-btn is-primary"
+                onClick={() => {
+                  const target = menuItem;
+                  setMenuItem(null);
+                  onQuickStep(target);
+                }}
+              >
+                {menuItem.type === "series" ? "+1 Bölüm İlerle" : "+10 Sayfa İlerle"}
+              </button>
+            )}
+            {menuItem.status === "in_progress" && (
+              <button
+                type="button"
+                className="mobile-media-sheet-btn"
+                onClick={() => {
+                  const target = menuItem;
+                  setMenuItem(null);
+                  onQuickFinish(target);
+                }}
+              >
+                ✓ Bitir
+              </button>
+            )}
             {menuItem.status === "in_progress" && onToggleDropped && (
               <button
                 type="button"
