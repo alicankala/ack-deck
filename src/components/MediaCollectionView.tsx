@@ -1,4 +1,4 @@
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import { DeleteConfirmBar } from "../../shared/DeleteConfirmBar";
 import {
   effectiveMediaRating,
@@ -52,6 +52,24 @@ export function MediaCollectionView({
 }: MediaCollectionViewProps) {
   const [expandedSeries, setExpandedSeries] = useState<Record<string, boolean>>({});
   const [collapsedSections, setCollapsedSections] = useState<Partial<Record<MediaStatus, boolean>>>({});
+  const [openMenuId, setOpenMenuId] = useState<string | null>(null);
+
+  useEffect(() => {
+    if (!openMenuId) return;
+    const onDown = (e: MouseEvent) => {
+      const target = e.target as HTMLElement | null;
+      if (!target?.closest?.(".media-row-menu-wrap")) setOpenMenuId(null);
+    };
+    const onKey = (e: KeyboardEvent) => {
+      if (e.key === "Escape") setOpenMenuId(null);
+    };
+    window.addEventListener("mousedown", onDown);
+    window.addEventListener("keydown", onKey);
+    return () => {
+      window.removeEventListener("mousedown", onDown);
+      window.removeEventListener("keydown", onKey);
+    };
+  }, [openMenuId]);
 
   if (filteredCount === 0) {
     return (
@@ -176,7 +194,7 @@ export function MediaCollectionView({
               {item.type === "series" ? "+1 Bölüm" : "+10 s."}
             </button>
           )}
-          {item.status === "in_progress" && (
+          {item.status === "in_progress" && !item.droppedAt && (item.type === "movie" || item.type === "game") && (
             <button
               type="button"
               className="media-action-btn is-finish"
@@ -186,40 +204,82 @@ export function MediaCollectionView({
               ✓ Bitir
             </button>
           )}
-          {item.status === "in_progress" && onToggleDropped && (
+          <div className="media-row-menu-wrap">
             <button
               type="button"
-              className="media-action-btn is-neutral"
-              onClick={() => onToggleDropped(item)}
-              title={item.droppedAt ? "Devam et" : "Yarım bırakıldı olarak işaretle"}
+              className="media-action-btn is-neutral media-more-btn"
+              aria-label="İşlemler"
+              aria-expanded={openMenuId === item.id}
+              onClick={() => setOpenMenuId((prev) => (prev === item.id ? null : item.id))}
             >
-              {item.droppedAt ? "↩ Devam" : "⏸ Yarım"}
+              ···
             </button>
-          )}
-          {item.status === "completed" && onRewatch && (
-            <button
-              type="button"
-              className="media-action-btn is-neutral"
-              onClick={() => onRewatch(item)}
-              title="Tekrar başla"
-            >
-              🔁 Tekrar
-            </button>
-          )}
-          <button
-            type="button"
-            className="media-action-btn is-neutral"
-            onClick={() => onEdit(item)}
-          >
-            Düzenle
-          </button>
-          <button
-            type="button"
-            className="media-action-btn media-delete-btn is-danger"
-            onClick={() => onAskDelete(item.id)}
-          >
-            Sil
-          </button>
+            {openMenuId === item.id && (
+              <div className="media-row-menu" role="menu">
+                {item.status === "in_progress" && (item.type === "series" || item.type === "book" || Boolean(item.droppedAt)) && (
+                  <button
+                    type="button"
+                    role="menuitem"
+                    className="media-row-menu-item"
+                    onClick={() => {
+                      setOpenMenuId(null);
+                      onQuickFinish(item);
+                    }}
+                  >
+                    ✓ Bitir
+                  </button>
+                )}
+                {item.status === "in_progress" && onToggleDropped && (
+                  <button
+                    type="button"
+                    role="menuitem"
+                    className="media-row-menu-item"
+                    onClick={() => {
+                      setOpenMenuId(null);
+                      onToggleDropped(item);
+                    }}
+                  >
+                    {item.droppedAt ? "↩ Devam Et" : "⏸ Yarım Bıraktım"}
+                  </button>
+                )}
+                {item.status === "completed" && onRewatch && (
+                  <button
+                    type="button"
+                    role="menuitem"
+                    className="media-row-menu-item"
+                    onClick={() => {
+                      setOpenMenuId(null);
+                      onRewatch(item);
+                    }}
+                  >
+                    🔁 Tekrar Başla
+                  </button>
+                )}
+                <button
+                  type="button"
+                  role="menuitem"
+                  className="media-row-menu-item"
+                  onClick={() => {
+                    setOpenMenuId(null);
+                    onEdit(item);
+                  }}
+                >
+                  ✏️ Düzenle
+                </button>
+                <button
+                  type="button"
+                  role="menuitem"
+                  className="media-row-menu-item is-danger"
+                  onClick={() => {
+                    setOpenMenuId(null);
+                    onAskDelete(item.id);
+                  }}
+                >
+                  🗑️ Sil
+                </button>
+              </div>
+            )}
+          </div>
         </div>
 
         {deleteId === item.id && (

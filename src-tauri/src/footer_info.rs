@@ -84,6 +84,11 @@ struct TruncgilPayload {
 async fn fetch_truncgil_rates(client: &reqwest::Client) -> TruncgilPayload {
     let json: Value = match client
         .get("https://finans.truncgil.com/v4/today.json")
+        .header(
+            "User-Agent",
+            "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/120.0.0.0 Safari/537.36",
+        )
+        .header("Accept", "application/json")
         .send()
         .await
     {
@@ -432,11 +437,39 @@ pub async fn footer_rates() -> Result<Rates, String> {
         if gra.change_percent.is_none() {
             gra.change_percent = gra_chg;
         }
+    } else if let (Some(&oz_usd), Some(&usd_try)) = (
+        gra_spark.last(),
+        usd_spark
+            .last()
+            .or_else(|| tcmb_rates.as_ref().and_then(|t| t.rates.iter().find(|r| r.code == "USD").map(|r| &r.selling))),
+    ) {
+        let gram_try = (oz_usd / 31.1034768) * usd_try;
+        if gram_try.is_finite() && gram_try > 0.0 {
+            let rounded = (gram_try * 100.0).round() / 100.0;
+            truncgil.gra = Some(Rate {
+                code: "GRA".into(),
+                buying: rounded,
+                selling: rounded,
+                change_percent: gra_chg,
+                sparkline: gra_spark,
+            });
+        }
     }
     if let Some(ref mut xu) = truncgil.xu100 {
         xu.sparkline = xu_spark;
         if xu.change_percent.is_none() {
             xu.change_percent = xu_chg;
+        }
+    } else if let Some(&last_xu) = xu_spark.last() {
+        if last_xu.is_finite() && last_xu > 0.0 {
+            let rounded = (last_xu * 100.0).round() / 100.0;
+            truncgil.xu100 = Some(Rate {
+                code: "XU100".into(),
+                buying: rounded,
+                selling: rounded,
+                change_percent: xu_chg,
+                sparkline: xu_spark,
+            });
         }
     }
     if let Some(ref mut btc) = btc_rate {
