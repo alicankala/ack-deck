@@ -58,6 +58,11 @@ export function MobileMediaTracker({
   const [refreshingRatings, setRefreshingRatings] = useState(false);
   const [releases, setReleases] = useState<UpcomingRelease[]>([]);
 
+  const items = records
+    .filter((r) => r.kind === "mediaItems" && !r.deleted && r.data)
+    .map((r) => r.data as MediaItem)
+    .sort((a, b) => (b.createdAt || 0) - (a.createdAt || 0));
+
   const hasActiveSeries = items.some((i) => i.type === "series" && i.status !== "completed" && !i.droppedAt);
   useEffect(() => {
     if (!hasActiveSeries || !state.token) return;
@@ -79,10 +84,17 @@ export function MobileMediaTracker({
     setVisibleCount(PAGE_SIZE);
   }, [typeFilter, statusFilter, search]);
 
-  const items = records
-    .filter((r) => r.kind === "mediaItems" && !r.deleted && r.data)
-    .map((r) => r.data as MediaItem)
-    .sort((a, b) => (b.createdAt || 0) - (a.createdAt || 0));
+  const saveMediaItem = async (updated: MediaItem) => {
+    const existingRow = records.find((r) => r.kind === "mediaItems" && r.id === updated.id);
+    await onSave({
+      mutationId: crypto.randomUUID(),
+      kind: "mediaItems",
+      id: updated.id,
+      baseVersion: existingRow?.version ?? 0,
+      deleted: false,
+      data: updated,
+    });
+  };
 
   const handleQuickStart = async (item: MediaItem) => {
     try {
@@ -123,7 +135,7 @@ export function MobileMediaTracker({
   const handleQuickStep = async (item: MediaItem) => {
     const updated = incrementMediaProgress(item);
     try {
-      await onCommitMutation({ kind: "media", id: item.id, deleted: false, data: updated });
+      await saveMediaItem(updated);
       onNotice(updated.progress ? `İlerleme güncellendi: ${updated.progress}` : "İlerleme güncellendi.");
     } catch (err) {
       onError?.(err instanceof Error ? err.message : "İlerleme güncellenemedi.");
@@ -133,7 +145,7 @@ export function MobileMediaTracker({
   const handleToggleDropped = async (item: MediaItem) => {
     const updated = toggleMediaDropped(item);
     try {
-      await onCommitMutation({ kind: "media", id: item.id, deleted: false, data: updated });
+      await saveMediaItem(updated);
       onNotice(updated.droppedAt ? "Yarım bırakıldı olarak işaretlendi." : "Tekrar devam ediyor durumuna alındı.");
     } catch (err) {
       onError?.(err instanceof Error ? err.message : "Durum güncellenemedi.");
@@ -143,7 +155,7 @@ export function MobileMediaTracker({
   const handleRewatch = async (item: MediaItem) => {
     const updated = recordMediaRewatch(item);
     try {
-      await onCommitMutation({ kind: "media", id: item.id, deleted: false, data: updated });
+      await saveMediaItem(updated);
       onNotice("Tekrar izleme/okuma başlatıldı.");
     } catch (err) {
       onError?.(err instanceof Error ? err.message : "İşlem kaydedilemedi.");
@@ -301,7 +313,8 @@ export function MobileMediaTracker({
 
   const filtered = items.filter((item) => {
     if (typeFilter !== "all" && item.type !== typeFilter) return false;
-    if (statusFilter !== "all" && item.status !== statusFilter) return false;
+    if (statusFilter === "in_progress" && (item.status !== "in_progress" || Boolean(item.droppedAt))) return false;
+    if (statusFilter !== "all" && statusFilter !== "in_progress" && item.status !== statusFilter) return false;
     if (search.trim()) {
       const q = search.toLowerCase();
       const matchTitle = item.title.toLowerCase().includes(q);

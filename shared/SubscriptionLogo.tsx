@@ -1,5 +1,3 @@
-import { useState } from "react";
-
 type BrandSpec = {
   id: string;
   match: RegExp;
@@ -62,24 +60,6 @@ export function matchSubscriptionBrand(name: string, website?: string): BrandSpe
   return null;
 }
 
-function resolveFaviconProxyUrl(website?: string): string | null {
-  if (!website || !website.trim()) return null;
-  try {
-    const parsed = new URL(website.trim());
-    if (parsed.protocol !== "https:" && parsed.protocol !== "http:") return null;
-    const host = parsed.hostname.toLowerCase();
-    if (!host || host === "localhost" || /^\d+\.\d+\.\d+\.\d+$/.test(host) || host.includes(":")) return null;
-    const target = `https://${host}/apple-touch-icon.png`;
-    const loc = (globalThis as { location?: { hostname?: string } }).location;
-    const isWorkersOrigin = Boolean(loc?.hostname?.endsWith(".workers.dev"));
-    return isWorkersOrigin
-      ? `/api/image-proxy?url=${encodeURIComponent(target)}`
-      : `https://ack-deck-phone.ack-deck-cloud.workers.dev/api/image-proxy?url=${encodeURIComponent(target)}`;
-  } catch {
-    return null;
-  }
-}
-
 export function SubscriptionLogo({
   name,
   website,
@@ -93,8 +73,6 @@ export function SubscriptionLogo({
   className: string;
   fallbackColor?: string;
 }) {
-  const [imgFailed, setImgFailed] = useState(false);
-
   const customIcon = icon?.trim();
   if (customIcon) {
     return (
@@ -124,30 +102,6 @@ export function SubscriptionLogo({
         aria-hidden="true"
       >
         {brand.glyph}
-      </span>
-    );
-  }
-
-  const proxyUrl = !imgFailed ? resolveFaviconProxyUrl(website) : null;
-  if (proxyUrl) {
-    return (
-      <span
-        className={className}
-        style={{
-          padding: 0,
-          overflow: "hidden",
-          borderColor: fallbackColor ? `${fallbackColor}44` : undefined,
-        }}
-        aria-hidden="true"
-      >
-        <img
-          src={proxyUrl}
-          alt=""
-          loading="lazy"
-          referrerPolicy="no-referrer"
-          style={{ width: "100%", height: "100%", objectFit: "cover", display: "block" }}
-          onError={() => setImgFailed(true)}
-        />
       </span>
     );
   }

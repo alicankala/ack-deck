@@ -273,7 +273,8 @@ export function MediaTracker() {
   const filtered = useMemo(() => {
     return items.filter((item) => {
       if (typeFilter !== "all" && item.type !== typeFilter) return false;
-      if (statusFilter !== "all" && item.status !== statusFilter) return false;
+      if (statusFilter === "in_progress" && (item.status !== "in_progress" || Boolean(item.droppedAt))) return false;
+      if (statusFilter !== "all" && statusFilter !== "in_progress" && item.status !== statusFilter) return false;
       if (search.trim()) {
         const q = search.toLowerCase();
         const matchTitle = item.title.toLowerCase().includes(q);

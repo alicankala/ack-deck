@@ -42,7 +42,7 @@ async function handle(request: Request, env: Env): Promise<Response> {
   }
 
   if (path === "/api/media-releases" && request.method === "GET") {
-    const releases = await collectUpcomingMediaReleases(env, 6);
+    const releases = await collectUpcomingMediaReleases(env, 8);
     return reply({ ok: true, releases });
   }
 

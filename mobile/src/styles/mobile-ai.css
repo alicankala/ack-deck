@@ -212,7 +212,7 @@
   min-height: 38px;
   padding: 6px 10px;
   border-radius: 10px;
-  font-size: 13px;
+  font-size: 16px !important;
 }
 .mobile-ai-key-form button {
   min-height: 38px;

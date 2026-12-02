@@ -421,7 +421,7 @@ export async function runReminders(env: Env, send = sendNotification, now = Date
     const minsOfDay = istanbulMinutesOfDay(now);
     if (minsOfDay >= 10 * 60 && minsOfDay <= 10 * 60 + 20) {
       const todayKey = turkeyDateKey(new Date(now));
-      const releases = await collectUpcomingMediaReleases(env, 6, fetch, now);
+      const releases = await collectUpcomingMediaReleases(env, 8, menuFetch, now);
       const todaysReleases = releases.filter((r) => r.airDate === todayKey);
       if (todaysReleases.length > 0) {
         const devices = await env.DB.prepare(
