@@ -140,5 +140,5 @@ export async function fetchMobileWeather(city: string, lat?: number, lng?: numbe
     } catch {}
   }
 
-  return loadWeatherCache();
+  return null;
 }

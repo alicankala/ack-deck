@@ -103,9 +103,10 @@ export function CollapseChevron({ direction, size = 15 }: { direction: "up" | "d
 export function MobileTodayHero(props: {
   mobileGreeting: string;
   weather: WeatherData | null;
+  weatherError: boolean;
   onOpenWeatherModal: () => void;
 }) {
-  const { mobileGreeting, weather, onOpenWeatherModal } = props;
+  const { mobileGreeting, weather, weatherError, onOpenWeatherModal } = props;
 
   return (
     <div className="mobile-greeting-strip">
@@ -123,9 +124,9 @@ export function MobileTodayHero(props: {
           </span>
         </button>
       ) : (
-        <div className="mobile-greeting-weather" title="Hava durumu yükleniyor">
-          <span className="weather-symbol">🌤️</span>
-          <span className="weather-text">Yükleniyor…</span>
+        <div className="mobile-greeting-weather" role={weatherError ? "status" : undefined} title={weatherError ? "Hava durumu alınamadı" : "Hava durumu yükleniyor"}>
+          <span className="weather-symbol" aria-hidden="true">{weatherError ? "—" : "…"}</span>
+          <span className="weather-text">{weatherError ? "Hava durumu alınamadı" : "Yükleniyor…"}</span>
         </div>
       )}
     </div>

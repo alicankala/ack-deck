@@ -1,6 +1,6 @@
 use serde::{Deserialize, Serialize};
 use std::{
-    collections::HashSet,
+    collections::{HashMap, HashSet},
     fs,
     sync::{Arc, Mutex},
     time::{Duration, SystemTime, UNIX_EPOCH},
@@ -23,14 +23,17 @@ impl Reminder {
 }
 struct Queue {
     items: Vec<Reminder>,
-    delivered: HashSet<String>,
+    delivery: DeliveryState,
     readable: bool,
 }
 impl Queue {
     fn replace(&mut self, reminders: Vec<Reminder>) {
         self.items = reminders
             .into_iter()
-            .filter(|item| !self.delivered.contains(&item.key()))
+            .filter(|item| {
+                let key = item.key();
+                !self.delivery.delivered.contains(&key) && !self.delivery.failed.contains(&key)
+            })
             .collect();
     }
 }
@@ -44,6 +47,53 @@ pub struct ReminderState {
 struct Delivered {
     id: String,
     key: String,
+}
+#[derive(Clone, Serialize, Deserialize, Default)]
+#[serde(rename_all = "camelCase")]
+struct DeliveryState {
+    delivered: HashSet<String>,
+    failed: HashSet<String>,
+    retries: HashMap<String, RetryState>,
+}
+#[derive(Clone, Copy, Serialize, Deserialize)]
+#[serde(rename_all = "camelCase")]
+struct RetryState {
+    retry_at: u64,
+    attempts: u8,
+}
+#[derive(Deserialize)]
+#[serde(untagged)]
+enum SavedDeliveryState {
+    Current(DeliveryState),
+    Legacy(HashSet<String>),
+}
+impl From<SavedDeliveryState> for DeliveryState {
+    fn from(value: SavedDeliveryState) -> Self {
+        match value {
+            SavedDeliveryState::Current(state) => state,
+            SavedDeliveryState::Legacy(delivered) => Self {
+                delivered,
+                ..Self::default()
+            },
+        }
+    }
+}
+const MAX_NOTIFICATION_ATTEMPTS: u8 = 3;
+const NOTIFICATION_RETRY_MS: u64 = 60_000;
+const REMINDER_STALE_MS: u64 = 15 * 60 * 1000;
+fn next_retry(previous: Option<RetryState>, due_at: u64, now: u64) -> Option<RetryState> {
+    let attempts = previous
+        .map(|retry| retry.attempts)
+        .unwrap_or(0)
+        .saturating_add(1);
+    if attempts >= MAX_NOTIFICATION_ATTEMPTS || now.saturating_sub(due_at) > REMINDER_STALE_MS {
+        None
+    } else {
+        Some(RetryState {
+            retry_at: now.saturating_add(NOTIFICATION_RETRY_MS),
+            attempts,
+        })
+    }
 }
 fn now_ms() -> u64 {
     SystemTime::now()
@@ -138,10 +188,10 @@ fn validate(items: &[Reminder]) -> bool {
             .len()
             == items.len()
 }
-fn persist(path: &std::path::Path, delivered: &HashSet<String>) -> Result<(), ()> {
+fn persist(path: &std::path::Path, delivery: &DeliveryState) -> Result<(), ()> {
     fs::create_dir_all(path.parent().ok_or(())?).map_err(|_| ())?;
     let temp = path.with_extension("tmp");
-    fs::write(&temp, serde_json::to_vec(delivered).map_err(|_| ())?).map_err(|_| ())?;
+    fs::write(&temp, serde_json::to_vec(delivery).map_err(|_| ())?).map_err(|_| ())?;
     fs::rename(temp, path).map_err(|_| ())
 }
 pub fn setup(app: &tauri::AppHandle) -> Result<(), Box<dyn std::error::Error>> {
@@ -149,18 +199,20 @@ pub fn setup(app: &tauri::AppHandle) -> Result<(), Box<dyn std::error::Error>> {
         .path()
         .app_config_dir()?
         .join("reminder-deliveries.v1.json");
-    let (delivered, readable) = match fs::read(&path) {
-        Ok(bytes) => match serde_json::from_slice::<HashSet<String>>(&bytes) {
-            Ok(value) => (value, true),
-            Err(_) => (HashSet::new(), false),
+    let (delivery, readable) = match fs::read(&path) {
+        Ok(bytes) => match serde_json::from_slice::<SavedDeliveryState>(&bytes) {
+            Ok(value) => (DeliveryState::from(value), true),
+            Err(_) => (DeliveryState::default(), false),
         },
-        Err(error) if error.kind() == std::io::ErrorKind::NotFound => (HashSet::new(), true),
-        Err(_) => (HashSet::new(), false),
+        Err(error) if error.kind() == std::io::ErrorKind::NotFound => {
+            (DeliveryState::default(), true)
+        }
+        Err(_) => (DeliveryState::default(), false),
     };
     let state = Arc::new(ReminderState {
         inner: Mutex::new(Queue {
             items: vec![],
-            delivered,
+            delivery,
             readable,
         }),
         wake: tokio::sync::Notify::new(),
@@ -174,32 +226,60 @@ pub fn setup(app: &tauri::AppHandle) -> Result<(), Box<dyn std::error::Error>> {
                 let Ok(mut queue) = state.inner.lock() else {
                     break;
                 };
-                queue.items.sort_by_key(|item| item.due_at);
+                let retry_times: HashMap<String, u64> = queue
+                    .items
+                    .iter()
+                    .map(|item| {
+                        let key = item.key();
+                        let at = queue
+                            .delivery
+                            .retries
+                            .get(&key)
+                            .map(|retry| retry.retry_at)
+                            .unwrap_or(item.due_at);
+                        (key, at)
+                    })
+                    .collect();
+                queue.items.sort_by_key(|item| {
+                    retry_times.get(&item.key()).copied().unwrap_or(item.due_at)
+                });
                 if let Some(first) = queue.items.first() {
-                    if first.due_at > now_ms() {
+                    let first_key = first.key();
+                    let scheduled_at = queue
+                        .delivery
+                        .retries
+                        .get(&first_key)
+                        .map(|retry| retry.retry_at)
+                        .unwrap_or(first.due_at);
+                    if scheduled_at > now_ms() {
                         Some(Duration::from_millis(
-                            first.due_at.saturating_sub(now_ms()).min(60000),
+                            scheduled_at.saturating_sub(now_ms()).min(60000),
                         ))
                     } else {
                         let reminder = queue.items.remove(0);
                         let key = reminder.key();
-                        if queue.delivered.contains(&key) {
+                        if queue.delivery.delivered.contains(&key)
+                            || queue.delivery.failed.contains(&key)
+                        {
                             continue;
                         }
                         // Persist the delivery claim before dispatch, preventing duplicates after restart.
-                        queue.delivered.insert(key.clone());
-                        let is_stale = now_ms().saturating_sub(reminder.due_at) > 15 * 60 * 1000;
+                        queue.delivery.delivered.insert(key.clone());
+                        let is_stale = now_ms().saturating_sub(reminder.due_at) > REMINDER_STALE_MS;
                         if is_stale {
-                            let _ = persist(&state.path, &queue.delivered);
+                            queue.delivery.retries.remove(&key);
+                            let _ = persist(&state.path, &queue.delivery);
                             continue;
                         }
-                        if persist(&state.path, &queue.delivered).is_err() {
-                            queue.delivered.remove(&key);
+                        if persist(&state.path, &queue.delivery).is_err() {
+                            queue.delivery.delivered.remove(&key);
                             let _ = handle.emit(
                                 "ack-reminder-error",
                                 "Hatırlatma kaydedilemedi; bildirim gönderilmedi.",
                             );
                         } else if show_reminder(&handle, &reminder).is_ok() {
+                            queue.delivery.retries.remove(&key);
+                            let _ = persist(&state.path, &queue.delivery);
                             let _ = handle.emit(
                                 "ack-reminder-delivered",
                                 Delivered {
@@ -208,8 +288,32 @@ pub fn setup(app: &tauri::AppHandle) -> Result<(), Box<dyn std::error::Error>> {
                                 },
                             );
                         } else {
-                            let _ = handle
-                                .emit("ack-reminder-error", "Windows bildirimi hazırlanamadı.");
+                            queue.delivery.delivered.remove(&key);
+                            let retry = next_retry(
+                                queue.delivery.retries.get(&key).copied(),
+                                reminder.due_at,
+                                now_ms(),
+                            );
+                            if let Some(retry) = retry {
+                                queue.delivery.retries.insert(key.clone(), retry);
+                            } else {
+                                queue.delivery.retries.remove(&key);
+                                queue.delivery.failed.insert(key.clone());
+                            }
+                            if persist(&state.path, &queue.delivery).is_ok() {
+                                if retry.is_some() {
+                                    queue.items.push(reminder);
+                                }
+                            } else {
+                                // Keep the already-persisted claim so a failed write cannot duplicate a toast.
+                                queue.delivery.retries.remove(&key);
+                                queue.delivery.failed.remove(&key);
+                                queue.delivery.delivered.insert(key);
+                            }
+                            let _ = handle.emit(
+                                "ack-reminder-error",
+                                "Bildirim gösterilemedi; sınırlı sayıda yeniden denenecek.",
+                            );
                         }
                         Some(Duration::ZERO)
                     }
@@ -244,7 +348,7 @@ fn sync_reminders_inner(
         return Err("Hatırlatma geçmişi okunamadı. Mevcut kayıtlar korunuyor.".into());
     }
     queue.replace(reminders);
-    let delivered = queue.delivered.iter().cloned().collect();
+    let delivered = queue.delivery.delivered.iter().cloned().collect();
     state.wake.notify_one();
     Ok(delivered)
 }
@@ -281,7 +385,9 @@ mod tests {
         let persisted = serde_json::to_vec(&HashSet::from([sent.key()])).unwrap();
         let mut queue = Queue {
             items: vec![],
-            delivered: serde_json::from_slice(&persisted).unwrap(),
+            delivery: DeliveryState::from(
+                serde_json::from_slice::<SavedDeliveryState>(&persisted).unwrap(),
+            ),
             readable: true,
         };
         queue.replace(vec![sent.clone(), pending.clone()]);
@@ -318,6 +424,25 @@ mod tests {
             text: "x".into(),
             due_at: 0
         }]));
+    }
+
+    #[test]
+    fn notification_retries_keep_a_fixed_key_and_stop_after_three_attempts_or_staleness() {
+        let reminder = Reminder {
+            id: "task-1".into(),
+            text: "Test".into(),
+            due_at: 10_000,
+        };
+        let original_key = reminder.key();
+        let first = next_retry(None, 10_000, 10_000).unwrap();
+        assert_eq!(first.attempts, 1);
+        assert_eq!(first.retry_at, 10_000 + NOTIFICATION_RETRY_MS);
+        assert_eq!(reminder.due_at, 10_000);
+        assert_eq!(reminder.key(), original_key);
+        let second = next_retry(Some(first), 10_000, first.retry_at).unwrap();
+        assert_eq!(second.attempts, 2);
+        assert!(next_retry(Some(second), 10_000, second.retry_at).is_none());
+        assert!(next_retry(None, 0, REMINDER_STALE_MS + 1).is_none());
     }
     #[test]
     fn normalizes_long_unicode_task_alongside_study_prayer_and_subscription_items() {
@@ -370,7 +495,7 @@ mod tests {
         let state = ReminderState {
             inner: Mutex::new(Queue {
                 items: vec![],
-                delivered: HashSet::new(),
+                delivery: DeliveryState::default(),
                 readable: true,
             }),
             wake: tokio::sync::Notify::new(),

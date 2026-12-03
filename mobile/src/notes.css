@@ -10,6 +10,7 @@ body:has(.notes-page) { background: var(--app-bg); }
 .notebook-heading p { margin: 10px 0 0; font-size: 12px; color: var(--app-muted); }
 .notebook-heading p > span { padding-inline: 4px; color: var(--app-border-strong); }
 .notebook-heading .new-note-button { display: flex; align-items: center; justify-content: center; flex-shrink: 0; gap: 7px; padding: 12px 15px; min-height: 46px; border: 0; border-radius: 15px; background: var(--note-accent); color: var(--app-on-accent); font-size: 13px; font-weight: 650; box-shadow: 0 5px 20px #0002; }
+.phone-subscriptions .notebook-heading .new-note-button { background: var(--app-accent); color: var(--app-on-accent); border: 1px solid var(--app-accent); }
 .notebook-search { display: flex; align-items: center; gap: 10px; background: var(--app-surface); border: 1px solid var(--app-border); border-radius: 14px; padding: 0 14px; color: var(--app-muted); }
 .notebook-search:focus-within { border-color: var(--app-accent-border); box-shadow: 0 0 0 3px rgb(155 200 245 / 6%); }
 .notebook-search > svg { flex-shrink: 0; }

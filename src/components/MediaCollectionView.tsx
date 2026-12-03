@@ -437,7 +437,7 @@ export function MediaCollectionView({
           <button
             type="button"
             role="menuitem"
-            className="media-row-menu-item is-danger"
+            className="media-row-menu-item media-delete-btn is-danger"
             onClick={() => {
               const targetId = openMenu.item.id;
               setOpenMenu(null);

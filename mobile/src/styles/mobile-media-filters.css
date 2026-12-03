@@ -311,7 +311,8 @@
   gap: 4px;
   border-bottom: 1px solid var(--app-border);
   overflow-x: auto;
-  scrollbar-width: none;
+  scrollbar-width: thin;
+  scrollbar-color: var(--app-muted) var(--app-surface);
   -webkit-overflow-scrolling: touch;
 }
 
@@ -328,8 +329,11 @@
   font-size: 13px;
   font-weight: 600;
   white-space: nowrap;
+  flex: 0 0 auto;
   cursor: pointer;
 }
+.mobile-media-type-tabs::-webkit-scrollbar { height: 4px; }
+.mobile-media-type-tabs::-webkit-scrollbar-thumb { background: var(--app-muted); border-radius: 999px; }
 
 .mobile-media-type-tab.is-empty {
   opacity: 0.55;
@@ -348,6 +352,12 @@
   color: var(--app-text);
   border-bottom-color: var(--app-accent);
   opacity: 1;
+}
+
+@media (max-width: 430px) {
+  .mobile-media-type-tabs { gap: 0; }
+  .mobile-media-type-tab { gap: 2px; padding-inline: 4px; font-size: 12px; }
+  .mobile-media-tab-count { padding-inline: 3px; font-size: 10px; }
 }
 
 .mobile-media-subbar {

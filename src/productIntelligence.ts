@@ -13,6 +13,7 @@ import { redactSecrets } from "./privacy";
 export type InboxReference = {
     id: string;
     title: string;
+    content?: string;
     kind: string;
     handled: number;
     createdAt: number;
@@ -23,13 +24,13 @@ export function loadInboxIndex(): InboxReference[] | null { try {
     if (!raw)
         return null;
     const v = JSON.parse(raw);
-    return Array.isArray(v) && v.length <= 100 && v.every(i => i && typeof i.id === "string" && typeof i.title === "string" && typeof i.kind === "string" && [0, 1].includes(i.handled) && Number.isSafeInteger(i.createdAt)) ? v : null;
+    return Array.isArray(v) && v.length <= 100 && v.every(i => i && typeof i.id === "string" && typeof i.title === "string" && (i.content === undefined || typeof i.content === "string" && i.content.length <= 20000) && typeof i.kind === "string" && [0, 1].includes(i.handled) && Number.isSafeInteger(i.createdAt)) ? v : null;
 }
 catch {
     return null;
 } }
 export function saveInboxIndex(items: InboxReference[]) { try {
-    const raw = JSON.stringify(items.slice(0, 100).map(({ id, title, kind, handled, createdAt }) => ({ id, title: title.slice(0, 180), kind, handled, createdAt })));
+    const raw = JSON.stringify(items.slice(0, 100).map(({ id, title, content, kind, handled, createdAt }) => ({ id, title: title.slice(0, 180), ...(typeof content === "string" ? { content: content.slice(0, 20000) } : {}), kind, handled, createdAt })));
     const previous = window.localStorage.getItem(INBOX_INDEX_KEY);
     if (previous === raw) return;
     window.localStorage.setItem(INBOX_INDEX_KEY, raw);

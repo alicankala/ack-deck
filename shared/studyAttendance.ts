@@ -115,10 +115,13 @@ export function loadStudyAttendanceSnapshot(): { map: Record<string, AttendanceE
     const parsed = JSON.parse(raw);
     if (!parsed || typeof parsed !== "object" || Array.isArray(parsed)) return { map: {}, locked: true };
     const clean: Record<string, AttendanceEntry> = {};
+    let locked = false;
     for (const [k, v] of Object.entries(parsed as Record<string, unknown>)) {
-      if (validAttendanceEntry(v)) clean[k] = v;
+      const date = k.slice(-10);
+      if (validAttendanceEntry(v) && isValidDateStr(date) && k.endsWith(":" + date) && /^[a-zA-Z0-9_.:-]{1,300}$/.test(k)) clean[k] = v;
+      else locked = true;
     }
-    return { map: clean, locked: false };
+    return { map: clean, locked };
   } catch {
     return { map: {}, locked: true };
   }
@@ -131,7 +134,20 @@ export function loadStudyAttendance(): Record<string, AttendanceEntry> {
 export function saveStudyAttendance(data: Record<string, AttendanceEntry>): boolean {
   try {
     const g = getStorageTarget();
-    g.localStorage?.setItem(STUDY_ATTENDANCE_KEY, JSON.stringify(data));
+    const storage = g.localStorage;
+    if (!storage) return false;
+    const raw = storage.getItem(STUDY_ATTENDANCE_KEY);
+    let preservedInvalid: Record<string, unknown> = {};
+    if (raw !== null) {
+      const parsed: unknown = JSON.parse(raw);
+      if (!parsed || typeof parsed !== "object" || Array.isArray(parsed)) return false;
+      preservedInvalid = Object.fromEntries(Object.entries(parsed as Record<string, unknown>).filter(([key, value]) => {
+        const date = key.slice(-10);
+        const validKey = isValidDateStr(date) && key.endsWith(":" + date) && /^[a-zA-Z0-9_.:-]{1,300}$/.test(key);
+        return !validKey || !validAttendanceEntry(value);
+      }));
+    }
+    storage.setItem(STUDY_ATTENDANCE_KEY, JSON.stringify({ ...preservedInvalid, ...data }));
     const globals = globalThis as unknown as BrowserTarget;
     if (globals.Event && g.dispatchEvent) {
       g.dispatchEvent(

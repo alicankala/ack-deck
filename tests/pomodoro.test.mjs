@@ -401,6 +401,21 @@ test("pomodoroHistory records sessions, merges desktop/mobile logs without loss,
   assert.equal(merged.minutes, 75);
   assert.equal(merged.updatedAt, 4000);
 
+  const deviceStorage = (id) => {
+    const values = new Map([["ack-deck.pomodoro-device-id.v1", id]]);
+    return { getItem: key => values.get(key) ?? null, setItem: (key, value) => values.set(key, value) };
+  };
+  const phoneA = deviceStorage("device-a-0001");
+  const phoneB = deviceStorage("device-b-0002");
+  const a1 = hist.recordPomodoroSession("2026-11-29", 25, 5000, phoneA);
+  const a2 = hist.recordPomodoroSession("2026-11-29", 25, 5100, phoneA);
+  const b1 = hist.recordPomodoroSession("2026-11-29", 50, 5200, phoneB);
+  const offlineMerged = hist.mergePomodoroLogDay(a2, b1);
+  assert.equal(a1.sessions, 1);
+  assert.equal(offlineMerged.sessions, 3);
+  assert.equal(offlineMerged.minutes, 100);
+  assert.equal(hist.mergePomodoroLogDay(offlineMerged, b1).sessions, 3);
+
   const summary = hist.buildPomodoroHistorySummary(hist.loadPomodoroLogs().entries, "2026-11-28");
   assert.equal(summary.weekDays.length, 7);
   assert.equal(summary.days30.length, 30);

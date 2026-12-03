@@ -1,5 +1,6 @@
 import mammoth from "mammoth";
 import { jsPDF } from "jspdf";
+import { csvRowsToJson, escapeHtmlText, parseCsv, sanitizeDocumentHtml } from "./fileConverterSafety";
 
 export type ConverterMode = "file" | "multi-image" | "pdf" | "text";
 export type TextConvertType = "md2pdf" | "md2html" | "json2csv" | "csv2json" | "b64enc" | "b64dec";
@@ -80,6 +81,8 @@ export function getAvailableFormats(file: File): { id: string; label: string; ic
 }
 
 export function printHtmlDocument(title: string, contentHtml: string): boolean {
+  const safeTitle = escapeHtmlText(title);
+  const safeContent = sanitizeDocumentHtml(contentHtml);
   const printWin = window.open("", "_blank");
   if (!printWin) return false;
   printWin.document.write(`
@@ -87,7 +90,7 @@ export function printHtmlDocument(title: string, contentHtml: string): boolean {
     <html>
     <head>
       <meta charset="utf-8"/>
-      <title>${title}</title>
+      <title>${safeTitle}</title>
       <style>
         body { font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif; line-height: 1.6; color: #111; padding: 2.5cm 2cm; margin: 0; }
         h1, h2, h3, h4 { color: #0f172a; margin-top: 1.5em; margin-bottom: 0.5em; }
@@ -100,7 +103,7 @@ export function printHtmlDocument(title: string, contentHtml: string): boolean {
       </style>
     </head>
     <body>
-      ${contentHtml}
+      ${safeContent}
       <script>
         window.onload = function() { window.focus(); window.print(); };
       </script>
@@ -127,7 +130,8 @@ export async function convertSingleFile(
 
     if (targetFormat === "pdf") {
       onProgress("Word belgesi işleniyor ve PDF oluşturuluyor...");
-      const { value: html } = await mammoth.convertToHtml({ arrayBuffer });
+      const { value: rawHtml } = await mammoth.convertToHtml({ arrayBuffer });
+      const html = sanitizeDocumentHtml(rawHtml);
       const { value: rawText } = await mammoth.extractRawText({ arrayBuffer });
 
       const doc = new jsPDF({ unit: "pt", format: "a4", orientation: "portrait" });
@@ -168,8 +172,9 @@ export async function convertSingleFile(
 
     if (targetFormat === "html") {
       onProgress("HTML'e dönüştürülüyor...");
-      const { value: html } = await mammoth.convertToHtml({ arrayBuffer });
-      const fullHtml = `<!DOCTYPE html>\n<html>\n<head>\n<meta charset="utf-8"/>\n<title>${baseName}</title>\n<style>body{font-family:sans-serif;line-height:1.6;padding:2rem;max-width:800px;margin:auto;}</style>\n</head>\n<body>\n${html}\n</body>\n</html>`;
+      const { value: rawHtml } = await mammoth.convertToHtml({ arrayBuffer });
+      const html = sanitizeDocumentHtml(rawHtml);
+      const fullHtml = `<!DOCTYPE html>\n<html>\n<head>\n<meta charset="utf-8"/>\n<title>${escapeHtmlText(baseName)}</title>\n<style>body{font-family:sans-serif;line-height:1.6;padding:2rem;max-width:800px;margin:auto;}</style>\n</head>\n<body>\n${html}\n</body>\n</html>`;
       const blob = new Blob([fullHtml], { type: "text/html;charset=utf-8" });
       return {
         fileName: `${baseName}.html`,
@@ -428,18 +433,9 @@ export async function convertSingleFile(
   if (ext === "csv") {
     const text = await selectedFile.text();
     if (targetFormat === "json") {
-      const lines = text.trim().split("\n").filter(Boolean);
-      if (lines.length > 0) {
-        const headers = lines[0].split(",").map(h => h.trim().replace(/^"|"$/g, ""));
-        const rows = lines.slice(1).map(line => {
-          const values = line.split(",").map(v => v.trim().replace(/^"|"$/g, ""));
-          const obj: Record<string, string> = {};
-          headers.forEach((h, idx) => {
-            obj[h] = values[idx] || "";
-          });
-          return obj;
-        });
-        const jsonText = JSON.stringify(rows, null, 2);
+      const rows = parseCsv(text);
+      if (rows.length > 0) {
+        const jsonText = csvRowsToJson(rows);
         const blob = new Blob([jsonText], { type: "application/json;charset=utf-8" });
         return {
           fileName: `${baseName}.json`,
@@ -509,17 +505,7 @@ export function convertTextData(
   }
 
   if (textConvertType === "csv2json") {
-    const lines = val.split("\n").filter(Boolean);
-    const headers = lines[0].split(",").map(h => h.trim().replace(/^"|"$/g, ""));
-    const rows = lines.slice(1).map(line => {
-      const values = line.split(",").map(v => v.trim().replace(/^"|"$/g, ""));
-      const obj: Record<string, string> = {};
-      headers.forEach((h, i) => {
-        obj[h] = values[i] || "";
-      });
-      return obj;
-    });
-    return { textResult: JSON.stringify(rows, null, 2), pdfBlob: null };
+    return { textResult: csvRowsToJson(parseCsv(val)), pdfBlob: null };
   }
 
   if (textConvertType === "b64enc") {

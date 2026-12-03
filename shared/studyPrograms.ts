@@ -65,9 +65,7 @@ export function normalizeStudySessions(raw: unknown): StudySession[] {
     const timeMatch = typeof item.time === "string" ? item.time.trim().match(/^(\d{1,2}):(\d{2})$/) : null;
     const rawTime = timeMatch ? `${timeMatch[1].padStart(2, "0")}:${timeMatch[2]}` : "19:00";
     const safeTime = time(rawTime) ? rawTime : "19:00";
-    const startMins = Number(safeTime.slice(0, 2)) * 60 + Number(safeTime.slice(3));
-    const maxMins = Math.min(240, 1440 - startMins);
-    const minutes = Math.max(10, Math.min(maxMins >= 10 ? maxMins : 50, Math.round(Number(item.minutes) || 50)));
+    const minutes = Math.max(10, Math.min(240, Math.round(Number(item.minutes) || 50)));
     const sessionId = id(item.id) ? String(item.id) : typeof crypto !== "undefined" && "randomUUID" in crypto ? crypto.randomUUID() : `s-${idx + 1}`;
     return [{ id: sessionId, subject, topic, weekdays, time: safeTime, minutes }];
   });
@@ -80,8 +78,9 @@ export function formatStudySchedule(program: Pick<StudyProgram, "name" | "startD
     if (!items.length) return null;
     return `${dayName}: ` + items.map(s => {
       const end = Number(s.time.slice(0, 2)) * 60 + Number(s.time.slice(3)) + s.minutes;
-      const endStr = `${String(Math.floor(end / 60)).padStart(2, "0")}:${String(end % 60).padStart(2, "0")}`;
-      return `${s.time}–${endStr} ${s.subject} (${s.minutes} dk${s.topic ? " · " + s.topic : ""})`;
+      const endStr = `${String(Math.floor((end % 1440) / 60)).padStart(2, "0")}:${String(end % 60).padStart(2, "0")}`;
+      const nextDay = end >= 1440 ? " (+1 gün)" : "";
+      return `${s.time}–${endStr}${nextDay} ${s.subject} (${s.minutes} dk${s.topic ? " · " + s.topic : ""})`;
     }).join(" | ");
   }).filter(Boolean);
   return `${program.name} (${range})\n` + byDay.join("\n");

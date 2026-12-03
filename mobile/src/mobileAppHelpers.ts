@@ -17,14 +17,29 @@ import { loadPrayerConfig, lookupTurkeyCity } from "../../shared/prayerTimes";
 import { fetchMobileWeather, loadWeatherCache, type WeatherData } from "../../shared/weather";
 import type { CloudRecord, Mutation, PhoneTask } from "../../shared/phone";
 import { enqueue, saveState, type MobileState } from "./store";
+import { canClearPendingAttendance } from "./attendanceSync";
 
 export const dateKey = (date = new Date()) =>
   `${date.getFullYear()}-${String(date.getMonth() + 1).padStart(2, "0")}-${String(date.getDate()).padStart(2, "0")}`;
+
+const PENDING_ATTENDANCE_KEY = "ack-deck.study-attendance-pending.v1";
+function readPendingAttendanceDays(): Set<string> {
+  try {
+    const value: unknown = JSON.parse(localStorage.getItem(PENDING_ATTENDANCE_KEY) ?? "[]");
+    return new Set(Array.isArray(value) ? value.filter((date): date is string => typeof date === "string" && /^\d{4}-\d{2}-\d{2}$/.test(date)) : []);
+  } catch {
+    return new Set();
+  }
+}
+function persistPendingAttendanceDays(days: Set<string>) {
+  try { localStorage.setItem(PENDING_ATTENDANCE_KEY, JSON.stringify([...days])); } catch {}
+}
 
 export async function migrateLegacyMobileStorage(initial: MobileState): Promise<MobileState> {
   let state = initial;
   try {
     let dirty = false;
+    const markMigrated: string[] = [];
     if (localStorage.getItem("ack-deck.media-migrated.v1") !== "1") {
       const legacyMedia = loadMedia().entries;
       for (const item of legacyMedia) {
@@ -40,7 +55,7 @@ export async function migrateLegacyMobileStorage(initial: MobileState): Promise<
           dirty = true;
         }
       }
-      localStorage.setItem("ack-deck.media-migrated.v1", "1");
+      markMigrated.push("ack-deck.media-migrated.v1");
     }
     if (localStorage.getItem("ack-deck.study-att-migrated.v1") !== "1") {
       const legacyDays = groupStudyAttendanceByDay(loadStudyAttendance());
@@ -57,9 +72,10 @@ export async function migrateLegacyMobileStorage(initial: MobileState): Promise<
           dirty = true;
         }
       }
-      localStorage.setItem("ack-deck.study-att-migrated.v1", "1");
+      markMigrated.push("ack-deck.study-att-migrated.v1");
     }
     if (dirty) await saveState(state);
+    for (const key of markMigrated) localStorage.setItem(key, "1");
   } catch {}
   return state;
 }
@@ -138,6 +154,7 @@ export function buildSnoozedTaskData(task: PhoneTask, minutes: number): PhoneTas
 
 export function useMobileWeather() {
   const [weather, setWeather] = useState<WeatherData | null>(() => loadWeatherCache());
+  const [weatherError, setWeatherError] = useState(false);
   const [weatherModalOpen, setWeatherModalOpen] = useState(false);
 
   useEffect(() => {
@@ -157,8 +174,16 @@ export function useMobileWeather() {
         }
         const cityData = lookupTurkeyCity(city) || { city, lat: 41.20488, lng: 32.62768 };
         const w = await fetchMobileWeather(cityData.city, cityData.lat, cityData.lng);
-        if (active && w) setWeather(w);
-      } catch {}
+        if (active) {
+          setWeather(w);
+          setWeatherError(!w);
+        }
+      } catch {
+        if (active) {
+          setWeather(null);
+          setWeatherError(true);
+        }
+      }
     }
 
     void updateWeather();
@@ -171,7 +196,7 @@ export function useMobileWeather() {
     };
   }, []);
 
-  return { weather, weatherModalOpen, setWeatherModalOpen };
+  return { weather, weatherError, weatherModalOpen, setWeatherModalOpen };
 }
 
 export function useMobileStudyAttendance(params: {
@@ -183,13 +208,27 @@ export function useMobileStudyAttendance(params: {
 }) {
   const { ready, records, isLockedRef, getLatestRecords, saveMutation } = params;
   const [attendance, setAttendance] = useState(() => loadStudyAttendance());
-  const pendingAttendanceDays = useRef<Set<string>>(new Set());
+  const pendingAttendanceDays = useRef(readPendingAttendanceDays());
+  const attendanceVersions = useRef(new Map<string, number>());
   const attendanceSyncTimers = useRef<Map<string, ReturnType<typeof setTimeout>>>(new Map());
+  const attendanceSyncInFlight = useRef<Set<string>>(new Set());
+  const flushAttendanceSyncRef = useRef<() => void>(() => {});
 
   useEffect(() => {
+    if (!ready) return;
+    for (const dateStr of pendingAttendanceDays.current) scheduleAttendanceSync(dateStr);
+  }, [ready]);
+
+  useEffect(() => {
+    const flushPending = () => flushAttendanceSyncRef.current();
+    window.addEventListener("pagehide", flushPending);
+    document.addEventListener("visibilitychange", flushPending);
     return () => {
+      window.removeEventListener("pagehide", flushPending);
+      document.removeEventListener("visibilitychange", flushPending);
       attendanceSyncTimers.current.forEach(timer => clearTimeout(timer));
       attendanceSyncTimers.current.clear();
+      flushPending();
     };
   }, []);
 
@@ -216,31 +255,58 @@ export function useMobileStudyAttendance(params: {
     }
   }, [ready, records]);
 
+  function flushAttendanceDay(dateStr: string) {
+    const timer = attendanceSyncTimers.current.get(dateStr);
+    if (timer) clearTimeout(timer);
+    attendanceSyncTimers.current.delete(dateStr);
+    if (attendanceSyncInFlight.current.has(dateStr)) return;
+    if (isLockedRef.current) {
+      scheduleAttendanceSync(dateStr);
+      return;
+    }
+    const versionAtStart = attendanceVersions.current.get(dateStr) ?? 0;
+    const latestMap = loadStudyAttendance();
+    const dayObj = canonicalAttendanceDay(dateStr, latestMap, Date.now());
+    const hasEntries = Object.keys(dayObj.entries).length > 0;
+    const existingRow = getLatestRecords().find(r => r.kind === "studyAttendance" && r.id === dateStr);
+    if (!hasEntries && (!existingRow || existingRow.deleted)) {
+      pendingAttendanceDays.current.delete(dateStr);
+      persistPendingAttendanceDays(pendingAttendanceDays.current);
+      return;
+    }
+    attendanceSyncInFlight.current.add(dateStr);
+    let saveFailed = false;
+    void saveMutation({
+      mutationId: crypto.randomUUID(),
+      kind: "studyAttendance",
+      id: dateStr,
+      baseVersion: existingRow?.version ?? 0,
+      deleted: !hasEntries,
+      data: hasEntries ? dayObj : null,
+    }).then(() => {
+      if (canClearPendingAttendance(versionAtStart, attendanceVersions.current.get(dateStr) ?? 0)) {
+        pendingAttendanceDays.current.delete(dateStr);
+        persistPendingAttendanceDays(pendingAttendanceDays.current);
+      }
+    }).catch(() => {
+      saveFailed = true;
+      window.setTimeout(() => scheduleAttendanceSync(dateStr), 1000);
+    }).finally(() => {
+      attendanceSyncInFlight.current.delete(dateStr);
+      if (!saveFailed && pendingAttendanceDays.current.has(dateStr)) scheduleAttendanceSync(dateStr);
+    });
+  }
+
+  function flushAllAttendance() {
+    for (const dateStr of pendingAttendanceDays.current) flushAttendanceDay(dateStr);
+  }
+  flushAttendanceSyncRef.current = flushAllAttendance;
+
   function scheduleAttendanceSync(dateStr: string) {
     const prevTimer = attendanceSyncTimers.current.get(dateStr);
     if (prevTimer) clearTimeout(prevTimer);
     const timer = setTimeout(async () => {
-      if (isLockedRef.current) {
-        scheduleAttendanceSync(dateStr);
-        return;
-      }
-      attendanceSyncTimers.current.delete(dateStr);
-      const latestMap = loadStudyAttendance();
-      const dayObj = canonicalAttendanceDay(dateStr, latestMap, Date.now());
-      const hasEntries = Object.keys(dayObj.entries).length > 0;
-      const existingRow = getLatestRecords().find(r => r.kind === "studyAttendance" && r.id === dateStr);
-      pendingAttendanceDays.current.delete(dateStr);
-      if (!hasEntries && (!existingRow || existingRow.deleted)) return;
-      try {
-        await saveMutation({
-          mutationId: crypto.randomUUID(),
-          kind: "studyAttendance",
-          id: dateStr,
-          baseVersion: existingRow?.version ?? 0,
-          deleted: !hasEntries,
-          data: hasEntries ? dayObj : null,
-        });
-      } catch {}
+      flushAttendanceDay(dateStr);
     }, 450);
     attendanceSyncTimers.current.set(dateStr, timer);
   }
@@ -251,7 +317,9 @@ export function useMobileStudyAttendance(params: {
       ? (current === desiredStatus ? null : desiredStatus)
       : cycleAttendanceStatus(current);
     const dateStr = blockId.slice(-10);
+    attendanceVersions.current.set(dateStr, (attendanceVersions.current.get(dateStr) ?? 0) + 1);
     pendingAttendanceDays.current.add(dateStr);
+    persistPendingAttendanceDays(pendingAttendanceDays.current);
     const nextMap = setStudyBlockStatus(blockId, nextStatus);
     setAttendance(nextMap);
     scheduleAttendanceSync(dateStr);
@@ -260,7 +328,9 @@ export function useMobileStudyAttendance(params: {
   function markMobileStudyAttended(blockId: string) {
     if (attendance[blockId]?.status === "attended") return;
     const dateStr = blockId.slice(-10);
+    attendanceVersions.current.set(dateStr, (attendanceVersions.current.get(dateStr) ?? 0) + 1);
     pendingAttendanceDays.current.add(dateStr);
+    persistPendingAttendanceDays(pendingAttendanceDays.current);
     const nextMap = setStudyBlockStatus(blockId, "attended");
     setAttendance(nextMap);
     scheduleAttendanceSync(dateStr);

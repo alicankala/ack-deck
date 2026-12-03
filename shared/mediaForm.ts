@@ -57,6 +57,7 @@ export function useMediaForm({
   const [suggestions, setSuggestions] = useState<MediaSearchCandidate[]>([]);
   const [searchingMeta, setSearchingMeta] = useState(false);
   const [searchHasQueried, setSearchHasQueried] = useState(false);
+  const searchRequestIdRef = useRef(0);
   const [manualRatingOverride, setManualRatingOverride] = useState<boolean>(() => {
     const avg = averageSeasonRating(editor.seasonRatings);
     return editor.rating !== undefined && avg !== undefined && Math.abs(editor.rating - avg) >= 0.01;
@@ -125,16 +126,21 @@ export function useMediaForm({
   const triggerImmediateLookup = async (forcedQuery?: string) => {
     const q = (forcedQuery ?? editor.title).trim();
     if (q.length < 2) return;
+    const requestId = ++searchRequestIdRef.current;
     setSearchingMeta(true);
     try {
       const res = await searchMediaCatalog(editor.type, q);
-      setSuggestions(res);
-      setSearchHasQueried(true);
+      if (requestId === searchRequestIdRef.current) {
+        setSuggestions(res);
+        setSearchHasQueried(true);
+      }
     } catch {
-      setSuggestions([]);
-      setSearchHasQueried(true);
+      if (requestId === searchRequestIdRef.current) {
+        setSuggestions([]);
+        setSearchHasQueried(true);
+      }
     } finally {
-      setSearchingMeta(false);
+      if (requestId === searchRequestIdRef.current) setSearchingMeta(false);
     }
   };
 
@@ -146,28 +152,31 @@ export function useMediaForm({
     suppressedLookupKeyRef.current = null;
     const q = editor.title.trim();
     if (q.length < 2) {
+      searchRequestIdRef.current += 1;
       setSuggestions([]);
       setSearchingMeta(false);
       setSearchHasQueried(false);
       return;
     }
     const controller = new AbortController();
+    const requestId = ++searchRequestIdRef.current;
     const timer = window.setTimeout(() => {
       setSearchingMeta(true);
       void searchMediaCatalog(editor.type, q, controller.signal)
         .then((res) => {
-          if (!controller.signal.aborted) {
+          if (!controller.signal.aborted && requestId === searchRequestIdRef.current) {
             setSuggestions(res);
             setSearchHasQueried(true);
           }
         })
         .finally(() => {
-          if (!controller.signal.aborted) setSearchingMeta(false);
+          if (!controller.signal.aborted && requestId === searchRequestIdRef.current) setSearchingMeta(false);
         });
     }, 380);
     return () => {
       window.clearTimeout(timer);
       controller.abort();
+      if (requestId === searchRequestIdRef.current) searchRequestIdRef.current += 1;
     };
   }, [editor.type, editor.title]);
 

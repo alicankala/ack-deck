@@ -5,13 +5,13 @@ import type { MobileInboxItem } from "./MobileSendView";
 import { initAutoLockListener, isSecurityLocked } from "./mobileSecurity";
 import { buildDevPreviewState, isDevPreviewEnabled } from "./devPreview";
 import { api, emptyState, json, readState, saveState, synchronize, type MobileState } from "./store";
+import { createStudyReminderWriter, readPendingStudyReminders, readStudyReminders, writeStudyRemindersLocally, type StudyReminderPreference } from "./studyReminderSync";
 
 type UseMobileSyncParams = {
   stopRecordingRef: { current: () => void };
 };
 
 const RESUME_SYNC_THRESHOLD_MS = 30_000;
-
 /** Core sync state, IndexedDB bootstrap/migration, resume polling, pairing, and lock/study-reminder persistence. */
 export function useMobileSync({ stopRecordingRef }: UseMobileSyncParams) {
   const [state, setState] = useState<MobileState>(emptyState);
@@ -27,14 +27,10 @@ export function useMobileSync({ stopRecordingRef }: UseMobileSyncParams) {
   const [isLocked, setIsLocked] = useState(() => isSecurityLocked());
   const [inbox, setInbox] = useState<MobileInboxItem[]>([]);
   const [inboxLoaded, setInboxLoaded] = useState(false);
-  const [studyReminders, setStudyReminders] = useState<{ id: string; leadMinutes: number | null }[]>(() => {
-    try {
-      const raw = localStorage.getItem("ack-deck.study-reminders.v1");
-      return raw ? JSON.parse(raw) : [];
-    } catch {
-      return [];
-    }
-  });
+  const [studyReminders, setStudyReminders] = useState<StudyReminderPreference[]>(readStudyReminders);
+  const studyRemindersRef = useRef(studyReminders);
+  const studyRemindersVersionRef = useRef(0);
+  const studyReminderWriterRef = useRef(createStudyReminderWriter());
 
   const ref = useRef(state);
   const locked = useRef(false);
@@ -44,16 +40,16 @@ export function useMobileSync({ stopRecordingRef }: UseMobileSyncParams) {
   const resumeTimerRef = useRef<number | null>(null);
 
   function updateStudyReminder(programId: string, leadMinutes: number | null) {
-    setStudyReminders((prev) => {
-      const next = [...prev.filter((x) => x.id !== programId), { id: programId, leadMinutes }];
-      try {
-        localStorage.setItem("ack-deck.study-reminders.v1", JSON.stringify(next));
-      } catch {}
-      if (ref.current.token) {
-        void api(ref.current, "study-reminders", json({ studyReminders: next })).catch(() => {});
-      }
-      return next;
-    });
+    const next = [...studyRemindersRef.current.filter((x) => x.id !== programId), { id: programId, leadMinutes }];
+    studyRemindersRef.current = next;
+    studyRemindersVersionRef.current += 1;
+    setStudyReminders(next);
+    writeStudyRemindersLocally(next);
+    void persistStudyReminders(next).catch(() => {});
+  }
+
+  function persistStudyReminders(reminders: StudyReminderPreference[]) {
+    return studyReminderWriterRef.current(() => ref.current, reminders);
   }
 
   useEffect(() => {
@@ -95,6 +91,7 @@ export function useMobileSync({ stopRecordingRef }: UseMobileSyncParams) {
       }
     }
     const startTime = Date.now();
+    const reminderVersionAtStart = studyRemindersVersionRef.current;
     try {
       const next = await synchronize(value);
       ref.current = next;
@@ -118,10 +115,24 @@ export function useMobileSync({ stopRecordingRef }: UseMobileSyncParams) {
         window.dispatchEvent(new Event("ack-weather-city-changed"));
       }
       if (Array.isArray(status.studyReminders)) {
-        setStudyReminders(status.studyReminders);
-        try {
-          localStorage.setItem("ack-deck.study-reminders.v1", JSON.stringify(status.studyReminders));
-        } catch {}
+        if (studyRemindersVersionRef.current !== reminderVersionAtStart) {
+          const current = studyRemindersRef.current;
+          setStudyReminders(current);
+          void persistStudyReminders(current).catch(() => {});
+        } else {
+          const pending = readPendingStudyReminders();
+          if (pending) {
+            studyRemindersRef.current = pending;
+            setStudyReminders(pending);
+            void persistStudyReminders(pending).catch(() => {});
+          } else {
+            studyRemindersRef.current = status.studyReminders;
+            setStudyReminders(status.studyReminders);
+            try {
+              localStorage.setItem("ack-deck.study-reminders.v1", JSON.stringify(status.studyReminders));
+            } catch {}
+          }
+        }
       }
       if (!silent) {
         const elapsed = Date.now() - startTime;

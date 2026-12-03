@@ -76,15 +76,8 @@ export function MobilePomodoroCard({
       const dateStr = detail.date;
       const existingRow = recordsRef.current.find(r => r.kind === "pomodoroLogs" && r.id === dateStr && !r.deleted);
       const existingData = existingRow?.data as PomodoroLogDay | undefined;
-      const addedMinutes = Math.max(1, Math.min(240, Math.round(detail.minutes)));
-      const incremented: PomodoroLogDay = {
-        id: dateStr,
-        date: dateStr,
-        sessions: Math.min(1000, (existingData?.sessions ?? 0) + 1),
-        minutes: Math.min(5760, (existingData?.minutes ?? 0) + addedMinutes),
-        updatedAt: Date.now(),
-      };
-      const merged = detail.entry ? mergePomodoroLogDay(incremented, detail.entry) : incremented;
+      const merged = detail.entry && existingData ? mergePomodoroLogDay(existingData, detail.entry) : detail.entry;
+      if (!merged) return;
       void saveFn({
         mutationId: crypto.randomUUID(),
         kind: "pomodoroLogs",

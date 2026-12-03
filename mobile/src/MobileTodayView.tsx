@@ -13,6 +13,7 @@ import { MobileTimelineCard } from "./MobileTimelineCard";
 type MobileTodayViewProps = {
   mobileGreeting: string;
   weather: WeatherData | null;
+  weatherError: boolean;
   today: string;
   tasks: CloudRecord[];
   unfinished: CloudRecord[];
@@ -43,6 +44,7 @@ type MobileTodayViewProps = {
 export function MobileTodayView({
   mobileGreeting,
   weather,
+  weatherError,
   today,
   tasks,
   unfinished,
@@ -71,6 +73,7 @@ export function MobileTodayView({
       <MobileTodayHero
         mobileGreeting={mobileGreeting}
         weather={weather}
+        weatherError={weatherError}
         onOpenWeatherModal={onOpenWeatherModal}
       />
 

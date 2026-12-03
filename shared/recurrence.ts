@@ -17,9 +17,28 @@ export function zonedParts(at:number, timezone:string) {
 // gap the wall time moves forward by the gap; an ambiguous time uses the first
 // deterministic matching instant. The rule itself retains the original time.
 export function zonedAt(date:string,time:string,timezone:string):number {
-  const wall = Date.parse(`${date}T${time}:00Z`); let candidate=wall; const seen:number[]=[];
-  for(let i=0;i<5;i++) { const p=zonedParts(candidate,timezone), actual=Date.parse(`${p.date}T${p.time}:00Z`), delta=wall-actual; if(!delta)return candidate; seen.push(candidate); candidate+=delta; if(seen.includes(candidate))return Math.max(candidate,...seen); }
-  return candidate;
+  const wall = Date.parse(`${date}T${time}:00Z`);
+  const offsets = new Set<number>();
+  for (let hours = -36; hours <= 36; hours += 6) {
+    const sample = wall + hours * 60 * 60 * 1000;
+    const local = zonedParts(sample, timezone);
+    const localAsUtc = Date.parse(`${local.date}T${local.time}:00Z`);
+    offsets.add(localAsUtc - Math.floor(sample / 60000) * 60000);
+  }
+  const candidates = [...offsets].map((offset) => wall - offset);
+  const exact = candidates.filter((candidate) => {
+    const local = zonedParts(candidate, timezone);
+    return local.date === date && local.time === time;
+  });
+  if (exact.length) return Math.min(...exact);
+
+  // A nonexistent spring-forward time advances by the gap to the first matching wall time after it.
+  const afterGap = candidates
+    .map((candidate) => ({ candidate, local: zonedParts(candidate, timezone) }))
+    .map(({ candidate, local }) => ({ candidate, delta: Date.parse(`${local.date}T${local.time}:00Z`) - wall }))
+    .filter(({ delta }) => delta > 0)
+    .sort((a, b) => a.delta - b.delta || a.candidate - b.candidate)[0];
+  return afterGap?.candidate ?? candidates[0] ?? wall;
 }
 export type Occurrence = { date:string; at:number; index:number };
 export function nextOccurrence(r:Recurrence,after:number):Occurrence|null {

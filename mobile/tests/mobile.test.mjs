@@ -55,6 +55,11 @@ test('mobile hierarchy, safe areas, keyboard viewport, labels and bounded forms 
   const nav=readFileSync(new URL('../src/MobileNav.tsx',import.meta.url),'utf8');
   assert.match(nav,/id: "send", label: "Gönder"/);assert.doesNotMatch(nav,/id: "subscriptions"/);assert.match(ui,/<MobileNav/);assert.match(ui,/inert=\{!!form \|\| !!subscriptionDraft\}/);assert.match(ui,/page==="notes"/);assert.match(ui,/RecurrenceFields/);assert.match(ui,/SubscriptionForm/);assert.match(ui,/visualViewport\?\.height/);assert.match(ui,/event.key!=="Tab"/);assert.match(css,/safe-area-inset-top/);assert.match(css,/safe-area-inset-bottom/);assert.match(css,/repeat\(4,\s*minmax\(0,\s*1fr\)\)/);assert.match(css,/min-height:44px/);assert.match(css,/body:has\(\.editor\) nav/);
 });
+test('a completed attendance sync cannot clear a newer same-day edit',()=>{
+ const attendanceSync=runtime().load('mobile/src/attendanceSync');
+ assert.equal(attendanceSync.canClearPendingAttendance(4,4),true);
+ assert.equal(attendanceSync.canClearPendingAttendance(4,5),false);
+});
 test('offline task/note queue and visible data survive a PWA restart',async()=>{
   const env=runtime(),store=env.load('mobile/src/store');let state=store.emptyState();state.token='test-mobile-token';state=store.enqueue(state,mutation('tasks','t',task));state=store.enqueue(state,mutation('notes','n',{title:'Not',content:'FAT32 kullan',updatedAt:1}));await store.saveState(state);
   const reopened=await runtime(env.database).load('mobile/src/store').readState();assert.equal(reopened.queue.length,2);assert.equal(reopened.records.find(row=>row.id==='t').data.text,'SD kart al');

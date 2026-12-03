@@ -437,7 +437,6 @@ export function MobileMediaTracker({
           );
         })}
       </div>
-
       {/* Compact Search + Status Select + Refresh Row */}
       <div className="mobile-media-subbar">
         <input

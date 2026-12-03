@@ -113,6 +113,7 @@ export function useMobileAppController({ audio, setAudio, stopRecording }: UseMo
     notice: sync.notice,
     setNotice: sync.setNotice,
     weather: weatherState.weather,
+    weatherError: weatherState.weatherError,
     weatherModalOpen: weatherState.weatherModalOpen,
     setWeatherModalOpen: weatherState.setWeatherModalOpen,
     form: editorState.form,

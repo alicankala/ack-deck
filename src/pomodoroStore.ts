@@ -23,7 +23,7 @@ function notifyPomodoro(title: string, body: string) {
   try {
     const prefs = loadNotificationPreferences();
     if (prefs.desktopPomodoro && isTauri()) {
-      void invoke("send_notification", { title, body }).catch(() => {});
+      void invoke("notify_desktop", { title, body }).catch(() => {});
     }
   } catch {
     // Ignore notification errors

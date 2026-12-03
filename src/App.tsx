@@ -229,7 +229,7 @@ function App() {
         return;
       }
 
-      const noteContent = item.title || "Mobil İstek";
+      const noteContent = item.content?.trim() || item.title || "Mobil İstek";
       const userPrompt = noteContent.trim();
 
       setNotice(`📲 Mobilden gelen not ACK AI ile işleniyor: "${userPrompt.slice(0, 40)}"`);

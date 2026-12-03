@@ -4,16 +4,28 @@ export type PomodoroLogDay = {
   sessions: number;
   minutes: number;
   updatedAt: number;
+  /** Stable counters make offline device merges additive without double-counting retries. */
+  legacySessions?: number;
+  legacyMinutes?: number;
+  deviceCounts?: Record<string, { sessions: number; minutes: number }>;
 };
 
 export const POMODORO_LOGS_STORAGE_KEY = "ack-deck.pomodoro-logs.v1";
+const POMODORO_DEVICE_ID_KEY = "ack-deck.pomodoro-device-id.v1";
 
-type StorageLike = Pick<Storage, "getItem" | "setItem">;
+type StorageLike = { getItem(key: string): string | null; setItem(key: string, value: string): void };
+type RuntimeGlobals = {
+  window?: { localStorage?: StorageLike; dispatchEvent?: (event: unknown) => unknown };
+  localStorage?: StorageLike;
+  Event?: new (type: string) => unknown;
+  crypto?: { randomUUID?: () => string };
+};
 
 function getStorage(): StorageLike | null {
   try {
-    if (typeof window !== "undefined" && window.localStorage) return window.localStorage;
-    if (typeof localStorage !== "undefined") return localStorage;
+    const globals = globalThis as RuntimeGlobals;
+    if (globals.window?.localStorage) return globals.window.localStorage;
+    if (globals.localStorage) return globals.localStorage;
   } catch {
     // Ignore restricted storage access
   }
@@ -33,23 +45,67 @@ export function validPomodoroLog(value: unknown): value is PomodoroLogDay {
   if (!value || typeof value !== "object" || Array.isArray(value)) return false;
   const obj = value as Record<string, unknown>;
   const keys = Object.keys(obj);
-  const allowed = ["id", "date", "sessions", "minutes", "updatedAt"];
+  const allowed = ["id", "date", "sessions", "minutes", "updatedAt", "legacySessions", "legacyMinutes", "deviceCounts"];
   if (!keys.every(k => allowed.includes(k)) || !allowed.every(k => k in obj)) return false;
   if (!isValidDateKey(obj.id) || !isValidDateKey(obj.date) || obj.id !== obj.date) return false;
   if (typeof obj.sessions !== "number" || !Number.isSafeInteger(obj.sessions) || obj.sessions < 0 || obj.sessions > 1000) return false;
   if (typeof obj.minutes !== "number" || !Number.isSafeInteger(obj.minutes) || obj.minutes < 0 || obj.minutes > 5760) return false;
   if (typeof obj.updatedAt !== "number" || !Number.isSafeInteger(obj.updatedAt) || obj.updatedAt < 0 || obj.updatedAt > 8.64e15) return false;
+  const hasDeviceData = "legacySessions" in obj || "legacyMinutes" in obj || "deviceCounts" in obj;
+  if (hasDeviceData) {
+    if (typeof obj.legacySessions !== "number" || !Number.isSafeInteger(obj.legacySessions) || obj.legacySessions < 0 || obj.legacySessions > 1000) return false;
+    if (typeof obj.legacyMinutes !== "number" || !Number.isSafeInteger(obj.legacyMinutes) || obj.legacyMinutes < 0 || obj.legacyMinutes > 5760) return false;
+    const counts = obj.deviceCounts;
+    if (!counts || typeof counts !== "object" || Array.isArray(counts) || Object.keys(counts).length > 100) return false;
+    for (const [deviceId, raw] of Object.entries(counts as Record<string, unknown>)) {
+      if (!deviceId || deviceId.length > 128 || !raw || typeof raw !== "object" || Array.isArray(raw)) return false;
+      const count = raw as Record<string, unknown>;
+      if (Object.keys(count).some(key => key !== "sessions" && key !== "minutes") ||
+          typeof count.sessions !== "number" || !Number.isSafeInteger(count.sessions) || count.sessions < 0 || count.sessions > 1000 ||
+          typeof count.minutes !== "number" || !Number.isSafeInteger(count.minutes) || count.minutes < 0 || count.minutes > 5760) return false;
+    }
+  }
   return true;
 }
 
 export function mergePomodoroLogDay(a: PomodoroLogDay, b: PomodoroLogDay): PomodoroLogDay {
+  const legacySessions = Math.max(a.legacySessions ?? (a.deviceCounts ? 0 : a.sessions), b.legacySessions ?? (b.deviceCounts ? 0 : b.sessions));
+  const legacyMinutes = Math.max(a.legacyMinutes ?? (a.deviceCounts ? 0 : a.minutes), b.legacyMinutes ?? (b.deviceCounts ? 0 : b.minutes));
+  const deviceCounts: NonNullable<PomodoroLogDay["deviceCounts"]> = {};
+  for (const id of new Set([...Object.keys(a.deviceCounts ?? {}), ...Object.keys(b.deviceCounts ?? {})])) {
+    const left = a.deviceCounts?.[id] ?? { sessions: 0, minutes: 0 };
+    const right = b.deviceCounts?.[id] ?? { sessions: 0, minutes: 0 };
+    deviceCounts[id] = { sessions: Math.max(left.sessions, right.sessions), minutes: Math.max(left.minutes, right.minutes) };
+  }
+  const hasDeviceHistory = Boolean(a.deviceCounts || b.deviceCounts);
+  const sessions = hasDeviceHistory
+    ? Math.min(1000, legacySessions + Object.values(deviceCounts).reduce((sum, count) => sum + count.sessions, 0))
+    : Math.min(1000, Math.max(a.sessions, b.sessions));
+  const minutes = hasDeviceHistory
+    ? Math.min(5760, legacyMinutes + Object.values(deviceCounts).reduce((sum, count) => sum + count.minutes, 0))
+    : Math.min(5760, Math.max(a.minutes, b.minutes));
   return {
     id: a.id,
     date: a.date,
-    sessions: Math.min(1000, Math.max(a.sessions, b.sessions)),
-    minutes: Math.min(5760, Math.max(a.minutes, b.minutes)),
+    sessions,
+    minutes,
     updatedAt: Math.max(a.updatedAt, b.updatedAt),
+    ...(hasDeviceHistory ? { legacySessions, legacyMinutes, deviceCounts } : {}),
   };
+}
+
+function getPomodoroDeviceId(storage: StorageLike | null): string | null {
+  if (!storage) return null;
+  try {
+    const existing = storage.getItem(POMODORO_DEVICE_ID_KEY);
+    if (existing && /^[\w-]{8,128}$/.test(existing)) return existing;
+    const generated = (globalThis as RuntimeGlobals).crypto?.randomUUID?.();
+    if (!generated) return null;
+    storage.setItem(POMODORO_DEVICE_ID_KEY, generated);
+    return generated;
+  } catch {
+    return null;
+  }
 }
 
 export function mergePomodoroLogLists(primary: PomodoroLogDay[], secondary: PomodoroLogDay[]): PomodoroLogDay[] {
@@ -85,9 +141,10 @@ export function savePomodoroLogs(
   if (!Array.isArray(entries) || !entries.every(validPomodoroLog)) return false;
   try {
     storage?.setItem(POMODORO_LOGS_STORAGE_KEY, JSON.stringify(entries));
-    if (typeof window !== "undefined" && typeof window.dispatchEvent === "function") {
-      window.dispatchEvent(new Event("ack-pomodoro-logs-changed"));
-      window.dispatchEvent(new Event("ack-data-changed"));
+    const globals = globalThis as RuntimeGlobals;
+    if (globals.window?.dispatchEvent && globals.Event) {
+      globals.window.dispatchEvent(new globals.Event("ack-pomodoro-logs-changed"));
+      globals.window.dispatchEvent(new globals.Event("ack-data-changed"));
     }
     return true;
   } catch {
@@ -106,12 +163,22 @@ export function recordPomodoroSession(
   const loaded = loadPomodoroLogs(storage);
   if (loaded.locked) return null;
   const existing = loaded.entries.find(e => e.id === dateStr);
+  const deviceId = getPomodoroDeviceId(storage);
+  if (!deviceId) return null;
+  const base = existing ?? { id: dateStr, date: dateStr, sessions: 0, minutes: 0, updatedAt: 0 };
+  const deviceCounts = { ...(base.deviceCounts ?? {}) };
+  const current = deviceCounts[deviceId] ?? { sessions: 0, minutes: 0 };
+  deviceCounts[deviceId] = { sessions: Math.min(1000, current.sessions + 1), minutes: Math.min(5760, current.minutes + safeMinutes) };
+  const legacySessions = base.legacySessions ?? (base.deviceCounts ? 0 : base.sessions);
+  const legacyMinutes = base.legacyMinutes ?? (base.deviceCounts ? 0 : base.minutes);
   const nextEntry: PomodoroLogDay = {
-    id: dateStr,
-    date: dateStr,
-    sessions: Math.min(1000, (existing?.sessions ?? 0) + 1),
-    minutes: Math.min(5760, (existing?.minutes ?? 0) + safeMinutes),
-    updatedAt: Math.max(Math.floor(now), (existing?.updatedAt ?? 0) + 1),
+    ...base,
+    legacySessions,
+    legacyMinutes,
+    deviceCounts,
+    sessions: Math.min(1000, legacySessions + Object.values(deviceCounts).reduce((sum, count) => sum + count.sessions, 0)),
+    minutes: Math.min(5760, legacyMinutes + Object.values(deviceCounts).reduce((sum, count) => sum + count.minutes, 0)),
+    updatedAt: Math.max(Math.floor(now), (base.updatedAt ?? 0) + 1),
   };
   const nextEntries = existing
     ? loaded.entries.map(e => (e.id === dateStr ? nextEntry : e))

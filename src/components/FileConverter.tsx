@@ -11,6 +11,7 @@ import {
   convertTextData,
   combineImagesToPdf,
 } from "./fileConverterEngine";
+import { sanitizeDocumentHtml } from "./fileConverterSafety";
 import { MultiImageTab } from "./converter/MultiImageTab";
 import { PdfToolsTab } from "./converter/PdfToolsTab";
 
@@ -412,7 +413,7 @@ export function FileConverter() {
                   <div
                     className="html-document-preview"
                     style={{ fontSize: "0.85rem", lineHeight: 1.5, color: "var(--app-text)" }}
-                    dangerouslySetInnerHTML={{ __html: result.htmlContent }}
+                    dangerouslySetInnerHTML={{ __html: sanitizeDocumentHtml(result.htmlContent) }}
                   />
                 )}
                 {result.textContent && !result.htmlContent && !result.previewUrl && (

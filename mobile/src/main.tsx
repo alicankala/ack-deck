@@ -44,7 +44,7 @@ function App() {
   const ctrl = useMobileAppController({ audio, setAudio, stopRecording });
   const {
     state, ready, page, pageRef, changePage, busy, error, setError, notice, setNotice,
-    weather, weatherModalOpen, setWeatherModalOpen, form, setForm, editing,
+    weather, weatherError, weatherModalOpen, setWeatherModalOpen, form, setForm, editing,
     title, setTitle, content, setContent, date, setDate, time, setTime,
     reminder, setReminder, recurrence, setRecurrence, subscriptionDraft, setSubscriptionDraft,
     reminderLead, setReminderLead, undo, setUndo, notesTab, setNotesTab, sendTab, setSendTab,
@@ -265,6 +265,7 @@ function App() {
           <MobileTodayView
             mobileGreeting={mobileGreeting}
             weather={weather}
+            weatherError={weatherError}
             today={today}
             tasks={tasks}
             unfinished={unfinished}

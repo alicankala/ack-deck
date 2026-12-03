@@ -262,13 +262,7 @@ export async function handleWeatherRoute({ request, url, env }: RouteContext): P
       }
     }
   } catch {}
-  return reply({
-    city: cityData.city,
-    temperature: 14,
-    code: 1,
-    desc: "Az bulutlu",
-    symbol: "🌤️",
-  });
+  return reply({ error: "Hava durumu alınamadı." }, 502);
 }
 
 export async function handlePairExchangeRoute({ request, path, now, env }: RouteContext): Promise<Response | null> {
@@ -280,14 +274,10 @@ export async function handlePairExchangeRoute({ request, path, now, env }: Route
   }
   const deviceId = crypto.randomUUID();
   const token = randomToken();
-  const count = await env.DB.prepare("SELECT COUNT(*) AS count FROM devices WHERE revoked_at IS NULL").first<{ count: number }>();
-  if ((count?.count ?? 0) >= 5) {
-    throw new ApiError(409, "En fazla 5 cihaz eşleştirilebilir. Önce eski bir cihazın erişimini kaldırın.");
-  }
   const codeHash = await hash(body.code);
-  // The consuming update and new device insert share one D1 transaction.
+  // Check the device cap in the same serialized D1 batch that consumes the code.
   const result = await env.DB.batch([
-    env.DB.prepare("UPDATE pairing_codes SET used_at=? WHERE hash=? AND used_at IS NULL AND expires_at>? RETURNING hash").bind(
+    env.DB.prepare("UPDATE pairing_codes SET used_at=? WHERE hash=? AND used_at IS NULL AND expires_at>? AND (SELECT COUNT(*) FROM devices WHERE revoked_at IS NULL) < 5 RETURNING hash").bind(
       now,
       codeHash,
       now,
@@ -300,6 +290,12 @@ export async function handlePairExchangeRoute({ request, path, now, env }: Route
       now,
     ),
   ]);
-  if (!result[0].meta.changes) throw new ApiError(400, "Eşleştirme kodu kullanılmış veya süresi dolmuş.");
+  if (!result[0].meta.changes) {
+    const count = await env.DB.prepare("SELECT COUNT(*) AS count FROM devices WHERE revoked_at IS NULL").first<{ count: number }>();
+    if ((count?.count ?? 0) >= 5) {
+      throw new ApiError(409, "En fazla 5 cihaz eşleştirilebilir. Önce eski bir cihazın erişimini kaldırın.");
+    }
+    throw new ApiError(400, "Eşleştirme kodu kullanılmış veya süresi dolmuş.");
+  }
   return reply({ token, device: { name: body.name } });
 }
