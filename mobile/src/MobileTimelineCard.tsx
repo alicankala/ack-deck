@@ -9,6 +9,13 @@ import { CollapseChevron } from "./MobileShellParts";
 const dateKey = (date = new Date()) =>
   `${date.getFullYear()}-${String(date.getMonth() + 1).padStart(2, "0")}-${String(date.getDate()).padStart(2, "0")}`;
 
+export function isTaskScheduledOnMobileDate(task: PhoneTask, dateStr: string): boolean {
+  if (task.recurrence) {
+    return scheduleDate(task, new Date(`${dateStr}T12:00:00`).getTime()) === dateStr;
+  }
+  return scheduleDate(task) === dateStr;
+}
+
 interface MobileTimelineCardProps {
   today: string;
   todayStudyBlocks: StudyBlock[];
@@ -76,7 +83,7 @@ export function MobileTimelineCard({
     const taskCount =
       dStr === today
         ? todayTasks.length
-        : unfinished.filter(t => scheduleDate(t.data as PhoneTask) === dStr).length;
+        : unfinished.filter(t => isTaskScheduledOnMobileDate(t.data as PhoneTask, dStr)).length;
     return {
       date: dStr,
       shortLabel: ["Pzt", "Sal", "Çar", "Per", "Cum", "Cmt", "Paz"][dayOfWeek],
@@ -90,7 +97,7 @@ export function MobileTimelineCard({
   const displayedMobileStudyBlocks = allWeekStudyBlocks.filter(b => b.date === selectedMobileDate);
   const displayedMobileTasks = isSelectedMobileToday
     ? todayTasks
-    : unfinished.filter(r => scheduleDate(r.data as PhoneTask) === selectedMobileDate);
+    : unfinished.filter(r => isTaskScheduledOnMobileDate(r.data as PhoneTask, selectedMobileDate));
 
   const mobileTimelineItems: MobileTimelineItem[] = [
     ...displayedMobileStudyBlocks.map(b => ({

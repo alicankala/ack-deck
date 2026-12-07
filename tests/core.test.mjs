@@ -2213,3 +2213,68 @@ test('stepDisplayScale steps by 5% within 75..150 bounds and clamps cleanly', ()
   assert.equal(scaleStore.isDisplayScale(120), true);
   assert.equal(scaleStore.isDisplayScale(123), false);
 });
+
+test('ACK AI plans new read sources and executes extended actions (media, subscriptions, prayer, study attendance, pomodoro)', async () => {
+  const env = setupModules();
+  const integration = env.load('ackIntegration');
+  const actions = env.load('ackActions');
+  const mediaStore = env.load('mediaStore');
+  const subStore = env.load('subscriptionStore');
+  const prayerStore = env.load('prayerStore');
+  const attendanceStore = env.load('../shared/studyAttendance');
+
+  assert.ok(integration.planAckSources('bugün namaz vakitleri kaçta?').includes('prayer'));
+  assert.ok(integration.planAckSources('bugün yurtta yemekte ne var?').includes('dorm_menu'));
+  assert.ok(integration.planAckSources('bu hafta kaç pomodoro yaptım?').includes('pomodoro'));
+  assert.ok(integration.planAckSources('bugün hava durumu nasıl?').includes('weather'));
+  assert.ok(integration.planAckSources('dolar ve gram altın kuru kaç?').includes('rates'));
+  assert.ok(integration.planAckSources('süper lig puan durumu kaçıncı sıra?').includes('standings'));
+  assert.ok(integration.planAckSources('sonraki F1 yarışı ne zaman?').includes('matches'));
+
+  // Create + update + delete subscription via ACK AI actions
+  const createSubProposal = actions.prepareAckProposal({
+    type: 'create_subscription',
+    name: 'Spotify',
+    amount: 59.99,
+    currency: 'TRY',
+    cycle: 'monthly',
+    nextPayment: '2026-12-20',
+  });
+  assert.match(createSubProposal.question, /Spotify/);
+  await actions.executeAckAction(createSubProposal.action, true);
+  let subs = subStore.loadSubscriptions().entries;
+  assert.equal(subs.length, 1);
+  assert.equal(subs[0].name, 'Spotify');
+
+  await actions.executeAckAction({ type: 'update_subscription', subscriptionId: subs[0].id, amount: 79.99, subStatus: 'paused' }, true);
+  subs = subStore.loadSubscriptions().entries;
+  assert.equal(subs[0].amount, 79.99);
+  assert.equal(subs[0].status, 'paused');
+
+  await actions.executeAckAction({ type: 'delete_subscription', subscriptionId: subs[0].id }, true);
+  assert.equal(subStore.loadSubscriptions().entries.length, 0);
+
+  // Create + update + delete media item via ACK AI actions
+  await actions.executeAckAction({ type: 'create_media_item', mediaType: 'movie', title: 'Inception', mediaStatus: 'planned' }, true);
+  let media = mediaStore.loadMedia().entries;
+  assert.equal(media.length, 1);
+  await actions.executeAckAction({ type: 'update_media_item', mediaId: media[0].id, mediaStatus: 'completed', rating: 9 }, true);
+  media = mediaStore.loadMedia().entries;
+  assert.equal(media[0].status, 'completed');
+  assert.equal(media[0].rating, 9);
+  await actions.executeAckAction({ type: 'delete_media_item', mediaId: media[0].id }, true);
+  assert.equal(mediaStore.loadMedia().entries.length, 0);
+
+  // Mark prayer
+  await actions.executeAckAction({ type: 'mark_prayer', prayerName: 'maghrib', prayerStatus: 'prayed', date: '2026-12-07' }, true);
+  const prayerLogs = prayerStore.loadPrayerLogs().entries;
+  assert.equal(prayerLogs.find((d) => d.date === '2026-12-07')?.prayers.maghrib, 'prayed');
+
+  // Mark study attendance
+  await actions.executeAckAction({ type: 'mark_study_attendance', blockId: 'prog1:s1:2026-12-07', attendanceStatus: 'attended' }, true);
+  assert.equal(attendanceStore.loadStudyAttendance()['prog1:s1:2026-12-07']?.status, 'attended');
+
+  // Control pomodoro
+  const pomoMsg = await actions.executeAckAction({ type: 'control_pomodoro', pomodoroAction: 'start', minutes: 30 }, true);
+  assert.match(pomoMsg, /30 dk/);
+});

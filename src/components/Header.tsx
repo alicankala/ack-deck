@@ -5,8 +5,20 @@ export function Header() {
   const [now, setNow] = useState(() => new Date());
 
   useEffect(() => {
-    const timer = window.setInterval(() => setNow(new Date()), 1000);
-    return () => window.clearInterval(timer);
+    const syncNow = () => setNow(new Date());
+    const onVisibility = () => {
+      if (!document.hidden) syncNow();
+    };
+    const timer = window.setInterval(() => {
+      if (!document.hidden) syncNow();
+    }, 15_000);
+    window.addEventListener("focus", syncNow);
+    document.addEventListener("visibilitychange", onVisibility);
+    return () => {
+      window.clearInterval(timer);
+      window.removeEventListener("focus", syncNow);
+      document.removeEventListener("visibilitychange", onVisibility);
+    };
   }, []);
 
   const time = new Intl.DateTimeFormat("tr-TR", {

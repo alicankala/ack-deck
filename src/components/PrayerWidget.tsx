@@ -76,7 +76,9 @@ export function PrayerWidget() {
     const onVisibility = () => {
       if (document.visibilityState === "visible") refreshNow();
     };
-    const timer = setInterval(refreshNow, 30000);
+    const timer = setInterval(() => {
+      if (!document.hidden) refreshNow();
+    }, 60_000);
     window.addEventListener("focus", refreshNow);
     document.addEventListener("visibilitychange", onVisibility);
     return () => {

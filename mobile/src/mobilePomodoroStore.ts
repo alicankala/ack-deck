@@ -105,8 +105,9 @@ export function useMobilePomodoroStore(): MobilePomodoroState {
     store.syncDay();
     update();
     const dayTimer = setInterval(() => {
+      if (typeof document !== "undefined" && document.hidden) return;
       store.syncDay();
-    }, 30_000);
+    }, 60_000);
     return () => {
       unsubscribe();
       clearInterval(dayTimer);

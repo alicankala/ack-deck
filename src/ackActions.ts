@@ -20,6 +20,16 @@ import { validStudyProgram, normalizeStudySessions, formatStudySchedule, parseEn
 import { loadMedia, saveMedia } from "./mediaStore";
 import { MEDIA_STATUS_LABELS, MEDIA_TYPE_LABELS, validMediaItem, type MediaItem, type MediaStatus, type MediaType } from "../shared/media";
 import { fetchMediaRating, searchMediaCatalog } from "../shared/mediaSearch";
+import {
+  EXTENDED_ACTION_SHAPES,
+  currentExtendedRecord,
+  executeExtendedAction,
+  formatExtendedProposal,
+  isExtendedAction,
+  isExtendedActionType,
+  validateExtendedAction,
+  type ExtendedAckAction,
+} from "./ackExtendedActions";
 type TaskPatch = Partial<Pick<Task, "text" | "dueDate" | "dueTime" | "priority" | "reminder" | "checklist" | "projectId" | "workspaceId" | "sourceInboxId" | "reminderLeadMinutes" | "recurrence" | "occurrenceAt" | "timezone">>;
 type ArchivePatch = { title?: string; category?: ArchiveCategory; description?: string; date?: string | null; tags?: string[] };
 type StudyProgramPatch = { name?: string; startDate?: string; endDate?: string | null; active?: boolean; sessions?: StudySession[] };
@@ -35,7 +45,8 @@ export type AckAction =
   | { type: "delete_study_program"; programId: string }
   | { type: "create_media_item"; mediaType: MediaType; title: string; mediaStatus?: MediaStatus; rating?: number; progress?: string; review?: string; year?: string; creator?: string }
   | {type:"update_project";projectId:string;nextStep?:string;workspaceId?:string|null;inboxIds?:string[];}
-  | { type: "open_project"; projectId: string; mode: "folder" | "vscode" } | { type: "open_workspace"; workspaceId: string } | { type: "open_shortcut"; shortcutId: string } | { type: "navigate"; page: RoutePage } | { type: "start_speed_test" };
+  | { type: "open_project"; projectId: string; mode: "folder" | "vscode" } | { type: "open_workspace"; workspaceId: string } | { type: "open_shortcut"; shortcutId: string } | { type: "navigate"; page: RoutePage } | { type: "start_speed_test" }
+  | ExtendedAckAction;
 export type AckProposal = { action: AckAction; question: string; expected?: string };
 const pages: RoutePage[] = ["home", "tasks", "ai", "projects", "workspaces", "notes", "tools", "qr", "ip", "files", "speed", "pc", "archive", "settings", "inbox", "subscriptions", "calendar", "media"];
 const shapes: Record<AckAction["type"], string[]> = {
@@ -47,13 +58,19 @@ const shapes: Record<AckAction["type"], string[]> = {
   create_media_item: ["mediaType", "title", "mediaStatus", "rating", "progress", "review", "year", "creator"],
   update_project: ["projectId", "nextStep", "workspaceId", "inboxIds"], open_project: ["projectId", "mode"], navigate: ["page"], start_speed_test: [],
   open_workspace: ["workspaceId"], open_shortcut: ["shortcutId"],
+  ...EXTENDED_ACTION_SHAPES,
 };
 const invalid = () => { throw new Error("AI işlem bilgileri geçersiz. Hiçbir değişiklik yapılmadı."); };
 export function validateAckAction(value: unknown): AckAction {
   if (!value || typeof value !== "object" || Array.isArray(value)) return invalid();
   const item = value as Record<string, unknown>, type = item.type as AckAction["type"];
-  if(type==="batch"){if(Object.keys(item).some(k=>!["type","actions"].includes(k))||!Array.isArray(item.actions)||item.actions.length<1||item.actions.length>8||item.actions.some(a=>!a||typeof a!=="object"||!["create_task","create_tasks","update_task","complete_task","create_note","update_note","update_project","create_archive","create_study_program","update_study_program","create_media_item"].includes(String(a.type))))return invalid();return {type:"batch",actions:item.actions.map(validateAckAction)};}
+  if(type==="batch"){if(Object.keys(item).some(k=>!["type","actions"].includes(k))||!Array.isArray(item.actions)||item.actions.length<1||item.actions.length>8||item.actions.some(a=>!a||typeof a!=="object"||!["create_task","create_tasks","update_task","complete_task","create_note","update_note","update_project","create_archive","create_study_program","update_study_program","create_media_item","update_media_item","create_subscription","update_subscription","mark_prayer","mark_study_attendance"].includes(String(a.type))))return invalid();return {type:"batch",actions:item.actions.map(validateAckAction)};}
   if (!Object.prototype.hasOwnProperty.call(shapes, type) || Object.keys(item).some((key) => key !== "type" && !shapes[type].includes(key))) return invalid();
+  if (isExtendedActionType(type)) {
+    validateExtendedAction(item, type);
+    if (type.startsWith("update_") && Object.keys(item).length <= 2) invalid();
+    return item as AckAction;
+  }
   const string = (key: string, max: number, required = false, nonempty = false) => { const value = item[key]; if (value === undefined && !required) return; if (typeof value !== "string" || value.length > max || (nonempty && !value.trim()) || redactSecrets(value) !== value) invalid(); };
   for (const key of ["taskId", "noteId", "archiveId", "shortcutId", "programId"]) if (shapes[type].includes(key)) string(key, 512, true, true);
   if (!validLinks(item)) invalid();
@@ -123,6 +140,7 @@ export function validateAckAction(value: unknown): AckAction {
 function patch<T extends object>(action: T, keys: string[]): Record<string, unknown> { return Object.fromEntries(Object.entries(action).filter(([key, value]) => keys.includes(key) && value !== undefined)); }
 function currentRecord(action: AckAction): unknown {
   if(action.type==="batch")return action.actions.map(currentRecord);
+  if (isExtendedAction(action)) return currentExtendedRecord(action);
   if (action.type === "open_workspace") { const loaded = loadWorkspaces(), item = loaded.entries.find(v => v.id === action.workspaceId); if (loaded.locked || !item) throw new Error("Çalışma alanı bulunamadı."); const projects = loadProjectSnapshot(); if (projects.locked && item.items.some(v => v.type === "project")) throw new Error("Proje bilgilerine şu anda erişemedim."); return { ...item, resolvedProjects: item.items.filter(v => v.type === "project").map(v => projects.entries.find(project => project.id === v.projectId) ?? { missing: v.projectId }) }; }
   if ("shortcutId" in action) { const loaded = loadShortcuts(), item = loaded.entries.find(v => v.id === action.shortcutId); if (loaded.locked || !item) throw new Error("Kısayol bulunamadı."); return item; }
   if ("programId" in action) { const loaded = loadStudyPrograms(); if (loaded.locked) throw new Error("Ders programlarına şu anda erişemedim."); const item = loaded.entries.find(p => p.id === action.programId); if (!item) throw new Error("Ders programı bulunamadı."); return item; }
@@ -169,6 +187,7 @@ export function prepareAckProposal(input: unknown): AckProposal {
     const statusLabel = MEDIA_STATUS_LABELS[action.mediaStatus ?? "planned"];
     question = `Koleksiyon'a yeni ${MEDIA_TYPE_LABELS[action.mediaType].toLocaleLowerCase("tr-TR")} eklensin mi?\n${action.title}${action.year ? ` (${action.year})` : ""} · ${statusLabel}${action.rating ? ` · ★ ${Math.round(action.rating)}/10` : ""}${action.creator ? `\n${action.creator}` : ""}${action.review ? `\n${action.review}` : ""}`;
   }
+  else if (isExtendedAction(action)) question = formatExtendedProposal(action, current);
   else if (action.type === "update_project") question = String(current?.name)+" projesi güncellensin mi?\nSıradaki adım: "+(action.nextStep??current?.nextStep??"Yok")+"\nÇalışma alanı: "+(action.workspaceId??current?.workspaceId??"Yok");
   else if (action.type === "open_project") question = String(current?.name) + " projesini " + (action.mode === "vscode" ? "VS Code'da" : "Explorer'da") + " açayım mı?";
   else if (action.type === "open_workspace") question = String(current?.name) + " çalışma alanı açılsın mı?\nAçılacaklar:\n" + (loadWorkspaces().entries.find(v => v.id === action.workspaceId)?.items.map(v => "• " + v.name).join("\n") || "Henüz öğe eklenmedi.");
@@ -213,7 +232,7 @@ export function parseTemporal(text: string, now = new Date()): TaskPatch {
   if (/hatirlat/.test(normalized)) result.reminder = !/hatirlat.*(?:kapat|kaldir|iptal)/.test(normalized);
   return result;
 }
-export const isActionRequest = (text: string) => /\b(?:ekle|olustur|duzenle|degistir|tamamla|sil|ac|git|baslat|hazirla|cikar|cikart|planla)\b|hatirlat|internetimi test et|haftalik plana|ders programi|calisma plani|calisma programi/.test(normalizeSearch(text));
+export const isActionRequest = (text: string) => /\b(?:ekle|olustur|duzenle|degistir|guncelle|tamamla|sil|ac|git|baslat|duraklat|sifirla|isaretle|hazirla|cikar|cikart|planla)\b|hatirlat|internetimi test et|haftalik plana|ders programi|calisma plani|calisma programi|kildim|kilindi|calisildi|calisilmadi|izlendi|bitirildi|puan ver|pomodoro/.test(normalizeSearch(text));
 export function proposeAckAction(text: string, now = new Date()): AckProposal | null {
   const normalized = normalizeSearch(text);
   const capture=parseSmartCapture(text,loadProjectSnapshot().entries,now);
@@ -264,6 +283,7 @@ export async function executeAckAction(input: AckAction, confirmed: boolean, nat
   const current = currentRecord(action);
   if (expected !== undefined && JSON.stringify(current) !== expected) throw new Error("Kayıt onay beklerken değişti. İşlemi yeniden hazırlayın.");
   if(action.type==="batch"){let count=0;try{for(const child of action.actions){await executeAckAction(child,true,native,navigate);count++;}}catch{throw new Error(`${count} işlem uygulandı; kalan işlemler uygulanmadı. Kayıtları kontrol ederek yeniden taslak hazırlayın.`);}return `${count} onaylanmış işlem uygulandı.`;}
+  if (isExtendedAction(action)) return executeExtendedAction(action, navigate);
   if(action.type==="create_tasks"){const loaded=loadTasks(),tasks=action.texts.map(text=>({id:crypto.randomUUID(),text,completed:false,projectId:action.projectId}));if(!saveTasks([...tasks,...loaded.entries],loaded))throw new Error("Görevler kaydedilemedi.");return `${tasks.length} görev oluşturuldu.`;}
   if (action.type === "navigate" || action.type === "start_speed_test") {
     if (!navigate) throw new Error("ACKDeck sayfası açılamadı.");

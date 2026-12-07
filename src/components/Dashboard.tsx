@@ -66,7 +66,9 @@ export function Dashboard({ onNavigate, onAskAi, targetId }: Props) {
     };
     window.addEventListener("focus", syncNow);
     document.addEventListener("visibilitychange", onVisibility);
-    const timer = window.setInterval(syncNow, 60000);
+    const timer = window.setInterval(() => {
+      if (!document.hidden) syncNow();
+    }, 60_000);
     return () => {
       if (frameId !== null) cancelAnimationFrame(frameId);
       window.removeEventListener("ack-data-changed", refresh);

@@ -71,9 +71,18 @@ export function MobilePrayerCard({
       const data = calculatePrayerTimes(config.latitude, config.longitude, new Date(), config.city);
       setInfo(data);
     }
+    function onVisibilityChange() {
+      if (!document.hidden) update();
+    }
     update();
-    const timer = setInterval(update, 20000);
-    return () => clearInterval(timer);
+    const timer = setInterval(() => {
+      if (!document.hidden) update();
+    }, 60_000);
+    document.addEventListener("visibilitychange", onVisibilityChange);
+    return () => {
+      clearInterval(timer);
+      document.removeEventListener("visibilitychange", onVisibilityChange);
+    };
   }, [config]);
 
   const basePrayerLogs = records

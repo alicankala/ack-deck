@@ -1221,3 +1221,37 @@ test('Final Cleanup Wave: mobile composer input uses 16px !important and dead ha
   const helpersSrc = readFileSync(new URL('../src/mobileAppHelpers.ts', import.meta.url), 'utf8');
   assert.doesNotMatch(helpersSrc, /handleMobileChangeCity/);
 });
+
+test('mobile weekly timeline evaluates recurring tasks against each selected day of the week', () => {
+  const timelineSrc = readFileSync(new URL('../src/MobileTimelineCard.tsx', import.meta.url), 'utf8');
+  assert.match(timelineSrc, /isTaskScheduledOnMobileDate\(t\.data as PhoneTask, dStr\)/);
+  assert.match(timelineSrc, /isTaskScheduledOnMobileDate\(r\.data as PhoneTask, selectedMobileDate\)/);
+
+  const rec = runtime().load('shared/recurrence');
+  const rule = {
+    frequency: 'daily',
+    interval: 1,
+    weekdays: [],
+    dayOfMonth: 1,
+    start: '2026-12-07',
+    time: '21:00',
+    timezone: 'Europe/Istanbul',
+    endDate: null,
+    count: null,
+  };
+  const monAt = rec.zonedAt('2026-12-07', '21:00', rule.timezone);
+  const dailyTask = {
+    ...task,
+    text: 'Şükür namazı kıl',
+    dueDate: '2026-12-07',
+    dueTime: '21:00',
+    dueAt: monAt,
+    timezone: rule.timezone,
+    recurrence: rule,
+    occurrenceAt: monAt,
+  };
+
+  for (const dStr of ['2026-12-07', '2026-12-08', '2026-12-09', '2026-12-10', '2026-12-11', '2026-12-12', '2026-12-13']) {
+    assert.equal(rec.scheduleDate(dailyTask, new Date(`${dStr}T12:00:00`).getTime()), dStr);
+  }
+});

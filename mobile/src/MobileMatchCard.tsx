@@ -152,7 +152,9 @@ export function MobileMatchCard({ isCollapsed, onToggleCollapse }: Props) {
         void refreshStandings(false);
       }
     };
-    const timer = window.setInterval(() => setNow(Date.now()), 60_000);
+    const timer = window.setInterval(() => {
+      if (!document.hidden) setNow(Date.now());
+    }, 60_000);
     window.addEventListener("ack-matches-changed", onUpdated);
     window.addEventListener("focus", onWake);
     document.addEventListener("visibilitychange", onWake);

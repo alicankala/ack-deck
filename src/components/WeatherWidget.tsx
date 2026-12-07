@@ -57,10 +57,17 @@ export function WeatherWidget() {
       }
     }
     void refresh();
-    const timer = window.setInterval(() => void refresh(), FOOTER_REFRESH_MS);
+    const onVisibility = () => {
+      if (!document.hidden) void refresh();
+    };
+    const timer = window.setInterval(() => {
+      if (!document.hidden) void refresh();
+    }, FOOTER_REFRESH_MS);
+    document.addEventListener("visibilitychange", onVisibility);
     return () => {
       active = false;
       window.clearInterval(timer);
+      document.removeEventListener("visibilitychange", onVisibility);
     };
   }, [city]);
 

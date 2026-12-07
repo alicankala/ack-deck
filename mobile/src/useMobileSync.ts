@@ -228,7 +228,7 @@ export function useMobileSync({ stopRecordingRef }: UseMobileSyncParams) {
     };
     document.addEventListener("visibilitychange", onVisibilityChange);
     window.addEventListener("focus", triggerResumeCheck);
-    const poller = setInterval(() => void checkOnlineStatus(), 15000);
+    const poller = setInterval(() => void checkOnlineStatus(), 60_000);
     return () => {
       if (resumeTimerRef.current) clearTimeout(resumeTimerRef.current);
       document.removeEventListener("visibilitychange", onVisibilityChange);

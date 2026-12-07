@@ -187,7 +187,9 @@ export function useMobileWeather() {
     }
 
     void updateWeather();
-    const interval = setInterval(updateWeather, 30 * 60 * 1000);
+    const interval = setInterval(() => {
+      if (!document.hidden) void updateWeather();
+    }, 30 * 60 * 1000);
     window.addEventListener("ack-weather-city-changed", updateWeather);
     return () => {
       active = false;

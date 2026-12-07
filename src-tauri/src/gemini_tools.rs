@@ -87,6 +87,56 @@ fn fields(name: &str) -> Option<(&'static [&'static str], &'static [&'static str
             ],
             &["mediaType", "title"],
         ),
+        "update_media_item" => (
+            &[
+                "mediaId",
+                "title",
+                "mediaStatus",
+                "rating",
+                "progress",
+                "review",
+                "year",
+                "creator",
+            ],
+            &["mediaId"],
+        ),
+        "delete_media_item" => (&["mediaId"], &["mediaId"]),
+        "create_subscription" => (
+            &[
+                "name",
+                "amount",
+                "currency",
+                "cycle",
+                "periodDays",
+                "nextPayment",
+                "subCategory",
+                "autoRenew",
+                "reminderDays",
+                "note",
+            ],
+            &["name", "amount", "nextPayment"],
+        ),
+        "update_subscription" => (
+            &[
+                "subscriptionId",
+                "name",
+                "amount",
+                "currency",
+                "cycle",
+                "periodDays",
+                "nextPayment",
+                "subCategory",
+                "subStatus",
+                "autoRenew",
+                "reminderDays",
+                "note",
+            ],
+            &["subscriptionId"],
+        ),
+        "delete_subscription" => (&["subscriptionId"], &["subscriptionId"]),
+        "mark_prayer" => (&["prayerName", "prayerStatus", "date"], &["prayerName", "prayerStatus"]),
+        "mark_study_attendance" => (&["blockId", "attendanceStatus"], &["blockId", "attendanceStatus"]),
+        "control_pomodoro" => (&["pomodoroAction", "minutes", "pomodoroMode"], &["pomodoroAction"]),
         "open_project" => (&["projectId", "mode"], &["projectId", "mode"]),
         "open_workspace" => (&["workspaceId"], &["workspaceId"]),
         "open_shortcut" => (&["shortcutId"], &["shortcutId"]),
@@ -162,6 +212,11 @@ pub fn valid_call(call: &PreparedCall) -> bool {
                         "create_study_program",
                         "update_study_program",
                         "create_media_item",
+                        "update_media_item",
+                        "create_subscription",
+                        "update_subscription",
+                        "mark_prayer",
+                        "mark_study_attendance",
                     ]
                     .contains(&name)
                     {
@@ -204,7 +259,7 @@ pub fn valid_call(call: &PreparedCall) -> bool {
                 })
         }),
         "reminderLeadMinutes" => value.as_u64().is_some_and(|v| v <= 10080),
-        "projectId" | "workspaceId" | "programId" => {
+        "projectId" | "workspaceId" | "programId" | "mediaId" | "subscriptionId" => {
             value.is_null()
                 || value.as_str().is_some_and(|s| {
                     !s.is_empty()
@@ -213,6 +268,28 @@ pub fn valid_call(call: &PreparedCall) -> bool {
                             .all(|b| b.is_ascii_alphanumeric() || b"_.-".contains(&b))
                 })
         }
+        "blockId" => value.as_str().is_some_and(|s| {
+            !s.is_empty()
+                && s.len() <= 200
+                && s.bytes()
+                    .all(|b| b.is_ascii_alphanumeric() || b"_.:-".contains(&b))
+        }),
+        "amount" => value.as_f64().is_some_and(|v| v.is_finite() && (0.0..=1_000_000_000.0).contains(&v)),
+        "currency" => matches!(value.as_str(), Some("TRY" | "USD" | "EUR" | "GBP")),
+        "cycle" => matches!(value.as_str(), Some("monthly" | "yearly" | "weekly" | "custom")),
+        "periodDays" => value.as_u64().is_some_and(|v| (1..=3650).contains(&v)),
+        "nextPayment" => value.as_str().is_some_and(|text| text.len() == 10),
+        "subCategory" => value.as_str().is_some_and(|text| text.chars().count() <= 80),
+        "subStatus" => matches!(value.as_str(), Some("active" | "paused" | "cancelled")),
+        "autoRenew" => value.is_boolean(),
+        "reminderDays" => value.is_null() || value.as_u64().is_some_and(|v| v <= 365),
+        "note" => value.as_str().is_some_and(|text| text.chars().count() <= 2000),
+        "prayerName" => matches!(value.as_str(), Some("fajr" | "dhuhr" | "asr" | "maghrib" | "isha")),
+        "prayerStatus" => matches!(value.as_str(), Some("prayed" | "missed" | "clear")),
+        "attendanceStatus" => matches!(value.as_str(), Some("attended" | "skipped" | "clear")),
+        "pomodoroAction" => matches!(value.as_str(), Some("start" | "pause" | "reset" | "switch_mode")),
+        "pomodoroMode" => matches!(value.as_str(), Some("pomodoro" | "shortBreak" | "longBreak")),
+        "minutes" => value.as_u64().is_some_and(|v| (1..=180).contains(&v)),
         "reminder" => value.is_boolean(),
         "tags" => value.as_array().is_some_and(|items| {
             items.len() <= 50
@@ -302,6 +379,14 @@ pub fn declarations() -> Value {
         "update_study_program",
         "delete_study_program",
         "create_media_item",
+        "update_media_item",
+        "delete_media_item",
+        "create_subscription",
+        "update_subscription",
+        "delete_subscription",
+        "mark_prayer",
+        "mark_study_attendance",
+        "control_pomodoro",
         "open_project",
         "open_workspace",
         "open_shortcut",
@@ -313,13 +398,47 @@ pub fn declarations() -> Value {
         let mut properties = serde_json::Map::new();
         for field in allowed {
             let schema = match *field {
-                "actions" => json!({"type":"ARRAY","maxItems":8,"items":{"type":"OBJECT","required":["name"],"properties":{"name":{"type":"STRING","enum":["create_task","update_task","complete_task","create_note","update_note","update_project","create_archive","create_study_program","update_study_program","create_media_item"]},"text":{"type":"STRING"},"taskId":{"type":"STRING"},"noteId":{"type":"STRING"},"projectId":{"type":"STRING"},"programId":{"type":"STRING"},"name":{"type":"STRING"},"title":{"type":"STRING"},"content":{"type":"STRING"},"nextStep":{"type":"STRING"},"description":{"type":"STRING"},"category":{"type":"STRING"},"dueDate":{"type":"STRING"},"dueTime":{"type":"STRING"},"startDate":{"type":"STRING"},"endDate":{"type":"STRING"},"mediaType":{"type":"STRING","enum":["movie","series","book","game"]},"mediaStatus":{"type":"STRING","enum":["completed","in_progress","planned"]},"rating":{"type":"NUMBER"},"year":{"type":"STRING"},"creator":{"type":"STRING"}}}}),
+                "actions" => {
+                    let mut p = serde_json::Map::new();
+                    p.insert("name".into(), json!({"type":"STRING","enum":["create_task","update_task","complete_task","create_note","update_note","update_project","create_archive","create_study_program","update_study_program","create_media_item","update_media_item","create_subscription","update_subscription","mark_prayer","mark_study_attendance"]}));
+                    for k in ["text","taskId","noteId","projectId","programId","mediaId","subscriptionId","blockId","name","title","content","nextStep","description","category","dueDate","dueTime","startDate","endDate","date","year","creator","nextPayment"] {
+                        p.insert(k.into(), json!({"type":"STRING"}));
+                    }
+                    p.insert("mediaType".into(), json!({"type":"STRING","enum":["movie","series","book","game"]}));
+                    p.insert("mediaStatus".into(), json!({"type":"STRING","enum":["completed","in_progress","planned"]}));
+                    p.insert("rating".into(), json!({"type":"NUMBER"}));
+                    p.insert("amount".into(), json!({"type":"NUMBER"}));
+                    p.insert("currency".into(), json!({"type":"STRING","enum":["TRY","USD","EUR","GBP"]}));
+                    p.insert("cycle".into(), json!({"type":"STRING","enum":["monthly","yearly","weekly","custom"]}));
+                    p.insert("subStatus".into(), json!({"type":"STRING","enum":["active","paused","cancelled"]}));
+                    p.insert("prayerName".into(), json!({"type":"STRING","enum":["fajr","dhuhr","asr","maghrib","isha"]}));
+                    p.insert("prayerStatus".into(), json!({"type":"STRING","enum":["prayed","missed","clear"]}));
+                    p.insert("attendanceStatus".into(), json!({"type":"STRING","enum":["attended","skipped","clear"]}));
+                    json!({"type":"ARRAY","maxItems":8,"items":{"type":"OBJECT","required":["name"],"properties":Value::Object(p)}})
+                }
                 "sessions" => json!({"type":"ARRAY","description":"Haftalık ders çalışma blokları (1..60 blok)","items":{"type":"OBJECT","required":["subject","weekdays","time","minutes"],"properties":{"subject":{"type":"STRING","description":"Ders adı (örn. Devre 1, Elektronik 2, EMD)"},"topic":{"type":"STRING","description":"Konu / çalışma hedefi"},"weekdays":{"type":"ARRAY","description":"Haftanın günleri: 1=Pazartesi, 2=Salı, 3=Çarşamba, 4=Perşembe, 5=Cuma, 6=Cumartesi, 7=Pazar","items":{"type":"INTEGER","minimum":1,"maximum":7}},"time":{"type":"STRING","description":"Başlangıç saati HH:mm (örn. 19:00)"},"minutes":{"type":"INTEGER","description":"Süre dakika (10-240)","minimum":10,"maximum":240}}}}),
                 "active" => json!({"type":"BOOLEAN"}),
                 "texts" => json!({"type":"ARRAY","maxItems":8,"items":{"type":"STRING"}}),
                 "checklist" => json!({"type":"ARRAY","items":{"type":"OBJECT","required":["id","text","completed"],"properties":{"id":{"type":"STRING"},"text":{"type":"STRING"},"completed":{"type":"BOOLEAN"}}}}),
                 "reminderLeadMinutes" => json!({"type":"INTEGER","minimum":0,"maximum":10080}),
-                "projectId" | "workspaceId" | "programId" => json!({"type":"STRING","nullable":true,"description":"Mevcut stable ID; yerel dosya yolu kullanma"}),
+                "projectId" | "workspaceId" | "programId" | "mediaId" | "subscriptionId" => json!({"type":"STRING","nullable":true,"description":"Mevcut stable ID; yerel dosya yolu kullanma"}),
+                "blockId" => json!({"type":"STRING","description":"Haftalık ders programından gelen gerçek oturum blockId değeri"}),
+                "amount" => json!({"type":"NUMBER","minimum":0,"description":"Abonelik tutarı"}),
+                "currency" => json!({"type":"STRING","enum":["TRY","USD","EUR","GBP"]}),
+                "cycle" => json!({"type":"STRING","enum":["monthly","yearly","weekly","custom"]}),
+                "periodDays" => json!({"type":"INTEGER","minimum":1,"maximum":3650}),
+                "nextPayment" => json!({"type":"STRING","description":"Sonraki ödeme tarihi YYYY-MM-DD"}),
+                "subCategory" => json!({"type":"STRING","description":"Abonelik kategorisi (örn. Yapay Zeka, Müzik, Bulut, Video, Genel)"}),
+                "subStatus" => json!({"type":"STRING","enum":["active","paused","cancelled"]}),
+                "autoRenew" => json!({"type":"BOOLEAN"}),
+                "reminderDays" => json!({"type":"INTEGER","nullable":true,"minimum":0,"maximum":365}),
+                "note" => json!({"type":"STRING"}),
+                "prayerName" => json!({"type":"STRING","enum":["fajr","dhuhr","asr","maghrib","isha"],"description":"fajr=Sabah, dhuhr=Öğle, asr=İkindi, maghrib=Akşam, isha=Yatsı"}),
+                "prayerStatus" => json!({"type":"STRING","enum":["prayed","missed","clear"],"description":"prayed=Kılındı, missed=Kaza/Kaçırıldı, clear=İşareti kaldır"}),
+                "attendanceStatus" => json!({"type":"STRING","enum":["attended","skipped","clear"],"description":"attended=Çalışıldı, skipped=Çalışılmadı, clear=İşareti kaldır"}),
+                "pomodoroAction" => json!({"type":"STRING","enum":["start","pause","reset","switch_mode"]}),
+                "pomodoroMode" => json!({"type":"STRING","enum":["pomodoro","shortBreak","longBreak"]}),
+                "minutes" => json!({"type":"INTEGER","minimum":1,"maximum":180,"description":"Odak süresi dakika (örn. 25, 45)"}),
                 "reminder" => json!({"type":"BOOLEAN"}),
                 "tags" => json!({"type":"ARRAY", "items":{"type":"STRING"}}),
                 "dueDate" | "date" | "startDate" | "endDate" => json!({"type":"STRING", "nullable":true, "description":"YYYY-MM-DD yerel tarih; null tarihi kaldırır"}),
@@ -358,6 +477,34 @@ mod tests {
             name: "create_media_item".into(),
             args: json!({"mediaType":"movie","title":"Interstellar","mediaStatus":"completed","rating":9,"year":"2014"})
         }));
+        assert!(valid_call(&PreparedCall {
+            name: "update_media_item".into(),
+            args: json!({"mediaId":"m-1","mediaStatus":"completed","rating":8})
+        }));
+        assert!(valid_call(&PreparedCall {
+            name: "create_subscription".into(),
+            args: json!({"name":"Spotify","amount":59.99,"currency":"TRY","cycle":"monthly","nextPayment":"2026-12-15"})
+        }));
+        assert!(valid_call(&PreparedCall {
+            name: "mark_prayer".into(),
+            args: json!({"prayerName":"maghrib","prayerStatus":"prayed"})
+        }));
+        assert!(valid_call(&PreparedCall {
+            name: "mark_study_attendance".into(),
+            args: json!({"blockId":"prog1:2026-12-07:s1","attendanceStatus":"attended"})
+        }));
+        assert!(valid_call(&PreparedCall {
+            name: "control_pomodoro".into(),
+            args: json!({"pomodoroAction":"start","minutes":25})
+        }));
+        assert!(!valid_call(&PreparedCall {
+            name: "mark_prayer".into(),
+            args: json!({"prayerName":"invalid","prayerStatus":"prayed"})
+        }));
+        assert!(!valid_call(&PreparedCall {
+            name: "control_pomodoro".into(),
+            args: json!({"pomodoroAction":"start","minutes":999})
+        }));
         assert!(!valid_call(&PreparedCall {
             name: "execute_command".into(),
             args: json!({"command":"anything"})
@@ -370,7 +517,7 @@ mod tests {
             name: "update_task".into(),
             args: json!({"taskId":"id","priority":"invalid"})
         }));
-        assert_eq!(declarations().as_array().unwrap().len(), 22);
+        assert_eq!(declarations().as_array().unwrap().len(), 30);
         assert!(valid_call(&PreparedCall {
             name: "plan_actions".into(),
             args: json!({"actions":[{"name":"create_task","text":"Test"},{"name":"update_project","projectId":"project-1","nextStep":"Telefon testi"}]})

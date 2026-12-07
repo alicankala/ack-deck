@@ -24,8 +24,15 @@ import { studyBlocks } from "../shared/studyPrograms";
 import { loadStudyAttendanceSnapshot } from "../shared/studyAttendance";
 import { loadMedia } from "./mediaStore";
 import { fetchMatches, loadMatchesCache, upcomingMatches, formatMatchWhen, formatMatchChannels } from "../shared/matches";
+import { fetchStandings, loadStandingsCache, fetchMatchLineup, isLineupWindowOpen } from "../shared/matchDetails";
+import { getTodayPrayerInfo, loadPrayerConfig, loadPrayerLogs } from "./prayerStore";
+import { TRACKED_PRAYERS, formatRemainingTime } from "../shared/prayerTimes";
+import { fetchDormMenu, loadDormMenuCache, findMenuForDate, turkeyDateKey } from "../shared/dormMenu";
+import { getPomodoroSnapshot } from "./pomodoroStore";
+import { loadPomodoroLogs, buildPomodoroHistorySummary } from "../shared/pomodoroHistory";
+import { fetchWeather, fetchRates, loadWeatherCity, weatherDescription } from "./footerInfo";
 
-export type AckSource = "tasks" | "projects" | "notes" | "archive" | "files" | "speed" | "ip" | "settings" | "workspaces" | "shortcuts" | "recent" | "pinned" | "inbox" | "subscriptions" | "activity" | "studyprograms" | "media" | "matches";
+export type AckSource = "tasks" | "projects" | "notes" | "archive" | "files" | "speed" | "ip" | "settings" | "workspaces" | "shortcuts" | "recent" | "pinned" | "inbox" | "subscriptions" | "activity" | "studyprograms" | "media" | "matches" | "standings" | "prayer" | "dorm_menu" | "pomodoro" | "weather" | "rates";
 export type AckContext = { source: AckSource; data: string };
 export function contextReferences(context: AckContext[]): { source: string; id: string; label: string }[] {
   const result: { source: string; id: string; label: string }[] = [];
@@ -47,13 +54,13 @@ export function contextReferences(context: AckContext[]): { source: string; id: 
   }
   return result;
 }
-export const SOURCE_LABELS: Record<AckSource, string> = { tasks: "Görevler", projects: "Projeler", notes: "Notlar", archive: "Arşiv", files: "Dosya bilgileri", speed: "Son hız testi", ip: "IP bilgileri", settings: "Yerel tercihler", workspaces: "Çalışma Alanları", shortcuts: "Kısayollar", recent: "Son Kullanılanlar", pinned: "Sabitlenenler", inbox:"Gelenler",subscriptions:"Abonelikler",activity:"Çalışma geçmişi ve plan",studyprograms:"Ders Programları",media:"Koleksiyon",matches:"Maç takvimi" };
+export const SOURCE_LABELS: Record<AckSource, string> = { tasks: "Görevler", projects: "Projeler", notes: "Notlar", archive: "Arşiv", files: "Dosya bilgileri", speed: "Son hız testi", ip: "IP bilgileri", settings: "Yerel tercihler", workspaces: "Çalışma Alanları", shortcuts: "Kısayollar", recent: "Son Kullanılanlar", pinned: "Sabitlenenler", inbox:"Gelenler",subscriptions:"Abonelikler",activity:"Çalışma geçmişi ve plan",studyprograms:"Ders Programları",media:"Koleksiyon",matches:"Maç ve yarış takvimi",standings:"Puan durumu",prayer:"Namaz vakitleri ve takibi",dorm_menu:"Yurt yemek menüsü",pomodoro:"Pomodoro odak geçmişi",weather:"Hava durumu",rates:"Döviz ve piyasa kurları" };
 export const normalizeAckText = (text: string) => text.toLocaleLowerCase("tr-TR").normalize("NFD").replace(/\p{Diacritic}/gu, "").replace(/ı/g, "i");
 
 export function planAckSources(text: string): AckSource[] {
   const value = normalizeAckText(text);
   const sources: AckSource[] = [];
-  if (/ders program|calisma program|calisma plan|haftalik plan|cizelge|\bders(?:ler|im|i|lere|te|de)?\b|\bvize\b|\bfinal\b|calismadim|calistim/.test(value)) sources.push("studyprograms");
+  if (/ders program|calisma program|calisma plan|haftalik plan|cizelge|\bders(?:ler|im|i|lere|te|de)?\b|\bvize\b|\bfinal\b|calismadim|calistim|yoklama/.test(value)) sources.push("studyprograms");
   if (/koleksiyon|medya|\bfilm|\bdizi|\bkitap|\boyun|izledi|okudu|oynadi|afis/.test(value)) sources.push("media");
   if (/\bgorev|yapilacak|\bbugun (?:ne yapmam gerekiyor|ne var)/.test(value)) sources.push("tasks");
   if (/\bproje/.test(value)) sources.push("projects");
@@ -69,7 +76,13 @@ export function planAckSources(text: string): AckSource[] {
   if (/sabitlen|sik kullan/.test(value)) sources.push("pinned");
   if (/abonelik|odeme|yenileme/.test(value)) sources.push("subscriptions");
   if (/gelen|gonderilen/.test(value)) sources.push("inbox");
-  if (/\bmac(?:i|im|lar|lari|imiz|a)?\b|galatasaray|\bgs\b|cimbom|milli takim|turkiye.*mac|fikstur|yayin|hangi kanal|derbi/.test(value)) sources.push("matches");
+  if (/\bmac(?:i|im|lar|lari|imiz|a)?\b|galatasaray|\bgs\b|cimbom|milli takim|turkiye.*mac|fikstur|yayin|hangi kanal|derbi|\bf1\b|formula|grand prix|yaris|ilk 11|ilk on bir|kadro/.test(value)) sources.push("matches");
+  if (/puan durumu|kacinci sira|lider kim|super lig.*tablo|sampiyonlar ligi.*tablo/.test(value)) sources.push("standings");
+  if (/namaz|vakit|imsak|ezan|kerahat|kaza|sabah namaz|ogle namaz|ikindi|aksam namaz|yatsi/.test(value)) sources.push("prayer");
+  if (/yemek|menu|yurt|altinkalem|yemekte|corba/.test(value)) sources.push("dorm_menu");
+  if (/pomodoro|odaklan|odak sure|odak gecmis|kac seans|kac dakika calistim/.test(value)) sources.push("pomodoro");
+  if (/hava durumu|hava nasil|sicaklik|yagmur|kac derece/.test(value)) sources.push("weather");
+  if (/dolar|euro|sterlin|altin|gram altin|bitcoin|\bbtc\b|\beth\b|bist|doviz|borsa|\bkur(?:lar|u)?\b/.test(value)) sources.push("rates");
   return sources;
 }
 
@@ -102,6 +115,7 @@ export const ackReadTools = {
       active: p.active,
       sessions: p.sessions,
       thisWeekAttendance: blocks.filter(b => b.programId === p.id).slice(0, 30).map(b => ({
+        blockId: b.id,
         date: b.date,
         time: b.time,
         subject: b.label,
@@ -146,18 +160,113 @@ export const ackReadTools = {
   get_last_speed_test: () => loadSpeedResult(),
   get_ip_info: async (query: string) => ({ local: await invoke("local_ip_info"), ...(/genel|public|dis ip/.test(normalizeAckText(query)) ? { publicIp: await invoke("public_ip_info") } : {}) }),
   get_settings: () => ({ ...loadPreferences(), aiModel: getSavedAiModel() }),
-  get_matches: async () => {
+  get_matches: async (query = "") => {
     const payload = await fetchMatches().catch(() => loadMatchesCache());
     const list = upcomingMatches(payload?.matches ?? [], Date.now(), 10);
-    return list.map(m => ({
-      team: m.team === "galatasaray" ? "Galatasaray" : "Türkiye A Milli",
-      match: `${m.home} - ${m.away}`,
-      when: formatMatchWhen(m),
-      date: m.dateKey,
-      time: m.time,
-      league: m.league,
-      channels: formatMatchChannels(m),
+    const wantsLineup = /ilk 11|ilk on bir|kadro/.test(normalizeAckText(query));
+    const nowMs = Date.now();
+    return Promise.all(list.map(async m => {
+      const base = {
+        team: m.team === "galatasaray" ? "Galatasaray" : m.team === "f1" ? "Formula 1" : "Türkiye A Milli",
+        match: m.away ? `${m.home} - ${m.away}` : m.home,
+        when: formatMatchWhen(m),
+        date: m.dateKey,
+        time: m.time,
+        league: m.league,
+        channels: formatMatchChannels(m),
+      };
+      if (wantsLineup && m.team !== "f1" && isLineupWindowOpen(m.timestampMs, nowMs)) {
+        const lineup = await withAiTimeout(fetchMatchLineup(m), 4000).catch(() => null);
+        if (lineup?.status === "confirmed" && (lineup.home || lineup.away)) {
+          return {
+            ...base,
+            lineup: {
+              home: lineup.home ? { team: lineup.home.teamName, formation: lineup.home.formation, players: lineup.home.players.map(p => p.name) } : null,
+              away: lineup.away ? { team: lineup.away.teamName, formation: lineup.away.formation, players: lineup.away.players.map(p => p.name) } : null,
+            },
+          };
+        }
+      }
+      return base;
     }));
+  },
+  get_standings: async () => {
+    const payload = await withAiTimeout(fetchStandings({ force: false }).catch(() => loadStandingsCache()), 5000);
+    if (!payload) return null;
+    return (payload.tables ?? []).map(t => ({
+      league: t.title,
+      key: t.key,
+      rows: t.rows.slice(0, 12).map(r => ({ rank: r.rank, team: r.team, played: r.played, points: r.points, gd: r.goalDiff })),
+    }));
+  },
+  get_prayer: () => {
+    const config = loadPrayerConfig();
+    const info = getTodayPrayerInfo(config);
+    const logs = loadPrayerLogs();
+    const today = localDateKey();
+    const todayLog = logs.entries.find(l => l.date === today);
+    const recentMissed = logs.entries
+      .filter(l => l.date <= today)
+      .sort((a, b) => b.date.localeCompare(a.date))
+      .slice(0, 7)
+      .map(l => ({
+        date: l.date,
+        prayed: TRACKED_PRAYERS.filter(p => l.prayers[p.name] === "prayed").map(p => p.label),
+        missed: TRACKED_PRAYERS.filter(p => l.prayers[p.name] === "missed").map(p => p.label),
+      }));
+    return {
+      city: info.city,
+      date: today,
+      times: info.items.map(p => ({ name: p.name, label: p.label, time: p.time })),
+      nextPrayer: info.nextPrayer ? { label: info.nextPrayer.label, time: info.nextPrayer.time, remaining: formatRemainingTime(info.timeToNextMs) } : null,
+      kerahat: info.kerahat.inKerahat ? { active: true, label: info.kerahat.label, remaining: formatRemainingTime(info.kerahat.remainingMs ?? 0) } : { active: false },
+      todayTracked: TRACKED_PRAYERS.map(p => ({ name: p.name, label: p.label, status: todayLog?.prayers[p.name] ?? "unmarked" })),
+      recent7Days: recentMissed,
+    };
+  },
+  get_dorm_menu: async () => {
+    const records = await withAiTimeout(fetchDormMenu(false).catch(() => loadDormMenuCache()), 5000);
+    const todayKey = turkeyDateKey();
+    const today = findMenuForDate(records, todayKey);
+    return {
+      todayDate: todayKey,
+      today: today ? { date: today.date, isFallback: today.isFallback, breakfast: today.breakfastDishes, dinner: today.dinnerDishes } : null,
+    };
+  },
+  get_pomodoro: () => {
+    const snap = getPomodoroSnapshot();
+    const logs = loadPomodoroLogs().entries;
+    const today = localDateKey();
+    const todayEntry = logs.find(d => d.date === today);
+    const summary = buildPomodoroHistorySummary(logs, today);
+    return {
+      live: { mode: snap.mode, isRunning: snap.isRunning, timeLeftSeconds: snap.timeLeft, completedToday: snap.completedSessions, target: snap.target?.label ?? null },
+      today: { sessions: todayEntry?.sessions ?? snap.completedSessions, minutes: todayEntry?.minutes ?? snap.completedSessions * 25 },
+      thisWeek: { sessions: summary.weekSessions, minutes: summary.weekMinutes },
+      thisMonth: { sessions: summary.monthSessions, minutes: summary.monthMinutes },
+      streakDays: summary.streakDays,
+      recentDays: logs.slice().sort((a, b) => b.date.localeCompare(a.date)).slice(0, 7).map(d => ({ date: d.date, sessions: d.sessions, minutes: d.minutes })),
+    };
+  },
+  get_weather: async () => {
+    const city = loadWeatherCity();
+    const w = await withAiTimeout(fetchWeather(city), 5000);
+    return {
+      city: w.city,
+      temperatureC: w.temperature,
+      description: weatherDescription(w.code),
+      apparentC: w.apparentTemperature ?? null,
+      humidity: w.humidity ?? null,
+      minC: w.tempMin ?? null,
+      maxC: w.tempMax ?? null,
+    };
+  },
+  get_rates: async () => {
+    const r = await withAiTimeout(fetchRates(), 5000);
+    return {
+      date: r.date,
+      rates: r.rates.map(item => ({ code: item.code, buying: item.buying, selling: item.selling, changePercent: item.changePercent ?? null })),
+    };
   },
 };
 type ReadTools = typeof ackReadTools;
@@ -219,7 +328,13 @@ export async function collectAckContext(text: string, tools: ReadTools = ackRead
         case "speed": data = await tools.get_last_speed_test(); break;
         case "ip": data = await withAiTimeout(Promise.resolve(tools.get_ip_info(text)), 5000); break;
         case "settings": data = await tools.get_settings(); break;
-        case "matches": data = await (tools.get_matches ?? ackReadTools.get_matches)(); break;
+        case "matches": data = await (tools.get_matches ?? ackReadTools.get_matches)(text); break;
+        case "standings": data = await (tools.get_standings ?? ackReadTools.get_standings)(); break;
+        case "prayer": data = await (tools.get_prayer ?? ackReadTools.get_prayer)(); break;
+        case "dorm_menu": data = await (tools.get_dorm_menu ?? ackReadTools.get_dorm_menu)(); break;
+        case "pomodoro": data = await (tools.get_pomodoro ?? ackReadTools.get_pomodoro)(); break;
+        case "weather": data = await (tools.get_weather ?? ackReadTools.get_weather)(); break;
+        case "rates": data = await (tools.get_rates ?? ackReadTools.get_rates)(); break;
       }
       const serialized = redactSecrets(JSON.stringify(safeAiContext(data)) ?? "null");
       if (budget > 0) { context.push({ source, data: serialized.slice(0, Math.min(6000, budget)) }); budget -= Math.min(serialized.length, 6000); }

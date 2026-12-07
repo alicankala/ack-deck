@@ -38,18 +38,6 @@ const loadNotes = () => import("./components/Notes").then(module => ({ default: 
 const Notes = lazy(loadNotes);
 const loadMediaTracker = () => import("./components/MediaTracker").then(module => ({ default: module.MediaTracker }));
 const MediaTracker = lazy(loadMediaTracker);
-
-const PAGE_PRELOADERS = [
-  loadTasks,
-  loadNotes,
-  loadWeeklyPlan,
-  loadMediaTracker,
-  loadAckAi,
-  loadConversationHistory,
-  loadPhoneInbox,
-  loadProjects,
-  loadSettings,
-];
 import { useAutoBackup } from "./useAutoBackup";
 import { loadPreferences } from "./preferences";
 import { invoke, isTauri } from "@tauri-apps/api/core";
@@ -367,24 +355,6 @@ function App() {
       window.clearInterval(pollInterval);
       window.clearInterval(relayInterval);
     };
-  }, []);
-
-  useEffect(() => {
-    const prefetch = () => {
-      for (const load of PAGE_PRELOADERS) {
-        void load().catch(() => {});
-      }
-    };
-    const w = window as unknown as {
-      requestIdleCallback?: (cb: () => void, opts?: { timeout: number }) => number;
-      cancelIdleCallback?: (id: number) => void;
-    };
-    if (typeof w.requestIdleCallback === "function") {
-      const id = w.requestIdleCallback(prefetch, { timeout: 800 });
-      return () => w.cancelIdleCallback?.(id);
-    }
-    const timer = window.setTimeout(prefetch, 350);
-    return () => window.clearTimeout(timer);
   }, []);
 
   const projectsView = (

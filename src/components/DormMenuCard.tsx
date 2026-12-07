@@ -47,6 +47,7 @@ export function DormMenuCard() {
       }
     };
     const interval = window.setInterval(() => {
+      if (document.hidden) return;
       lastFetchedAt = Date.now();
       void refresh();
     }, 30 * 60 * 1000);

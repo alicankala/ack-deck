@@ -1,4 +1,4 @@
-import { type FormEvent } from "react";
+import { useState, type FormEvent } from "react";
 import {
   localMediaDate,
   MEDIA_TYPE_ICONS,
@@ -19,7 +19,7 @@ type MobileMediaFormModalProps = {
   onDelete: (id: string) => void;
 };
 
-/** Mobile Add / Edit media item modal with catalog metadata lookup (no autoFocus per AGENTS §8). */
+/** Mobile Add / Edit media item modal aligned with the clean Yeni Görev sheet (no autoFocus). */
 export function MobileMediaFormModal({
   editor,
   isEditingExisting,
@@ -51,75 +51,122 @@ export function MobileMediaFormModal({
     onChangeEditor,
   });
 
+  const [confirmDelete, setConfirmDelete] = useState(false);
+  const [showDetails, setShowDetails] = useState(
+    () => Boolean(isEditingExisting && (editor.review || editor.progress || editor.completedDate)),
+  );
+
+  const todayKey = localMediaDate();
+  const isDropped = Boolean(editor.droppedAt);
+  const hasPairedStatusField =
+    editor.status === "completed" || (editor.status === "in_progress" && !isDropped);
+  const showProgressInDetails =
+    editor.status === "planned" || editor.status === "completed" || isDropped;
+
+  const statusField = (
+    <label className="ack-task-field">
+      <span className="ack-task-label">Durum</span>
+      <select
+        value={isDropped ? "dropped" : editor.status}
+        onChange={(e) => {
+          const val = e.target.value;
+          if (val === "dropped") {
+            onChangeEditor({
+              ...editor,
+              status: "in_progress",
+              droppedAt: editor.droppedAt || localMediaDate(),
+              rating: undefined,
+              completedDate: undefined,
+            });
+          } else {
+            onChangeEditor({ ...editor, droppedAt: undefined });
+            handleStatusChange(val as MediaStatus);
+          }
+        }}
+      >
+        <option value="planned">Listemde</option>
+        <option value="in_progress">Devam Ediyor</option>
+        <option value="dropped">Yarım Bıraktım</option>
+        <option value="completed">Bitirildi</option>
+      </select>
+    </label>
+  );
+
   return (
-    <div className="mobile-modal-overlay" onMouseDown={(e) => { if (e.target === e.currentTarget) onClose(); }} role="dialog" aria-modal="true">
-      <div className="mobile-media-editor-modal">
-        <div className="mobile-weather-top">
-          <strong style={{ fontSize: "17px", fontWeight: 700 }}>
-            {isEditingExisting ? "Kaydı Düzenle" : "Yeni Koleksiyon Kaydı"}
-          </strong>
-          <button type="button" className="mobile-modal-close" onClick={onClose}>
-            ✕
+    <section
+      className="editor is-task-modal is-media-modal"
+      role="dialog"
+      aria-modal="true"
+      aria-labelledby="media-editor-title"
+      onMouseDown={(e) => {
+        if (e.target === e.currentTarget) onClose();
+      }}
+    >
+      <div>
+        <div className="editor-heading">
+          <h2 id="media-editor-title">
+            {isEditingExisting ? "Kaydı Düzenle" : "Yeni Kayıt"}
+          </h2>
+          <button type="button" aria-label="Düzenleyiciyi kapat" onClick={onClose}>
+            ×
           </button>
         </div>
 
-        <form onSubmit={onSave} style={{ display: "flex", flexDirection: "column", gap: "12px", marginTop: "14px" }}>
-          <div className="mobile-media-type-choice">
-            {(["movie", "series", "book", "game"] as const).map((t) => (
-              <button
-                type="button"
-                key={t}
-                className={`mobile-type-btn ${editor.type === t ? "is-selected" : ""}`}
-                onClick={() => onChangeEditor({ ...editor, type: t })}
-              >
-                <span className="mobile-type-icon">{MEDIA_TYPE_ICONS[t]}</span>
-                <span className="mobile-type-label">{MEDIA_TYPE_LABELS[t]}</span>
-              </button>
-            ))}
+        <form className="ack-task-form" onSubmit={onSave}>
+          <div className="ack-task-field">
+            <span className="ack-task-label">Tür</span>
+            <div className="mobile-media-type-choice" role="radiogroup" aria-label="Medya türü">
+              {(["movie", "series", "book", "game"] as const).map((t) => (
+                <button
+                  type="button"
+                  role="radio"
+                  aria-checked={editor.type === t}
+                  key={t}
+                  className={`mobile-type-btn ${editor.type === t ? "is-selected" : ""}`}
+                  onClick={() => onChangeEditor({ ...editor, type: t })}
+                >
+                  <span className="mobile-type-label">{MEDIA_TYPE_LABELS[t]}</span>
+                </button>
+              ))}
+            </div>
           </div>
 
-          <div className="mobile-field" style={{ display: "flex", flexDirection: "column", gap: "4px", position: "relative" }}>
-            <div style={{ display: "flex", alignItems: "center", justifyContent: "space-between" }}>
-              <span className="mobile-media-muted" style={{ fontSize: "12px" }}>Başlık *</span>
-              {searchingMeta ? (
-                <span className="mobile-media-search-status">
-                  <span className="media-mini-spinner" style={{ width: 10, height: 10 }} /> Aranıyor…
-                </span>
-              ) : suggestions.length > 0 ? (
-                <span className="mobile-media-matches-status">
-                  ✨ {suggestions.length} eşleşme
-                </span>
-              ) : null}
+          <div className="ack-task-field ack-media-title-field">
+            <div className="ack-task-label-row">
+              <span className="ack-task-label">Başlık</span>
+              <span className="ack-task-quick-chips">
+                {searchingMeta ? (
+                  <span className="mobile-media-search-status">Aranıyor…</span>
+                ) : suggestions.length > 0 ? (
+                  <span className="mobile-media-matches-status">{suggestions.length} eşleşme</span>
+                ) : null}
+                <button
+                  type="button"
+                  className="ack-task-chip"
+                  disabled={searchingMeta || editor.title.trim().length < 2}
+                  onClick={() => void triggerImmediateLookup()}
+                >
+                  Ara
+                </button>
+              </span>
             </div>
-            <div style={{ display: "flex", gap: "6px" }}>
-              <input
-                type="text"
-                required
-                className="mobile-media-field-input"
-                value={editor.title}
-                onChange={(e) => {
-                  setSearchHasQueried(false);
-                  onChangeEditor({ ...editor, title: e.target.value });
-                }}
-                onKeyDown={(e) => {
-                  if (e.key === "Enter") {
-                    e.preventDefault();
-                    void triggerImmediateLookup();
-                  }
-                }}
-                placeholder="Örn. Interstellar, Breaking Bad"
-                maxLength={160}
-                style={{ flex: 1, minWidth: 0 }}
-              />
-              <button
-                type="button"
-                className="mobile-media-lookup-btn"
-                disabled={searchingMeta || editor.title.trim().length < 2}
-                onClick={() => void triggerImmediateLookup()}
-              >
-                {searchingMeta ? "⏳" : "🔍 Ara"}
-              </button>
-            </div>
+            <input
+              type="text"
+              required
+              value={editor.title}
+              onChange={(e) => {
+                setSearchHasQueried(false);
+                onChangeEditor({ ...editor, title: e.target.value });
+              }}
+              onKeyDown={(e) => {
+                if (e.key === "Enter") {
+                  e.preventDefault();
+                  void triggerImmediateLookup();
+                }
+              }}
+              placeholder="Film, dizi, kitap veya oyun adı"
+              maxLength={160}
+            />
             {suggestions.length > 0 && (
               <div className="mobile-media-suggestions">
                 {suggestions.map((cand, idx) => {
@@ -143,16 +190,17 @@ export function MobileMediaFormModal({
                         <span className="mobile-media-suggestion-placeholder">{MEDIA_TYPE_ICONS[displayType]}</span>
                       )}
                       <div className="mobile-media-suggestion-info">
-                        <div style={{ display: "flex", alignItems: "center", gap: "4px" }}>
+                        <div className="ack-media-suggestion-title-row">
                           <strong>{cand.title}</strong>
                           {isCrossType && (
                             <span className="mobile-media-cross-badge">
-                              {MEDIA_TYPE_ICONS[cand.suggestedType!]} {MEDIA_TYPE_LABELS[cand.suggestedType!]}
+                              {MEDIA_TYPE_LABELS[cand.suggestedType!]}
                             </span>
                           )}
                         </div>
                         <small>
-                          {[cand.year, cand.creator, cand.progressHint].filter(Boolean).join(" · ") || MEDIA_TYPE_LABELS[displayType]}
+                          {[cand.year, cand.creator, cand.progressHint].filter(Boolean).join(" · ") ||
+                            MEDIA_TYPE_LABELS[displayType]}
                         </small>
                       </div>
                     </button>
@@ -162,7 +210,7 @@ export function MobileMediaFormModal({
             )}
             {searchHasQueried && !searchingMeta && suggestions.length === 0 && editor.title.trim().length >= 2 && (
               <div className="mobile-media-no-match-box">
-                ℹ️ "{editor.title}" için otomatik afiş bulunamadı. Başlığı kontrol edebilir veya bilgileri aşağıdan elle girebilirsin.
+                Otomatik eşleşme bulunamadı; bilgileri elle kaydedebilirsin.
               </div>
             )}
           </div>
@@ -177,25 +225,23 @@ export function MobileMediaFormModal({
                   referrerPolicy="no-referrer"
                 />
               )}
-              <div style={{ flex: 1, minWidth: 0, display: "flex", flexDirection: "column", gap: "6px" }}>
-                <div style={{ display: "flex", flexDirection: "column", gap: "6px" }}>
+              <div className="ack-media-preview-fields">
+                <div className="ack-task-row-2">
                   <input
                     type="text"
-                    className="mobile-media-field-input"
                     value={editor.year ?? ""}
                     onChange={(e) => onChangeEditor({ ...editor, year: e.target.value })}
-                    placeholder="Yıl (örn. 2024)"
+                    placeholder="Yıl"
+                    aria-label="Yıl"
                     maxLength={24}
-                    style={{ width: "100%", boxSizing: "border-box", minWidth: 0, padding: "6px 8px", borderRadius: "7px" }}
                   />
                   <input
                     type="text"
-                    className="mobile-media-field-input"
                     value={editor.creator ?? ""}
                     onChange={(e) => onChangeEditor({ ...editor, creator: e.target.value })}
-                    placeholder="Yönetmen / Yazar / Stüdyo"
+                    placeholder="Yönetmen / Yazar"
+                    aria-label="Yönetmen veya yazar"
                     maxLength={160}
-                    style={{ width: "100%", boxSizing: "border-box", minWidth: 0, padding: "6px 8px", borderRadius: "7px" }}
                   />
                 </div>
                 {editor.posterUrl && (
@@ -211,76 +257,42 @@ export function MobileMediaFormModal({
             </div>
           )}
 
-          <div style={{ display: "grid", gridTemplateColumns: "repeat(2, minmax(0, 1fr))", gap: "8px" }}>
-            <label className="mobile-field" style={{ display: "flex", flexDirection: "column", gap: "4px", minWidth: 0 }}>
-              <span className="mobile-media-muted" style={{ fontSize: "12px" }}>Durum</span>
-              <select
-                className="mobile-media-field-input"
-                value={editor.droppedAt ? "dropped" : editor.status}
-                onChange={(e) => {
-                  const val = e.target.value;
-                  if (val === "dropped") {
-                    onChangeEditor({
-                      ...editor,
-                      status: "in_progress",
-                      droppedAt: editor.droppedAt || localMediaDate(),
-                      rating: undefined,
-                      completedDate: undefined,
-                    });
-                  } else {
-                    onChangeEditor({ ...editor, droppedAt: undefined });
-                    handleStatusChange(val as MediaStatus);
-                  }
-                }}
-                style={{ padding: "8px" }}
-              >
-                <option value="planned">Listemde</option>
-                <option value="in_progress">Devam Ediyor</option>
-                <option value="dropped">Yarım Bıraktım</option>
-                <option value="completed">Bitirildi</option>
-              </select>
-            </label>
+          {hasPairedStatusField ? (
+            <div className="ack-task-row-2">
+              {statusField}
 
-            {editor.status === "completed" ? (
-              <label className="mobile-field" style={{ display: "flex", flexDirection: "column", gap: "4px", minWidth: 0 }}>
-                <div className="mobile-media-rating-label-row">
-                  <span className="mobile-media-muted" style={{ fontSize: "12px" }}>Puan (1-10)</span>
-                  {seasonAvg !== undefined && (
-                    isFollowingSeasonAvg ? (
-                      <span className="mobile-media-avg-auto">Ort.</span>
-                    ) : (
-                      <button
-                        type="button"
-                        className="mobile-media-avg-btn"
-                        onClick={handleUseSeasonAverage}
-                      >
-                        Ort: {seasonAvg}
-                      </button>
-                    )
-                  )}
-                </div>
-                <input
-                  type="number"
-                  min="1"
-                  max="10"
-                  step="0.1"
-                  className="mobile-media-field-input"
-                  value={editor.rating ?? seasonAvg ?? 8}
-                  onChange={(e) => handleRatingChange(Number(e.target.value))}
-                  style={{ padding: "8px" }}
-                />
-              </label>
-            ) : editor.status === "in_progress" ? (
-              editor.type === "series" ? (
-                <div className="mobile-field" style={{ display: "flex", flexDirection: "column", gap: "4px", minWidth: 0 }}>
-                  <span className="mobile-media-muted" style={{ fontSize: "12px" }}>Sezon / Bölüm</span>
-                  <div style={{ display: "grid", gridTemplateColumns: "1fr 1fr", gap: "6px" }}>
+              {editor.status === "completed" ? (
+                <label className="ack-task-field">
+                  <div className="ack-task-label-row">
+                    <span className="ack-task-label">Puan</span>
+                    {seasonAvg !== undefined &&
+                      (isFollowingSeasonAvg ? (
+                        <span className="mobile-media-avg-auto">Ort.</span>
+                      ) : (
+                        <button type="button" className="ack-task-chip" onClick={handleUseSeasonAverage}>
+                          Ort: {seasonAvg}
+                        </button>
+                      ))}
+                  </div>
+                  <input
+                    type="number"
+                    min="1"
+                    max="10"
+                    step="0.1"
+                    value={editor.rating ?? seasonAvg ?? 8}
+                    onChange={(e) => handleRatingChange(Number(e.target.value))}
+                  />
+                </label>
+              ) : editor.type === "series" ? (
+                <div className="ack-task-field">
+                  <span className="ack-task-label">Sezon / Bölüm</span>
+                  <div className="ack-task-row-2 ack-media-tight-row">
                     <input
                       type="number"
                       min="1"
                       max="100"
-                      className="mobile-media-field-input"
                       placeholder="S"
+                      aria-label="Sezon"
                       value={editor.currentSeason ?? ""}
                       onChange={(e) => {
                         const s = e.target.value ? Math.max(1, Math.min(100, Number(e.target.value))) : undefined;
@@ -291,14 +303,13 @@ export function MobileMediaFormModal({
                           progress: s ? `S${s} B${ep}` : editor.progress,
                         });
                       }}
-                      style={{ padding: "8px" }}
                     />
                     <input
                       type="number"
                       min="0"
                       max="10000"
-                      className="mobile-media-field-input"
                       placeholder="B"
+                      aria-label="Bölüm"
                       value={editor.currentEpisode ?? ""}
                       onChange={(e) => {
                         const ep = e.target.value ? Math.max(0, Math.min(10000, Number(e.target.value))) : undefined;
@@ -310,89 +321,115 @@ export function MobileMediaFormModal({
                           progress: ep !== undefined ? `S${s} B${ep}` : editor.progress,
                         });
                       }}
-                      style={{ padding: "8px" }}
                     />
                   </div>
                 </div>
               ) : editor.type === "book" ? (
-                <div className="mobile-field" style={{ display: "flex", flexDirection: "column", gap: "4px", minWidth: 0 }}>
-                  <span className="mobile-media-muted" style={{ fontSize: "12px" }}>Sayfa / Toplam</span>
-                  <div style={{ display: "grid", gridTemplateColumns: "1fr 1fr", gap: "6px" }}>
+                <div className="ack-task-field">
+                  <span className="ack-task-label">Sayfa</span>
+                  <div className="ack-task-row-2 ack-media-tight-row">
                     <input
                       type="number"
                       min="0"
                       max="100000"
-                      className="mobile-media-field-input"
-                      placeholder="Sayfa"
+                      placeholder="Şu an"
+                      aria-label="Mevcut sayfa"
                       value={editor.currentPage ?? ""}
                       onChange={(e) => {
                         const p = e.target.value ? Math.max(0, Math.min(100000, Number(e.target.value))) : undefined;
                         onChangeEditor({
                           ...editor,
                           currentPage: p,
-                          progress: p !== undefined ? (editor.totalPages ? `${p} / ${editor.totalPages} s.` : `${p}. sayfa`) : editor.progress,
+                          progress:
+                            p !== undefined
+                              ? editor.totalPages
+                                ? `${p} / ${editor.totalPages} s.`
+                                : `${p}. sayfa`
+                              : editor.progress,
                         });
                       }}
-                      style={{ padding: "8px" }}
                     />
                     <input
                       type="number"
                       min="1"
                       max="100000"
-                      className="mobile-media-field-input"
                       placeholder="Toplam"
+                      aria-label="Toplam sayfa"
                       value={editor.totalPages ?? ""}
                       onChange={(e) => {
                         const t = e.target.value ? Math.max(1, Math.min(100000, Number(e.target.value))) : undefined;
                         onChangeEditor({
                           ...editor,
                           totalPages: t,
-                          progress: editor.currentPage !== undefined ? (t ? `${editor.currentPage} / ${t} s.` : `${editor.currentPage}. sayfa`) : editor.progress,
+                          progress:
+                            editor.currentPage !== undefined
+                              ? t
+                                ? `${editor.currentPage} / ${t} s.`
+                                : `${editor.currentPage}. sayfa`
+                              : editor.progress,
                         });
                       }}
-                      style={{ padding: "8px" }}
                     />
                   </div>
                 </div>
               ) : (
-                <label className="mobile-field" style={{ display: "flex", flexDirection: "column", gap: "4px", minWidth: 0 }}>
-                  <span className="mobile-media-muted" style={{ fontSize: "12px" }}>İlerleme</span>
+                <label className="ack-task-field">
+                  <span className="ack-task-label">İlerleme</span>
                   <input
                     type="text"
-                    className="mobile-media-field-input"
                     value={editor.progress ?? ""}
                     onChange={(e) => onChangeEditor({ ...editor, progress: e.target.value })}
                     placeholder="örn. %45, 2. saat"
                     maxLength={60}
-                    style={{ padding: "8px" }}
                   />
                 </label>
-              )
-            ) : (
-              <label className="mobile-field" style={{ display: "flex", flexDirection: "column", gap: "4px", minWidth: 0 }}>
-                <span className="mobile-media-muted" style={{ fontSize: "12px" }}>Hedef / Not</span>
-                <input
-                  type="text"
-                  className="mobile-media-field-input"
-                  value={editor.progress ?? ""}
-                  onChange={(e) => onChangeEditor({ ...editor, progress: e.target.value })}
-                  placeholder="örn. Vizyon, platform"
-                  maxLength={60}
-                  style={{ padding: "8px" }}
-                />
-              </label>
-            )}
-          </div>
+              )}
+            </div>
+          ) : (
+            statusField
+          )}
+
+          {editor.status === "completed" && (
+            <div className="ack-task-field">
+              <div className="ack-task-label-row">
+                <span className="ack-task-label">Bitirme Tarihi</span>
+                <span className="ack-task-quick-chips">
+                  <button
+                    type="button"
+                    className={`ack-task-chip${editor.completedDate === todayKey ? " is-active" : ""}`}
+                    onClick={() => onChangeEditor({ ...editor, completedDate: todayKey })}
+                  >
+                    Bugün
+                  </button>
+                  {editor.completedDate && (
+                    <button
+                      type="button"
+                      className="ack-task-chip"
+                      onClick={() => onChangeEditor({ ...editor, completedDate: "" })}
+                    >
+                      Temizle
+                    </button>
+                  )}
+                </span>
+              </div>
+              <input
+                type="date"
+                aria-label="Bitirme Tarihi"
+                value={editor.completedDate ?? ""}
+                onChange={(e) => onChangeEditor({ ...editor, completedDate: e.target.value })}
+              />
+            </div>
+          )}
 
           {editor.type === "series" && editor.status !== "planned" && (
-            <div className="mobile-media-seasons-box">
+            <div className="ack-reminder-card">
               <div className="mobile-media-seasons-top">
-                <span className="mobile-media-seasons-title">
-                  📺 Sezon Puanları{seasonAvg !== undefined ? ` · ⭐ ${seasonAvg}` : ""}
+                <span className="ack-reminder-title">
+                  Sezon Puanları{seasonAvg !== undefined ? ` · ${seasonAvg}` : ""}
                 </span>
                 <button
                   type="button"
-                  className="mobile-media-seasons-add"
+                  className="ack-task-chip"
                   onClick={handleAddSeason}
                   disabled={seasonRatings.length >= 100}
                 >
@@ -409,7 +446,7 @@ export function MobileMediaFormModal({
                         min="1"
                         max="10"
                         step="0.5"
-                        className="mobile-media-field-input mobile-media-season-input"
+                        className="mobile-media-season-input"
                         value={s.rating}
                         onChange={(e) => handleChangeSeasonRating(s.season, Number(e.target.value))}
                         aria-label={`${s.season}. Sezon Puanı`}
@@ -420,98 +457,109 @@ export function MobileMediaFormModal({
                         onClick={() => handleRemoveSeason(s.season)}
                         aria-label={`${s.season}. sezonu kaldır`}
                       >
-                        ✕
+                        ×
                       </button>
                     </div>
                   ))}
                 </div>
               ) : (
-                <span className="mobile-media-seasons-hint">
-                  Her sezonu ayrı puanla; bitirince ortalama otomatik gelir, istersen elle değiştir.
+                <span className="ack-reminder-sub">
+                  Her sezonu ayrı puanla; bitirince ortalama otomatik hesaplanır.
                 </span>
               )}
             </div>
           )}
 
-          {editor.status === "completed" && (
-            <div style={{ display: "flex", flexDirection: "column", gap: "8px" }}>
-              <label className="mobile-field" style={{ display: "flex", flexDirection: "column", gap: "4px" }}>
-                <span className="mobile-media-muted" style={{ fontSize: "12px" }}>İlerleme / Detay</span>
-                <input
-                  type="text"
-                  className="mobile-media-field-input"
-                  value={editor.progress ?? ""}
-                  onChange={(e) => onChangeEditor({ ...editor, progress: e.target.value })}
-                  placeholder="örn. 352 sayfa, 40 saat"
-                  maxLength={60}
-                  style={{ padding: "8px" }}
-                />
-              </label>
+          <div className={`ack-reminder-card ack-media-details-card${showDetails ? " is-enabled" : ""}`}>
+            <button
+              type="button"
+              className="ack-media-details-toggle"
+              aria-expanded={showDetails}
+              onClick={() => setShowDetails((prev) => !prev)}
+            >
+              <span className="ack-reminder-copy">
+                <span className="ack-reminder-title">Not ve detaylar</span>
+                {!showDetails && (
+                  <span className="ack-reminder-sub">İsteğe bağlı yorum veya ek bilgi</span>
+                )}
+              </span>
+              <span className="ack-media-details-chevron" aria-hidden="true">
+                {showDetails ? "−" : "+"}
+              </span>
+            </button>
 
-              <label className="mobile-field" style={{ display: "flex", flexDirection: "column", gap: "4px" }}>
-                <span className="mobile-media-muted" style={{ fontSize: "12px" }}>Bitirme Tarihi (opsiyonel)</span>
-                <div className="mobile-media-date-row">
-                  <input
-                    type="date"
-                    className="mobile-media-field-input"
-                    value={editor.completedDate ?? ""}
-                    onChange={(e) => onChangeEditor({ ...editor, completedDate: e.target.value })}
-                    style={{ padding: "8px", flex: 1, minWidth: 0 }}
+            {showDetails && (
+              <div className="ack-media-details-body">
+                {showProgressInDetails && (
+                  <label className="ack-task-field">
+                    <span className="ack-task-label">
+                      {editor.status === "planned" ? "Platform / Hedef" : "İlerleme / Detay"}
+                    </span>
+                    <input
+                      type="text"
+                      value={editor.progress ?? ""}
+                      onChange={(e) => onChangeEditor({ ...editor, progress: e.target.value })}
+                      placeholder={editor.status === "planned" ? "örn. Netflix, Steam, kitaplık" : "örn. 352 sayfa, 40 saat"}
+                      maxLength={60}
+                    />
+                  </label>
+                )}
+
+                <label className="ack-task-field">
+                  <span className="ack-task-label">Notlar</span>
+                  <textarea
+                    value={editor.review ?? ""}
+                    onChange={(e) => onChangeEditor({ ...editor, review: e.target.value })}
+                    placeholder="Kişisel yorum veya notlar…"
+                    rows={3}
+                    maxLength={1000}
                   />
-                  {editor.completedDate ? (
-                    <button
-                      type="button"
-                      className="mobile-media-date-btn is-clear"
-                      onClick={() => onChangeEditor({ ...editor, completedDate: "" })}
-                    >
-                      Temizle
-                    </button>
-                  ) : (
-                    <button
-                      type="button"
-                      className="mobile-media-date-btn"
-                      onClick={() => onChangeEditor({ ...editor, completedDate: localMediaDate() })}
-                    >
-                      Bugün
-                    </button>
-                  )}
-                </div>
-              </label>
+                </label>
+              </div>
+            )}
+          </div>
+
+          {isEditingExisting && confirmDelete && (
+            <div className="ack-media-delete-confirm" role="alert">
+              <span>Bu kayıt silinsin mi?</span>
+              <div className="ack-media-delete-confirm-btns">
+                <button
+                  type="button"
+                  className="ack-task-btn ack-task-btn-secondary"
+                  onClick={() => setConfirmDelete(false)}
+                >
+                  Vazgeç
+                </button>
+                <button
+                  type="button"
+                  className="ack-task-btn ack-task-btn-danger"
+                  onClick={() => onDelete(editor.id)}
+                >
+                  Sil
+                </button>
+              </div>
             </div>
           )}
 
-          <label className="mobile-field" style={{ display: "flex", flexDirection: "column", gap: "4px" }}>
-            <span className="mobile-media-muted" style={{ fontSize: "12px" }}>Notlar</span>
-            <textarea
-              className="mobile-media-field-input"
-              value={editor.review ?? ""}
-              onChange={(e) => onChangeEditor({ ...editor, review: e.target.value })}
-              placeholder="Kişisel yorum veya notlar…"
-              rows={2}
-              maxLength={1000}
-              style={{ padding: "8px" }}
-            />
-          </label>
-
-          <div style={{ display: "flex", gap: "8px", marginTop: "8px" }}>
-            <button type="submit" className="mobile-button-primary" style={{ flex: 1 }}>
-              Kaydet
-            </button>
-            {isEditingExisting && (
-              <button
-                type="button"
-                className="mobile-button-secondary mobile-media-delete-btn"
-                onClick={() => onDelete(editor.id)}
-              >
-                Sil
-              </button>
-            )}
-            <button type="button" className="mobile-button-secondary" onClick={onClose}>
+          <div className={`ack-task-actions${isEditingExisting ? " has-delete" : ""}`}>
+            <button type="button" className="ack-task-btn ack-task-btn-secondary" onClick={onClose}>
               Vazgeç
             </button>
+            <button type="submit" className="ack-task-btn ack-task-btn-primary">
+              Kaydet
+            </button>
+            {isEditingExisting && !confirmDelete && (
+              <button
+                type="button"
+                className="ack-task-btn ack-task-btn-danger"
+                onClick={() => setConfirmDelete(true)}
+              >
+                Kaydı Sil
+              </button>
+            )}
           </div>
         </form>
       </div>
-    </div>
+    </section>
   );
 }

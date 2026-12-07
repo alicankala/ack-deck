@@ -3,9 +3,7 @@ import {
   averageSeasonRating,
   incrementMediaProgress,
   localMediaDate,
-  MEDIA_STATUS_LABELS,
-  MEDIA_TYPE_ICONS,
-  MEDIA_TYPE_LABELS,
+  MEDIA_STATUS_LABELS,  MEDIA_TYPE_LABELS,
   newMediaItem,
   normalizeSeasonRatings,
   recordMediaRewatch,
@@ -431,7 +429,7 @@ export function MobileMediaTracker({
               className={`mobile-media-type-tab is-type-${t} ${typeFilter === t ? "is-selected" : ""} ${count === 0 && t !== "all" ? "is-empty" : ""}`}
               onClick={() => setTypeFilter(t)}
             >
-              <span>{t === "all" ? "Tümü" : `${MEDIA_TYPE_ICONS[t]} ${MEDIA_TYPE_LABELS[t]}`}</span>
+              <span className="mobile-media-tab-label">{t === "all" ? "Tümü" : MEDIA_TYPE_LABELS[t]}</span>
               <span className="mobile-media-tab-count">{count}</span>
             </button>
           );
