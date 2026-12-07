@@ -10,13 +10,20 @@ export type ReminderConfig = {
 };
 
 const ONCE_OPTIONS = [
-  { value: 10080, label: "1 hafta önce" },
-  { value: 4320, label: "3 gün önce" },
-  { value: 1440, label: "1 gün önce" },
-  { value: 120, label: "2 saat önce" },
-  { value: 60, label: "1 saat önce" },
-  { value: 15, label: "15 dakika önce" },
   { value: 0, label: "Tam saatinde" },
+  { value: 15, label: "15 dakika önce" },
+  { value: 60, label: "1 saat önce" },
+  { value: 120, label: "2 saat önce" },
+  { value: 1440, label: "1 gün önce" },
+  { value: 4320, label: "3 gün önce" },
+  { value: 10080, label: "1 hafta önce" },
+] as const;
+
+const RECURRING_OPTIONS = [
+  { value: 0, label: "Tam saatinde" },
+  { value: 15, label: "15 dakika önce" },
+  { value: 60, label: "1 saat önce" },
+  { value: 120, label: "2 saat önce" },
 ] as const;
 
 const DAILY_OPTIONS = [
@@ -35,6 +42,8 @@ export function ReminderFields({
   value,
   canRemind,
   allowDaily = true,
+  isRecurring = false,
+  defaultLeadMinutes,
   defaultTime,
   disabled = false,
   onChange,
@@ -42,6 +51,8 @@ export function ReminderFields({
   value: ReminderConfig;
   canRemind: boolean;
   allowDaily?: boolean;
+  isRecurring?: boolean;
+  defaultLeadMinutes?: number;
   defaultTime?: string;
   disabled?: boolean;
   onChange: (next: ReminderConfig) => void;
@@ -55,7 +66,9 @@ export function ReminderFields({
   const isDisabled = disabled || !canRemind;
   const fallbackClock = pickDefaultClock(defaultTime);
   const effectiveClock = validReminderTime(value.reminderTime) ? value.reminderTime : fallbackClock;
-  const onceNeedsClock = mode === "once" && value.reminderLeadMinutes >= 1440;
+  const onceOptions = isRecurring ? RECURRING_OPTIONS : ONCE_OPTIONS;
+  const onceNeedsClock = !isRecurring && mode === "once" && value.reminderLeadMinutes >= 1440;
+  const onceModeLabel = isRecurring ? "Her tekrarda hatırlat" : allowDaily ? "Tek sefer" : "Hatırlat";
 
   function setMode(nextMode: "none" | "once" | "daily") {
     if (isDisabled) return;
@@ -69,12 +82,17 @@ export function ReminderFields({
       return;
     }
     if (nextMode === "once") {
-      const lead = value.reminder && !value.reminderDaily ? value.reminderLeadMinutes : 1440;
+      const fallbackLead = defaultLeadMinutes ?? (allowDaily ? 1440 : 0);
+      const keepExisting =
+        value.reminder &&
+        !value.reminderDaily &&
+        (!isRecurring || value.reminderLeadMinutes < 1440);
+      const lead = keepExisting ? value.reminderLeadMinutes : fallbackLead;
       onChange({
         reminder: true,
         reminderDaily: false,
         reminderLeadMinutes: lead,
-        reminderTime: lead >= 1440 ? effectiveClock : null,
+        reminderTime: !isRecurring && lead >= 1440 ? effectiveClock : null,
       });
       return;
     }
@@ -117,7 +135,7 @@ export function ReminderFields({
           disabled={isDisabled}
           onClick={() => setMode("once")}
         >
-          Tek sefer
+          {onceModeLabel}
         </button>
         {allowDaily && (
           <button
@@ -149,12 +167,12 @@ export function ReminderFields({
                 });
               }}
             >
-              {ONCE_OPTIONS.map((opt) => (
+              {onceOptions.map((opt) => (
                 <option key={opt.value} value={opt.value}>
                   {opt.label}
                 </option>
               ))}
-              {!ONCE_OPTIONS.some((o) => o.value === value.reminderLeadMinutes) && (
+              {!onceOptions.some((o) => o.value === value.reminderLeadMinutes) && (
                 <option value={value.reminderLeadMinutes}>
                   {formatReminderLead(value.reminderLeadMinutes)}
                 </option>

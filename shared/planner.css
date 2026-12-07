@@ -326,27 +326,61 @@
 /* Study Attendance Controls */
 
 /* Exam Dialog Modal */
-.exam-dialog-modal {
+.study-dialog.exam-dialog-modal {
   width: min(38rem, calc(100vw - 2rem));
   max-width: calc(100vw - 2rem);
   max-height: calc(100dvh - 3rem);
   border-radius: 1.2rem;
   margin: auto;
+  overflow: hidden;
+  overscroll-behavior: contain;
 }
-.exam-dialog-modal .study-modal-body {
-  padding: 1.15rem 1.25rem;
-  max-height: calc(100dvh - 11rem);
+.study-dialog.exam-dialog-modal[open] {
+  display: flex;
+  flex-direction: column;
+}
+.study-dialog.exam-dialog-modal .study-dialog-heading {
+  flex-shrink: 0;
+}
+.study-dialog.exam-dialog-modal form {
+  display: flex;
+  flex-direction: column;
+  flex: 1 1 auto;
+  min-height: 0;
+  overflow: hidden;
+}
+.study-dialog.exam-dialog-modal .study-modal-body {
+  flex: 1 1 auto;
+  min-height: 0;
+  max-height: none;
+  padding: 1.15rem 1.25rem 1.35rem;
   overflow-y: auto;
+  overflow-x: hidden;
+  overscroll-behavior: contain;
+  -webkit-overflow-scrolling: touch;
+  touch-action: pan-y;
 }
-.exam-dialog-modal .study-fields {
+.study-dialog.exam-dialog-modal .study-dialog-actions {
+  position: static;
+  flex-shrink: 0;
+}
+.study-dialog.exam-dialog-modal .study-fields {
   padding: 0;
 }
 @media (max-width: 480px) {
-  .exam-dialog-modal .study-modal-body {
-    padding: 0.95rem 1rem;
+  .study-dialog.exam-dialog-modal {
+    width: calc(100vw - 1.25rem);
+    max-width: calc(100vw - 1.25rem);
+    max-height: min(88dvh, calc(100dvh - 1.5rem - env(safe-area-inset-top, 0px) - env(safe-area-inset-bottom, 0px)));
   }
-  .exam-dialog-modal input,
-  .exam-dialog-modal select {
+  .study-dialog.exam-dialog-modal .study-dialog-heading {
+    padding: 0.9rem 1rem;
+  }
+  .study-dialog.exam-dialog-modal .study-modal-body {
+    padding: 0.95rem 1rem 1.25rem;
+  }
+  .study-dialog.exam-dialog-modal input,
+  .study-dialog.exam-dialog-modal select {
     font-size: 16px;
   }
 }

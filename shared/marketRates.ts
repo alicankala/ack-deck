@@ -72,7 +72,8 @@ export function saveMarketRatesCache(payload: MarketRatesPayload): void {
 }
 
 export function isMarketRatesFresh(payload: MarketRatesPayload | null, now = Date.now()): boolean {
-  if (!payload || payload.rates.length === 0) return false;
+  if (!payload || payload.rates.length < 5) return false;
+  if (!payload.rates.some(r => typeof r.changePercent === "number" && Number.isFinite(r.changePercent))) return false;
   return now - payload.updatedAt < MARKET_RATES_TTL_MS;
 }
 

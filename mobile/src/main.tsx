@@ -492,6 +492,11 @@ function App() {
                 if (rule) {
                   setDate(date || rule.start);
                   setTime(time || rule.time);
+                  if (reminderDaily || reminderLead >= 1440) {
+                    setReminderDaily(false);
+                    setReminderLead(0);
+                    setReminderTime(null);
+                  }
                 }
               }}
             />

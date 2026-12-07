@@ -260,7 +260,7 @@
 
 .study-dialog {
   width: min(calc(100vw - 32px), 480px);
-  max-height: min(88dvh, calc(100% - 32px));
+  max-height: min(88dvh, calc(100dvh - 24px - env(safe-area-inset-top, 0px) - env(safe-area-inset-bottom, 0px)));
   border-radius: 20px;
   margin: auto;
   position: fixed;
@@ -269,6 +269,8 @@
   background: var(--app-surface);
   box-shadow: 0 16px 40px rgba(0, 0, 0, 0.75);
   z-index: 100;
+  overscroll-behavior: contain;
+  -webkit-overflow-scrolling: touch;
 }
 .study-dialog::backdrop {
   background: rgba(0, 0, 0, 0.78);

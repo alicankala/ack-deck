@@ -1,5 +1,6 @@
 import { useEffect, useRef, useState, type FormEvent } from "react";
 import { EditorDialog } from "./EditorDialog";
+import { ExamDialog, formatExamTaskText, parseExamTask } from "../../shared/ExamDialog";
 import { ReminderFields } from "../../shared/ReminderFields";
 import { RecurrenceFields } from "../../shared/RecurrenceFields";
 import "../../shared/taskEditor.css";
@@ -38,6 +39,10 @@ export function TaskEditorDialog({
     d.setDate(d.getDate() + 1);
     return localDateKey(d);
   })();
+  const defaultTodayTime = () => {
+    const h = Math.min(23, new Date().getHours() + 1);
+    return `${String(h).padStart(2, "0")}:00`;
+  };
 
   const canRemind = Boolean(draft.dueDate && draft.dueTime);
 
@@ -51,6 +56,34 @@ export function TaskEditorDialog({
     }
     onSaved(result.next);
     onClose();
+  }
+
+  const parsedExam = isExisting ? parseExamTask(task) : null;
+
+  if (parsedExam) {
+    return (
+      <ExamDialog
+        open
+        initialExam={parsedExam}
+        onClose={onClose}
+        onSave={async (exam) => {
+          if (locked) return;
+          const nextDraft: Task = {
+            ...draft,
+            text: formatExamTaskText(exam),
+            dueDate: exam.date,
+            dueTime: exam.time,
+            reminder: exam.reminder,
+            reminderLeadMinutes: exam.leadMinutes,
+            reminderDaily: exam.reminderDaily ? true : undefined,
+            reminderTime: exam.reminderTime,
+          };
+          const result = saveTaskDraft(nextDraft, editorOriginal.current);
+          if (!result.ok) throw new Error(result.error);
+          onSaved(result.next);
+        }}
+      />
+    );
   }
 
   return (
@@ -93,14 +126,18 @@ export function TaskEditorDialog({
                 <button
                   type="button"
                   className={`ack-task-chip${draft.dueDate === todayKey ? " is-active" : ""}`}
-                  onClick={() => setDraft({ ...draft, dueDate: todayKey })}
+                  onClick={() =>
+                    setDraft({ ...draft, dueDate: todayKey, dueTime: draft.dueTime || defaultTodayTime() })
+                  }
                 >
                   Bugün
                 </button>
                 <button
                   type="button"
                   className={`ack-task-chip${draft.dueDate === tomorrowKey ? " is-active" : ""}`}
-                  onClick={() => setDraft({ ...draft, dueDate: tomorrowKey })}
+                  onClick={() =>
+                    setDraft({ ...draft, dueDate: tomorrowKey, dueTime: draft.dueTime || "09:00" })
+                  }
                 >
                   Yarın
                 </button>
@@ -129,9 +166,14 @@ export function TaskEditorDialog({
             />
           </div>
 
-          <label className="ack-task-field">
-            <span className="ack-task-label">Saat</span>
+          <div className="ack-task-field">
+            <div className="ack-task-label-row">
+              <label className="ack-task-label" htmlFor="desktop-task-time">
+                Saat
+              </label>
+            </div>
             <input
+              id="desktop-task-time"
               type="time"
               value={draft.dueTime ?? ""}
               onChange={(event) =>
@@ -142,7 +184,7 @@ export function TaskEditorDialog({
                 })
               }
             />
-          </label>
+          </div>
         </div>
 
         <RecurrenceFields
@@ -150,7 +192,9 @@ export function TaskEditorDialog({
           value={draft.recurrence ?? null}
           date={draft.dueDate ?? ""}
           time={draft.dueTime ?? ""}
-          onChange={(recurrence) =>
+          onChange={(recurrence) => {
+            const normalizeReminder =
+              Boolean(recurrence) && (Boolean(draft.reminderDaily) || (draft.reminderLeadMinutes ?? 0) >= 1440);
             setDraft({
               ...draft,
               recurrence,
@@ -160,8 +204,15 @@ export function TaskEditorDialog({
                     dueTime: draft.dueTime || recurrence.time,
                   }
                 : {}),
-            })
-          }
+              ...(normalizeReminder
+                ? {
+                    reminderDaily: undefined,
+                    reminderLeadMinutes: 0,
+                    reminderTime: undefined,
+                  }
+                : {}),
+            });
+          }}
         />
 
         <ReminderFields
@@ -172,7 +223,9 @@ export function TaskEditorDialog({
             reminderTime: draft.reminderTime ?? null,
           }}
           canRemind={canRemind}
-          allowDaily={!draft.recurrence}
+          allowDaily={false}
+          isRecurring={Boolean(draft.recurrence)}
+          defaultLeadMinutes={0}
           defaultTime={draft.dueTime ?? undefined}
           onChange={(next) =>
             setDraft({

@@ -1,8 +1,10 @@
 import { useState, useRef, useEffect, type FormEvent } from "react";
 import { ReminderFields, type ReminderConfig } from "./ReminderFields";
 
+export type ExamType = "Vize" | "Final" | "Büt" | "Quiz" | "Ödev";
+
 export type ExamDraft = {
-  type: string;
+  type: ExamType;
   course: string;
   date: string;
   time: string;
@@ -14,40 +16,130 @@ export type ExamDraft = {
   reminderTime: string | null;
 };
 
+export function formatExamTaskText(exam: Pick<ExamDraft, "type" | "course" | "room" | "notes">): string {
+  return `🎓 [${exam.type}] ${exam.course}${exam.room ? ` (${exam.room})` : ""}${exam.notes ? ` - ${exam.notes}` : ""}`;
+}
+
+export function parseExamTask(task: {
+  text?: string | null;
+  dueDate?: string | null;
+  dueTime?: string | null;
+  reminder?: boolean;
+  reminderLeadMinutes?: number;
+  reminderDaily?: boolean;
+  reminderTime?: string | null;
+}): ExamDraft | null {
+  const raw = (task.text ?? "").trim();
+  const match = raw.match(/^🎓\s*\[(Vize|Final|Büt|Quiz|Ödev|Sınav)\]\s*(.+)$/);
+  if (!match) return null;
+  const rawType = match[1];
+  const type: ExamType = rawType === "Sınav" ? "Vize" : (rawType as ExamType);
+  let rest = match[2].trim();
+  let notes = "";
+  const noteIdx = rest.lastIndexOf(" - ");
+  if (noteIdx > 0) {
+    notes = rest.slice(noteIdx + 3).trim();
+    rest = rest.slice(0, noteIdx).trim();
+  }
+  let room = "";
+  const roomMatch = rest.match(/^(.*?)\s*\(([^()]+)\)\s*$/);
+  if (roomMatch && roomMatch[1].trim()) {
+    rest = roomMatch[1].trim();
+    room = roomMatch[2].trim();
+  }
+  const defaultTime = type === "Ödev" ? "23:59" : "10:00";
+  const time = task.dueTime || defaultTime;
+  return {
+    type,
+    course: rest,
+    date: task.dueDate || new Date().toISOString().slice(0, 10),
+    time,
+    room,
+    notes,
+    reminder: Boolean(task.reminder),
+    leadMinutes: typeof task.reminderLeadMinutes === "number" ? task.reminderLeadMinutes : 1440,
+    reminderDaily: Boolean(task.reminderDaily),
+    reminderTime: task.reminderTime ?? time,
+  };
+}
+
 export function ExamDialog({
   open,
   initialDate,
+  initialExam,
   onClose,
   onSave,
 }: {
   open: boolean;
   initialDate?: string;
+  initialExam?: ExamDraft | null;
   onClose: () => void;
   onSave: (exam: ExamDraft) => Promise<void>;
 }) {
   const dialog = useRef<HTMLDialogElement>(null);
-  const [examType, setExamType] = useState<"Vize" | "Final" | "Büt" | "Quiz" | "Ödev">("Vize");
-  const [course, setCourse] = useState("");
-  const [date, setDate] = useState(() => initialDate || new Date().toISOString().slice(0, 10));
-  const [time, setTime] = useState("10:00");
-  const [room, setRoom] = useState("");
-  const [notes, setNotes] = useState("");
-  const [reminderCfg, setReminderCfg] = useState<ReminderConfig>({
-    reminder: true,
-    reminderLeadMinutes: 1440,
-    reminderDaily: false,
-    reminderTime: "10:00",
-  });
+  const [examType, setExamType] = useState<ExamType>(() => initialExam?.type ?? "Vize");
+  const [course, setCourse] = useState(() => initialExam?.course ?? "");
+  const [date, setDate] = useState(() => initialExam?.date || initialDate || new Date().toISOString().slice(0, 10));
+  const [time, setTime] = useState(() => initialExam?.time || "10:00");
+  const [room, setRoom] = useState(() => initialExam?.room ?? "");
+  const [notes, setNotes] = useState(() => initialExam?.notes ?? "");
+  const [reminderCfg, setReminderCfg] = useState<ReminderConfig>(() =>
+    initialExam
+      ? {
+          reminder: initialExam.reminder,
+          reminderLeadMinutes: initialExam.leadMinutes,
+          reminderDaily: initialExam.reminderDaily,
+          reminderTime: initialExam.reminderTime,
+        }
+      : {
+          reminder: true,
+          reminderLeadMinutes: 1440,
+          reminderDaily: false,
+          reminderTime: "10:00",
+        },
+  );
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState("");
+  const isEditing = Boolean(initialExam);
 
   useEffect(() => {
-    if (open) {
-      const el = dialog.current;
-      el?.showModal();
-    } else {
-      dialog.current?.close();
+    if (!open) return;
+    const el = dialog.current;
+    if (el && !el.open) el.showModal();
+
+    const body = document.body;
+    const alreadyLocked = body.style.position === "fixed";
+    const scrollY = window.scrollY;
+    const prev = {
+      position: body.style.position,
+      top: body.style.top,
+      left: body.style.left,
+      right: body.style.right,
+      width: body.style.width,
+      overflow: body.style.overflow,
+    };
+
+    if (!alreadyLocked) {
+      body.style.position = "fixed";
+      body.style.top = `-${scrollY}px`;
+      body.style.left = "0";
+      body.style.right = "0";
+      body.style.width = "100%";
+      body.style.overflow = "hidden";
     }
+
+    return () => {
+      if (el?.open) el.close();
+      if (!alreadyLocked) {
+        body.style.position = prev.position;
+        body.style.top = prev.top;
+        body.style.left = prev.left;
+        body.style.right = prev.right;
+        body.style.width = prev.width;
+        body.style.overflow = prev.overflow;
+        if (scrollY > 0) window.scrollTo(0, scrollY);
+      }
+    };
   }, [open]);
 
   if (!open) return null;
@@ -103,7 +195,7 @@ export function ExamDialog({
     >
       <header className="study-dialog-heading">
         <div>
-          <h2>🎓 Sınav Tarihi Ekle</h2>
+          <h2>{isEditing ? `🎓 ${examType} Düzenle` : "🎓 Sınav Tarihi Ekle"}</h2>
           <p>Takvime ve bildirimlere eklenir; sınav günlerinde mor rozetle öne çıkar.</p>
         </div>
         <button type="button" aria-label="Kapat" onClick={onClose}>
@@ -204,7 +296,7 @@ export function ExamDialog({
             Vazgeç
           </button>
           <button type="submit" disabled={busy} className="planner-primary">
-            {busy ? "Kaydediliyor…" : `🎓 ${examType} Ekle`}
+            {busy ? "Kaydediliyor…" : isEditing ? "Kaydet" : `🎓 ${examType} Ekle`}
           </button>
         </footer>
       </form>

@@ -1,8 +1,10 @@
 import { useState, type FormEvent, type MutableRefObject, type ReactNode } from "react";
+import { ExamDialog, formatExamTaskText, parseExamTask } from "../../shared/ExamDialog";
 import { ReminderFields } from "../../shared/ReminderFields";
 import { DeleteConfirmBar } from "../../shared/DeleteConfirmBar";
+import { zonedAt } from "../../shared/recurrence";
 import "../../shared/taskEditor.css";
-import type { CloudRecord, Mutation } from "../../shared/phone";
+import type { CloudRecord, Mutation, PhoneTask } from "../../shared/phone";
 
 export type MobileFormKind = "task" | "link" | "ai_prompt" | "text";
 
@@ -83,6 +85,49 @@ export function MobileFormModal({
   const todayKey = mobileDateKey(0);
   const tomorrowKey = mobileDateKey(1);
   const canRemind = Boolean(date && time);
+  const defaultTodayTime = () => {
+    const h = Math.min(23, new Date().getHours() + 1);
+    return `${String(h).padStart(2, "0")}:00`;
+  };
+
+  const parsedExam = isTask && editing?.kind === "tasks" ? parseExamTask(editing.data as PhoneTask) : null;
+  if (parsedExam && editing) {
+    const prevTask = editing.data as PhoneTask;
+    return (
+      <ExamDialog
+        key={editing.id}
+        open
+        initialExam={parsedExam}
+        onClose={onClose}
+        onSave={async (exam) => {
+          const timezone = Intl.DateTimeFormat().resolvedOptions().timeZone || "Europe/Istanbul";
+          const dueTime = exam.time || "10:00";
+          const nextData: PhoneTask = {
+            ...prevTask,
+            text: formatExamTaskText(exam),
+            dueDate: exam.date,
+            dueTime,
+            reminder: exam.reminder,
+            reminderLeadMinutes: exam.leadMinutes,
+            timezone,
+            dueAt: zonedAt(exam.date, dueTime, timezone),
+          };
+          if (exam.reminderDaily) nextData.reminderDaily = true;
+          else delete nextData.reminderDaily;
+          if (exam.reminderTime) nextData.reminderTime = exam.reminderTime;
+          else delete nextData.reminderTime;
+          await onSaveMutation({
+            mutationId: crypto.randomUUID(),
+            kind: "tasks",
+            id: editing.id,
+            baseVersion: editing.version,
+            deleted: false,
+            data: nextData,
+          });
+        }}
+      />
+    );
+  }
 
   return (
     <section
@@ -123,7 +168,7 @@ export function MobileFormModal({
                   value={title}
                   onChange={(e) => setTitle(e.target.value)}
                   required
-                  maxLength={2000}
+                  maxLength={160}
                 />
               </label>
 
@@ -134,14 +179,20 @@ export function MobileFormModal({
                     <button
                       type="button"
                       className={`ack-task-chip${date === todayKey ? " is-active" : ""}`}
-                      onClick={() => setDate(todayKey)}
+                      onClick={() => {
+                        setDate(todayKey);
+                        if (!time) setTime(defaultTodayTime());
+                      }}
                     >
                       Bugün
                     </button>
                     <button
                       type="button"
                       className={`ack-task-chip${date === tomorrowKey ? " is-active" : ""}`}
-                      onClick={() => setDate(tomorrowKey)}
+                      onClick={() => {
+                        setDate(tomorrowKey);
+                        if (!time) setTime("09:00");
+                      }}
                     >
                       Yarın
                     </button>
@@ -192,7 +243,9 @@ export function MobileFormModal({
                   reminderTime,
                 }}
                 canRemind={canRemind}
-                allowDaily={!hasRecurrence}
+                allowDaily={false}
+                isRecurring={hasRecurrence}
+                defaultLeadMinutes={0}
                 defaultTime={time || undefined}
                 disabled={busy}
                 onChange={(next) => {

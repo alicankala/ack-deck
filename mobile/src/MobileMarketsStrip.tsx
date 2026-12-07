@@ -25,9 +25,21 @@ const DEV_PREVIEW_RATES: MarketRatesPayload = {
   ],
 };
 
-function MiniSparkline({ positive }: { positive: boolean }) {
+function MiniSparkline({ points, positive }: { points?: number[]; positive: boolean }) {
   const color = positive ? "var(--app-success)" : "var(--app-danger)";
-  const d = positive ? "M1 9 L7 7 L13 8 L19 4 L27 2" : "M1 3 L7 5 L13 4 L19 8 L27 10";
+  let d = positive ? "M1 9 L7 7 L13 8 L19 4 L27 2" : "M1 3 L7 5 L13 4 L19 8 L27 10";
+  if (points && points.length >= 2) {
+    const min = Math.min(...points);
+    const max = Math.max(...points);
+    const span = max - min || 1;
+    d = points
+      .map((v, i) => {
+        const x = 1 + (i / (points.length - 1)) * 26;
+        const y = 10.5 - ((v - min) / span) * 9;
+        return `${i === 0 ? "M" : "L"}${x.toFixed(1)} ${y.toFixed(1)}`;
+      })
+      .join(" ");
+  }
   return (
     <svg className="mobile-market-spark" width="26" height="12" viewBox="0 0 28 12" fill="none" aria-hidden="true">
       <path d={d} stroke={color} strokeWidth="1.6" strokeLinecap="round" strokeLinejoin="round" />
@@ -137,7 +149,9 @@ export function MobileMarketsStrip() {
               {active.changePercent.toFixed(2)}%
             </span>
           )}
-          {active.changePercent !== null && <MiniSparkline positive={active.positive} />}
+          {(active.changePercent !== null || (active.rate?.sparkline?.length ?? 0) >= 2) && (
+            <MiniSparkline points={active.rate?.sparkline} positive={active.positive} />
+          )}
           <span className="mobile-markets-chevron" aria-hidden="true">›</span>
         </span>
       </button>

@@ -112,14 +112,16 @@ export function RecurrenceFields({
                   key={day}
                   type="button"
                   aria-pressed={value.weekdays.includes(day)}
-                  onClick={() =>
+                  onClick={() => {
+                    const isSelected = value.weekdays.includes(day);
+                    if (isSelected && value.weekdays.length <= 1) return;
                     onChange({
                       ...value,
-                      weekdays: value.weekdays.includes(day)
+                      weekdays: isSelected
                         ? value.weekdays.filter((d) => d !== day)
                         : [...value.weekdays, day].sort(),
-                    })
-                  }
+                    });
+                  }}
                 >
                   {label}
                 </button>

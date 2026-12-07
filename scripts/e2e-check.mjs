@@ -313,11 +313,31 @@ async function runMobileFlows(cdp, port) {
       await clickSelector(cdp, 'button[aria-label="Sınav veya ders programı ekle"]', "Mobil sınav/program menüsü");
       await clickButtonText(cdp, "Sınav ekle");
       await waitFor(cdp, `document.querySelector(".exam-dialog-modal")`, "Mobil Sınav Ekle modalı");
+      const scrollCheck = await cdp.evalJson(`
+        const dlg = document.querySelector(".exam-dialog-modal");
+        const bodyEl = dlg.querySelector(".study-modal-body");
+        const footer = dlg.querySelector(".study-dialog-actions");
+        const lastInput = dlg.querySelector('input[maxlength="200"]');
+        bodyEl.scrollTop = bodyEl.scrollHeight;
+        const bodyRect = bodyEl.getBoundingClientRect();
+        const inputRect = lastInput.getBoundingClientRect();
+        const footerRect = footer.getBoundingClientRect();
+        return {
+          bodyLocked: document.body.style.position === "fixed",
+          dialogNoDoubleScroll: dlg.scrollHeight <= dlg.clientHeight + 2,
+          lastInputReachable: inputRect.bottom <= footerRect.top + 2 && inputRect.top >= bodyRect.top - 2,
+          footerVisible: footerRect.bottom <= window.innerHeight + 2,
+        };
+      `);
+      if (!scrollCheck.bodyLocked || !scrollCheck.dialogNoDoubleScroll || !scrollCheck.lastInputReachable || !scrollCheck.footerVisible) {
+        throw new Error("Mobil Sınav Ekle kaydırma/kilit kontrolü başarısız: " + JSON.stringify(scrollCheck));
+      }
       await clickButtonText(cdp, "Quiz", ".exam-type-selector");
       await fillControl(cdp, ".exam-dialog-modal input[required]", "Mobil E2E Quiz");
       await clickButtonText(cdp, "Her gün hatırlat", ".ack-reminder-modes");
       await clickSelector(cdp, '.exam-dialog-modal button[type="submit"]', "Mobil quiz kaydet");
       await waitFor(cdp, `!document.querySelector(".exam-dialog-modal")`, "Mobil Sınav Ekle modalı kapanması");
+      await waitFor(cdp, `document.body.style.position !== "fixed"`, "Mobil Sınav Ekle sonrası gövde kilidi açılması");
       await waitFor(cdp, `document.body.innerText.includes("Mobil E2E Quiz") && document.body.innerText.includes("Son 1 hafta her gün")`, "yeni mobil quiz ve günlük hatırlatma görünürlüğü");
     }),
   );

@@ -2,7 +2,7 @@ import { useState } from "react";
 import { hapticSuccess, hapticLight } from "./haptics";
 import { ActionMenu } from "../../src/components/ActionMenu";
 import { DeleteConfirmBar } from "../../shared/DeleteConfirmBar";
-import { ExamDialog } from "../../shared/ExamDialog";
+import { ExamDialog, formatExamTaskText } from "../../shared/ExamDialog";
 import { StudyProgramsModal } from "../../shared/StudyProgramPanel";
 import {
   formatCompletedTime,
@@ -369,7 +369,7 @@ export function MobileTasksCard({
           onClose={() => setShowExamModal(false)}
           onSave={async (exam) => {
             const id = crypto.randomUUID();
-            const text = `🎓 [${exam.type}] ${exam.course}${exam.room ? ` (${exam.room})` : ""}${exam.notes ? ` - ${exam.notes}` : ""}`;
+            const text = formatExamTaskText(exam);
             const timezone = Intl.DateTimeFormat().resolvedOptions().timeZone || "Europe/Istanbul";
             const dueTime = exam.time || "10:00";
             await onSaveMutation({
