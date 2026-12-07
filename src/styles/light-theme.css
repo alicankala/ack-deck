@@ -65,6 +65,10 @@
   color: var(--app-text);
 }
 
+:root[data-theme="light"] .footer-change-badge.is-up { color: #059669; background: rgba(5, 150, 105, 0.12); }
+:root[data-theme="light"] .footer-change-badge.is-down { color: #dc2626; background: rgba(220, 38, 38, 0.12); }
+:root[data-theme="light"] .footer-market-popover { box-shadow: 0 14px 32px rgba(15, 23, 42, 0.16); }
+
 :root[data-theme="light"] .brand-copy span,
 :root[data-theme="light"] .footer-ticker,
 :root[data-theme="light"] .dashboard-header p,

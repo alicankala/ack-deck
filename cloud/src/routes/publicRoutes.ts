@@ -5,6 +5,7 @@ import { weatherDescription, weatherSymbol } from "../../../shared/weather";
 import { handleImageProxy } from "../imageProxy";
 import { clientIpHash, corsReply, rate, type RouteContext } from "../http";
 import { getMatchesWithCache } from "../matches";
+import { getRatesWithCache } from "../rates";
 import { getMatchLineupWithCache, getStandingsWithCache } from "../matchDetails";
 import { fetchImdbRating, searchPublicMedia } from "../mediaSearch";
 import { ApiError, hash, jsonBody, randomToken, reply } from "../security";
@@ -164,6 +165,21 @@ async function handleStandings(ctx: RouteContext): Promise<Response> {
   return corsReply({ ok: true, ...payload });
 }
 
+async function handleRates(ctx: RouteContext): Promise<Response> {
+  const { request, url, now, env } = ctx;
+  const force = url.searchParams.get("force") === "1";
+  try {
+    const ipHash = await clientIpHash(request, env);
+    await rate(env, `rates:${ipHash}`, 30, 60);
+    if (force) await rate(env, `rates-force:${ipHash}`, 4, 300);
+  } catch (err) {
+    if (err instanceof ApiError) return corsReply({ ok: false, error: err.message }, err.status);
+    throw err;
+  }
+  const payload = await getRatesWithCache(env.ATTACHMENTS, force, now);
+  return corsReply({ ok: true, ...payload });
+}
+
 async function handleMatchLineup(ctx: RouteContext): Promise<Response> {
   const { request, url, now, env } = ctx;
   const matchId = (url.searchParams.get("matchId") || "").trim();
@@ -194,6 +210,7 @@ async function handleMatchLineup(ctx: RouteContext): Promise<Response> {
 export async function handleCorsPublicRoutes(ctx: RouteContext): Promise<Response | null> {
   const { path, request } = ctx;
   if (path === "/api/matches" && request.method === "GET") return handleMatches(ctx);
+  if (path === "/api/rates" && request.method === "GET") return handleRates(ctx);
   if (path === "/api/standings" && request.method === "GET") return handleStandings(ctx);
   if (path === "/api/match-lineup" && request.method === "GET") return handleMatchLineup(ctx);
   if (path === "/api/dorm-menu" && request.method === "GET") return handleDormMenu(ctx);

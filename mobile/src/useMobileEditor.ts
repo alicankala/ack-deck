@@ -50,6 +50,8 @@ export function useMobileEditor({
   const [subscriptionDraft, setSubscriptionDraft] = useState<Subscription | null>(null);
   const [projectId, setProjectId] = useState("");
   const [reminderLead, setReminderLead] = useState(0);
+  const [reminderDaily, setReminderDaily] = useState(false);
+  const [reminderTime, setReminderTime] = useState<string | null>(null);
   const [undo, setUndo] = useState<{ row: CloudRecord; expires: number } | null>(null);
   const [notificationTask, setNotificationTask] = useState(() => new URLSearchParams(location.hash.slice(1)).get("task"));
   const formRequestId = useRef(crypto.randomUUID());
@@ -64,6 +66,8 @@ export function useMobileEditor({
     const task = row?.kind === "tasks" ? (row.data as PhoneTask) : null;
     setProjectId((row?.data as PhoneNote | PhoneTask | undefined)?.projectId ?? "");
     setReminderLead(task?.reminderLeadMinutes ?? 0);
+    setReminderDaily(task?.reminderDaily ?? false);
+    setReminderTime(task?.reminderTime ?? null);
     setError("");
     formRequestId.current = crypto.randomUUID();
     setForm(kind);
@@ -141,6 +145,8 @@ export function useMobileEditor({
           time,
           reminder,
           reminderLead,
+          reminderDaily,
+          reminderTime,
           projectId,
           recurrence,
         });
@@ -273,6 +279,10 @@ export function useMobileEditor({
     setSubscriptionDraft,
     reminderLead,
     setReminderLead,
+    reminderDaily,
+    setReminderDaily,
+    reminderTime,
+    setReminderTime,
     undo,
     setUndo,
     setNotificationTask,

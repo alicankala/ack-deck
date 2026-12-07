@@ -2,6 +2,7 @@ import { ActionMenu } from "./ActionMenu";
 import { DeleteConfirmBar } from "../../shared/DeleteConfirmBar";
 import { TaskEditorDialog } from "./TaskEditorDialog";
 import { ExamDialog } from "../../shared/ExamDialog";
+import { formatReminderSummary } from "../../shared/taskReminders";
 import { StudyProgramsModal } from "../../shared/StudyProgramPanel";
 import { recurrenceLabel, scheduleDate, isOccurrenceCompleted, formatCompletedTime } from "../../shared/recurrence";
 import { studyBlocks } from "../../shared/studyPrograms";
@@ -345,6 +346,8 @@ export function Tasks({
                       {task.dueTime && " · " + task.dueTime}
                       {!isOccurrenceCompleted(task) && !task.recurrence && task.dueDate && task.dueDate < todayStr && " · Tarihi geçti"}
                       {task.recurrence && " · " + (scheduleDate(task)?.split("-").reverse().join(".") ?? "")}
+                      {task.reminder && " · 🔔"}
+                      {formatReminderSummary(task) && ` · ${formatReminderSummary(task)}`}
                       {task.snoozedUntil && " · Ertelendi"}
                     </small>
                   </div>
@@ -456,8 +459,10 @@ export function Tasks({
               dueDate: exam.date,
               dueTime: exam.time,
               priority: "important",
-              reminder: true,
+              reminder: exam.reminder,
               reminderLeadMinutes: exam.leadMinutes,
+              ...(exam.reminderDaily ? { reminderDaily: true } : {}),
+              ...(exam.reminderTime ? { reminderTime: exam.reminderTime } : {}),
               timezone: Intl.DateTimeFormat().resolvedOptions().timeZone,
               dueAt: null,
             };

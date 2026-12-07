@@ -3,6 +3,7 @@ import { recurrenceLabel, scheduleDate } from "../../shared/recurrence";
 import type { CloudRecord, PhoneTask } from "../../shared/phone";
 import type { StudyBlock } from "../../shared/studyPrograms";
 import type { AttendanceEntry } from "../../shared/studyAttendance";
+import { formatReminderSummary } from "../../shared/taskReminders";
 import { Icon } from "./Icon";
 import { CollapseChevron } from "./MobileShellParts";
 
@@ -259,8 +260,8 @@ export function MobileTimelineCard({
             }
 
             const { task, row } = item;
-            const hasEarlyReminder = Boolean(task.reminder && task.reminderLeadMinutes && task.reminderLeadMinutes > 0);
-            const hasMeta = hasEarlyReminder || task.recurrence;
+            const reminderSummary = formatReminderSummary(task);
+            const hasMeta = Boolean(reminderSummary || task.recurrence);
             return (
               <article
                 className="mobile-timeline-card session-card task-session-row clickable"
@@ -275,9 +276,9 @@ export function MobileTimelineCard({
                   <strong className="timeline-item-title">{task.text}</strong>
                   {hasMeta && (
                     <div className="timeline-item-chips">
-                      {hasEarlyReminder && (
-                        <span className="timeline-chip alarm-chip" title="Erken Alarm">
-                          🔔 {task.reminderLeadMinutes} dk önce
+                      {reminderSummary && (
+                        <span className="timeline-chip alarm-chip" title="Hatırlatma">
+                          🔔 {reminderSummary}
                         </span>
                       )}
                       {task.recurrence && (

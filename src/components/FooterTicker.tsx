@@ -1,4 +1,4 @@
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { fetchRates, FOOTER_REFRESH_MS, loadRateHistory, recordRateHistory, type RateHistoryMap, type Rates } from "../footerInfo";
 import {
   MODE_LABELS,
@@ -143,6 +143,24 @@ export function FooterTicker({ hidePomodoro = false }: { hidePomodoro?: boolean 
   const [index, setIndex] = useState(0);
   const [hovered, setHovered] = useState(false);
   const [focused, setFocused] = useState(false);
+  const [open, setOpen] = useState(false);
+  const wrapRef = useRef<HTMLDivElement>(null);
+
+  useEffect(() => {
+    if (!open) return;
+    const onPointer = (e: MouseEvent) => {
+      if (wrapRef.current && !wrapRef.current.contains(e.target as Node)) setOpen(false);
+    };
+    const onKey = (e: KeyboardEvent) => {
+      if (e.key === "Escape") setOpen(false);
+    };
+    document.addEventListener("mousedown", onPointer);
+    document.addEventListener("keydown", onKey);
+    return () => {
+      document.removeEventListener("mousedown", onPointer);
+      document.removeEventListener("keydown", onKey);
+    };
+  }, [open]);
 
   useEffect(() => {
     let active = true;
@@ -172,39 +190,49 @@ export function FooterTicker({ hidePomodoro = false }: { hidePomodoro?: boolean 
   }, []);
 
   const items = [
-    { code: "USD", label: "Dolar (Alış / Satış)", symbol: "$", type: "fiat" },
-    { code: "EUR", label: "Euro (Alış / Satış)", symbol: "€", type: "fiat" },
-    { code: "GBP", label: "Sterlin (Alış / Satış)", symbol: "£", type: "fiat" },
-    { code: "GRA", label: "Gram Altın (Alış / Satış)", symbol: "🪙", type: "gold" },
-    { code: "BTC", label: "Bitcoin (USD)", symbol: "₿", type: "crypto" },
-    { code: "ETH", label: "Ethereum (USD)", symbol: "Ξ", type: "crypto" },
-    { code: "XU100", label: "BIST 100 Endeksi", symbol: "📈", type: "stock" },
+    { code: "USD", shortLabel: "USD", fullLabel: "Dolar", symbol: "$", type: "fiat" },
+    { code: "EUR", shortLabel: "EUR", fullLabel: "Euro", symbol: "€", type: "fiat" },
+    { code: "GBP", shortLabel: "GBP", fullLabel: "Sterlin", symbol: "£", type: "fiat" },
+    { code: "GRA", shortLabel: "Altın", fullLabel: "Gram Altın", symbol: "🪙", type: "gold" },
+    { code: "BTC", shortLabel: "BTC", fullLabel: "Bitcoin", symbol: "₿", type: "crypto" },
+    { code: "ETH", shortLabel: "ETH", fullLabel: "Ethereum", symbol: "Ξ", type: "crypto" },
+    { code: "XU100", shortLabel: "BIST", fullLabel: "BIST 100", symbol: "📈", type: "stock" },
   ]
     .map(def => {
       const rate = rates?.rates.find(value => value.code === def.code);
       if (!rate && rates) {
         return null;
       }
+      let sourceLabel = "TCMB";
       let sourceTitle = "TCMB · Günlük kur";
-      let formattedValue = "Yükleniyor…";
+      let compactValue = "…";
+      let detailValue = "Yükleniyor…";
 
       if (rate) {
         if (def.type === "crypto") {
+          sourceLabel = "Binance · 24s";
           sourceTitle = "Binance / Global Piyasa · Canlı (USD)";
-          formattedValue = `$${rate.selling.toLocaleString("en-US", { minimumFractionDigits: 2, maximumFractionDigits: 2 })}`;
+          compactValue = `$${Math.round(rate.selling).toLocaleString("en-US")}`;
+          detailValue = `$${rate.selling.toLocaleString("en-US", { minimumFractionDigits: 2, maximumFractionDigits: 2 })}`;
         } else if (def.type === "stock") {
+          sourceLabel = "BIST · Günlük";
           sourceTitle = "Borsa İstanbul (BIST) · Canlı Endeks";
-          formattedValue = `${rate.selling.toLocaleString("tr-TR", { minimumFractionDigits: 2, maximumFractionDigits: 2 })} P`;
+          compactValue = `${Math.round(rate.selling).toLocaleString("tr-TR")} P`;
+          detailValue = `${rate.selling.toLocaleString("tr-TR", { minimumFractionDigits: 2, maximumFractionDigits: 2 })} P`;
         } else if (def.type === "gold") {
+          sourceLabel = "Serbest Piyasa";
           sourceTitle = "Serbest Piyasa · Canlı Altın";
-          formattedValue = `${number(rate.buying)} / ${number(rate.selling)} ₺`;
+          compactValue = `${number(rate.selling)} ₺`;
+          detailValue = `${number(rate.buying)} / ${number(rate.selling)} ₺`;
         } else {
+          sourceLabel = "TCMB · Günlük";
           sourceTitle = "TCMB · Günlük kur";
-          formattedValue = `${number(rate.buying)} / ${number(rate.selling)} ₺`;
+          compactValue = `${number(rate.selling)} ₺`;
+          detailValue = `${number(rate.buying)} / ${number(rate.selling)} ₺`;
         }
-        if (rateError) formattedValue += " · Son veri";
       } else if (rateError) {
-        formattedValue = "Alınamadı";
+        compactValue = "—";
+        detailValue = "Alınamadı";
       }
 
       const changePercent = typeof rate?.changePercent === "number" && Number.isFinite(rate.changePercent) ? rate.changePercent : null;
@@ -217,70 +245,133 @@ export function FooterTicker({ hidePomodoro = false }: { hidePomodoro?: boolean 
       }
 
       return {
-        label: def.label,
+        code: def.code,
+        shortLabel: def.shortLabel,
+        fullLabel: def.fullLabel,
         symbol: def.symbol,
-        value: formattedValue,
+        compactValue,
+        detailValue,
+        sourceLabel,
         changePercent,
         sparkValues,
-        title: `${sourceTitle}${rates?.date ? ` · ${rates.date}` : ""}${rateError ? " · Yenileme başarısız" : ""}`,
+        title: `${def.fullLabel}: ${detailValue} · ${sourceTitle}${rates?.date ? ` (${rates.date})` : ""}${rateError ? " · Son veri" : ""}`,
       };
     })
     .filter(Boolean) as {
-      label: string;
+      code: string;
+      shortLabel: string;
+      fullLabel: string;
       symbol: string;
-      value: string;
+      compactValue: string;
+      detailValue: string;
+      sourceLabel: string;
       changePercent: number | null;
       sparkValues: number[];
       title: string;
     }[];
 
   useEffect(() => {
-    if (hovered || focused || items.length === 0) return;
-    const timer = window.setInterval(() => setIndex(value => (value + 1) % items.length), 5000);
+    if (hovered || focused || open || items.length === 0) return;
+    const timer = window.setInterval(() => {
+      if (!document.hidden) setIndex(value => (value + 1) % items.length);
+    }, 5000);
     return () => window.clearInterval(timer);
-  }, [hovered, focused, items.length]);
+  }, [hovered, focused, open, items.length]);
 
-  const item = items[index % items.length];
+  const activeIdx = items.length > 0 ? index % items.length : 0;
+  const item = items[activeIdx];
+  const isPositive = item ? (item.changePercent ?? (item.sparkValues[item.sparkValues.length - 1] - item.sparkValues[0])) >= 0 : true;
+
   return (
     <footer className="app-footer" aria-label="Döviz bilgileri">
       {!hidePomodoro && <PomodoroFooterPill />}
-      <button
-        type="button"
-        className="footer-ticker"
-        title={`${item.title} · Sonraki kur için tıkla`}
-        aria-label={`${item.label}: ${item.value}. Sonraki kuru göster`}
-        onMouseEnter={() => setHovered(true)}
-        onMouseLeave={() => setHovered(false)}
-        onFocus={() => setFocused(true)}
-        onBlur={() => setFocused(false)}
-        onClick={() => setIndex(value => (value + 1) % items.length)}
-      >
-        <span key={index} className="footer-ticker-content">
-          <span className="footer-symbol" aria-hidden="true">
-            {item.symbol}
-          </span>
-          <span>{item.label}:</span>
-          <strong>{item.value}</strong>
-          {item.changePercent !== null && (
-            <span
-              style={{
-                fontSize: "0.72rem",
-                fontWeight: 600,
-                marginLeft: "4px",
-                color: item.changePercent >= 0 ? "#34d399" : "#f87171",
-                fontVariantNumeric: "tabular-nums",
-              }}
-            >
-              {item.changePercent >= 0 ? "+" : ""}
-              {item.changePercent.toFixed(2)}%
-            </span>
+      {item && (
+        <div className="footer-market-wrap" ref={wrapRef}>
+          {open && (
+            <div className="footer-market-popover" role="dialog" aria-label="Piyasa kurları detayı">
+              <div className="footer-market-popover-head">
+                <div>
+                  <strong>Piyasalar</strong>
+                  <small>{rates?.date ? `Güncelleme: ${rates.date}` : "Alış / Satış ve günlük değişim"}</small>
+                </div>
+                <button
+                  type="button"
+                  className="footer-market-close"
+                  onClick={() => setOpen(false)}
+                  aria-label="Piyasalar kartını kapat"
+                >
+                  ✕
+                </button>
+              </div>
+              <div className="footer-market-list">
+                {items.map((row, idx) => {
+                  const rowPos = (row.changePercent ?? (row.sparkValues[row.sparkValues.length - 1] - row.sparkValues[0])) >= 0;
+                  return (
+                    <button
+                      key={row.code}
+                      type="button"
+                      className={`footer-market-row ${idx === activeIdx ? "is-active" : ""}`}
+                      onClick={() => {
+                        setIndex(idx);
+                        setOpen(false);
+                      }}
+                    >
+                      <span className="footer-market-row-left">
+                        <span className="footer-symbol" aria-hidden="true">{row.symbol}</span>
+                        <span>
+                          <strong>{row.fullLabel}</strong>
+                          <small>{row.sourceLabel}</small>
+                        </span>
+                      </span>
+                      <span className="footer-market-row-right">
+                        <strong className="footer-market-row-val">{row.detailValue}</strong>
+                        <span className="footer-market-row-meta">
+                          {row.changePercent !== null && (
+                            <span className={`footer-change-badge ${rowPos ? "is-up" : "is-down"}`}>
+                              {row.changePercent >= 0 ? "+" : ""}
+                              {row.changePercent.toFixed(2)}%
+                            </span>
+                          )}
+                          <TickerSparkline values={row.sparkValues} positive={rowPos} />
+                        </span>
+                      </span>
+                    </button>
+                  );
+                })}
+              </div>
+            </div>
           )}
-          <TickerSparkline
-            values={item.sparkValues}
-            positive={(item.changePercent ?? (item.sparkValues[item.sparkValues.length - 1] - item.sparkValues[0])) >= 0}
-          />
-        </span>
-      </button>
+          <button
+            type="button"
+            className={`footer-ticker ${open ? "is-open" : ""}`}
+            title={`${item.title} · Tüm kurlar için tıkla`}
+            aria-label={`${item.fullLabel}: ${item.compactValue}. Tüm piyasaları aç`}
+            aria-expanded={open}
+            aria-haspopup="dialog"
+            onMouseEnter={() => setHovered(true)}
+            onMouseLeave={() => setHovered(false)}
+            onFocus={() => setFocused(true)}
+            onBlur={() => setFocused(false)}
+            onClick={() => setOpen(v => !v)}
+          >
+            <span key={activeIdx} className="footer-ticker-content">
+              <span className="footer-symbol" aria-hidden="true">
+                {item.symbol}
+              </span>
+              <span className="footer-ticker-label">{item.shortLabel}</span>
+              <strong>{item.compactValue}</strong>
+              {item.changePercent !== null && (
+                <span className={`footer-change-badge ${isPositive ? "is-up" : "is-down"}`}>
+                  {item.changePercent >= 0 ? "+" : ""}
+                  {item.changePercent.toFixed(2)}%
+                </span>
+              )}
+              <TickerSparkline values={item.sparkValues} positive={isPositive} />
+              <span className="footer-ticker-caret" aria-hidden="true">{open ? "▾" : "▴"}</span>
+            </span>
+          </button>
+        </div>
+      )}
     </footer>
   );
 }

@@ -226,7 +226,7 @@ export async function handleSyncRoutes(ctx: RouteContext, actor: Actor): Promise
       )
       .map((row) => {
         if (row.deleted || row.kind === "subscriptions") return row;
-        const { projectId: _project, workspaceId: _space, sourceInboxId: _source, checklist: _checklist, reminderLeadMinutes: _lead, attachments: _attachments, ...data } =
+        const { projectId: _project, workspaceId: _space, sourceInboxId: _source, checklist: _checklist, reminderLeadMinutes: _lead, reminderDaily: _daily, reminderTime: _rtime, attachments: _attachments, ...data } =
           row.data;
         return { ...row, data };
       });
@@ -263,7 +263,7 @@ export async function handleSyncRoutes(ctx: RouteContext, actor: Actor): Promise
     const schemaHeader = request.headers.get("X-ACKDeck-Schema");
     const result = await mutate(env, actor, await jsonBody(request), schemaHeader ?? "1");
     if (!["3", "4", "5", "6"].includes(schemaHeader ?? "") && result.record?.data && ["tasks", "notes"].includes(result.record.kind)) {
-      const { projectId: _p, workspaceId: _w, sourceInboxId: _s, checklist: _c, reminderLeadMinutes: _r, attachments: _a, ...data } =
+      const { projectId: _p, workspaceId: _w, sourceInboxId: _s, checklist: _c, reminderLeadMinutes: _r, reminderDaily: _rd, reminderTime: _rt, attachments: _a, ...data } =
         result.record.data as Record<string, unknown>;
       return reply({ ...result, record: { ...result.record, data } });
     }

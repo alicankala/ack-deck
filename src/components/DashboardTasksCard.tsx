@@ -1,6 +1,7 @@
 import { useState } from "react";
 import { ActionMenu } from "./ActionMenu";
 import { DeleteConfirmBar } from "../../shared/DeleteConfirmBar";
+import { formatReminderSummary } from "../../shared/taskReminders";
 import { Icon } from "./Icon";
 import { TaskEditorDialog } from "./TaskEditorDialog";
 import {
@@ -204,7 +205,7 @@ export function DashboardTasksCard({
             {sortedTasks.map(task => {
               const isTaskDone = isOccurrenceCompleted(task);
               const isOverdue = !isTaskDone && !task.recurrence && !!task.dueDate && task.dueDate < todayDateStr;
-              const hasEarlyReminder = Boolean(task.reminder && task.reminderLeadMinutes && task.reminderLeadMinutes > 0);
+              const reminderSummary = formatReminderSummary(task);
               return (
                 <article
                   className={`dashboard-tasks-item ${isTaskDone ? "completed" : ""} ${isOverdue ? "overdue" : ""}`}
@@ -243,7 +244,7 @@ export function DashboardTasksCard({
                         {isOverdue && <span className="dashboard-task-overdue-inline"> · Tarihi geçti</span>}
                         {task.recurrence && " · " + (scheduleDate(task)?.split("-").reverse().join(".") ?? "")}
                         {task.reminder && " · 🔔"}
-                        {hasEarlyReminder && ` · ${task.reminderLeadMinutes} dk önce`}
+                        {reminderSummary && ` · ${reminderSummary}`}
                         {task.snoozedUntil && " · Ertelendi"}
                       </small>
                     </div>

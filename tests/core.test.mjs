@@ -2278,3 +2278,80 @@ test('ACK AI plans new read sources and executes extended actions (media, subscr
   const pomoMsg = await actions.executeAckAction({ type: 'control_pomodoro', pomodoroAction: 'start', minutes: 30 }, true);
   assert.match(pomoMsg, /30 dk/);
 });
+
+test('daily countdown and custom-clock task reminders schedule, advance, format, and validate cleanly', () => {
+  const { load } = setupModules();
+  const reminders = load('../shared/taskReminders');
+  const phone = load('../shared/phone');
+  const dueAt = new Date('2026-12-20T23:59:00+03:00').getTime();
+  const baseTask = {
+    text: '🎓 [Ödev] Emd Ödev',
+    completed: false,
+    dueDate: '2026-12-20',
+    dueTime: '23:59',
+    priority: 'important',
+    reminder: true,
+    reminderLeadMinutes: 10080,
+    reminderDaily: true,
+    reminderTime: '19:30',
+    dueAt,
+    timezone: 'Europe/Istanbul',
+  };
+
+  assert.equal(phone.validTask(baseTask), true);
+  assert.equal(phone.validTask({ ...baseTask, reminderTime: '99:99' }), false);
+
+  const dec13Morning = new Date('2026-12-13T09:00:00+03:00').getTime();
+  const first = reminders.computeNextTaskReminder(baseTask, dec13Morning, null);
+  assert.ok(first);
+  assert.equal(first.daysLeft, 7);
+  assert.match(first.body, /7 gün kaldı/);
+  assert.equal(first.at, new Date('2026-12-13T19:30:00+03:00').getTime());
+
+  // After day 7 fires, next reminder advances to day 6 at 19:30
+  const second = reminders.computeNextTaskReminder(baseTask, first.at + 60000, first.at);
+  assert.ok(second);
+  assert.equal(second.daysLeft, 6);
+  assert.match(second.body, /6 gün kaldı/);
+  assert.equal(second.at, new Date('2026-12-14T19:30:00+03:00').getTime());
+
+  // Completed task stops remaining daily reminders
+  assert.equal(reminders.computeNextTaskReminder({ ...baseTask, completed: true }, dec13Morning, null), null);
+
+  // Single day-based reminder uses custom reminderTime instead of 23:59
+  const single = reminders.computeNextTaskReminder(
+    { ...baseTask, reminderDaily: false, reminderLeadMinutes: 1440, reminderTime: '10:00' },
+    dec13Morning,
+    null,
+  );
+  assert.ok(single);
+  assert.equal(single.at, new Date('2026-12-19T10:00:00+03:00').getTime());
+
+  // Summary formatting
+  assert.equal(reminders.formatReminderSummary(baseTask), 'Son 1 hafta her gün · 19:30');
+  assert.equal(
+    reminders.formatReminderSummary({ reminder: true, reminderLeadMinutes: 1440, reminderDaily: false, reminderTime: '10:00' }),
+    '1 gün önce · 10:00',
+  );
+  assert.equal(
+    reminders.formatReminderSummary({ reminder: true, reminderLeadMinutes: 60, reminderDaily: false, reminderTime: null }),
+    '1 saat önce',
+  );
+
+  // Non-recurring completed task preserves lastCompletedAt through phoneTask() sync serialization
+  const syncMod = load('phoneSync');
+  const completedAt = new Date('2026-11-14T15:04:00+03:00').getTime();
+  const syncedExam = syncMod.phoneTask({
+    id: 'exam-1',
+    text: '🎓 [Vize] Elektronik II',
+    completed: true,
+    dueDate: '2026-11-13',
+    dueTime: '11:00',
+    priority: 'important',
+    reminder: false,
+    lastCompletedAt: completedAt,
+    timezone: 'Europe/Istanbul',
+  });
+  assert.equal(syncedExam.lastCompletedAt, completedAt);
+  assert.equal(phone.validTask(syncedExam), true);
+});

@@ -182,9 +182,10 @@ async function runDesktopFlows(cdp, port) {
       await waitFor(cdp, `document.querySelector(".exam-dialog-modal")`, "Sınav Ekle modalı");
       await clickButtonText(cdp, "Quiz", ".exam-type-selector");
       await fillControl(cdp, ".exam-dialog-modal input[required]", "E2E Quiz Dersi");
+      await clickButtonText(cdp, "Her gün hatırlat", ".ack-reminder-modes");
       await clickSelector(cdp, '.exam-dialog-modal button[type="submit"]', "Quiz kaydet");
       await waitFor(cdp, `!document.querySelector(".exam-dialog-modal")`, "Sınav Ekle modalı kapanması");
-      await waitFor(cdp, `document.body.innerText.includes("E2E Quiz Dersi")`, "yeni quiz görünürlüğü");
+      await waitFor(cdp, `document.body.innerText.includes("E2E Quiz Dersi") && document.body.innerText.includes("Son 1 hafta her gün")`, "yeni quiz ve günlük hatırlatma görünürlüğü");
     }),
   );
 
@@ -314,9 +315,10 @@ async function runMobileFlows(cdp, port) {
       await waitFor(cdp, `document.querySelector(".exam-dialog-modal")`, "Mobil Sınav Ekle modalı");
       await clickButtonText(cdp, "Quiz", ".exam-type-selector");
       await fillControl(cdp, ".exam-dialog-modal input[required]", "Mobil E2E Quiz");
+      await clickButtonText(cdp, "Her gün hatırlat", ".ack-reminder-modes");
       await clickSelector(cdp, '.exam-dialog-modal button[type="submit"]', "Mobil quiz kaydet");
       await waitFor(cdp, `!document.querySelector(".exam-dialog-modal")`, "Mobil Sınav Ekle modalı kapanması");
-      await waitFor(cdp, `document.body.innerText.includes("Mobil E2E Quiz")`, "yeni mobil quiz görünürlüğü");
+      await waitFor(cdp, `document.body.innerText.includes("Mobil E2E Quiz") && document.body.innerText.includes("Son 1 hafta her gün")`, "yeni mobil quiz ve günlük hatırlatma görünürlüğü");
     }),
   );
 

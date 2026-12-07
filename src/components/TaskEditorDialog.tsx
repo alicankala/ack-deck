@@ -1,5 +1,6 @@
 import { useEffect, useRef, useState, type FormEvent } from "react";
 import { EditorDialog } from "./EditorDialog";
+import { ReminderFields } from "../../shared/ReminderFields";
 import { RecurrenceFields } from "../../shared/RecurrenceFields";
 import "../../shared/taskEditor.css";
 import { saveTaskDraft } from "../taskActions";
@@ -163,46 +164,26 @@ export function TaskEditorDialog({
           }
         />
 
-        <div className={`ack-reminder-card${draft.reminder ? " is-enabled" : ""}`}>
-          <label className={`ack-reminder-row${!canRemind ? " is-disabled" : ""}`}>
-            <span className="ack-reminder-copy">
-              <span className="ack-reminder-title">Hatırlatma</span>
-              {!canRemind && (
-                <span className="ack-reminder-sub">Hatırlatma için tarih ve saat seç</span>
-              )}
-            </span>
-            <span className="ack-switch">
-              <input
-                type="checkbox"
-                checked={draft.reminder ?? false}
-                disabled={!canRemind}
-                onChange={(event) => setDraft({ ...draft, reminder: event.target.checked })}
-              />
-              <span className="ack-switch-track" aria-hidden="true" />
-            </span>
-          </label>
-
-          {draft.reminder && (
-            <label className="ack-task-field ack-reminder-lead">
-              <span className="ack-task-label">Ne zaman hatırlat?</span>
-              <select
-                value={draft.reminderLeadMinutes ?? 0}
-                onChange={(e) => setDraft({ ...draft, reminderLeadMinutes: Number(e.target.value) })}
-              >
-                <option value="0">Görev saatinde</option>
-                <option value="15">15 dakika önce</option>
-                <option value="60">1 saat önce</option>
-                <option value="1440">1 gün önce</option>
-                {draft.reminderLeadMinutes &&
-                  ![0, 15, 60, 1440].includes(draft.reminderLeadMinutes) && (
-                    <option value={draft.reminderLeadMinutes}>
-                      {draft.reminderLeadMinutes} dakika önce
-                    </option>
-                  )}
-              </select>
-            </label>
-          )}
-        </div>
+        <ReminderFields
+          value={{
+            reminder: draft.reminder ?? false,
+            reminderLeadMinutes: draft.reminderLeadMinutes ?? 0,
+            reminderDaily: draft.reminderDaily ?? false,
+            reminderTime: draft.reminderTime ?? null,
+          }}
+          canRemind={canRemind}
+          allowDaily={!draft.recurrence}
+          defaultTime={draft.dueTime ?? undefined}
+          onChange={(next) =>
+            setDraft({
+              ...draft,
+              reminder: next.reminder,
+              reminderLeadMinutes: next.reminderLeadMinutes,
+              reminderDaily: next.reminderDaily || undefined,
+              reminderTime: next.reminderTime ?? undefined,
+            })
+          }
+        />
 
         <div className="ack-task-actions">
           <button className="ack-task-btn ack-task-btn-secondary" type="button" onClick={onClose}>

@@ -3,6 +3,7 @@ import type { CloudRecord, Mutation } from "../../shared/phone";
 import type { AttendanceEntry } from "../../shared/studyAttendance";
 import type { StudyBlock } from "../../shared/studyPrograms";
 import { MobileDormMenuCard } from "./MobileDormMenuCard";
+import { MobileMarketsStrip } from "./MobileMarketsStrip";
 import { MobileMatchCard } from "./MobileMatchCard";
 import { MobilePomodoroCard } from "./MobilePomodoroCard";
 import { MobilePrayerCard } from "./MobilePrayerCard";
@@ -76,6 +77,8 @@ export function MobileTodayView({
         weatherError={weatherError}
         onOpenWeatherModal={onOpenWeatherModal}
       />
+
+      <MobileMarketsStrip />
 
       <MobileTimelineCard
         today={today}

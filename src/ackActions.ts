@@ -1,6 +1,6 @@
 import { offerUndo } from "./recordUndo";
 import { parseSmartCapture } from "../shared/smartCapture";
-import { validLinks, validChecklist } from "../shared/productivity";
+import { validLinks, validChecklist, formatReminderLead } from "../shared/productivity";
 import { validRecurrence } from "../shared/recurrence";
 import { saveProjects } from "./projectStore";
 import { completeOccurrence } from "../shared/recurrence";
@@ -160,7 +160,7 @@ export function prepareAckProposal(input: unknown): AckProposal {
   else if (action.type === "create_task" || action.type === "update_task") {
     const candidate = { ...(current ?? {}), ...patch(action, shapes.create_task) };
     if (!isTask({ ...candidate, id: "preview", completed: false })) invalid();
-    question = (action.type === "create_task" ? "Yeni görev oluşturulsun mu?" : "Görev güncellensin mi?") + "\n" + candidate.text + "\nTarih: " + (candidate.dueDate ?? "Tarihsiz") + " · Saat: " + (candidate.dueTime ?? "Yok") + "\nProje: " + (loadProjectSnapshot().entries.find(p=>p.id===candidate.projectId)?.name ?? "Projesiz") + " · Checklist: " + ((candidate.checklist as unknown[]|undefined)?.length??0) + " adım · Hatırlatma: " + (candidate.reminder ? `${candidate.reminderLeadMinutes??0} dakika önce` : "Kapalı") + ((candidate.checklist as {text:string}[]|undefined)?.map(c=>"\n☐ "+c.text).join("")??"");
+    question = (action.type === "create_task" ? "Yeni görev oluşturulsun mu?" : "Görev güncellensin mi?") + "\n" + candidate.text + "\nTarih: " + (candidate.dueDate ?? "Tarihsiz") + " · Saat: " + (candidate.dueTime ?? "Yok") + "\nProje: " + (loadProjectSnapshot().entries.find(p=>p.id===candidate.projectId)?.name ?? "Projesiz") + " · Checklist: " + ((candidate.checklist as unknown[]|undefined)?.length??0) + " adım · Hatırlatma: " + (candidate.reminder ? formatReminderLead(Number(candidate.reminderLeadMinutes ?? 0)) : "Kapalı") + ((candidate.checklist as {text:string}[]|undefined)?.map(c=>"\n☐ "+c.text).join("")??"");
   } else if (action.type === "complete_task" || action.type === "delete_task") question = String(current?.text) + "\nGörev " + (action.type === "delete_task" ? "silinsin mi?" : "tamamlandı işaretlensin mi?");
   else if (action.type.includes("note")) question = (action.type === "delete_note" ? "Not silinsin mi?" : action.type === "create_note" ? "Yeni not oluşturulsun mu?" : "Not güncellensin mi?" + ("content" in action ? " İçeriğin tamamı aşağıdaki metinle değiştirilecek." : "")) + "\n" + String((action as { title?: string }).title ?? current?.title) + ("content" in action ? "\n" + action.content : "");
   else if (action.type.includes("archive")) {

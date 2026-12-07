@@ -1,4 +1,5 @@
 import { nextOccurrence, type Recurrence } from "../../shared/recurrence";
+import { computeNextTaskReminder } from "../../shared/taskReminders";
 import { subscriptionReminder, money, type Subscription } from "../../shared/subscriptions";
 import { calculatePrayerTimes } from "../../shared/prayerTimes";
 import { findMenuForDate, turkeyDateKey, type DormMenuRecord } from "../../shared/dormMenu";
@@ -89,7 +90,7 @@ export async function runReminders(env: Env, send = sendNotification, now = Date
     JOIN push_subscriptions p ON p.active=1 JOIN devices d ON d.id=p.device_id AND d.revoked_at IS NULL
     LEFT JOIN reminder_deliveries l ON l.generation=r.generation AND l.device_id=p.device_id
     WHERE r.active=1 AND r.due_at<=? AND (l.generation IS NULL OR (l.state='retry' AND l.retry_at<=? AND l.attempts<3))
-    ORDER BY r.due_at LIMIT 5`).bind(now,now).all<{task_id:string;kind:string;generation:string;data:string;device_id:string;subscription:string}>();
+    ORDER BY r.due_at LIMIT 5`).bind(now,now).all<{task_id:string;kind:string;generation:string;due_at:number;data:string;device_id:string;subscription:string}>();
   for (const row of rows.results) {
     if (!mobileMaster) continue;
     if (row.kind === "tasks" && !mobileTasks) continue;
@@ -102,12 +103,25 @@ export async function runReminders(env: Env, send = sendNotification, now = Date
     if (!active) { await env.DB.prepare("UPDATE reminder_deliveries SET state='cancelled' WHERE generation=? AND device_id=?").bind(row.generation,row.device_id).run(); continue; }
     try {
       const notifTitle = row.kind === "subscriptions" ? "💳 Abonelik Hatırlatması" : "📌 Görev Hatırlatması";
-      const response = await send(env,row.subscription,{ title: notifTitle, body:row.kind==="subscriptions"?`${task.name}: ${money(task.amount,task.currency)} ödeme hatırlatması` : task.text.slice(0,600), url:row.kind==="subscriptions"?"/#page=subscriptions":`/#task=${encodeURIComponent(row.task_id)}`, tag:row.generation });
+      let taskBody = row.kind === "subscriptions" ? `${task.name}: ${money(task.amount,task.currency)} ödeme hatırlatması` : task.text.slice(0,600);
+      if (row.kind === "tasks" && task.reminderDaily && task.dueDate) {
+        const curInfo = computeNextTaskReminder(task, row.due_at, null, 60 * 60000);
+        if (curInfo) taskBody = curInfo.body.slice(0, 600);
+      }
+      const response = await send(env,row.subscription,{ title: notifTitle, body: taskBody, url:row.kind==="subscriptions"?"/#page=subscriptions":`/#task=${encodeURIComponent(row.task_id)}`, tag:row.generation });
       if ([404,410].includes(response.status)) await env.DB.prepare("UPDATE push_subscriptions SET active=0 WHERE device_id=?").bind(row.device_id).run();
       // Only explicit 429/5xx responses retry. Unknown transport outcomes stay uncertain
       // instead of repeatedly dispatching a notification that may already have arrived.
       const state = response.ok ? "sent" : response.status === 429 || response.status >= 500 ? "retry" : "failed";
       await env.DB.prepare("UPDATE reminder_deliveries SET state=?,retry_at=? WHERE generation=? AND device_id=?").bind(state,now+120000,row.generation,row.device_id).run();
+      if (state === "sent" && row.kind === "tasks" && task.reminderDaily) {
+        const nextDaily = computeNextTaskReminder(task, row.due_at + 1000, row.due_at, 15 * 60000);
+        if (nextDaily) {
+          await env.DB.prepare("UPDATE reminders SET due_at=?,generation=?,active=1 WHERE task_id=? AND generation=?").bind(nextDaily.at, `${row.task_id}:daily:${nextDaily.at}`, row.task_id, row.generation).run();
+        } else {
+          await env.DB.prepare("UPDATE reminders SET active=0 WHERE task_id=? AND generation=?").bind(row.task_id, row.generation).run();
+        }
+      }
     } catch { await env.DB.prepare("UPDATE reminder_deliveries SET state='uncertain' WHERE generation=? AND device_id=?").bind(row.generation,row.device_id).run(); }
   }
 

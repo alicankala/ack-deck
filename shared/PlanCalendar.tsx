@@ -4,14 +4,14 @@ import { planAgenda, reminderText, type AgendaEvent } from "./planAgenda";
 import type { PlanEvent } from "./weeklyPlan";
 import { studyBlocks, studyConflicts, type StudyProgram } from "./studyPrograms";
 import { StudyProgramsModal } from "./StudyProgramPanel";
-import { ExamDialog } from "./ExamDialog";
+import { ExamDialog, type ExamDraft } from "./ExamDialog";
 import { loadStudyAttendance } from "./studyAttendance";
 import "./planner.css";
 
 const WEEKDAYS = ["Pzt", "Sal", "Çar", "Per", "Cum", "Cmt", "Paz"];
 
 export function isExam(text: string): boolean {
-  return text.includes("🎓") || /\[(Vize|Final|Büt|Quiz|Sınav)\]/i.test(text);
+  return text.includes("🎓") || /\[(Vize|Final|Büt|Quiz|Ödev|Sınav)\]/i.test(text);
 }
 
 export function PlanCalendar({
@@ -37,7 +37,7 @@ export function PlanCalendar({
   onEvent: (event: AgendaEvent) => void;
   onProgram?: (id: string) => void;
   onNew: (day: string) => void;
-  onSaveExam?: (exam: { type: string; course: string; date: string; time: string; room: string; notes: string; leadMinutes: number }) => Promise<void>;
+  onSaveExam?: (exam: ExamDraft) => Promise<void>;
   mobile?: boolean;
   onSaveProgram?: (program: StudyProgram) => Promise<void>;
   onDeleteProgram?: (id: string) => Promise<void>;

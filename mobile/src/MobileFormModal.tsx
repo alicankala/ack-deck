@@ -1,4 +1,5 @@
 import { useState, type FormEvent, type MutableRefObject, type ReactNode } from "react";
+import { ReminderFields } from "../../shared/ReminderFields";
 import { DeleteConfirmBar } from "../../shared/DeleteConfirmBar";
 import "../../shared/taskEditor.css";
 import type { CloudRecord, Mutation } from "../../shared/phone";
@@ -24,6 +25,10 @@ type MobileFormModalProps = {
   setReminder: (value: boolean) => void;
   reminderLead: number;
   setReminderLead: (value: number) => void;
+  reminderDaily: boolean;
+  setReminderDaily: (value: boolean) => void;
+  reminderTime: string | null;
+  setReminderTime: (value: string | null) => void;
   hasRecurrence: boolean;
   recurrenceSection: ReactNode;
   onResetFormRequestId: () => void;
@@ -60,6 +65,10 @@ export function MobileFormModal({
   setReminder,
   reminderLead,
   setReminderLead,
+  reminderDaily,
+  setReminderDaily,
+  reminderTime,
+  setReminderTime,
   hasRecurrence,
   recurrenceSection,
   onResetFormRequestId,
@@ -175,40 +184,24 @@ export function MobileFormModal({
 
               {recurrenceSection}
 
-              <div className={`ack-reminder-card${reminder ? " is-enabled" : ""}`}>
-                <label className={`ack-reminder-row${!canRemind ? " is-disabled" : ""}`}>
-                  <span className="ack-reminder-copy">
-                    <span className="ack-reminder-title">Hatırlatma</span>
-                    {!canRemind && (
-                      <span className="ack-reminder-sub">Tarih ve saat seç</span>
-                    )}
-                  </span>
-                  <span className="ack-switch">
-                    <input
-                      type="checkbox"
-                      checked={reminder}
-                      disabled={!canRemind}
-                      onChange={(e) => setReminder(e.target.checked)}
-                    />
-                    <span className="ack-switch-track" aria-hidden="true" />
-                  </span>
-                </label>
-
-                {reminder && (
-                  <label className="ack-task-field ack-reminder-lead">
-                    <span className="ack-task-label">Ne zaman hatırlat?</span>
-                    <select value={reminderLead} onChange={(e) => setReminderLead(Number(e.target.value))}>
-                      <option value="0">Görev saatinde</option>
-                      <option value="15">15 dakika önce</option>
-                      <option value="60">1 saat önce</option>
-                      <option value="1440">1 gün önce</option>
-                      {reminderLead && ![0, 15, 60, 1440].includes(reminderLead) && (
-                        <option value={reminderLead}>{reminderLead} dakika önce</option>
-                      )}
-                    </select>
-                  </label>
-                )}
-              </div>
+              <ReminderFields
+                value={{
+                  reminder,
+                  reminderLeadMinutes: reminderLead,
+                  reminderDaily,
+                  reminderTime,
+                }}
+                canRemind={canRemind}
+                allowDaily={!hasRecurrence}
+                defaultTime={time || undefined}
+                disabled={busy}
+                onChange={(next) => {
+                  setReminder(next.reminder);
+                  setReminderLead(next.reminderLeadMinutes);
+                  setReminderDaily(next.reminderDaily);
+                  setReminderTime(next.reminderTime);
+                }}
+              />
 
               {editing && confirmDelete && (
                 <DeleteConfirmBar

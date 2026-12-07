@@ -27,5 +27,23 @@ export function validChecklist(value: unknown): value is ChecklistItem[] {
         new Set(value.map(v => v.id)).size === value.length;
 }
 export function checklistProgress(items: ChecklistItem[] = []) { return { done: items.filter(v => v.completed).length, total: items.length }; }
-export const PRODUCT_FIELDS = ["projectId", "workspaceId", "sourceInboxId", "checklist", "reminderLeadMinutes"];
+export const PRODUCT_FIELDS = ["projectId", "workspaceId", "sourceInboxId", "checklist", "reminderLeadMinutes", "reminderDaily", "reminderTime"];
 export function productMetadata(value: Record<string, unknown>) { return Object.fromEntries(Object.entries(value).filter(([k]) => PRODUCT_FIELDS.includes(k))); }
+export function formatReminderLead(minutes: number): string {
+    if (!Number.isFinite(minutes) || minutes <= 0) return "Görev saatinde";
+    const m = Math.round(minutes);
+    if (m % 10080 === 0) return `${m / 10080} hafta önce`;
+    if (m % 1440 === 0) return `${m / 1440} gün önce`;
+    if (m >= 1440) {
+        const days = Math.floor(m / 1440);
+        const remH = Math.floor((m % 1440) / 60);
+        return remH > 0 ? `${days} gün ${remH} sa önce` : `${days} gün önce`;
+    }
+    if (m % 60 === 0) return `${m / 60} saat önce`;
+    if (m > 60) {
+        const hours = Math.floor(m / 60);
+        const remM = m % 60;
+        return `${hours} sa ${remM} dk önce`;
+    }
+    return `${m} dk önce`;
+}

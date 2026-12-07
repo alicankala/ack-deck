@@ -20,6 +20,7 @@ import {
 import type { CloudRecord, Mutation, PhoneTask } from "../../shared/phone";
 import type { StudyBlock, StudyProgram } from "../../shared/studyPrograms";
 import type { AttendanceEntry } from "../../shared/studyAttendance";
+import { formatReminderSummary } from "../../shared/taskReminders";
 import { Icon } from "./Icon";
 import { CollapseChevron } from "./MobileShellParts";
 
@@ -279,7 +280,7 @@ export function MobileTasksCard({
             {sortedCardTasks.map(row => {
               const task = row.data as PhoneTask;
               const isTaskDone = isOccurrenceCompleted(task);
-              const hasEarlyReminder = Boolean(task.reminder && task.reminderLeadMinutes && task.reminderLeadMinutes > 0);
+              const reminderSummary = formatReminderSummary(task);
               return (
                 <article className={`mobile-task-item ${isTaskDone ? "completed" : ""}`} key={row.id}>
                   <button
@@ -310,7 +311,7 @@ export function MobileTasksCard({
                       )}
                       {task.recurrence && " · " + (scheduleDate(task)?.split("-").reverse().join(".") ?? "")}
                       {task.reminder && " · 🔔"}
-                      {hasEarlyReminder && ` · ${task.reminderLeadMinutes} dk önce`}
+                      {reminderSummary && ` · ${reminderSummary}`}
                       {task.snoozedUntil && " · Ertelendi"}
                     </small>
                     {deleteId === row.id && (
@@ -383,8 +384,10 @@ export function MobileTasksCard({
                 dueDate: exam.date,
                 dueTime,
                 priority: "important",
-                reminder: true,
+                reminder: exam.reminder,
                 reminderLeadMinutes: exam.leadMinutes,
+                ...(exam.reminderDaily ? { reminderDaily: true } : {}),
+                ...(exam.reminderTime ? { reminderTime: exam.reminderTime } : {}),
                 timezone,
                 dueAt: zonedAt(exam.date, dueTime, timezone),
               },

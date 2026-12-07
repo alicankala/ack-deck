@@ -1,7 +1,7 @@
 import { loadStudyPrograms } from "./studyProgramStore";
 import { loadStudyReminders, pendingStudyReminders } from "./studyReminderStore";
 import { loadPrayerConfig, pendingPrayerReminders } from "./prayerStore";
-import { nextOccurrence } from "../shared/recurrence";
+import { computeNextTaskReminder } from "../shared/taskReminders";
 import { subscriptionReminder } from "../shared/subscriptions";
 import { loadSubscriptions } from "./subscriptionStore";
 import { loadNotificationPreferences } from "./notificationStore";
@@ -27,13 +27,15 @@ function clampReminderItems<T extends { text: string }>(items: T[]): T[] {
 export function pendingReminders(tasks: Task[]) {
   const now = Date.now();
   return tasks.filter(t=>!t.completed&&t.reminder&&taskDueAt(t)!==null).flatMap(task=>{
-    const lead=task.snoozedUntil?0:(task.reminderLeadMinutes??0)*60000;let due=taskDueAt(task)!-lead;const delivered=Number(task.remindedFor?.split("|")[1]);
-    if(task.recurrence&&delivered>=due){const next=nextOccurrence(task.recurrence,Math.max(delivered+lead,now+lead-1));if(!next)return [];due=next.at-lead;}
-    if(task.remindedFor===task.id+"|"+due)return [];
-    if(due < now - 15 * 60000) return [];
-    const text = clampReminderText(task.text);
+    const deliveredRaw = Number(task.remindedFor?.split("|")[1]);
+    const delivered = Number.isFinite(deliveredRaw) ? deliveredRaw : null;
+    const computed = computeNextTaskReminder({ ...task, dueAt: taskDueAt(task) }, now, delivered);
+    if (!computed) return [];
+    if (task.remindedFor === task.id + "|" + computed.at) return [];
+    if (computed.at < now - 15 * 60000) return [];
+    const text = clampReminderText(computed.body);
     if (!text) return [];
-    return [{id:task.id,text,dueAt:due}];
+    return [{ id: task.id, text, dueAt: computed.at }];
   });
 }
 export function useReminders(onError: (message: string) => void) {

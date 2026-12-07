@@ -261,6 +261,109 @@
   color: var(--app-muted, #94a3b8);
 }
 
+.ack-reminder-header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.5rem;
+  flex-wrap: wrap;
+}
+
+.ack-reminder-modes {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 0.35rem;
+  padding: 0.22rem;
+  border-radius: 10px;
+  background: var(--app-field, rgba(15, 23, 35, 0.72));
+  border: 1px solid var(--app-border, rgba(148, 163, 184, 0.16));
+}
+
+.ack-reminder-modes.is-two-col {
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+}
+
+.ack-reminder-modes.is-disabled {
+  opacity: 0.58;
+  cursor: not-allowed;
+}
+
+.ack-reminder-mode-btn {
+  min-width: 0;
+  min-height: 34px;
+  padding: 0.32rem 0.45rem;
+  border-radius: 8px;
+  border: 1px solid transparent;
+  background: transparent;
+  color: var(--app-muted, #94a3b8);
+  font: inherit;
+  font-size: 0.76rem;
+  font-weight: 600;
+  line-height: 1.2;
+  cursor: pointer;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  transition: background 0.14s ease, color 0.14s ease, border-color 0.14s ease;
+}
+
+.ack-reminder-mode-btn:hover:not(:disabled) {
+  color: var(--app-text, #f1f5f9);
+  background: var(--app-control, rgba(255, 255, 255, 0.05));
+}
+
+.ack-reminder-mode-btn.is-active {
+  background: var(--app-accent-soft, rgba(56, 189, 248, 0.16));
+  border-color: var(--app-accent-border, rgba(56, 189, 248, 0.45));
+  color: var(--app-accent, #38bdf8);
+}
+
+.ack-reminder-mode-btn:disabled {
+  cursor: not-allowed;
+}
+
+.ack-reminder-controls {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 0.65rem;
+  padding-top: 0.55rem;
+  border-top: 1px solid var(--app-border, rgba(148, 163, 184, 0.12));
+  min-width: 0;
+}
+
+.ack-reminder-controls.has-clock {
+  grid-template-columns: minmax(0, 1.35fr) minmax(0, 0.95fr);
+}
+
+.ack-reminder-controls select,
+.ack-reminder-controls input[type="time"] {
+  width: 100%;
+  min-width: 0;
+  min-height: 40px;
+  padding: 0.48rem 0.72rem;
+  border-radius: 10px;
+  border: 1px solid var(--app-border, rgba(148, 163, 184, 0.2));
+  background: var(--app-field, rgba(15, 23, 35, 0.72));
+  color: var(--app-text, #f1f5f9);
+  font: inherit;
+  font-size: 0.88rem;
+  box-sizing: border-box;
+}
+
+.ack-reminder-controls select:focus,
+.ack-reminder-controls input[type="time"]:focus {
+  outline: none;
+  border-color: var(--app-accent, #38bdf8);
+  box-shadow: 0 0 0 3px var(--app-accent-soft, rgba(56, 189, 248, 0.16));
+}
+
+.ack-reminder-hint {
+  margin: 0;
+  font-size: 0.72rem;
+  line-height: 1.35;
+  color: var(--app-muted, #94a3b8);
+}
+
 .ack-switch {
   position: relative;
   display: inline-flex;
@@ -418,6 +521,12 @@
 @media (max-width: 480px) {
   .ack-recurrence-ending.has-extra {
     grid-template-columns: minmax(0, 1fr);
+  }
+
+  .ack-reminder-controls select,
+  .ack-reminder-controls input[type="time"] {
+    font-size: 16px !important;
+    min-height: 44px;
   }
 }
 

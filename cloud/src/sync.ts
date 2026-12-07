@@ -1,4 +1,5 @@
 import { subscriptionReminder, type Subscription } from "../../shared/subscriptions";
+import { computeNextTaskReminder } from "../../shared/taskReminders";
 import type { PhoneTask } from "../../shared/phone";
 import { validMutation, type Mutation } from "../../shared/phone";
 import { ApiError, hash } from "./security";
@@ -36,7 +37,7 @@ export async function mutate(env: Env, actor: Actor, input: unknown, schema = "3
     const current=await env.DB.prepare("SELECT * FROM records WHERE kind='tasks' AND id=?").bind(mutation.id).first<RecordRow>();
     if(current?.data&&JSON.parse(current.data).recurrence)return {conflict:true,record:recordView(current)};
   }
-  if(!["3","4","5","6"].includes(schema)&&!mutation.deleted&&["tasks","notes"].includes(mutation.kind)){const current=await env.DB.prepare("SELECT * FROM records WHERE kind=? AND id=?").bind(mutation.kind,mutation.id).first<RecordRow>();if(current?.data){const stored=JSON.parse(current.data),metadata=Object.fromEntries(Object.entries(stored).filter(([key])=>["projectId","workspaceId","sourceInboxId","checklist","reminderLeadMinutes","attachments"].includes(key)));mutation.data={...mutation.data!,...metadata};}}
+  if(!["3","4","5","6"].includes(schema)&&!mutation.deleted&&["tasks","notes"].includes(mutation.kind)){const current=await env.DB.prepare("SELECT * FROM records WHERE kind=? AND id=?").bind(mutation.kind,mutation.id).first<RecordRow>();if(current?.data){const stored=JSON.parse(current.data),metadata=Object.fromEntries(Object.entries(stored).filter(([key])=>["projectId","workspaceId","sourceInboxId","checklist","reminderLeadMinutes","reminderDaily","reminderTime","attachments"].includes(key)));mutation.data={...mutation.data!,...metadata};}}
   const now = Date.now(), version = mutation.baseVersion + 1, data = mutation.data ? JSON.stringify(mutation.data) : null;
   const table=mutation.kind==="pomodoroLogs"?"pomodoro_logs":mutation.kind==="mediaItems"?"media_items":mutation.kind==="studyAttendance"?"study_attendance":mutation.kind==="prayerLogs"?"prayer_logs":mutation.kind==="studyPrograms"?"study_programs":mutation.kind==="subscriptions"?"subscriptions":mutation.kind==="projects"?"projects":"records";
   const write = mutation.baseVersion === 0
@@ -49,11 +50,13 @@ export async function mutate(env: Env, actor: Actor, input: unknown, schema = "3
     const task=mutation.kind==="tasks"?mutation.data as PhoneTask|null:null;
     const subscription=mutation.kind==="subscriptions"?mutation.data as Subscription|null:null;
     const payment=subscription?subscriptionReminder(subscription):null;
-    const active=!mutation.deleted&&(task?!!task.reminder&&!task.completed:!!payment);
+    const computedTask=task&&task.reminder&&!task.completed?computeNextTaskReminder(task,now,null,task.reminderDaily?15*60000:Number.MAX_SAFE_INTEGER):null;
+    const active=!mutation.deleted&&(task?!!computedTask:!!payment);
     const occurrence=task?.occurrenceAt??task?.dueAt??payment?.paymentAt??0;
     const reminderId=mutation.kind==="subscriptions"?"subscription:"+mutation.id:mutation.id;
-    const generation=task?.recurrence?mutation.id+":occ:"+occurrence+(task.snoozedUntil?":snooze:"+task.snoozedUntil:""):subscription?reminderId+":occ:"+occurrence:mutation.id+":"+version;
-    statements.push(env.DB.prepare("INSERT INTO reminders(task_id,generation,due_at,timezone,active,kind,occurrence_at) SELECT ?,?,?,?,?,?,? WHERE changes()=1 ON CONFLICT(task_id) DO UPDATE SET generation=excluded.generation,due_at=excluded.due_at,timezone=excluded.timezone,active=excluded.active,kind=excluded.kind,occurrence_at=excluded.occurrence_at").bind(reminderId,generation,task?.snoozedUntil??(task?.dueAt!=null?task.dueAt-(task.reminderLeadMinutes??0)*60000:payment?.at??0),task?.timezone??subscription?.timezone??"UTC",Number(active),mutation.kind,occurrence));
+    const generation=task?.recurrence?mutation.id+":occ:"+occurrence+(task.snoozedUntil?":snooze:"+task.snoozedUntil:""):task?.reminderDaily&&computedTask?mutation.id+":daily:"+computedTask.at:subscription?reminderId+":occ:"+occurrence:mutation.id+":"+version;
+    const scheduledAt=computedTask?.at??payment?.at??0;
+    statements.push(env.DB.prepare("INSERT INTO reminders(task_id,generation,due_at,timezone,active,kind,occurrence_at) SELECT ?,?,?,?,?,?,? WHERE changes()=1 ON CONFLICT(task_id) DO UPDATE SET generation=excluded.generation,due_at=excluded.due_at,timezone=excluded.timezone,active=excluded.active,kind=excluded.kind,occurrence_at=excluded.occurrence_at").bind(reminderId,generation,scheduledAt,task?.timezone??subscription?.timezone??"UTC",Number(active),mutation.kind,occurrence));
   }
   const response = { record: { kind: mutation.kind, id: mutation.id, version, data: mutation.data, deleted: mutation.deleted, updatedAt: now } };
   statements.push(env.DB.prepare("INSERT INTO mutations(id,actor,request_hash,response,created_at) SELECT ?,?,?,?,? WHERE changes()=1").bind(mutation.mutationId,actor.id,requestHash,JSON.stringify(response),now));

@@ -1,9 +1,10 @@
 import { captureDeleted } from "./trashStore";
 import { recordChanges } from "./activityStore";
 import { validLinks, validChecklist, type ChecklistItem, type RecordLinks } from "../shared/productivity";
+import { computeNextTaskReminder, validReminderTime } from "../shared/taskReminders";
 import { validRecurrence, zonedAt, type Recurrence } from "../shared/recurrence";
 import { filterTaskItems } from "../shared/taskFilters";
-export type Task = RecordLinks & { checklist?: ChecklistItem[]; reminderLeadMinutes?: number; id: string; text: string; completed: boolean; dueDate?: string | null; dueTime?: string | null; priority?: "normal" | "important"; reminder?: boolean; recurrence?: Recurrence | null; dueAt?: number | null; occurrenceAt?: number | null; lastCompletedAt?: number | null; snoozedUntil?: number | null; timezone?: string; remindedFor?: string | null };
+export type Task = RecordLinks & { checklist?: ChecklistItem[]; reminderLeadMinutes?: number; reminderDaily?: boolean; reminderTime?: string | null; id: string; text: string; completed: boolean; dueDate?: string | null; dueTime?: string | null; priority?: "normal" | "important"; reminder?: boolean; recurrence?: Recurrence | null; dueAt?: number | null; occurrenceAt?: number | null; lastCompletedAt?: number | null; snoozedUntil?: number | null; timezone?: string; remindedFor?: string | null };
 export type TaskLoad = { entries: Task[]; preserved: unknown[]; locked: boolean; warning: string | null };
 const KEY = "ack-deck.tasks.v1";
 // Retained only to read old user data safely; the obsolete project folder is never accessed.
@@ -17,7 +18,7 @@ export const validTaskTime = (value: unknown): value is string => typeof value =
 export const isTask = (value: unknown): value is Task => {
   if (!value || typeof value !== "object") return false;
   const task = value as Partial<Task>;
-  return validLinks(task as Record<string, unknown>) && (task.checklist === undefined || validChecklist(task.checklist)) && (task.reminderLeadMinutes === undefined || Number.isInteger(task.reminderLeadMinutes) && task.reminderLeadMinutes >= 0 && task.reminderLeadMinutes <= 10080) && typeof task.id === "string" && !!task.id && typeof task.text === "string" && typeof task.completed === "boolean" &&
+  return validLinks(task as Record<string, unknown>) && (task.checklist === undefined || validChecklist(task.checklist)) && (task.reminderLeadMinutes === undefined || Number.isInteger(task.reminderLeadMinutes) && task.reminderLeadMinutes >= 0 && task.reminderLeadMinutes <= 10080) && (task.reminderDaily === undefined || typeof task.reminderDaily === "boolean") && (task.reminderTime == null || validReminderTime(task.reminderTime)) && typeof task.id === "string" && !!task.id && typeof task.text === "string" && typeof task.completed === "boolean" &&
     (task.dueDate == null || validTaskDate(task.dueDate)) && (task.dueTime == null || validTaskTime(task.dueTime)) &&
     (task.priority === undefined || task.priority === "normal" || task.priority === "important") &&
     (task.reminder === undefined || typeof task.reminder === "boolean") &&
@@ -52,7 +53,7 @@ export function taskDueAt(task: Task): number | null {
   const date = new Date(task.dueDate + "T" + task.dueTime + ":00");
   return Number.isFinite(date.getTime()) && localDateKey(date) === task.dueDate && `${String(date.getHours()).padStart(2, "0")}:${String(date.getMinutes()).padStart(2, "0")}` === task.dueTime ? date.getTime() : null;
 }
-export function reminderKey(task: Task): string | null { const due = taskDueAt(task); return due === null ? null : task.id + "|" + (due-(task.snoozedUntil?0:(task.reminderLeadMinutes??0)*60000)); }
+export function reminderKey(task: Task): string | null { const due = taskDueAt(task); if (due === null) return null; const computed = computeNextTaskReminder({ ...task, dueAt: due, reminder: true }, Date.now(), null, Number.MAX_SAFE_INTEGER); return task.id + "|" + (computed?.at ?? (due - (task.snoozedUntil ? 0 : (task.reminderLeadMinutes ?? 0) * 60000))); }
 export type TaskFilter = "all" | "today" | "upcoming" | "undated" | "completed" | "lessons";
 export function filterTasks(tasks: Task[], filter: TaskFilter, today = localDateKey()): Task[] {
   return filterTaskItems(tasks, filter, today);

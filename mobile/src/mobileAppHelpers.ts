@@ -87,10 +87,12 @@ export function buildTaskMutationData(params: {
   time: string;
   reminder: boolean;
   reminderLead: number;
+  reminderDaily?: boolean;
+  reminderTime?: string | null;
   projectId: string;
   recurrence: Recurrence | null;
 }): PhoneTask {
-  const { editing, title, date, time, reminder, reminderLead, projectId, recurrence } = params;
+  const { editing, title, date, time, reminder, reminderLead, reminderDaily = false, reminderTime = null, projectId, recurrence } = params;
   const previous = editing?.data as PhoneTask | undefined;
   const changed =
     JSON.stringify(recurrence) !== JSON.stringify(previous?.recurrence ?? null) ||
@@ -116,6 +118,8 @@ export function buildTaskMutationData(params: {
     checklist: previous?.checklist ?? [],
     projectId: projectId || null,
     reminderLeadMinutes: reminderLead,
+    reminderDaily: !rule && reminder && reminderDaily ? true : undefined,
+    reminderTime: !rule && reminder && (reminderDaily || reminderLead >= 1440) && reminderTime ? reminderTime : undefined,
     text: title.trim(),
     completed: rule && changed ? false : editing?.data && "completed" in editing.data ? editing.data.completed : false,
     dueDate: first?.date ?? (date || null),

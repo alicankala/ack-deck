@@ -1,4 +1,18 @@
 import { useState, useRef, useEffect, type FormEvent } from "react";
+import { ReminderFields, type ReminderConfig } from "./ReminderFields";
+
+export type ExamDraft = {
+  type: string;
+  course: string;
+  date: string;
+  time: string;
+  room: string;
+  notes: string;
+  reminder: boolean;
+  leadMinutes: number;
+  reminderDaily: boolean;
+  reminderTime: string | null;
+};
 
 export function ExamDialog({
   open,
@@ -9,24 +23,21 @@ export function ExamDialog({
   open: boolean;
   initialDate?: string;
   onClose: () => void;
-  onSave: (exam: {
-    type: string;
-    course: string;
-    date: string;
-    time: string;
-    room: string;
-    notes: string;
-    leadMinutes: number;
-  }) => Promise<void>;
+  onSave: (exam: ExamDraft) => Promise<void>;
 }) {
   const dialog = useRef<HTMLDialogElement>(null);
-  const [examType, setExamType] = useState<"Vize" | "Final" | "Büt" | "Quiz" | "Sınav">("Vize");
+  const [examType, setExamType] = useState<"Vize" | "Final" | "Büt" | "Quiz" | "Ödev">("Vize");
   const [course, setCourse] = useState("");
   const [date, setDate] = useState(() => initialDate || new Date().toISOString().slice(0, 10));
   const [time, setTime] = useState("10:00");
   const [room, setRoom] = useState("");
   const [notes, setNotes] = useState("");
-  const [leadMinutes, setLeadMinutes] = useState(1440); // 1 day before
+  const [reminderCfg, setReminderCfg] = useState<ReminderConfig>({
+    reminder: true,
+    reminderLeadMinutes: 1440,
+    reminderDaily: false,
+    reminderTime: "10:00",
+  });
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState("");
 
@@ -61,7 +72,10 @@ export function ExamDialog({
         time,
         room: room.trim(),
         notes: notes.trim(),
-        leadMinutes,
+        reminder: reminderCfg.reminder,
+        leadMinutes: reminderCfg.reminderLeadMinutes,
+        reminderDaily: reminderCfg.reminderDaily,
+        reminderTime: reminderCfg.reminderTime,
       });
       onClose();
     } catch (err) {
@@ -102,12 +116,16 @@ export function ExamDialog({
           {error && <p className="planner-error">{error}</p>}
 
           <div className="exam-type-selector">
-            {(["Vize", "Final", "Büt", "Quiz", "Sınav"] as const).map((t) => (
+            {(["Vize", "Final", "Büt", "Quiz", "Ödev"] as const).map((t) => (
               <button
                 type="button"
                 key={t}
                 className={`exam-type-pill ${examType === t ? "is-active" : ""}`}
-                onClick={() => setExamType(t)}
+                onClick={() => {
+                  setExamType(t);
+                  if (t === "Ödev" && time === "10:00") setTime("23:59");
+                  else if (t !== "Ödev" && time === "23:59") setTime("10:00");
+                }}
               >
                 {t}
               </button>
@@ -129,7 +147,7 @@ export function ExamDialog({
 
             <div className="study-date-fields">
               <label>
-                <span>Sınav Tarihi *</span>
+                <span>{examType === "Ödev" ? "Son Teslim Tarihi *" : "Sınav Tarihi *"}</span>
                 <input
                   type="date"
                   required
@@ -148,31 +166,25 @@ export function ExamDialog({
               </label>
             </div>
 
-            <div className="study-time-fields">
-              <label>
-                <span>Sınav Salonu / Konum</span>
-                <input
-                  type="text"
-                  value={room}
-                  onChange={(e) => setRoom(e.target.value)}
-                  placeholder="örn. D204, Amfi 1"
-                  maxLength={60}
-                />
-              </label>
-              <label>
-                <span>Hatırlatma</span>
-                <select
-                  value={leadMinutes}
-                  onChange={(e) => setLeadMinutes(Number(e.target.value))}
-                >
-                  <option value={1440}>1 gün önce</option>
-                  <option value={120}>2 saat önce</option>
-                  <option value={60}>1 saat önce</option>
-                  <option value={15}>15 dakika önce</option>
-                  <option value={0}>Sınav anında</option>
-                </select>
-              </label>
-            </div>
+            <label>
+              <span>{examType === "Ödev" ? "Teslim Yeri / Platform" : "Sınav Salonu / Konum"}</span>
+              <input
+                type="text"
+                value={room}
+                onChange={(e) => setRoom(e.target.value)}
+                placeholder={examType === "Ödev" ? "örn. Teams, OYS, Moodle" : "örn. D204, Amfi 1"}
+                maxLength={60}
+              />
+            </label>
+
+            <ReminderFields
+              value={reminderCfg}
+              canRemind={Boolean(date && time)}
+              allowDaily={true}
+              defaultTime={time}
+              disabled={busy}
+              onChange={setReminderCfg}
+            />
 
             <label>
               <span>Notlar / Gereksinimler</span>

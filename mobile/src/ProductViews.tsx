@@ -4,6 +4,7 @@ import { useRef, useState } from "react";
 import type { CloudRecord, Mutation, PhoneTask, PhoneNote, PhoneProject } from "../../shared/phone";
 import { parseSmartCapture } from "../../shared/smartCapture";
 import { todaySummary, weeklyPlan, monthlyPlan } from "../../shared/weeklyPlan";
+import { formatReminderLead } from "../../shared/productivity";
 import { zonedAt } from "../../shared/recurrence";
 import type { Subscription } from "../../shared/subscriptions";
 export function MobileSmartCapture({ records: _records, onSave }: {
@@ -34,7 +35,7 @@ export function MobileSmartCapture({ records: _records, onSave }: {
         running.current = false;
         setBusy(false);
     } }
-    return <section className="mobile-smart-capture"><form onSubmit={e => { e.preventDefault(); const candidate=parseSmartCapture(text,[]);setDraft(candidate);setPreview(true);setError(candidate ? "" : "Tarihli görev veya ‘not al: …’ yaz. Belirsiz komutta normal Görev/Not eklemeyi kullan."); }}><label className="sr-only" htmlFor="smart-capture">Tek satır hızlı yakalama</label><input id="smart-capture" value={text} placeholder="Yarın 14:00 kargoyu ara…" maxLength={2000} disabled={busy} onChange={e => { setText(e.target.value); setPreview(false); requestId.current = crypto.randomUUID(); }}/><button aria-label="Hızlı ekleme taslağını önizle" disabled={!text.trim() || busy}>→</button></form>{preview && draft && <div className="capture-preview"><strong>{draft.kind === "task" ? draft.text : draft.title}</strong>{draft.kind === "task" && <p>{draft.dueDate ?? "Tarihsiz"} {draft.dueTime ?? ""}{draft.reminder && ` · ${draft.reminderLeadMinutes ?? 0} dakika önce hatırlat`}{draft.recurrence && " · Tekrar eder"}</p>}<button disabled={busy} onClick={() => void create()}>{busy ? "Kaydediliyor…" : "Oluştur"}</button><button disabled={busy} onClick={() => setPreview(false)}>Vazgeç</button></div>}{error && <p role="alert" className="error">{error}</p>}</section>;
+    return <section className="mobile-smart-capture"><form onSubmit={e => { e.preventDefault(); const candidate=parseSmartCapture(text,[]);setDraft(candidate);setPreview(true);setError(candidate ? "" : "Tarihli görev veya ‘not al: …’ yaz. Belirsiz komutta normal Görev/Not eklemeyi kullan."); }}><label className="sr-only" htmlFor="smart-capture">Tek satır hızlı yakalama</label><input id="smart-capture" value={text} placeholder="Yarın 14:00 kargoyu ara…" maxLength={2000} disabled={busy} onChange={e => { setText(e.target.value); setPreview(false); requestId.current = crypto.randomUUID(); }}/><button aria-label="Hızlı ekleme taslağını önizle" disabled={!text.trim() || busy}>→</button></form>{preview && draft && <div className="capture-preview"><strong>{draft.kind === "task" ? draft.text : draft.title}</strong>{draft.kind === "task" && <p>{draft.dueDate ?? "Tarihsiz"} {draft.dueTime ?? ""}{draft.reminder && ` · ${formatReminderLead(draft.reminderLeadMinutes ?? 0)} hatırlat`}{draft.recurrence && " · Tekrar eder"}</p>}<button disabled={busy} onClick={() => void create()}>{busy ? "Kaydediliyor…" : "Oluştur"}</button><button disabled={busy} onClick={() => setPreview(false)}>Vazgeç</button></div>}{error && <p role="alert" className="error">{error}</p>}</section>;
 }
 export function MobileTodaySummary({ records, inbox, onPage }: {
     records: CloudRecord[];
@@ -69,6 +70,8 @@ export function MobileWeek({ records, onOpen, onNew, onSave, disabled = false, g
     onSaveExam={async exam => {
       const draftId = crypto.randomUUID();
       const text = `🎓 [${exam.type}] ${exam.course}${exam.room ? ` (${exam.room})` : ""}${exam.notes ? ` - ${exam.notes}` : ""}`;
+      const timezone = Intl.DateTimeFormat().resolvedOptions().timeZone || "Europe/Istanbul";
+      const dueTime = exam.time || "10:00";
       await onSave({
         mutationId: draftId,
         kind: "tasks",
@@ -79,12 +82,14 @@ export function MobileWeek({ records, onOpen, onNew, onSave, disabled = false, g
           text,
           completed: false,
           dueDate: exam.date,
-          dueTime: exam.time,
+          dueTime,
           priority: "important",
-          reminder: true,
+          reminder: exam.reminder,
           reminderLeadMinutes: exam.leadMinutes,
-          dueAt: null,
-          timezone: Intl.DateTimeFormat().resolvedOptions().timeZone,
+          ...(exam.reminderDaily ? { reminderDaily: true } : {}),
+          ...(exam.reminderTime ? { reminderTime: exam.reminderTime } : {}),
+          dueAt: zonedAt(exam.date, dueTime, timezone),
+          timezone,
         },
       });
     }}

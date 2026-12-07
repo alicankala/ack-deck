@@ -9,7 +9,7 @@ import { validSubscription, type Subscription } from "./subscriptions";
 export const MAX_ATTACHMENT = 10 * 1024 * 1024;
 export const RETENTION_SECONDS = 30 * 24 * 60 * 60;
 export type Kind = "tasks" | "notes" | "subscriptions" | "projects" | "studyPrograms" | "prayerLogs" | "mediaItems" | "studyAttendance" | "pomodoroLogs";
-export type PhoneTask = RecordLinks & { checklist?:ChecklistItem[]; reminderLeadMinutes?:number; text: string; completed: boolean; dueDate: string | null; dueTime: string | null; priority: "normal" | "important"; reminder: boolean; dueAt: number | null; timezone: string; recurrence?: Recurrence | null; occurrenceAt?: number | null; lastCompletedAt?: number | null; snoozedUntil?: number | null };
+export type PhoneTask = RecordLinks & { checklist?:ChecklistItem[]; reminderLeadMinutes?:number; reminderDaily?:boolean; reminderTime?:string | null; text: string; completed: boolean; dueDate: string | null; dueTime: string | null; priority: "normal" | "important"; reminder: boolean; dueAt: number | null; timezone: string; recurrence?: Recurrence | null; occurrenceAt?: number | null; lastCompletedAt?: number | null; snoozedUntil?: number | null };
 export type PhoneNote = RecordLinks & { attachments?:AttachmentReference[]; title: string; content: string; updatedAt: number };
 export type PhoneProject = {name:string;description:string;nextStep:string;workspaceId:string|null;inboxIds:string[]};
 export function validProject(v:unknown):v is PhoneProject{return object(v)&&exact(v,["name","description","nextStep","workspaceId","inboxIds"])&&text(v.name,160,true)&&text(v.description,2000)&&text(v.nextStep,500)&&(v.workspaceId===null||id(v.workspaceId))&&Array.isArray(v.inboxIds)&&v.inboxIds.length<=200&&v.inboxIds.every(id)&&new Set(v.inboxIds).size===v.inboxIds.length&&![v.name,v.description,nextStepCheck(v.nextStep)].some(s=>/[A-Za-z]:[\\/]|\\\\/.test(String(s)));}
@@ -23,8 +23,10 @@ export const id = (value: unknown): value is string => typeof value === "string"
 export const text = (value: unknown, max: number, required = false): value is string => typeof value === "string" && value.length <= max && (!required || !!value.trim()) && !/AIza[\w-]{30,}/.test(value);
 export const timestamp = (value: unknown): value is number => typeof value === "number" && Number.isSafeInteger(value) && value >= 0 && value <= 8.64e15;
 export function validTask(value: unknown): value is PhoneTask {
-  if (!object(value) || !exact(Object.fromEntries(Object.entries(value).filter(([key])=>!["recurrence","occurrenceAt","lastCompletedAt","snoozedUntil","checklist","projectId","workspaceId","sourceInboxId","reminderLeadMinutes"].includes(key))), ["text", "completed", "dueDate", "dueTime", "priority", "reminder", "dueAt", "timezone"])) return false;
+  if (!object(value) || !exact(Object.fromEntries(Object.entries(value).filter(([key])=>!["recurrence","occurrenceAt","lastCompletedAt","snoozedUntil","checklist","projectId","workspaceId","sourceInboxId","reminderLeadMinutes","reminderDaily","reminderTime"].includes(key))), ["text", "completed", "dueDate", "dueTime", "priority", "reminder", "dueAt", "timezone"])) return false;
   if (!validLinks(value) || value.checklist!==undefined&&!validChecklist(value.checklist) || value.reminderLeadMinutes!==undefined&&(!Number.isInteger(value.reminderLeadMinutes)||Number(value.reminderLeadMinutes)<0||Number(value.reminderLeadMinutes)>10080))return false;
+  if (value.reminderDaily!==undefined&&typeof value.reminderDaily!=="boolean") return false;
+  if (value.reminderTime!==undefined&&value.reminderTime!==null&&(typeof value.reminderTime!=="string"||!/^(?:[01]\d|2[0-3]):[0-5]\d$/.test(value.reminderTime))) return false;
   if (!text(value.text, 2000, true) || typeof value.completed !== "boolean" || !["normal", "important"].includes(String(value.priority)) || typeof value.reminder !== "boolean" || !text(value.timezone, 100, true)) return false;
   try { new Intl.DateTimeFormat("tr", { timeZone: value.timezone }); } catch { return false; }
   if (value.dueDate !== null) {

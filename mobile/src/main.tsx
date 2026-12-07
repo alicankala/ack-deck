@@ -47,7 +47,7 @@ function App() {
     weather, weatherError, weatherModalOpen, setWeatherModalOpen, form, setForm, editing,
     title, setTitle, content, setContent, date, setDate, time, setTime,
     reminder, setReminder, recurrence, setRecurrence, subscriptionDraft, setSubscriptionDraft,
-    reminderLead, setReminderLead, undo, setUndo, notesTab, setNotesTab, sendTab, setSendTab,
+    reminderLead, setReminderLead, reminderDaily, setReminderDaily, reminderTime, setReminderTime, undo, setUndo, notesTab, setNotesTab, sendTab, setSendTab,
     studyReminders, updateStudyReminder, formRequestId, sending, inboxLoaded, sendFeedback,
     setSendFeedback, selectedFile, setSelectedFile, code, setCode, name, setName,
     online, push, setPush, isLocked, setIsLocked, inbox, setInbox,
@@ -476,6 +476,10 @@ function App() {
           setReminder={setReminder}
           reminderLead={reminderLead}
           setReminderLead={setReminderLead}
+          reminderDaily={reminderDaily}
+          setReminderDaily={setReminderDaily}
+          reminderTime={reminderTime}
+          setReminderTime={setReminderTime}
           hasRecurrence={Boolean(recurrence)}
           recurrenceSection={
             <RecurrenceFields
