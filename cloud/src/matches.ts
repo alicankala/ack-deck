@@ -18,7 +18,26 @@ type SporekraniRawMatch = {
   channels?: Array<number | string | { name?: string }>;
 };
 
-const EXCLUDED_TEAM_OR_LEAGUE_RE = /\b(u21|u20|u19|u18|u17|u16|u15|u14|ümit|umit|gençlik|genclik|kadın|kadin|espor|tefl|ampute|futsal|regions\s+cup|amatör|amator|plaj|beach|rezerv)\b/i;
+
+function foldTurkishAscii(input: string): string {
+  return input
+    .toLocaleLowerCase("tr-TR")
+    .replace(/ç/g, "c")
+    .replace(/ğ/g, "g")
+    .replace(/ı/g, "i")
+    .replace(/ö/g, "o")
+    .replace(/ş/g, "s")
+    .replace(/ü/g, "u")
+    .normalize("NFD")
+    .replace(/[\u0300-\u036f]/g, "");
+}
+
+const NON_SENIOR_MATCH_RE =
+  /(?:\b(?:u-?2[0-3]|u-?1[0-9]|umit|genclik|kadin\w*|bayan\w*|women\w*|woman|female|ladies|girls|youth|junior|altyapi|akademi|rezerv|paf|espor\w*|e-spor\w*|tefl|ampute|futsal|regions\s+cup|amator\w*|plaj|beach|tekerlekli|engelli|isitme|basketbol|voleybol|hentbol|sutopu)\b|\(\s*(?:k|w|kadin\w*|bayan\w*)\s*\)|\b(?:galatasaray|turkiye)\s+b\b)/i;
+
+function isExcludedNonSeniorMatch(text: string): boolean {
+  return NON_SENIOR_MATCH_RE.test(foldTurkishAscii(text));
+}
 
 const TR_MONTH_MAP: Record<string, string> = {
   ocak: "01",
@@ -79,7 +98,7 @@ export function parseSporxMatches(html: string, team: MatchTeamKey): MatchItem[]
     if (teamNames.length < 2) continue;
     const [home, away] = teamNames;
     if (!home || !away) continue;
-    if (EXCLUDED_TEAM_OR_LEAGUE_RE.test(`${league} ${home} ${away}`)) continue;
+    if (isExcludedNonSeniorMatch(`${league} ${home} ${away}`)) continue;
 
     const scoreRaw = body.match(/class="fixture-score"[^>]*>([\s\S]*?)<\/span>/i)?.[1];
     const score = scoreRaw ? stripTags(scoreRaw) : "-";
@@ -189,7 +208,7 @@ export function parseSporekraniMatches(html: string, team: MatchTeamKey): MatchI
     const name = (raw.name ?? "").trim();
     if (!home || !away) continue;
 
-    if (EXCLUDED_TEAM_OR_LEAGUE_RE.test(`${league} ${name} ${home} ${away}`)) continue;
+    if (isExcludedNonSeniorMatch(`${league} ${name} ${home} ${away}`)) continue;
 
     if (team === "galatasaray") {
       const isSeniorGsId = raw.home_id === 5859 || raw.away_id === 5859;

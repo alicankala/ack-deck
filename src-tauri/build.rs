@@ -18,7 +18,6 @@ fn main() {
             "save_qr_png",
             "local_ip_info",
             "public_ip_info",
-            "footer_rates",
             "footer_weather",
             "geocode_city",
             "read_file_entry",

@@ -1,6 +1,16 @@
 import { invoke } from "@tauri-apps/api/core";
+import {
+  MARKET_RATES_TTL_MS,
+  fetchMarketRates,
+  isMarketRatesFresh,
+  loadMarketRatesCache,
+  type MarketRate,
+  type MarketRatesPayload,
+} from "../shared/marketRates";
 const KEY = "ack-deck.weather-city.v1";
 export const FOOTER_REFRESH_MS = 15 * 60 * 1000;
+export const RATES_REFRESH_MS = MARKET_RATES_TTL_MS;
+export { isMarketRatesFresh, loadMarketRatesCache };
 export type HourlyForecast = { time: string; temperature: number; code: number; precipProb?: number | null };
 export type Weather = {
   city: string;
@@ -13,14 +23,8 @@ export type Weather = {
   tempMin?: number;
   hourly?: HourlyForecast[];
 };
-export type RateItem = {
-  code: string;
-  buying: number;
-  selling: number;
-  changePercent?: number | null;
-  sparkline?: number[];
-};
-export type Rates = { date: string; rates: RateItem[] };
+export type RateItem = MarketRate;
+export type Rates = MarketRatesPayload;
 
 const RATE_HISTORY_KEY = "ack-deck.rate-history.v1";
 export type RateHistoryMap = Record<string, { at: number; value: number }[]>;
@@ -71,7 +75,7 @@ export function saveWeatherCity(city: string): boolean {
   } catch { return false; }
 }
 export const fetchWeather = (city: string) => invoke<Weather>("footer_weather", { city });
-export const fetchRates = () => invoke<Rates>("footer_rates");
+export const fetchRates = (options?: { force?: boolean }): Promise<Rates> => fetchMarketRates(options);
 export function weatherDescription(code: number): string {
   if (code === 0) return "Açık";
   if (code === 1) return "Az bulutlu";

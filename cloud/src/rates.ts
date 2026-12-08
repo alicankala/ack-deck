@@ -1,16 +1,18 @@
 import type { MarketRate, MarketRateCode, MarketRatesPayload } from "../../shared/marketRates";
 
 const RATES_KV_KEY = "rates:cache";
-const RATES_KV_TTL_MS = 15 * 60 * 1000;
-const RATES_PARTIAL_TTL_MS = 2 * 60 * 1000;
+const SPARKLINES_KV_KEY = "rates:sparklines";
+const RATES_KV_TTL_MS = 3 * 60 * 1000;
+const RATES_PARTIAL_TTL_MS = 60 * 1000;
+const SPARKLINES_KV_TTL_MS = 30 * 60 * 1000;
 const RATES_STALE_MERGE_MS = 2 * 60 * 60 * 1000;
-const TROY_OZ_TO_GRAM = 31.1034768;
 const EXPECTED_CODES: MarketRateCode[] = ["USD", "EUR", "GBP", "GRA", "BTC", "ETH", "XU100"];
 
 function parseNum(v: unknown): number | null {
   if (typeof v === "number" && Number.isFinite(v)) return v;
   if (typeof v === "string") {
     const clean = v.trim().replace("%", "").replace(/\s+/g, "").replace(",", ".");
+    if (!clean) return null;
     const n = Number(clean);
     if (Number.isFinite(n)) return n;
   }
@@ -23,73 +25,79 @@ function parseChange(v: unknown): number | null {
   return Math.round(n * 100) / 100;
 }
 
-export function parseTcmbXml(xml: string): { date: string; rates: MarketRate[] } {
-  const dateMatch = xml.match(/Tarih="([^"]+)"/i);
-  const date = dateMatch ? dateMatch[1].trim() : "";
-  const rates: MarketRate[] = [];
-  for (const code of ["USD", "EUR", "GBP"] as const) {
-    const blockRe = new RegExp(`<Currency[^>]*Kod="${code}"[^>]*>([\\s\\S]*?)<\\/Currency>`, "i");
-    const block = xml.match(blockRe)?.[1];
-    if (!block) continue;
-    const buying = parseNum(block.match(/<ForexBuying>([^<]+)<\/ForexBuying>/i)?.[1]);
-    const selling = parseNum(block.match(/<ForexSelling>([^<]+)<\/ForexSelling>/i)?.[1]);
-    if (buying && selling && buying > 0 && selling > 0) {
-      rates.push({ code, buying, selling, changePercent: null, sparkline: [] });
+export function formatIstanbulDateTime(now: number): string {
+  try {
+    const parts = new Intl.DateTimeFormat("tr-TR", {
+      timeZone: "Europe/Istanbul",
+      year: "numeric",
+      month: "2-digit",
+      day: "2-digit",
+      hour: "2-digit",
+      minute: "2-digit",
+      hour12: false,
+    }).formatToParts(new Date(now));
+    const get = (t: string) => parts.find(p => p.type === t)?.value;
+    const d = get("day");
+    const m = get("month");
+    const y = get("year");
+    const h = get("hour");
+    const min = get("minute");
+    if (d && m && y && h && min) {
+      return `${d}.${m}.${y} · ${h === "24" ? "00" : h}:${min}`;
     }
+  } catch {}
+  return new Date(now).toLocaleDateString("tr-TR");
+}
+
+export function formatTruncgilDate(raw: unknown, now = Date.now()): string {
+  if (typeof raw === "string") {
+    const m = raw.trim().match(/^(\d{4})-(\d{2})-(\d{2})\s+(\d{2}):(\d{2})/);
+    if (m) return `${m[3]}.${m[2]}.${m[1]} · ${m[4]}:${m[5]}`;
   }
-  return { date, rates };
+  return formatIstanbulDateTime(now);
 }
 
-async function fetchTcmb(): Promise<{ date: string; rates: MarketRate[] } | null> {
-  const res = await fetch("https://www.tcmb.gov.tr/kurlar/today.xml", {
-    headers: { "User-Agent": "Mozilla/5.0" },
-    signal: AbortSignal.timeout(7000),
-  });
-  if (!res.ok) return null;
-  return parseTcmbXml(await res.text());
-}
-
-async function fetchTruncgil(): Promise<{
+type TruncgilResult = {
+  updateDate: string;
+  fiat: MarketRate[];
   gra: MarketRate | null;
   xu100: MarketRate | null;
-  fiatChanges: Partial<Record<MarketRateCode, number>>;
-  fiatFallback: MarketRate[];
-}> {
-  const empty = { gra: null, xu100: null, fiatChanges: {} as Partial<Record<MarketRateCode, number>>, fiatFallback: [] as MarketRate[] };
+};
+
+async function fetchTruncgil(now: number): Promise<TruncgilResult> {
+  const empty: TruncgilResult = { updateDate: "", fiat: [], gra: null, xu100: null };
   const res = await fetch("https://finans.truncgil.com/v4/today.json", {
     headers: { "User-Agent": "Mozilla/5.0", Accept: "application/json" },
     signal: AbortSignal.timeout(7000),
   });
   if (!res.ok) return empty;
-  const json = (await res.json()) as Record<string, Record<string, unknown>>;
+  const json = (await res.json()) as Record<string, unknown>;
 
   const readRate = (code: MarketRateCode): MarketRate | null => {
-    const row = json?.[code];
-    if (!row) return null;
+    const row = json?.[code] as Record<string, unknown> | undefined;
+    if (!row || typeof row !== "object") return null;
     const selling = parseNum(row.Selling);
     const buying = parseNum(row.Buying) ?? selling;
     if (!selling || !buying || selling <= 0 || buying <= 0) return null;
     return { code, buying, selling, changePercent: parseChange(row.Change), sparkline: [] };
   };
 
-  const fiatChanges: Partial<Record<MarketRateCode, number>> = {};
-  const fiatFallback: MarketRate[] = [];
+  const fiat: MarketRate[] = [];
   for (const code of ["USD", "EUR", "GBP"] as const) {
-    const chg = parseChange(json?.[code]?.Change);
-    if (chg !== null) fiatChanges[code] = chg;
-    const fb = readRate(code);
-    if (fb) fiatFallback.push(fb);
+    const item = readRate(code);
+    if (item) fiat.push(item);
   }
 
   return {
+    updateDate: formatTruncgilDate(json?.Update_Date, now),
+    fiat,
     gra: readRate("GRA"),
     xu100: readRate("XU100"),
-    fiatChanges,
-    fiatFallback,
   };
 }
 
 type YahooChart = { price: number | null; changePercent: number | null; sparkline: number[] };
+type SparklinesCache = { updatedAt: number; charts: Partial<Record<MarketRateCode, YahooChart>> };
 
 async function fetchYahooChart(symbol: string): Promise<YahooChart> {
   try {
@@ -122,6 +130,23 @@ async function fetchYahooChart(symbol: string): Promise<YahooChart> {
   } catch {
     return { price: null, changePercent: null, sparkline: [] };
   }
+}
+
+async function fetchYahooSparklines(): Promise<Partial<Record<MarketRateCode, YahooChart>>> {
+  const [usdY, eurY, gbpY, graY, xuY] = await Promise.allSettled([
+    fetchYahooChart("USDTRY=X"),
+    fetchYahooChart("EURTRY=X"),
+    fetchYahooChart("GBPTRY=X"),
+    fetchYahooChart("GC=F"),
+    fetchYahooChart("XU100.IS"),
+  ]);
+  return {
+    USD: usdY.status === "fulfilled" ? usdY.value : undefined,
+    EUR: eurY.status === "fulfilled" ? eurY.value : undefined,
+    GBP: gbpY.status === "fulfilled" ? gbpY.value : undefined,
+    GRA: graY.status === "fulfilled" ? graY.value : undefined,
+    XU100: xuY.status === "fulfilled" ? xuY.value : undefined,
+  };
 }
 
 async function fetchBinanceSparkline(symbol: string): Promise<number[]> {
@@ -219,96 +244,80 @@ function isCompletePayload(payload: MarketRatesPayload | null): boolean {
   return payload.rates.every(r => typeof r.changePercent === "number" && Number.isFinite(r.changePercent));
 }
 
+function hasAnySparkline(charts?: Partial<Record<MarketRateCode, YahooChart>>): boolean {
+  if (!charts) return false;
+  return Object.values(charts).some(c => Array.isArray(c?.sparkline) && c.sparkline.length >= 2);
+}
+
 export async function getRatesWithCache(
   kv: { get(key: string, type: "json"): Promise<unknown>; put(key: string, val: string, opts?: { expirationTtl?: number }): Promise<void> },
   force = false,
   now = Date.now(),
 ): Promise<MarketRatesPayload & { cached?: boolean }> {
-  const cached = (await kv.get(RATES_KV_KEY, "json").catch(() => null)) as MarketRatesPayload | null;
+  const [cached, sparkCached] = (await Promise.all([
+    kv.get(RATES_KV_KEY, "json").catch(() => null),
+    kv.get(SPARKLINES_KV_KEY, "json").catch(() => null),
+  ])) as [MarketRatesPayload | null, SparklinesCache | null];
+
   const cacheTtl = isCompletePayload(cached) ? RATES_KV_TTL_MS : RATES_PARTIAL_TTL_MS;
   if (!force && cached && Array.isArray(cached.rates) && cached.rates.length > 0 && now - cached.updatedAt < cacheTtl) {
     return { ...cached, cached: true };
   }
 
-  const [tcmbRes, truncgilRes, cryptoRes, usdY, eurY, gbpY, graY, xuY] = await Promise.allSettled([
-    fetchTcmb(),
-    fetchTruncgil(),
+  const sparkFresh =
+    !force &&
+    sparkCached &&
+    typeof sparkCached.updatedAt === "number" &&
+    now - sparkCached.updatedAt < SPARKLINES_KV_TTL_MS &&
+    hasAnySparkline(sparkCached.charts);
+
+  const [truncgilRes, cryptoRes, yahooRes] = await Promise.allSettled([
+    fetchTruncgil(now),
     fetchCrypto(),
-    fetchYahooChart("USDTRY=X"),
-    fetchYahooChart("EURTRY=X"),
-    fetchYahooChart("GBPTRY=X"),
-    fetchYahooChart("GC=F"),
-    fetchYahooChart("XU100.IS"),
+    sparkFresh ? Promise.resolve(sparkCached!.charts) : fetchYahooSparklines(),
   ]);
 
-  const tcmb = tcmbRes.status === "fulfilled" ? tcmbRes.value : null;
   const truncgil = truncgilRes.status === "fulfilled" ? truncgilRes.value : null;
   const crypto = cryptoRes.status === "fulfilled" ? cryptoRes.value : [];
-  const yahooByCode: Partial<Record<MarketRateCode, YahooChart>> = {
-    USD: usdY.status === "fulfilled" ? usdY.value : undefined,
-    EUR: eurY.status === "fulfilled" ? eurY.value : undefined,
-    GBP: gbpY.status === "fulfilled" ? gbpY.value : undefined,
-    GRA: graY.status === "fulfilled" ? graY.value : undefined,
-    XU100: xuY.status === "fulfilled" ? xuY.value : undefined,
-  };
+  const fetchedYahoo = yahooRes.status === "fulfilled" ? yahooRes.value : undefined;
+  const yahooByCode: Partial<Record<MarketRateCode, YahooChart>> =
+    hasAnySparkline(fetchedYahoo) ? fetchedYahoo! : (sparkCached?.charts ?? {});
+
+  if (!sparkFresh && hasAnySparkline(fetchedYahoo)) {
+    const nextSpark: SparklinesCache = { updatedAt: now, charts: fetchedYahoo! };
+    await kv.put(SPARKLINES_KV_KEY, JSON.stringify(nextSpark), { expirationTtl: 7200 }).catch(() => {});
+  }
 
   const byCode = new Map<MarketRateCode, MarketRate>();
 
-  // Fiat (TCMB -> Truncgil -> Yahoo)
-  const baseFiat = tcmb && tcmb.rates.length > 0 ? tcmb.rates : (truncgil?.fiatFallback ?? []);
-  for (const r of baseFiat) {
+  // Fiat (Truncgil Serbest Piyasa)
+  for (const r of truncgil?.fiat ?? []) {
     const y = yahooByCode[r.code];
-    const chg = truncgil?.fiatChanges[r.code] ?? r.changePercent ?? y?.changePercent ?? null;
-    byCode.set(r.code, { ...r, changePercent: chg, sparkline: y?.sparkline ?? [] });
-  }
-  for (const code of ["USD", "EUR", "GBP"] as const) {
-    if (!byCode.has(code)) {
-      const y = yahooByCode[code];
-      if (y?.price && y.price > 0) {
-        byCode.set(code, { code, buying: y.price, selling: y.price, changePercent: y.changePercent, sparkline: y.sparkline });
-      }
-    }
+    byCode.set(r.code, {
+      ...r,
+      changePercent: r.changePercent ?? y?.changePercent ?? null,
+      sparkline: y?.sparkline ?? [],
+    });
   }
 
-  // Gram Altın (Truncgil -> Yahoo GC=F * USDTRY / 31.1034768)
+  // Gram Altın (Truncgil Serbest Piyasa)
   if (truncgil?.gra) {
     byCode.set("GRA", {
       ...truncgil.gra,
       changePercent: truncgil.gra.changePercent ?? yahooByCode.GRA?.changePercent ?? null,
       sparkline: yahooByCode.GRA?.sparkline ?? [],
     });
-  } else {
-    const usdSelling = byCode.get("USD")?.selling ?? yahooByCode.USD?.price;
-    const ozPrice = yahooByCode.GRA?.price;
-    if (usdSelling && ozPrice && ozPrice > 0) {
-      const gram = Math.round(((ozPrice / TROY_OZ_TO_GRAM) * usdSelling) * 100) / 100;
-      byCode.set("GRA", {
-        code: "GRA",
-        buying: gram,
-        selling: gram,
-        changePercent: yahooByCode.GRA?.changePercent ?? null,
-        sparkline: yahooByCode.GRA?.sparkline ?? [],
-      });
-    }
   }
 
   // Crypto (Binance Vision -> Kraken -> CoinGecko)
   for (const c of crypto) byCode.set(c.code, c);
 
-  // BIST 100 (Truncgil -> Yahoo XU100.IS)
+  // BIST 100 (Truncgil)
   if (truncgil?.xu100) {
     byCode.set("XU100", {
       ...truncgil.xu100,
       changePercent: truncgil.xu100.changePercent ?? yahooByCode.XU100?.changePercent ?? null,
       sparkline: yahooByCode.XU100?.sparkline ?? [],
-    });
-  } else if (yahooByCode.XU100?.price && yahooByCode.XU100.price > 0) {
-    byCode.set("XU100", {
-      code: "XU100",
-      buying: yahooByCode.XU100.price,
-      selling: yahooByCode.XU100.price,
-      changePercent: yahooByCode.XU100.changePercent ?? null,
-      sparkline: yahooByCode.XU100.sparkline ?? [],
     });
   }
 
@@ -332,7 +341,7 @@ export async function getRatesWithCache(
   const rates = EXPECTED_CODES.map(code => byCode.get(code)).filter((r): r is MarketRate => Boolean(r));
 
   if (rates.length > 0) {
-    const date = tcmb?.date || new Date(now).toLocaleDateString("tr-TR");
+    const date = truncgil?.updateDate || formatIstanbulDateTime(now);
     const payload: MarketRatesPayload = { date, updatedAt: now, rates };
     await kv.put(RATES_KV_KEY, JSON.stringify(payload), { expirationTtl: 86400 }).catch(() => {});
     return { ...payload, cached: false };

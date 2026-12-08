@@ -130,12 +130,30 @@ export async function fetchMatches(options?: { workerUrl?: string; force?: boole
   return payload;
 }
 
-const NON_SENIOR_MATCH_RE = /\b(u21|u20|u19|u18|u17|u16|u15|u14|ümit|umit|gençlik|genclik|kadın|kadin|espor|tefl|ampute|futsal|regions\s+cup|amatör|amator|plaj|beach|rezerv)\b/i;
+function foldTurkishAscii(input: string): string {
+  return input
+    .toLocaleLowerCase("tr-TR")
+    .replace(/ç/g, "c")
+    .replace(/ğ/g, "g")
+    .replace(/ı/g, "i")
+    .replace(/ö/g, "o")
+    .replace(/ş/g, "s")
+    .replace(/ü/g, "u")
+    .normalize("NFD")
+    .replace(/[\u0300-\u036f]/g, "");
+}
+
+const NON_SENIOR_MATCH_RE =
+  /(?:\b(?:u-?2[0-3]|u-?1[0-9]|umit|genclik|kadin\w*|bayan\w*|women\w*|woman|female|ladies|girls|youth|junior|altyapi|akademi|rezerv|paf|espor\w*|e-spor\w*|tefl|ampute|futsal|regions\s+cup|amator\w*|plaj|beach|tekerlekli|engelli|isitme|basketbol|voleybol|hentbol|sutopu)\b|\(\s*(?:k|w|kadin\w*|bayan\w*)\s*\)|\b(?:galatasaray|turkiye)\s+b\b)/i;
+
+export function isExcludedNonSeniorMatch(text: string): boolean {
+  return NON_SENIOR_MATCH_RE.test(foldTurkishAscii(text));
+}
 
 export function upcomingMatches(matches: MatchItem[], now = Date.now(), limit = 10): MatchItem[] {
   const cutoff = now - 120 * 60 * 1000; // Keep live/recently finished match visible for 2h
   return [...matches]
-    .filter(m => m.timestampMs >= cutoff && !NON_SENIOR_MATCH_RE.test(`${m.home} ${m.away} ${m.league}`))
+    .filter(m => m.timestampMs >= cutoff && !isExcludedNonSeniorMatch(`${m.home} ${m.away} ${m.league}`))
     .sort((a, b) => a.timestampMs - b.timestampMs)
     .slice(0, limit);
 }

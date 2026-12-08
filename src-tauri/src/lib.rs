@@ -61,7 +61,6 @@ pub fn run() {
             ip_info::public_ip_info,
             ip_info::list_listening_ports,
             ip_info::kill_port_process,
-            footer_info::footer_rates,
             footer_info::footer_weather,
             prayer_geo::geocode_city,
             files::read_file_entry,

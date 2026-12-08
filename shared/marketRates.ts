@@ -24,9 +24,9 @@ export type MarketRateDef = {
 };
 
 export const MARKET_RATE_DEFS: MarketRateDef[] = [
-  { code: "USD", shortLabel: "USD", fullLabel: "Dolar", symbol: "$", sourceLabel: "TCMB · Günlük", type: "fiat" },
-  { code: "EUR", shortLabel: "EUR", fullLabel: "Euro", symbol: "€", sourceLabel: "TCMB · Günlük", type: "fiat" },
-  { code: "GBP", shortLabel: "GBP", fullLabel: "Sterlin", symbol: "£", sourceLabel: "TCMB · Günlük", type: "fiat" },
+  { code: "USD", shortLabel: "USD", fullLabel: "Dolar", symbol: "$", sourceLabel: "Serbest Piyasa", type: "fiat" },
+  { code: "EUR", shortLabel: "EUR", fullLabel: "Euro", symbol: "€", sourceLabel: "Serbest Piyasa", type: "fiat" },
+  { code: "GBP", shortLabel: "GBP", fullLabel: "Sterlin", symbol: "£", sourceLabel: "Serbest Piyasa", type: "fiat" },
   { code: "GRA", shortLabel: "Altın", fullLabel: "Gram Altın", symbol: "🪙", sourceLabel: "Serbest Piyasa", type: "gold" },
   { code: "BTC", shortLabel: "BTC", fullLabel: "Bitcoin", symbol: "₿", sourceLabel: "Binance · 24s", type: "crypto" },
   { code: "ETH", shortLabel: "ETH", fullLabel: "Ethereum", symbol: "Ξ", sourceLabel: "Binance · 24s", type: "crypto" },
@@ -34,7 +34,7 @@ export const MARKET_RATE_DEFS: MarketRateDef[] = [
 ];
 
 export const MARKET_RATES_CACHE_KEY = "ack-deck.market-rates.v1";
-export const MARKET_RATES_TTL_MS = 15 * 60 * 1000;
+export const MARKET_RATES_TTL_MS = 3 * 60 * 1000;
 const DEFAULT_WORKER_URL = "https://ack-deck-phone.ack-deck-cloud.workers.dev";
 
 const trNum = (v: number) => v.toLocaleString("tr-TR", { minimumFractionDigits: 2, maximumFractionDigits: 2 });
@@ -53,9 +53,23 @@ export function formatMarketRateDetail(def: MarketRateDef, rate?: MarketRate): s
   return `${trNum(rate.buying)} / ${trNum(rate.selling)} ₺`;
 }
 
+type StorageLike = {
+  getItem(key: string): string | null;
+  setItem(key: string, value: string): void;
+};
+
+function getStorage(): StorageLike | null {
+  try {
+    const g = globalThis as unknown as { localStorage?: StorageLike; window?: { localStorage?: StorageLike } };
+    return g.window?.localStorage ?? g.localStorage ?? null;
+  } catch {
+    return null;
+  }
+}
+
 export function loadMarketRatesCache(): MarketRatesPayload | null {
   try {
-    const raw = globalThis.localStorage?.getItem(MARKET_RATES_CACHE_KEY);
+    const raw = getStorage()?.getItem(MARKET_RATES_CACHE_KEY);
     if (!raw) return null;
     const parsed = JSON.parse(raw) as Partial<MarketRatesPayload>;
     if (!parsed || typeof parsed.updatedAt !== "number" || !Array.isArray(parsed.rates)) return null;
@@ -67,7 +81,7 @@ export function loadMarketRatesCache(): MarketRatesPayload | null {
 
 export function saveMarketRatesCache(payload: MarketRatesPayload): void {
   try {
-    globalThis.localStorage?.setItem(MARKET_RATES_CACHE_KEY, JSON.stringify(payload));
+    getStorage()?.setItem(MARKET_RATES_CACHE_KEY, JSON.stringify(payload));
   } catch {}
 }
 
@@ -77,20 +91,22 @@ export function isMarketRatesFresh(payload: MarketRatesPayload | null, now = Dat
   return now - payload.updatedAt < MARKET_RATES_TTL_MS;
 }
 
-function resolveRatesBaseUrl(): string {
+function resolveRatesBaseUrl(workerUrl?: string): string {
+  const clean = workerUrl?.trim().replace(/\/+$/, "");
+  if (clean) return clean;
   try {
-    const loc = globalThis.location;
-    if (loc?.protocol?.startsWith("http") && !loc.origin.includes("localhost") && !loc.origin.includes("127.0.0.1")) {
-      return loc.origin;
+    const g = globalThis as unknown as { location?: { origin?: string; protocol?: string } };
+    if (g.location?.protocol?.startsWith("http") && !g.location.origin?.includes("localhost") && !g.location.origin?.includes("127.0.0.1")) {
+      return g.location.origin!;
     }
   } catch {}
   return DEFAULT_WORKER_URL;
 }
 
-export async function fetchMarketRates(options?: { force?: boolean }): Promise<MarketRatesPayload> {
+export async function fetchMarketRates(options?: { workerUrl?: string; force?: boolean }): Promise<MarketRatesPayload> {
   const cached = loadMarketRatesCache();
   if (!options?.force && isMarketRatesFresh(cached)) return cached!;
-  const base = resolveRatesBaseUrl();
+  const base = resolveRatesBaseUrl(options?.workerUrl);
   const res = await fetch(`${base}/api/rates${options?.force ? "?force=1" : ""}`, { cache: "no-store" });
   if (!res.ok) {
     if (cached) return cached;

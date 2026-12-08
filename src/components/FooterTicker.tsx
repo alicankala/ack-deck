@@ -1,5 +1,14 @@
 import { useEffect, useRef, useState } from "react";
-import { fetchRates, FOOTER_REFRESH_MS, loadRateHistory, recordRateHistory, type RateHistoryMap, type Rates } from "../footerInfo";
+import {
+  RATES_REFRESH_MS,
+  fetchRates,
+  isMarketRatesFresh,
+  loadMarketRatesCache,
+  loadRateHistory,
+  recordRateHistory,
+  type RateHistoryMap,
+  type Rates,
+} from "../footerInfo";
 import {
   MODE_LABELS,
   clearPomodoroTargetAndReset,
@@ -137,7 +146,7 @@ function TickerSparkline({ values, positive }: { values: number[]; positive: boo
 }
 
 export function FooterTicker({ hidePomodoro = false }: { hidePomodoro?: boolean } = {}) {
-  const [rates, setRates] = useState(rateCache?.data);
+  const [rates, setRates] = useState<Rates | undefined>(() => rateCache?.data ?? loadMarketRatesCache() ?? undefined);
   const [history, setHistory] = useState<RateHistoryMap>(() => loadRateHistory());
   const [rateError, setRateError] = useState(false);
   const [index, setIndex] = useState(0);
@@ -165,8 +174,10 @@ export function FooterTicker({ hidePomodoro = false }: { hidePomodoro?: boolean 
   useEffect(() => {
     let active = true;
     async function refresh() {
-      if (rateCache && Date.now() - rateCache.at < FOOTER_REFRESH_MS) {
-        if (active) setRates(rateCache.data);
+      const memFresh = rateCache && Date.now() - rateCache.at < RATES_REFRESH_MS;
+      const stored = loadMarketRatesCache();
+      if (memFresh && isMarketRatesFresh(stored)) {
+        if (active) setRates(rateCache!.data);
         return;
       }
       try {
@@ -182,10 +193,22 @@ export function FooterTicker({ hidePomodoro = false }: { hidePomodoro?: boolean 
       }
     }
     void refresh();
-    const timer = window.setInterval(() => void refresh(), FOOTER_REFRESH_MS);
+    const onWake = () => {
+      if (document.hidden) return;
+      if (!isMarketRatesFresh(loadMarketRatesCache())) {
+        void refresh();
+      }
+    };
+    const timer = window.setInterval(() => {
+      if (!document.hidden) void refresh();
+    }, RATES_REFRESH_MS);
+    window.addEventListener("focus", onWake);
+    document.addEventListener("visibilitychange", onWake);
     return () => {
       active = false;
       window.clearInterval(timer);
+      window.removeEventListener("focus", onWake);
+      document.removeEventListener("visibilitychange", onWake);
     };
   }, []);
 
@@ -203,8 +226,8 @@ export function FooterTicker({ hidePomodoro = false }: { hidePomodoro?: boolean 
       if (!rate && rates) {
         return null;
       }
-      let sourceLabel = "TCMB";
-      let sourceTitle = "TCMB · Günlük kur";
+      let sourceLabel = "Serbest Piyasa";
+      let sourceTitle = "Serbest Piyasa · Canlı kur";
       let compactValue = "…";
       let detailValue = "Yükleniyor…";
 
@@ -225,8 +248,8 @@ export function FooterTicker({ hidePomodoro = false }: { hidePomodoro?: boolean 
           compactValue = `${number(rate.selling)} ₺`;
           detailValue = `${number(rate.buying)} / ${number(rate.selling)} ₺`;
         } else {
-          sourceLabel = "TCMB · Günlük";
-          sourceTitle = "TCMB · Günlük kur";
+          sourceLabel = "Serbest Piyasa";
+          sourceTitle = "Serbest Piyasa · Canlı kur";
           compactValue = `${number(rate.selling)} ₺`;
           detailValue = `${number(rate.buying)} / ${number(rate.selling)} ₺`;
         }

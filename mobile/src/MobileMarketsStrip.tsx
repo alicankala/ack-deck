@@ -2,6 +2,7 @@ import { useCallback, useEffect, useState } from "react";
 import { isDevPreviewEnabled } from "./devPreview";
 import {
   MARKET_RATE_DEFS,
+  MARKET_RATES_TTL_MS,
   fetchMarketRates,
   formatMarketRateCompact,
   formatMarketRateDetail,
@@ -52,37 +53,33 @@ export function MobileMarketsStrip() {
   const [payload, setPayload] = useState<MarketRatesPayload | null>(() => (isDevPreview ? DEV_PREVIEW_RATES : loadMarketRatesCache()));
   const [index, setIndex] = useState(0);
   const [open, setOpen] = useState(false);
-  const [loading, setLoading] = useState(false);
 
-  const refresh = useCallback(async (force = false) => {
+  const refresh = useCallback(async () => {
     if (isDevPreview) {
       setPayload(DEV_PREVIEW_RATES);
       return;
     }
-    setLoading(true);
     try {
-      const next = await fetchMarketRates({ force });
+      const next = await fetchMarketRates();
       if (next.rates.length > 0) setPayload(next);
     } catch {
       // Mevcut önbellek korunur.
-    } finally {
-      setLoading(false);
     }
-  }, []);
+  }, [isDevPreview]);
 
   useEffect(() => {
-    void refresh(false);
+    void refresh();
     const onWake = () => {
       if (document.hidden) return;
       if (!isMarketRatesFresh(loadMarketRatesCache())) {
-        void refresh(false);
+        void refresh();
       }
     };
     const timer = window.setInterval(() => {
       if (!document.hidden && !isMarketRatesFresh(loadMarketRatesCache())) {
-        void refresh(false);
+        void refresh();
       }
-    }, 15 * 60 * 1000);
+    }, MARKET_RATES_TTL_MS);
     window.addEventListener("focus", onWake);
     document.addEventListener("visibilitychange", onWake);
     return () => {
@@ -172,15 +169,6 @@ export function MobileMarketsStrip() {
                 <small>{payload?.date ? `Güncelleme: ${payload.date}` : "Alış / Satış · Düne göre değişim"}</small>
               </div>
               <div className="mobile-markets-sheet-actions">
-                <button
-                  type="button"
-                  className="mobile-markets-refresh"
-                  onClick={() => void refresh(true)}
-                  disabled={loading}
-                  aria-label="Kurları yenile"
-                >
-                  {loading ? "…" : "↻"}
-                </button>
                 <button
                   type="button"
                   className="mobile-markets-close"

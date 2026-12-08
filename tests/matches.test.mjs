@@ -340,3 +340,23 @@ test("parseEspnF1Race extracts only main Race session and selectSummaryMatches p
     ["f1:600052", "turkey:1"],
   );
 });
+
+test("non-senior filter blocks Kadınlar/Bayanlar/U21/Altyapı while keeping Gençlerbirliği senior matches", () => {
+  const now = Date.parse("2026-12-07T12:00:00+03:00");
+  const base = {
+    team: "galatasaray",
+    dateTime: "2026-12-09 13:00",
+    dateKey: "2026-12-09",
+    time: "13:00",
+    timestampMs: Date.parse("2026-12-09T13:00:00+03:00"),
+    channels: [],
+  };
+  const list = [
+    { ...base, id: "women-1", home: "Haymana Spor", away: "Galatasaray", league: "Suwen Kadınlar Futbol Ligi" },
+    { ...base, id: "women-2", home: "Galatasaray", away: "Beşiktaş", league: "Turkcell Kadın Futbol Süper Ligi" },
+    { ...base, id: "women-3", home: "Galatasaray (K)", away: "Fenerbahçe (K)", league: "Süper Lig" },
+    { ...base, id: "u21-1", team: "turkey", home: "Türkiye U21", away: "İtalya U21", league: "UEFA U21" },
+    { ...base, id: "senior-gb", home: "Galatasaray", away: "Gençlerbirliği", league: "Trendyol Süper Lig" },
+  ];
+  assert.deepEqual(upcomingMatches(list, now, 10).map(m => m.id), ["senior-gb"]);
+});
