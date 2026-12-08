@@ -6,6 +6,7 @@ import {
   formatRemainingTime,
   loadPrayerConfig,
   TRACKED_PRAYERS,
+  getTrackedPrayersForDate,
   createEmptyPrayerLog,
   type PrayerDayInfo,
   type PrayerTimesConfig,
@@ -355,7 +356,7 @@ export function MobilePrayerCard({
         </div>
 
         <div className="mobile-prayer-check-grid" role="group" aria-label="Günlük namaz takibi">
-          {TRACKED_PRAYERS.map(tp => {
+          {getTrackedPrayersForDate(selectedDate).map(tp => {
             const status: PrayerStatus = currentLog.prayers[tp.name] ?? "missed";
             const isPrayed = status === "prayed";
             return (

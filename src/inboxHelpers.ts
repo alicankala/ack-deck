@@ -7,6 +7,7 @@ export type InboxItem = {
   size: number | null;
   expiresAt: number | null;
   handled: number;
+  handledAt?: number | null;
   createdAt: number;
 };
 

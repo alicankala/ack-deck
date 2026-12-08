@@ -361,10 +361,20 @@
   color: #fbbf24;
 }
 
+.inbox-card-times {
+  display: flex;
+  flex-direction: column;
+  gap: 0.14rem;
+}
+
 .inbox-card-time {
   font-size: 0.77rem;
   color: var(--app-muted);
   display: block;
+}
+
+.inbox-card-time.is-handled-time {
+  color: rgba(52, 211, 153, 0.85);
 }
 
 .inbox-card-title {

@@ -45,6 +45,30 @@ export const PRAYER_NAMES_TR: Record<PrayerName, string> = {
   isha: "Yatsı",
 };
 
+export function isFridayDate(dateOrStr: Date | string = new Date()): boolean {
+  if (typeof dateOrStr === "string") {
+    if (!/^\d{4}-\d{2}-\d{2}$/.test(dateOrStr)) return false;
+    const parsed = new Date(`${dateOrStr}T12:00:00Z`);
+    return Number.isFinite(parsed.getTime()) && parsed.getUTCDay() === 5;
+  }
+  if (!Number.isFinite(dateOrStr.getTime())) return false;
+  try {
+    const weekday = new Intl.DateTimeFormat("en-US", {
+      timeZone: "Europe/Istanbul",
+      weekday: "short",
+    }).format(dateOrStr);
+    return weekday === "Fri";
+  } catch {
+    const shifted = new Date(dateOrStr.getTime() + 3 * 60 * 60 * 1000);
+    return shifted.getUTCDay() === 5;
+  }
+}
+
+export function getPrayerLabel(name: PrayerName, dateOrStr: Date | string = new Date()): string {
+  if (name === "dhuhr" && isFridayDate(dateOrStr)) return "Cuma";
+  return PRAYER_NAMES_TR[name];
+}
+
 export const KERAHAT_DURATION_MINUTES = 45;
 
 export const DEFAULT_PRAYER_CONFIG: PrayerTimesConfig = {
@@ -79,10 +103,11 @@ export function calculatePrayerTimes(
   params.adjustments = { fajr: 0, sunrise: 0, dhuhr: 0, asr: 1, maghrib: 1, isha: 1 };
   const pt = new PrayerTimes(coords, date, params);
 
+  const friday = isFridayDate(date);
   const items: PrayerItem[] = [
     { name: "fajr", label: PRAYER_NAMES_TR.fajr, time: formatHHMM(pt.fajr), timestamp: pt.fajr.getTime() },
     { name: "sunrise", label: PRAYER_NAMES_TR.sunrise, time: formatHHMM(pt.sunrise), timestamp: pt.sunrise.getTime() },
-    { name: "dhuhr", label: PRAYER_NAMES_TR.dhuhr, time: formatHHMM(pt.dhuhr), timestamp: pt.dhuhr.getTime() },
+    { name: "dhuhr", label: friday ? "Cuma" : PRAYER_NAMES_TR.dhuhr, time: formatHHMM(pt.dhuhr), timestamp: pt.dhuhr.getTime() },
     { name: "asr", label: PRAYER_NAMES_TR.asr, time: formatHHMM(pt.asr), timestamp: pt.asr.getTime() },
     { name: "maghrib", label: PRAYER_NAMES_TR.maghrib, time: formatHHMM(pt.maghrib), timestamp: pt.maghrib.getTime() },
     { name: "isha", label: PRAYER_NAMES_TR.isha, time: formatHHMM(pt.isha), timestamp: pt.isha.getTime() },
@@ -147,7 +172,7 @@ export function calculatePrayerTimes(
       inKerahat: true,
       kind: "ishtiwa",
       label: "İstiva (Zeval) Kerahati",
-      description: "Öğle ezanından önceki mekruh vakit",
+      description: friday ? "Cuma ezanından önceki mekruh vakit" : "Öğle ezanından önceki mekruh vakit",
       remainingMs: dhuhrEnd - nowMs,
     };
   } else if (nowMs >= maghribStart && nowMs < maghribEnd) {
@@ -192,6 +217,16 @@ export const TRACKED_PRAYERS: { name: TrackedPrayerName; label: string }[] = [
   { name: "maghrib", label: "Akşam" },
   { name: "isha", label: "Yatsı" },
 ];
+
+export function getTrackedPrayerLabel(name: TrackedPrayerName, dateOrStr: Date | string = new Date()): string {
+  if (name === "dhuhr" && isFridayDate(dateOrStr)) return "Cuma";
+  return TRACKED_PRAYERS.find((p) => p.name === name)?.label ?? name;
+}
+
+export function getTrackedPrayersForDate(dateOrStr: Date | string = new Date()): { name: TrackedPrayerName; label: string }[] {
+  if (!isFridayDate(dateOrStr)) return TRACKED_PRAYERS;
+  return TRACKED_PRAYERS.map((p) => (p.name === "dhuhr" ? { ...p, label: "Cuma" } : p));
+}
 
 export function validPrayerLog(value: unknown): value is PrayerLogDay {
   if (!value || typeof value !== "object" || Array.isArray(value)) return false;

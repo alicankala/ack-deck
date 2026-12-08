@@ -227,6 +227,52 @@ test('prayer times calculate daily schedule, kerahat status, and pending notific
   assert.ok(guide.NAMAZ_DUALARI.some(d => d.id === 'kunut_1'));
 });
 
+test('prayer labels switch Öğle to Cuma on Fridays across times, kerahat, reminders, and tracked prayers', async () => {
+  const env = setupModules([], { adhan: adhanModule });
+  const prayer = env.load('../shared/prayerTimes');
+  const prayerStore = env.load('prayerStore');
+
+  // Tuesday (non-Friday)
+  const tuesday = new Date('2026-10-20T09:00:00+03:00');
+  const tueInfo = prayer.calculatePrayerTimes(39.91987, 32.85427, tuesday, 'Ankara');
+  assert.equal(tueInfo.items.find(i => i.name === 'dhuhr').label, 'Öğle');
+  assert.equal(prayer.isFridayDate('2026-10-20'), false);
+  assert.equal(prayer.getTrackedPrayerLabel('dhuhr', '2026-10-20'), 'Öğle');
+  assert.equal(prayer.getTrackedPrayersForDate('2026-10-20').find(p => p.name === 'dhuhr').label, 'Öğle');
+
+  // Friday
+  const friday = new Date('2026-10-23T09:00:00+03:00');
+  const friInfo = prayer.calculatePrayerTimes(39.91987, 32.85427, friday, 'Ankara');
+  const friDhuhr = friInfo.items.find(i => i.name === 'dhuhr');
+  assert.equal(friDhuhr.label, 'Cuma');
+  assert.equal(friInfo.nextPrayer.label, 'Cuma');
+  assert.equal(prayer.isFridayDate('2026-10-23'), true);
+  assert.equal(prayer.getTrackedPrayerLabel('dhuhr', '2026-10-23'), 'Cuma');
+  assert.equal(prayer.getTrackedPrayersForDate('2026-10-23').find(p => p.name === 'dhuhr').label, 'Cuma');
+
+  // Friday kerahat description
+  const friIshtiwa = new Date(friDhuhr.timestamp - 15 * 60 * 1000);
+  const friKerahat = prayer.calculatePrayerTimes(39.91987, 32.85427, friIshtiwa, 'Ankara');
+  assert.equal(friKerahat.kerahat.inKerahat, true);
+  assert.equal(friKerahat.kerahat.description, 'Cuma ezanından önceki mekruh vakit');
+
+  // Friday reminders
+  const config = {
+    city: 'Ankara',
+    latitude: 39.91987,
+    longitude: 32.85427,
+    notifyAtTime: true,
+    notifyBeforeMinutes: 15,
+  };
+  const friReminders = prayerStore.pendingPrayerReminders(config, new Date('2026-10-23T08:00:00+03:00'));
+  assert.ok(friReminders.some(r => r.id.startsWith('prayer:dhuhr:') && r.text.startsWith('Cuma vakti girdi')));
+  assert.ok(friReminders.some(r => r.id.startsWith('prayer-lead:15:dhuhr:') && r.text.startsWith('Cuma vaktine 15 dakika kaldı')));
+
+  // Europe/Istanbul timezone boundaries (UTC vs TR midnight)
+  assert.equal(prayer.isFridayDate(new Date('2026-10-22T22:30:00Z')), true);  // Friday 01:30 TR
+  assert.equal(prayer.isFridayDate(new Date('2026-10-23T21:30:00Z')), false); // Saturday 00:30 TR
+});
+
 test('unlimited storage proxy bypasses 5MB localStorage quota, 3-way note merge resolves non-overlapping lines, and ACK AI reads Koleksiyon & study attendance', async () => {
   const env = setupModules();
   const { createUnlimitedStorageProxy } = env.load('unlimitedStorage');
@@ -733,10 +779,13 @@ test('PhoneInbox helpers and modern grid layout support smart tabs, filtering, e
   assert.equal(inboxSrc.includes('✓ Kopyalandı'), true);
   assert.equal(inboxSrc.includes('Devamını gör'), true);
   assert.equal(inboxSrc.includes('İşlenenleri Temizle'), true);
+  assert.equal(inboxSrc.includes('highlightedId === item.id ? "record-highlight" : ""'), true);
+  assert.equal(inboxSrc.includes('İşlendi: {formatInboxTimestamp(item.handledAt)}'), true);
   assert.equal(inboxSrc.includes("ACK AI'a Gönder"), false);
   assert.equal(inboxSrc.includes('opacity: item.handled'), false);
 
   assert.equal(inboxCss.includes('align-items: stretch;'), true);
+  assert.equal(inboxCss.includes('.inbox-card-time.is-handled-time'), true);
   assert.equal(inboxCss.includes('repeat(4, minmax(0, 1fr))'), true);
   assert.equal(inboxCss.includes('repeat(3, minmax(0, 1fr))'), true);
   assert.equal(inboxCss.includes(':root[data-theme="light"] .main-content .inbox-card'), true);

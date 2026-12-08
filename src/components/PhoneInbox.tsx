@@ -40,6 +40,15 @@ const fileInfo = (item: InboxItem): NoteAttachment => ({
   size: item.size ?? 0,
 });
 
+const formatInboxTimestamp = (ms: number): string =>
+  new Date(ms).toLocaleString("tr-TR", {
+    day: "2-digit",
+    month: "2-digit",
+    year: "numeric",
+    hour: "2-digit",
+    minute: "2-digit",
+  });
+
 function ExpandableInboxText({
   text,
   expanded,
@@ -104,17 +113,22 @@ export function PhoneInbox({
   const [expandedIds, setExpandedIds] = useState<Record<string, boolean>>({});
   const [copiedId, setCopiedId] = useState<string | null>(null);
   const [preview, setPreview] = useState<InboxItem | null>(null);
+  const [highlightedId, setHighlightedId] = useState<string | null>(null);
 
   const operation = useRef(false);
   const hasUserSelectedTab = useRef(false);
   const hasAppliedInitialTab = useRef(false);
   const handledInitialIdRef = useRef<string | undefined>(undefined);
   const copyTimerRef = useRef<number | null>(null);
+  const highlightTimerRef = useRef<number | null>(null);
 
   useEffect(() => {
     return () => {
       if (copyTimerRef.current !== null) {
         window.clearTimeout(copyTimerRef.current);
+      }
+      if (highlightTimerRef.current !== null) {
+        window.clearTimeout(highlightTimerRef.current);
       }
     };
   }, []);
@@ -158,6 +172,14 @@ export function PhoneInbox({
       setFilter(target.handled ? "all" : "pending");
       setTypeFilter("all");
       setQuery("");
+      setHighlightedId(initialId);
+      if (highlightTimerRef.current !== null) {
+        window.clearTimeout(highlightTimerRef.current);
+      }
+      highlightTimerRef.current = window.setTimeout(() => {
+        highlightTimerRef.current = null;
+        setHighlightedId(null);
+      }, 2600);
     }
     requestAnimationFrame(() => {
       document.getElementById("inbox-" + initialId)?.scrollIntoView({ block: "center" });
@@ -181,15 +203,18 @@ export function PhoneInbox({
 
   function selectStatusTab(nextTab: InboxStatusTab) {
     hasUserSelectedTab.current = true;
+    setHighlightedId(null);
     setFilter(nextTab);
   }
 
   async function toggleHandled(item: InboxItem) {
     const nextHandled = item.handled ? 0 : 1;
+    setHighlightedId(prev => (prev === item.id ? null : prev));
     await action(async () => {
-      await phoneRequest("handled", { id: item.id, handled: nextHandled });
+      const res = await phoneRequest<{ handledAt?: number | null }>("handled", { id: item.id, handled: nextHandled });
+      const nextHandledAt = nextHandled ? (res?.handledAt ?? Date.now()) : null;
       setItems(rows => {
-        const next = rows.map(r => (r.id === item.id ? { ...r, handled: nextHandled } : r));
+        const next = rows.map(r => (r.id === item.id ? { ...r, handled: nextHandled, handledAt: nextHandledAt } : r));
         saveInboxIndex(next);
         return next;
       });
@@ -207,27 +232,27 @@ export function PhoneInbox({
     const unhandled = items.filter(i => !i.handled);
     if (!unhandled.length) return;
     await action(async () => {
-      const markedIds = new Set<string>();
+      const markedTimes = new Map<string, number>();
       for (const item of unhandled) {
         try {
-          await phoneRequest("handled", { id: item.id, handled: 1 });
-          markedIds.add(item.id);
+          const res = await phoneRequest<{ handledAt?: number | null }>("handled", { id: item.id, handled: 1 });
+          markedTimes.set(item.id, res?.handledAt ?? Date.now());
         } catch {
           // Kısmi başarısızlıklarda kalanlar korunur
         }
       }
-      if (!markedIds.size) {
+      if (!markedTimes.size) {
         throw new Error("Öğeler işlendi olarak işaretlenemedi. Bağlantıyı kontrol edin.");
       }
       setItems(rows => {
-        const next = rows.map(r => (markedIds.has(r.id) ? { ...r, handled: 1 } : r));
+        const next = rows.map(r => (markedTimes.has(r.id) ? { ...r, handled: 1, handledAt: markedTimes.get(r.id) ?? Date.now() } : r));
         saveInboxIndex(next);
         return next;
       });
       setNotice(
-        markedIds.size === unhandled.length
-          ? `${markedIds.size} öğe işlendi olarak işaretlendi.`
-          : `${markedIds.size}/${unhandled.length} öğe işlendi; kalanlar için tekrar deneyin.`,
+        markedTimes.size === unhandled.length
+          ? `${markedTimes.size} öğe işlendi olarak işaretlendi.`
+          : `${markedTimes.size}/${unhandled.length} öğe işlendi; kalanlar için tekrar deneyin.`,
       );
     });
   }
@@ -424,7 +449,7 @@ export function PhoneInbox({
             return (
               <article
                 id={"inbox-" + item.id}
-                className={`surface hub-card inbox-card ${initialId === item.id ? "record-highlight" : ""} ${item.handled ? "is-handled" : "is-pending"}`}
+                className={`surface hub-card inbox-card ${highlightedId === item.id ? "record-highlight" : ""} ${item.handled ? "is-handled" : "is-pending"}`}
                 key={item.id}
               >
                 <div className="inbox-card-heading">
@@ -439,9 +464,17 @@ export function PhoneInbox({
 
                 {showTitle && <h2 className="inbox-card-title">{item.title}</h2>}
 
-                <time className="inbox-card-time">
-                  {new Date(item.createdAt).toLocaleString("tr-TR")}
-                </time>
+                <div className="inbox-card-times">
+                  <time className="inbox-card-time">
+                    {item.handled && item.handledAt ? "Gönderildi: " : ""}
+                    {formatInboxTimestamp(item.createdAt)}
+                  </time>
+                  {item.handled && item.handledAt ? (
+                    <time className="inbox-card-time is-handled-time">
+                      İşlendi: {formatInboxTimestamp(item.handledAt)}
+                    </time>
+                  ) : null}
+                </div>
 
                 {item.kind === "file" ? (
                   <p className={`inbox-file-meta ${expired ? "is-expired" : ""}`}>

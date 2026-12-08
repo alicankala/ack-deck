@@ -91,7 +91,7 @@ function App() {
   closeFormRef.current = closeForm;
 
   useEffect(() => {
-    const dialog = editorRef.current ?? subscriptionEditorRef.current;
+    const dialog = isLocked ? null : (editorRef.current ?? subscriptionEditorRef.current);
     if (!dialog) {
       document.body.style.position = "";
       document.body.style.top = "";
@@ -177,7 +177,7 @@ function App() {
       window.visualViewport?.removeEventListener("scroll", scheduleResize);
       previous?.focus();
     };
-  }, [!!form, !!subscriptionDraft]);
+  }, [!!form, !!subscriptionDraft, isLocked]);
 
   async function startRecording() {
     if (recordingStarting.current || recording || sending.current) return;
@@ -223,17 +223,6 @@ function App() {
     }
   }
 
-  const {
-    tasks,
-    today,
-    unfinished,
-    todayTasks,
-    allWeekStudyBlocks,
-    todayStudyBlocks,
-    mobileGreeting,
-    notesCount,
-  } = deriveMobileAppData(state.records);
-
   if (isLocked) {
     return <MobileLockScreen onUnlock={() => setIsLocked(false)} />;
   }
@@ -254,6 +243,17 @@ function App() {
       />
     );
   }
+
+  const {
+    tasks,
+    today,
+    unfinished,
+    todayTasks,
+    allWeekStudyBlocks,
+    todayStudyBlocks,
+    mobileGreeting,
+    notesCount,
+  } = deriveMobileAppData(state.records);
 
   return (
     <main className={"mobile-app " + (page==="notes" && notesTab==="notes" ? "notes-page" : "")}>
@@ -524,6 +524,11 @@ function App() {
     </main>
   );
 }
+
+try {
+  const t = localStorage.getItem("ack-deck.mobile-theme");
+  if (t === "light" || t === "dark") document.documentElement.setAttribute("data-theme", t);
+} catch {}
 
 if ("serviceWorker" in navigator) {
   let refreshing = false;

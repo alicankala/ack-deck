@@ -1090,3 +1090,31 @@ test('security hardening: /api/image-proxy enforces MIME allowlist, manual redir
     globalThis.fetch = origFetch;
   }
 });
+
+test('inbox PATCH records handledAt when marked handled and clears it when reverted', async () => {
+  const itemId = 'inbox-handled-at-test';
+  const created = await call('inbox', { id: itemId, kind: 'text', title: 'Test gönderi', content: 'Merhaba' }, phone, 'POST');
+  assert.equal(created.response.status, 200);
+
+  const listBefore = await call('inbox', undefined, ownerSecret, 'GET');
+  assert.equal(listBefore.response.status, 200);
+  const rowBefore = listBefore.data.items.find(i => i.id === itemId);
+  assert.equal(rowBefore.handled, 0);
+  assert.equal(rowBefore.handledAt, null);
+
+  const marked = await call(`inbox/${itemId}`, { handled: 1 }, ownerSecret, 'PATCH');
+  assert.equal(marked.response.status, 200);
+  assert.equal(marked.data.handled, 1);
+  assert.equal(typeof marked.data.handledAt, 'number');
+  assert.ok(marked.data.handledAt > 0);
+
+  const listAfter = await call('inbox', undefined, ownerSecret, 'GET');
+  const rowAfter = listAfter.data.items.find(i => i.id === itemId);
+  assert.equal(rowAfter.handled, 1);
+  assert.equal(rowAfter.handledAt, marked.data.handledAt);
+
+  const reverted = await call(`inbox/${itemId}`, { handled: 0 }, ownerSecret, 'PATCH');
+  assert.equal(reverted.response.status, 200);
+  assert.equal(reverted.data.handled, 0);
+  assert.equal(reverted.data.handledAt, null);
+});

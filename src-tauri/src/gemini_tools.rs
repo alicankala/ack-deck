@@ -433,7 +433,7 @@ pub fn declarations() -> Value {
                 "autoRenew" => json!({"type":"BOOLEAN"}),
                 "reminderDays" => json!({"type":"INTEGER","nullable":true,"minimum":0,"maximum":365}),
                 "note" => json!({"type":"STRING"}),
-                "prayerName" => json!({"type":"STRING","enum":["fajr","dhuhr","asr","maghrib","isha"],"description":"fajr=Sabah, dhuhr=Öğle, asr=İkindi, maghrib=Akşam, isha=Yatsı"}),
+                "prayerName" => json!({"type":"STRING","enum":["fajr","dhuhr","asr","maghrib","isha"],"description":"fajr=Sabah, dhuhr=Öğle (Cuma günleri Cuma), asr=İkindi, maghrib=Akşam, isha=Yatsı"}),
                 "prayerStatus" => json!({"type":"STRING","enum":["prayed","missed","clear"],"description":"prayed=Kılındı, missed=Kaza/Kaçırıldı, clear=İşareti kaldır"}),
                 "attendanceStatus" => json!({"type":"STRING","enum":["attended","skipped","clear"],"description":"attended=Çalışıldı, skipped=Çalışılmadı, clear=İşareti kaldır"}),
                 "pomodoroAction" => json!({"type":"STRING","enum":["start","pause","reset","switch_mode"]}),

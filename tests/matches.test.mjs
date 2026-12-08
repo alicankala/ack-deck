@@ -286,6 +286,36 @@ test("groupLineupRows places ESPN shirt-numbered formationPlace players by actua
   );
 });
 
+test("groupLineupRows places central F ahead of CF-L/CF-R in 3-4-2-1 to match ESPN", () => {
+  const rows = groupLineupRows({
+    teamName: "Galatasaray",
+    formation: "3-4-2-1",
+    players: [
+      { name: "U. Çakir", jersey: "1", position: "G", formationPlace: 1 },
+      { name: "R. Sallai", jersey: "7", position: "RM", formationPlace: 2 },
+      { name: "I. Jakobs", jersey: "4", position: "LM", formationPlace: 3 },
+      { name: "A. Bardakçi", jersey: "42", position: "CD-L", formationPlace: 4 },
+      { name: "D. Sánchez", jersey: "6", position: "CD", formationPlace: 5 },
+      { name: "W. Singo", jersey: "90", position: "CD-R", formationPlace: 6 },
+      { name: "M. Lemina", jersey: "99", position: "CM-R", formationPlace: 7 },
+      { name: "L. Torreira", jersey: "34", position: "CM-L", formationPlace: 8 },
+      { name: "A. Batrakov", jersey: "83", position: "F", formationPlace: 9 },
+      { name: "Y. Akgün", jersey: "11", position: "CF-R", formationPlace: 10 },
+      { name: "B. Yilmaz", jersey: "53", position: "CF-L", formationPlace: 11 },
+    ],
+  });
+  assert.deepEqual(
+    rows.map((r) => r.map((p) => p.name)),
+    [
+      ["U. Çakir"],
+      ["A. Bardakçi", "D. Sánchez", "W. Singo"],
+      ["I. Jakobs", "L. Torreira", "M. Lemina", "R. Sallai"],
+      ["B. Yilmaz", "Y. Akgün"],
+      ["A. Batrakov"],
+    ],
+  );
+});
+
 test("parseEspnF1Race extracts only main Race session and selectSummaryMatches picks next 2 chronologically", () => {
   const f1 = parseEspnF1Race({
     id: "600052",

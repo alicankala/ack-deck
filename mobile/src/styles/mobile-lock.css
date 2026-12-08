@@ -1,20 +1,25 @@
 /* ==========================================================================
    Mobile Security Lock Screen (Face ID & Passcode)
    ========================================================================== */
+html:has(.mobile-lock-overlay),
+body:has(.mobile-lock-overlay) {
+  overflow: hidden;
+  overscroll-behavior: none;
+}
+
 .mobile-lock-overlay {
   position: fixed;
   inset: 0;
   z-index: 999999;
-  background: rgba(11, 17, 24, 0.96);
-  backdrop-filter: blur(28px) saturate(180%);
-  -webkit-backdrop-filter: blur(28px) saturate(180%);
+  background: var(--app-bg);
+  overscroll-behavior: none;
   display: flex;
   flex-direction: column;
   align-items: center;
   justify-content: center;
   padding: max(20px, env(safe-area-inset-top)) 24px max(24px, env(safe-area-inset-bottom));
   box-sizing: border-box;
-  animation: lockFadeIn 0.22s ease-out;
+  animation: lockFadeIn 0.2s ease-out;
 }
 
 .mobile-lock-container {
@@ -25,7 +30,7 @@
   display: flex;
   flex-direction: column;
   align-items: center;
-  gap: 14px;
+  gap: 12px;
   text-align: center;
 }
 
@@ -37,29 +42,29 @@
 }
 
 .lock-icon-badge {
-  width: 60px;
-  height: 60px;
+  width: 56px;
+  height: 56px;
   border-radius: 50%;
-  background: rgba(56, 189, 248, 0.12);
-  border: 1.5px solid rgba(56, 189, 248, 0.35);
+  background: var(--app-accent-soft);
+  border: 1.5px solid var(--app-accent-border);
+  color: var(--app-accent);
   display: grid;
   place-items: center;
-  font-size: 28px;
-  box-shadow: 0 0 24px rgba(56, 189, 248, 0.2);
+  box-shadow: 0 0 24px var(--app-accent-soft);
 }
 
 .mobile-lock-title {
   margin: 0;
   font-size: 20px;
   font-weight: 700;
-  color: #f8fafc;
+  color: var(--app-text);
   letter-spacing: -0.02em;
 }
 
 .mobile-lock-desc {
   margin: 0;
   font-size: 13px;
-  color: #94a3b8;
+  color: var(--app-muted);
   line-height: 1.4;
   max-width: 260px;
 }
@@ -71,7 +76,7 @@
   justify-content: center;
   gap: 14px;
   max-width: 100%;
-  margin: 4px 0;
+  margin: 4px 0 0;
 }
 
 .lock-dots-display.is-compact {
@@ -83,9 +88,9 @@
   height: 14px;
   flex-shrink: 0;
   border-radius: 50%;
-  border: 1.5px solid rgba(255, 255, 255, 0.4);
+  border: 1.5px solid var(--app-border-strong);
   background: transparent;
-  transition: all 0.15s ease;
+  transition: background 0.14s ease, border-color 0.14s ease, transform 0.14s ease;
 }
 
 .lock-dots-display.is-compact .lock-dot {
@@ -94,41 +99,63 @@
 }
 
 .lock-dot.is-filled {
-  background: #38bdf8;
-  border-color: #38bdf8;
-  box-shadow: 0 0 10px rgba(56, 189, 248, 0.5);
+  background: var(--app-accent);
+  border-color: var(--app-accent);
+  box-shadow: 0 0 10px var(--app-accent-soft);
   transform: scale(1.1);
 }
 
 .lock-dots-display.is-shaking {
-  animation: lockShake 0.4s ease;
+  animation: lockShake 0.36s ease;
+}
+
+.lock-status-slot {
+  min-height: 36px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: 100%;
 }
 
 .lock-error-text {
-  color: #f87171;
+  color: var(--app-danger);
   font-size: 12.5px;
   margin: 0;
   font-weight: 600;
-  min-height: 18px;
+  line-height: 1.35;
+  max-width: 260px;
+}
+
+.lock-hint-text {
+  color: var(--app-muted);
+  font-size: 12.5px;
+  margin: 0;
+  font-weight: 500;
+  max-width: 260px;
+  line-height: 1.35;
 }
 
 .lock-faceid-btn {
   display: inline-flex;
   align-items: center;
-  gap: 6px;
-  padding: 8px 16px;
+  gap: 8px;
+  padding: 9px 18px;
   border-radius: 999px;
-  background: rgba(56, 189, 248, 0.15);
-  border: 1px solid rgba(56, 189, 248, 0.35);
-  color: #38bdf8;
-  font-size: 13px;
+  background: var(--app-accent-soft);
+  border: 1px solid var(--app-accent-border);
+  color: var(--app-accent);
+  font-size: 13.5px;
   font-weight: 650;
   cursor: pointer;
+  touch-action: manipulation;
+  user-select: none;
+  -webkit-user-select: none;
   -webkit-tap-highlight-color: transparent;
+  transition: background 0.12s ease, transform 0.12s ease;
 }
 
-.lock-faceid-btn:active {
-  background: rgba(56, 189, 248, 0.25);
+.lock-faceid-btn:active:not(:disabled) {
+  background: var(--app-accent-border);
   transform: scale(0.96);
 }
 
@@ -138,28 +165,46 @@
   gap: 14px;
   width: 100%;
   max-width: 270px;
-  margin: 4px 0;
+  margin: 2px 0;
 }
 
 .lock-key {
   width: 68px;
   height: 68px;
   border-radius: 50%;
-  background: rgba(255, 255, 255, 0.06);
-  border: 1px solid rgba(255, 255, 255, 0.1);
-  color: #ffffff;
+  background: var(--app-surface);
+  border: 1px solid var(--app-border-strong);
+  color: var(--app-text);
   display: flex;
   align-items: center;
   justify-content: center;
   cursor: pointer;
-  transition: all 0.12s ease;
+  transition: background 0.1s ease, transform 0.1s ease;
   margin: 0 auto;
   padding: 0;
+  touch-action: manipulation;
+  user-select: none;
+  -webkit-user-select: none;
   -webkit-tap-highlight-color: transparent;
 }
 
-.lock-key:active {
-  background: rgba(255, 255, 255, 0.2);
+:root[data-theme="light"] .lock-key {
+  background: var(--app-surface);
+  box-shadow: 0 2px 8px rgba(15, 23, 42, 0.06);
+}
+
+:root[data-theme="light"] .lock-key-action {
+  background: transparent;
+  box-shadow: none;
+}
+
+.lock-key:disabled {
+  opacity: 0.35;
+  cursor: default;
+}
+
+.lock-key:active:not(:disabled) {
+  background: var(--app-hover);
   transform: scale(0.92);
 }
 
@@ -173,6 +218,10 @@
   border-color: transparent;
 }
 
+.lock-key-action:active:not(:disabled) {
+  background: var(--app-control);
+}
+
 .lock-key-spacer {
   width: 68px;
   height: 68px;
@@ -180,7 +229,10 @@
 
 .key-action-icon {
   font-size: 22px;
-  color: #94a3b8;
+  color: var(--app-muted);
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
 }
 
 .lock-confirm-btn {
@@ -193,26 +245,29 @@
   min-height: 44px;
   padding: 10px 18px;
   border-radius: 14px;
-  background: rgba(56, 189, 248, 0.22);
-  border: 1px solid rgba(56, 189, 248, 0.5);
-  color: #f0f9ff;
+  background: var(--app-accent-soft);
+  border: 1px solid var(--app-accent-border);
+  color: var(--app-text);
   font-size: 15px;
   font-weight: 650;
   cursor: pointer;
+  touch-action: manipulation;
+  user-select: none;
+  -webkit-user-select: none;
   -webkit-tap-highlight-color: transparent;
-  transition: all 0.15s ease;
+  transition: background 0.14s ease, transform 0.14s ease;
 }
 
 .lock-confirm-btn:active:not(:disabled) {
-  background: rgba(56, 189, 248, 0.34);
+  background: var(--app-accent-border);
   transform: scale(0.97);
 }
 
 .lock-confirm-btn:disabled {
-  background: rgba(255, 255, 255, 0.05);
-  border-color: rgba(255, 255, 255, 0.1);
-  color: rgba(248, 250, 252, 0.45);
-  opacity: 1;
+  background: var(--app-surface);
+  border-color: var(--app-border);
+  color: var(--app-muted);
+  opacity: 0.65;
 }
 
 .lock-footer {
@@ -220,18 +275,30 @@
 }
 
 .lock-reset-btn {
-  background: none;
+  background: transparent;
   border: none;
-  color: #94a3b8;
+  color: var(--app-muted);
   font-size: 12px;
   cursor: pointer;
   text-decoration: underline;
   padding: 6px 10px;
+  touch-action: manipulation;
+  user-select: none;
+  -webkit-user-select: none;
+}
+
+.lock-reset-btn:active {
+  background: transparent;
+  opacity: 0.7;
+  transform: none;
 }
 
 @media (max-height: 700px) {
   .mobile-lock-container {
-    gap: 10px;
+    gap: 8px;
+  }
+  .lock-status-slot {
+    min-height: 30px;
   }
   .lock-keypad {
     gap: 10px;
@@ -247,7 +314,7 @@ button.active-bio-btn,
 .active-bio-btn {
   background: rgba(52, 211, 153, 0.15);
   border-color: rgba(52, 211, 153, 0.4);
-  color: #34d399;
+  color: var(--app-success);
 }
 
 .danger-action-sm {
@@ -258,7 +325,7 @@ button.active-bio-btn,
   font-weight: 600;
   background: rgba(239, 68, 68, 0.15);
   border: 1px solid rgba(239, 68, 68, 0.35);
-  color: #f87171;
+  color: var(--app-danger);
   cursor: pointer;
 }
 
@@ -273,3 +340,9 @@ button.active-bio-btn,
   to { opacity: 1; transform: scale(1); }
 }
 
+@media (prefers-reduced-motion: reduce) {
+  .mobile-lock-overlay,
+  .lock-dots-display.is-shaking {
+    animation: none;
+  }
+}

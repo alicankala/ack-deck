@@ -26,7 +26,7 @@ import { loadMedia } from "./mediaStore";
 import { fetchMatches, loadMatchesCache, upcomingMatches, formatMatchWhen, formatMatchChannels } from "../shared/matches";
 import { fetchStandings, loadStandingsCache, fetchMatchLineup, isLineupWindowOpen } from "../shared/matchDetails";
 import { getTodayPrayerInfo, loadPrayerConfig, loadPrayerLogs } from "./prayerStore";
-import { TRACKED_PRAYERS, formatRemainingTime } from "../shared/prayerTimes";
+import { getTrackedPrayersForDate, formatRemainingTime } from "../shared/prayerTimes";
 import { fetchDormMenu, loadDormMenuCache, findMenuForDate, turkeyDateKey } from "../shared/dormMenu";
 import { getPomodoroSnapshot } from "./pomodoroStore";
 import { loadPomodoroLogs, buildPomodoroHistorySummary } from "../shared/pomodoroHistory";
@@ -209,18 +209,21 @@ export const ackReadTools = {
       .filter(l => l.date <= today)
       .sort((a, b) => b.date.localeCompare(a.date))
       .slice(0, 7)
-      .map(l => ({
-        date: l.date,
-        prayed: TRACKED_PRAYERS.filter(p => l.prayers[p.name] === "prayed").map(p => p.label),
-        missed: TRACKED_PRAYERS.filter(p => l.prayers[p.name] === "missed").map(p => p.label),
-      }));
+      .map(l => {
+        const trackedForDay = getTrackedPrayersForDate(l.date);
+        return {
+          date: l.date,
+          prayed: trackedForDay.filter(p => l.prayers[p.name] === "prayed").map(p => p.label),
+          missed: trackedForDay.filter(p => l.prayers[p.name] === "missed").map(p => p.label),
+        };
+      });
     return {
       city: info.city,
       date: today,
       times: info.items.map(p => ({ name: p.name, label: p.label, time: p.time })),
       nextPrayer: info.nextPrayer ? { label: info.nextPrayer.label, time: info.nextPrayer.time, remaining: formatRemainingTime(info.timeToNextMs) } : null,
       kerahat: info.kerahat.inKerahat ? { active: true, label: info.kerahat.label, remaining: formatRemainingTime(info.kerahat.remainingMs ?? 0) } : { active: false },
-      todayTracked: TRACKED_PRAYERS.map(p => ({ name: p.name, label: p.label, status: todayLog?.prayers[p.name] ?? "unmarked" })),
+      todayTracked: getTrackedPrayersForDate(today).map(p => ({ name: p.name, label: p.label, status: todayLog?.prayers[p.name] ?? "unmarked" })),
       recent7Days: recentMissed,
     };
   },

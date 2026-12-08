@@ -3,6 +3,15 @@ import { DESKTOP_ONLINE_THRESHOLD_MS, owner, rate, type RouteContext } from "../
 import { ApiError, boundedBytes, jsonBody, reply, secure } from "../security";
 import type { Actor } from "../types";
 
+let inboxHandledAtEnsured = false;
+async function ensureInboxHandledAtColumn(env: RouteContext["env"]) {
+  if (inboxHandledAtEnsured) return;
+  try {
+    await env.DB.prepare("ALTER TABLE inbox_items ADD COLUMN handled_at INTEGER").run();
+  } catch {}
+  inboxHandledAtEnsured = true;
+}
+
 export async function handleInboxRoutes(ctx: RouteContext, actor: Actor): Promise<Response | null> {
   const { request, path, now, env } = ctx;
 
@@ -110,10 +119,11 @@ export async function handleInboxRoutes(ctx: RouteContext, actor: Actor): Promis
   }
 
   if (path === "/api/inbox" && request.method === "GET") {
+    await ensureInboxHandledAtColumn(env);
     return reply({
       items: (
         await env.DB.prepare(
-          "SELECT id,kind,title,content,mime,size,expires_at AS expiresAt,handled,created_at AS createdAt FROM inbox_items ORDER BY created_at DESC LIMIT 100",
+          "SELECT id,kind,title,content,mime,size,expires_at AS expiresAt,handled,handled_at AS handledAt,created_at AS createdAt FROM inbox_items ORDER BY created_at DESC LIMIT 100",
         ).all()
       ).results,
     });
@@ -166,6 +176,7 @@ export async function handleInboxRoutes(ctx: RouteContext, actor: Actor): Promis
       return reply({ ok: true });
     }
     if (request.method === "PATCH") {
+      await ensureInboxHandledAtColumn(env);
       let nextHandled = 1;
       try {
         const body = await jsonBody(request);
@@ -173,8 +184,11 @@ export async function handleInboxRoutes(ctx: RouteContext, actor: Actor): Promis
           nextHandled = 0;
         }
       } catch {}
-      await env.DB.prepare("UPDATE inbox_items SET handled=? WHERE id=?").bind(nextHandled, inboxMatch[1]).run();
-      return reply({ ok: true, handled: nextHandled });
+      const nextHandledAt = nextHandled ? now : null;
+      await env.DB.prepare("UPDATE inbox_items SET handled=?, handled_at=? WHERE id=?")
+        .bind(nextHandled, nextHandledAt, inboxMatch[1])
+        .run();
+      return reply({ ok: true, handled: nextHandled, handledAt: nextHandledAt });
     }
   }
 

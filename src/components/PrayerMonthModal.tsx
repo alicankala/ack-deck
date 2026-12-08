@@ -2,6 +2,7 @@ import { useEffect, useId, useMemo, useState } from "react";
 import { createPortal } from "react-dom";
 import {
   TRACKED_PRAYERS,
+  getTrackedPrayersForDate,
   buildPrayerMonthSummary,
   shiftYearMonth,
   type PrayerLogDay,
@@ -295,7 +296,7 @@ export function PrayerMonthModal({
             </div>
 
             <div className="pm-prayer-grid">
-              {TRACKED_PRAYERS.map(p => {
+              {getTrackedPrayersForDate(selectedDayCell.date).map(p => {
                 const isPrayed = selectedDayCell.prayers[p.name] === "prayed";
                 return (
                   <button

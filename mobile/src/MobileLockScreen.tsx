@@ -1,5 +1,6 @@
 import { useState, useEffect, useCallback, useId, useRef } from "react";
-import { emptyState, saveState } from "./store";
+import { api, emptyState, json, readState, saveState } from "./store";
+import { hapticLight, hapticSuccess, hapticWarning } from "./haptics";
 import {
   loadSecurityConfig,
   isSecurityLocked,
@@ -15,6 +16,40 @@ import {
 
 const MAX_PIN_DIGITS = 12;
 
+function FaceIdIcon({ size = 20 }: { size?: number }) {
+  return (
+    <svg width={size} height={size} viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+      <path d="M4 8V6a2 2 0 0 1 2-2h2" />
+      <path d="M16 4h2a2 2 0 0 1 2 2v2" />
+      <path d="M20 16v2a2 2 0 0 1-2 2h-2" />
+      <path d="M8 20H6a2 2 0 0 1-2-2v-2" />
+      <path d="M9 9v2" />
+      <path d="M15 9v2" />
+      <path d="M12 9v4h-1" />
+      <path d="M9 15.5c.8.9 1.9 1.5 3 1.5s2.2-.6 3-1.5" />
+    </svg>
+  );
+}
+
+function LockIcon({ size = 24 }: { size?: number }) {
+  return (
+    <svg width={size} height={size} viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+      <rect x="5" y="11" width="14" height="10" rx="2.5" />
+      <path d="M8 11V7a4 4 0 0 1 8 0v4" />
+    </svg>
+  );
+}
+
+function BackspaceIcon() {
+  return (
+    <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+      <path d="M21 6H9l-6 6 6 6h12a1 1 0 0 0 1-1V7a1 1 0 0 0-1-1z" />
+      <path d="M13 10l4 4" />
+      <path d="M17 10l-4 4" />
+    </svg>
+  );
+}
+
 let globalBiometricsPrompted = false;
 
 if (typeof window !== "undefined") {
@@ -29,9 +64,11 @@ export function MobileLockScreen({ onUnlock }: { onUnlock: () => void }) {
   const [config, setConfig] = useState<MobileSecurityConfig>(loadSecurityConfig);
   const [pin, setPin] = useState("");
   const [errorMsg, setErrorMsg] = useState("");
+  const [hintMsg, setHintMsg] = useState("");
   const [isShaking, setIsShaking] = useState(false);
   const [isVerifying, setIsVerifying] = useState(false);
   const [isAuthenticatingBio, setIsAuthenticatingBio] = useState(false);
+  const [isResetting, setIsResetting] = useState(false);
   const [lockoutSec, setLockoutSec] = useState(() => getLockoutRemainingSeconds());
   const titleId = useId();
 
@@ -39,12 +76,21 @@ export function MobileLockScreen({ onUnlock }: { onUnlock: () => void }) {
   const verifySeqRef = useRef(0);
   const verifyingRef = useRef(false);
   const unlockedRef = useRef(false);
+  const isResettingRef = useRef(false);
   const mountedRef = useRef(true);
   const shakeTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
+  const legacyVerifyTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
 
   const setPinSync = useCallback((next: string) => {
     pinRef.current = next;
     setPin(next);
+  }, []);
+
+  const clearLegacyVerifyTimer = useCallback(() => {
+    if (legacyVerifyTimerRef.current) {
+      clearTimeout(legacyVerifyTimerRef.current);
+      legacyVerifyTimerRef.current = null;
+    }
   }, []);
 
   useEffect(() => {
@@ -55,8 +101,9 @@ export function MobileLockScreen({ onUnlock }: { onUnlock: () => void }) {
         clearTimeout(shakeTimerRef.current);
         shakeTimerRef.current = null;
       }
+      clearLegacyVerifyTimer();
     };
-  }, []);
+  }, [clearLegacyVerifyTimer]);
 
   useEffect(() => {
     const handleSecChange = () => setConfig(loadSecurityConfig());
@@ -64,19 +111,28 @@ export function MobileLockScreen({ onUnlock }: { onUnlock: () => void }) {
     return () => window.removeEventListener("ack-mobile-security-changed", handleSecChange);
   }, []);
 
+  const isLockedOut = lockoutSec > 0;
+
   useEffect(() => {
-    if (lockoutSec <= 0) return;
-    const timer = setTimeout(() => {
+    if (!isLockedOut) return;
+    const syncLockout = () => {
       if (!mountedRef.current) return;
-      if (lockoutSec <= 1) {
-        setLockoutSec(0);
-        setErrorMsg("");
-      } else {
-        setLockoutSec(s => Math.max(0, s - 1));
-      }
-    }, 1000);
-    return () => clearTimeout(timer);
-  }, [lockoutSec]);
+      const remaining = getLockoutRemainingSeconds();
+      setLockoutSec(remaining);
+      if (remaining <= 0) setErrorMsg("");
+    };
+    const interval = setInterval(syncLockout, 500);
+    const onResume = () => {
+      if (document.visibilityState === "visible") syncLockout();
+    };
+    document.addEventListener("visibilitychange", onResume);
+    window.addEventListener("focus", syncLockout);
+    return () => {
+      clearInterval(interval);
+      document.removeEventListener("visibilitychange", onResume);
+      window.removeEventListener("focus", syncLockout);
+    };
+  }, [isLockedOut]);
 
   const onUnlockRef = useRef(onUnlock);
   onUnlockRef.current = onUnlock;
@@ -85,14 +141,18 @@ export function MobileLockScreen({ onUnlock }: { onUnlock: () => void }) {
   const autoPromptedRef = useRef(false);
 
   const performBioAuth = useCallback(async (credentialId?: string): Promise<boolean> => {
-    if (bioInFlightRef.current || unlockedRef.current || getLockoutRemainingSeconds() > 0) return false;
+    if (bioInFlightRef.current || unlockedRef.current || isResettingRef.current || getLockoutRemainingSeconds() > 0) {
+      return false;
+    }
     bioInFlightRef.current = true;
     setIsAuthenticatingBio(true);
     setErrorMsg("");
+    setHintMsg("");
     try {
       const ok = await authenticateBiometrics(credentialId);
       if (ok && !unlockedRef.current) {
         unlockedRef.current = true;
+        hapticSuccess();
         resetFailedAttempts();
         unlockSecurity();
         onUnlockRef.current();
@@ -110,9 +170,12 @@ export function MobileLockScreen({ onUnlock }: { onUnlock: () => void }) {
     }
   }, []);
 
-  const triggerFaceId = useCallback(() => {
-    if (!config.biometricsEnabled || lockoutSec > 0) return;
-    void performBioAuth(config.biometricsCredentialId);
+  const triggerFaceId = useCallback(async () => {
+    if (!config.biometricsEnabled || lockoutSec > 0 || isResettingRef.current) return;
+    const ok = await performBioAuth(config.biometricsCredentialId);
+    if (!ok && mountedRef.current && !unlockedRef.current && pinRef.current.length === 0) {
+      setHintMsg("Face ID doğrulanamadı. Tekrar deneyin veya şifrenizi girin.");
+    }
   }, [config.biometricsEnabled, config.biometricsCredentialId, lockoutSec, performBioAuth]);
 
   // Attempt Face ID automatically once on mount if biometrics is enabled (strictly once, no double-prompting)
@@ -131,8 +194,8 @@ export function MobileLockScreen({ onUnlock }: { onUnlock: () => void }) {
       if (cancelled) return;
       promptStarted = true;
       const ok = await performBioAuth(cfg.biometricsCredentialId);
-      if (!ok && mountedRef.current && !unlockedRef.current) {
-        setErrorMsg("Face ID için aşağıdaki Face ID butonuna dokunun.");
+      if (!ok && mountedRef.current && !unlockedRef.current && pinRef.current.length === 0) {
+        setHintMsg("Face ID için aşağıdaki butona dokunun veya şifrenizi girin.");
       }
     }, 60);
 
@@ -150,9 +213,7 @@ export function MobileLockScreen({ onUnlock }: { onUnlock: () => void }) {
       ? config.pinLength
       : null;
   const maxDigits = expectedLength ?? MAX_PIN_DIGITS;
-  const busy = isVerifying || verifyingRef.current || isShaking || shakeTimerRef.current !== null;
-  const isBusyNow = () =>
-    isVerifying || verifyingRef.current || isShaking || shakeTimerRef.current !== null;
+  const busy = isVerifying || isShaking;
 
   const verifyAttempt = useCallback(
     async (candidate: string, triggerErrorOnMismatch: boolean): Promise<boolean> => {
@@ -177,6 +238,8 @@ export function MobileLockScreen({ onUnlock }: { onUnlock: () => void }) {
 
         if (ok) {
           unlockedRef.current = true;
+          clearLegacyVerifyTimer();
+          hapticSuccess();
           resetFailedAttempts();
           unlockSecurity();
           onUnlockRef.current();
@@ -187,11 +250,12 @@ export function MobileLockScreen({ onUnlock }: { onUnlock: () => void }) {
           return false;
         }
 
+        hapticWarning();
         const { remainingLockout } = recordFailedAttempt();
         setIsShaking(true);
         if (remainingLockout > 0) {
           setLockoutSec(remainingLockout);
-          setErrorMsg(`Çok fazla hatalı deneme. ${remainingLockout} saniye sonra tekrar deneyin.`);
+          setErrorMsg("");
         } else {
           setErrorMsg("Hatalı şifre. Tekrar deneyin.");
         }
@@ -201,7 +265,7 @@ export function MobileLockScreen({ onUnlock }: { onUnlock: () => void }) {
           if (!mountedRef.current) return;
           setPinSync("");
           setIsShaking(false);
-        }, 500);
+        }, 360);
         return false;
       } finally {
         if (triggerErrorOnMismatch) {
@@ -212,16 +276,26 @@ export function MobileLockScreen({ onUnlock }: { onUnlock: () => void }) {
         }
       }
     },
-    [setPinSync]
+    [clearLegacyVerifyTimer, setPinSync]
   );
 
   const handleNumberPress = (digit: string) => {
-    const currentPin = pinRef.current;
-    if (lockoutSec > 0 || isBusyNow() || currentPin.length >= maxDigits) return;
+    if (lockoutSec > 0 || verifyingRef.current || isResettingRef.current) return;
+    let currentPin = pinRef.current;
+    if (shakeTimerRef.current !== null) {
+      clearTimeout(shakeTimerRef.current);
+      shakeTimerRef.current = null;
+      setIsShaking(false);
+      currentPin = "";
+    }
+    if (currentPin.length >= maxDigits) return;
+    hapticLight();
     const nextPin = currentPin + digit;
     verifySeqRef.current += 1;
+    clearLegacyVerifyTimer();
     setPinSync(nextPin);
     setErrorMsg("");
+    setHintMsg("");
 
     if (expectedLength !== null) {
       if (nextPin.length === expectedLength) {
@@ -230,30 +304,97 @@ export function MobileLockScreen({ onUnlock }: { onUnlock: () => void }) {
       return;
     }
 
-    if (nextPin.length >= 4) {
-      void verifyAttempt(nextPin, nextPin.length >= MAX_PIN_DIGITS);
+    if (nextPin.length >= MAX_PIN_DIGITS) {
+      void verifyAttempt(nextPin, true);
+    } else if (nextPin.length >= 4) {
+      legacyVerifyTimerRef.current = setTimeout(() => {
+        legacyVerifyTimerRef.current = null;
+        if (!mountedRef.current || unlockedRef.current || isResettingRef.current || pinRef.current !== nextPin) return;
+        void verifyAttempt(nextPin, false);
+      }, 240);
     }
   };
 
   const handleDelete = () => {
-    if (lockoutSec > 0 || isBusyNow()) return;
+    if (
+      lockoutSec > 0 ||
+      verifyingRef.current ||
+      isResettingRef.current ||
+      shakeTimerRef.current !== null ||
+      pinRef.current.length === 0
+    ) {
+      return;
+    }
+    hapticLight();
     verifySeqRef.current += 1;
+    clearLegacyVerifyTimer();
     setPinSync(pinRef.current.slice(0, -1));
     setErrorMsg("");
   };
 
   const handleConfirm = () => {
     const currentPin = pinRef.current;
-    if (currentPin.length < 4 || isBusyNow() || lockoutSec > 0 || getLockoutRemainingSeconds() > 0) return;
+    if (
+      currentPin.length < 4 ||
+      verifyingRef.current ||
+      isResettingRef.current ||
+      shakeTimerRef.current !== null ||
+      lockoutSec > 0 ||
+      getLockoutRemainingSeconds() > 0
+    ) {
+      return;
+    }
+    clearLegacyVerifyTimer();
     void verifyAttempt(currentPin, true);
   };
 
+  const keyHandlersRef = useRef({ handleNumberPress, handleDelete, handleConfirm });
+  keyHandlersRef.current = { handleNumberPress, handleDelete, handleConfirm };
+
+  useEffect(() => {
+    const onKeyDown = (e: KeyboardEvent) => {
+      if (e.metaKey || e.ctrlKey || e.altKey) return;
+      if (/^[0-9]$/.test(e.key)) {
+        e.preventDefault();
+        keyHandlersRef.current.handleNumberPress(e.key);
+      } else if (e.key === "Backspace") {
+        e.preventDefault();
+        keyHandlersRef.current.handleDelete();
+      } else if (e.key === "Enter") {
+        e.preventDefault();
+        keyHandlersRef.current.handleConfirm();
+      }
+    };
+    window.addEventListener("keydown", onKeyDown);
+    return () => window.removeEventListener("keydown", onKeyDown);
+  }, []);
+
   const handleReset = async () => {
+    if (isResettingRef.current) return;
     if (
       confirm(
         "Şifrenizi unuttuysanız kilidi kaldırmak için cihaz eşleşmesi sonlandırılacak ve yerel veriler temizlenecektir. Bilgisayarınızdan yeniden eşleştirmeniz gerekecektir.\n\nOnaylıyor musunuz?"
       )
     ) {
+      isResettingRef.current = true;
+      setIsResetting(true);
+      clearLegacyVerifyTimer();
+      try {
+        await Promise.race([
+          (async () => {
+            const current = await readState();
+            if (current.token) {
+              const me = await api<{ id: string }>(current, "me");
+              await api(current, "revoke", json({ deviceId: me.id }));
+            }
+          })(),
+          new Promise<void>(resolve => setTimeout(resolve, 4000)),
+        ]);
+      } catch {}
+      try {
+        const registration = await navigator.serviceWorker?.getRegistration?.();
+        await (await registration?.pushManager?.getSubscription())?.unsubscribe();
+      } catch {}
       disableSecurity();
       resetFailedAttempts();
       try {
@@ -277,7 +418,7 @@ export function MobileLockScreen({ onUnlock }: { onUnlock: () => void }) {
         {/* Brand & Icon */}
         <div className="mobile-lock-header">
           <div className="lock-icon-badge" aria-hidden="true">
-            {config.biometricsEnabled ? "👤" : "🔒"}
+            {config.biometricsEnabled ? <FaceIdIcon size={26} /> : <LockIcon size={24} />}
           </div>
           <h2 id={titleId} className="mobile-lock-title">
             ACKDeck Kilitli
@@ -305,21 +446,27 @@ export function MobileLockScreen({ onUnlock }: { onUnlock: () => void }) {
           ))}
         </div>
 
-        {(errorMsg || lockoutSec > 0) && (
-          <p className="lock-error-text" role="alert">
-            {lockoutSec > 0 ? `Çok fazla hatalı deneme. ${lockoutSec} saniye bekleyin.` : errorMsg}
-          </p>
-        )}
+        <div className="lock-status-slot">
+          {(errorMsg || lockoutSec > 0) ? (
+            <p className="lock-error-text" role="alert">
+              {lockoutSec > 0 ? `Çok fazla hatalı deneme. ${lockoutSec} saniye bekleyin.` : errorMsg}
+            </p>
+          ) : hintMsg ? (
+            <p className="lock-hint-text" role="status">
+              {hintMsg}
+            </p>
+          ) : null}
+        </div>
 
-        {/* Face ID Quick Action */}
+        {/* Single Face ID Action */}
         {config.biometricsEnabled && (
           <button
             type="button"
             className="lock-faceid-btn"
-            disabled={isAuthenticatingBio || lockoutSec > 0}
+            disabled={isAuthenticatingBio || lockoutSec > 0 || isResetting}
             onClick={() => void triggerFaceId()}
           >
-            <span aria-hidden="true">👤</span>
+            <FaceIdIcon size={17} />
             <span>{isAuthenticatingBio ? "Doğrulanıyor..." : "Face ID ile Aç"}</span>
           </button>
         )}
@@ -331,34 +478,21 @@ export function MobileLockScreen({ onUnlock }: { onUnlock: () => void }) {
               key={n}
               type="button"
               className="lock-key"
-              disabled={lockoutSec > 0}
-              onClick={() => void handleNumberPress(n)}
+              disabled={lockoutSec > 0 || isResetting}
+              onClick={() => handleNumberPress(n)}
             >
               <strong>{n}</strong>
             </button>
           ))}
 
           {/* Bottom Row */}
-          {config.biometricsEnabled ? (
-            <button
-              type="button"
-              className="lock-key lock-key-action"
-              disabled={lockoutSec > 0}
-              onClick={() => void triggerFaceId()}
-              aria-label="Face ID ile aç"
-              title="Face ID ile Aç"
-            >
-              <span className="key-action-icon">👤</span>
-            </button>
-          ) : (
-            <div className="lock-key-spacer" />
-          )}
+          <div className="lock-key-spacer" aria-hidden="true" />
 
           <button
             type="button"
             className="lock-key"
-            disabled={lockoutSec > 0}
-            onClick={() => void handleNumberPress("0")}
+            disabled={lockoutSec > 0 || isResetting}
+            onClick={() => handleNumberPress("0")}
           >
             <strong>0</strong>
           </button>
@@ -366,29 +500,36 @@ export function MobileLockScreen({ onUnlock }: { onUnlock: () => void }) {
           <button
             type="button"
             className="lock-key lock-key-action"
-            disabled={lockoutSec > 0}
+            disabled={lockoutSec > 0 || isResetting || pin.length === 0}
             onClick={handleDelete}
             aria-label="Sil"
           >
-            <span className="key-action-icon">⌫</span>
+            <span className="key-action-icon"><BackspaceIcon /></span>
           </button>
         </div>
 
-        {/* Explicit PIN Confirm */}
-        <button
-          type="button"
-          className="lock-confirm-btn"
-          disabled={pin.length < 4 || busy || lockoutSec > 0}
-          onClick={handleConfirm}
-        >
-          <span aria-hidden="true">✓</span>
-          <span>{isVerifying ? "PIN doğrulanıyor..." : "Onayla"}</span>
-        </button>
+        {/* Explicit PIN Confirm (only for legacy unknown-length PINs) */}
+        {expectedLength === null && (
+          <button
+            type="button"
+            className="lock-confirm-btn"
+            disabled={pin.length < 4 || busy || lockoutSec > 0 || isResetting}
+            onClick={handleConfirm}
+          >
+            <span aria-hidden="true">✓</span>
+            <span>{isVerifying ? "PIN doğrulanıyor..." : "Onayla"}</span>
+          </button>
+        )}
 
         {/* Reset / Forgot PIN */}
         <div className="lock-footer">
-          <button type="button" className="lock-reset-btn" onClick={handleReset}>
-            Şifremi Unuttum / Kilidi Sıfırla
+          <button
+            type="button"
+            className="lock-reset-btn"
+            disabled={isResetting}
+            onClick={() => void handleReset()}
+          >
+            {isResetting ? "Sıfırlanıyor..." : "Şifremi Unuttum / Kilidi Sıfırla"}
           </button>
         </div>
       </div>

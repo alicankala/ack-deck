@@ -176,7 +176,8 @@ function positionDepthRank(position: string): number | null {
   if (/^(DM|CDM|LDM|RDM)(-?[LR])?$/.test(pos)) return 20;
   if (/^(LM|RM|ML|MR|CM|MC|LCM|RCM|M|MF)(-?[LR])?$/.test(pos)) return 25;
   if (/^(AM|CAM|AMC|LAM|RAM|LW|RW|WL|WR|LF|RF|SS)(-?[CLR]+)?$/.test(pos)) return 30;
-  if (/^(F|CF|ST|FW|S|LS|RS)(-?[LR])?$/.test(pos)) return 40;
+  if (/^(F|CF|ST|FW|S)-?[LR]$|^(LS|RS)$/.test(pos)) return 40;
+  if (/^(F|CF|ST|FW|S)$/.test(pos)) return 45;
   return null;
 }
 

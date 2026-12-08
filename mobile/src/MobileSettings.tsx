@@ -13,6 +13,7 @@ import {
   saveSecurityConfig,
   setSecurityPasscode,
   disableSecurity,
+  resetFailedAttempts,
   isBiometricsAvailable,
   registerBiometrics,
   type MobileSecurityConfig,
@@ -52,6 +53,7 @@ export function MobileSettings({
   const [pinDraft1, setPinDraft1] = useState("");
   const [pinDraft2, setPinDraft2] = useState("");
   const [pinError, setPinError] = useState("");
+  const [isSavingPin, setIsSavingPin] = useState(false);
   const [bioSupported, setBioSupported] = useState(false);
 
   useEffect(() => {
@@ -65,6 +67,7 @@ export function MobileSettings({
 
   async function handleSaveNewPin(e: FormEvent) {
     e.preventDefault();
+    if (isSavingPin) return;
     setPinError("");
     if (pinDraft1.length < 4) {
       setPinError("Şifre en az 4 basamaklı olmalıdır.");
@@ -74,14 +77,26 @@ export function MobileSettings({
       setPinError("Girdiğiniz şifreler birbiriyle eşleşmiyor.");
       return;
     }
+    setIsSavingPin(true);
     try {
-      await setSecurityPasscode(pinDraft1, bioSupported);
+      const wasEnabled = securityConfig.enabled;
+      if (wasEnabled) {
+        await setSecurityPasscode(pinDraft1);
+      } else {
+        await setSecurityPasscode(pinDraft1, bioSupported);
+      }
       setShowPinModal(false);
       setPinDraft1("");
       setPinDraft2("");
-      onNotice("Uygulama kilidi ve şifre başarıyla kaydedildi.");
+      onNotice(
+        wasEnabled
+          ? "Uygulama şifresi başarıyla güncellendi."
+          : "Uygulama kilidi ve şifre başarıyla kaydedildi."
+      );
     } catch (err) {
       setPinError(err instanceof Error ? err.message : "Şifre kaydedilemedi.");
+    } finally {
+      setIsSavingPin(false);
     }
   }
 
@@ -391,7 +406,12 @@ export function MobileSettings({
 
       {/* PIN Kurulum / Değiştirme Modalı */}
       {showPinModal && (
-        <div className="prayer-guide-overlay" onMouseDown={e => { if (e.target === e.currentTarget) setShowPinModal(false); }} role="dialog" aria-modal="true">
+        <div
+          className="prayer-guide-overlay"
+          onMouseDown={e => { if (e.target === e.currentTarget && !isSavingPin) setShowPinModal(false); }}
+          role="dialog"
+          aria-modal="true"
+        >
           <div className="prayer-guide-modal" style={{ padding: "20px 16px" }}>
             <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", marginBottom: "14px" }}>
               <div style={{ display: "flex", alignItems: "center", gap: "8px" }}>
@@ -424,7 +444,7 @@ export function MobileSettings({
                   inputMode="numeric"
                   pattern="[0-9]*"
                   value={pinDraft1}
-                  onChange={e => setPinDraft1(e.target.value)}
+                  onChange={e => setPinDraft1(e.target.value.replace(/\D/g, ""))}
                   placeholder="örn. 1234"
                   maxLength={12}
                   required
@@ -449,7 +469,7 @@ export function MobileSettings({
                   inputMode="numeric"
                   pattern="[0-9]*"
                   value={pinDraft2}
-                  onChange={e => setPinDraft2(e.target.value)}
+                  onChange={e => setPinDraft2(e.target.value.replace(/\D/g, ""))}
                   placeholder="örn. 1234"
                   maxLength={12}
                   required
@@ -477,6 +497,7 @@ export function MobileSettings({
                 <button
                   type="button"
                   className="secondary-action"
+                  disabled={isSavingPin}
                   onClick={() => setShowPinModal(false)}
                   style={{ minHeight: "42px", borderRadius: "10px" }}
                 >
@@ -485,9 +506,10 @@ export function MobileSettings({
                 <button
                   type="submit"
                   className="primary-action"
+                  disabled={isSavingPin}
                   style={{ minHeight: "42px", borderRadius: "10px" }}
                 >
-                  Kaydet & Kilitle
+                  {isSavingPin ? "Kaydediliyor..." : securityConfig.enabled ? "Şifreyi Güncelle" : "Kaydet"}
                 </button>
               </div>
             </form>
@@ -511,8 +533,10 @@ export function MobileSettings({
               void api<{ id: string }>(state, "me")
                 .then(me => api(state, "revoke", json({ deviceId: me.id })))
                 .then(async () => {
-                  const registration = await navigator.serviceWorker?.ready;
+                  const registration = await navigator.serviceWorker?.getRegistration?.();
                   await (await registration?.pushManager?.getSubscription())?.unsubscribe();
+                  disableSecurity();
+                  resetFailedAttempts();
                   await commit(emptyState());
                 })
                 .catch(e => onError(e.message));

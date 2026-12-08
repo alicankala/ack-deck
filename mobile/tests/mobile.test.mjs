@@ -519,6 +519,7 @@ function createLockTestEnv({ biometricsAvailable = false, authResult = false } =
     require: (id) => {
       if (id === 'react') return hooks;
       if (id === './mobileSecurity') return secExports;
+      if (id === './haptics') return { hapticLight: () => {}, hapticSuccess: () => {}, hapticWarning: () => {} };
       if (id === './store') return { emptyState: () => ({}), saveState: async () => {} };
       throw new Error('Unexpected import in MobileLockScreen: ' + id);
     },
@@ -657,10 +658,8 @@ test('MobileLockScreen supports 8 and 12 digit PINs, compact dots, explicit Onay
     const dotsWrap = findNodes(tree, (n) => hasClass(n, 'lock-dots-display'))[0];
     assert.ok(hasClass(dotsWrap, 'is-compact'));
     assert.equal(findNodes(dotsWrap, (n) => hasClass(n, 'lock-dot')).length, 8);
-
-    const confirmBtn0 = findNodes(tree, (n) => hasClass(n, 'lock-confirm-btn'))[0];
-    assert.ok(confirmBtn0, 'Expected explicit Onayla confirm button');
-    assert.equal(confirmBtn0.props.disabled, true);
+    assert.equal(findNodes(tree, (n) => hasClass(n, 'lock-status-slot')).length, 1);
+    assert.equal(findNodes(tree, (n) => hasClass(n, 'lock-confirm-btn')).length, 0);
 
     const clickDigit = (d) => {
       const btn = findNodes(tree, (n) => n.type === 'button' && hasClass(n, 'lock-key') && nodeText(n) === d)[0];
@@ -675,8 +674,6 @@ test('MobileLockScreen supports 8 and 12 digit PINs, compact dots, explicit Onay
     tree = render();
     assert.equal(unlocked, 0);
     assert.equal(findNodes(tree, (n) => n.props?.className === 'lock-error-text').length, 0);
-    const confirmBtn6 = findNodes(tree, (n) => hasClass(n, 'lock-confirm-btn'))[0];
-    assert.equal(confirmBtn6.props.disabled, false);
 
     clickDigit('7');
     clickDigit('8');
@@ -761,8 +758,14 @@ test('MobileLockScreen supports 8 and 12 digit PINs, compact dots, explicit Onay
     assert.ok(findNodes(tree, (n) => hasClass(n, 'lock-confirm-btn')).length === 1);
 
     // Wait for auto Face ID timer once
-    await new Promise((r) => setTimeout(r, 40));
+    await new Promise((r) => setTimeout(r, 80));
     assert.equal(env.getBioCalls(), 1);
+    tree = m1.render();
+    // Auto Face ID decline shows calm hint, not a red error
+    assert.equal(findNodes(tree, (n) => n.props?.className === 'lock-error-text').length, 0);
+    assert.equal(findNodes(tree, (n) => n.props?.className === 'lock-hint-text').length, 1);
+    // No duplicate Face ID button inside keypad
+    assert.equal(findNodes(tree, (n) => n.props?.['aria-label'] === 'Face ID ile aç').length, 0);
     m1.unmount();
 
     // Remount before unlock: globalBiometricsPrompted prevents double-prompt
@@ -789,7 +792,7 @@ test('MobileLockScreen supports 8 and 12 digit PINs, compact dots, explicit Onay
     env.sec.lockSecurity();
     const m3 = env.mount(() => {});
     m3.render();
-    await new Promise((r) => setTimeout(r, 40));
+    await new Promise((r) => setTimeout(r, 80));
     assert.equal(env.getBioCalls(), 2);
     m3.unmount();
   }
@@ -844,6 +847,67 @@ test('MobileLockScreen supports 8 and 12 digit PINs, compact dots, explicit Onay
     assert.match(nodeText(errNode), /Hatalı şifre/);
     assert.equal(findNodes(tree, (n) => hasClass(n, 'is-filled')).length, 0);
     unmount();
+  }
+
+  // 6. Changing PIN preserves existing biometrics & malformed credentialId does not wedge biometricsInFlight
+  {
+    const env = createLockTestEnv({ biometricsAvailable: true, authResult: true });
+    await env.sec.setSecurityPasscode('1234', false);
+    env.sec.saveSecurityConfig({
+      ...env.sec.loadSecurityConfig(),
+      biometricsEnabled: true,
+      biometricsCredentialId: 'AQIDBA',
+    });
+    const updated = await env.sec.setSecurityPasscode('5678');
+    assert.equal(updated.biometricsEnabled, true);
+    assert.equal(updated.biometricsCredentialId, 'AQIDBA');
+    assert.equal(updated.pinLength, 4);
+    assert.equal(await env.sec.verifySecurityPasscode('5678'), true);
+
+    const badOk = await env.sec.authenticateBiometrics('%%%not-base64%%%');
+    assert.equal(badOk, false);
+    const goodOk = await env.sec.authenticateBiometrics('AQIDBA');
+    assert.equal(goodOk, true);
+  }
+
+  // 7. Manual Face ID failure shows feedback hint, and auto-lock falls back to LAST_ACTIVE_KEY if hidden was missed
+  {
+    const env = createLockTestEnv({ biometricsAvailable: true, authResult: false });
+    await env.sec.setSecurityPasscode('1234', false);
+    env.sec.saveSecurityConfig({
+      ...env.sec.loadSecurityConfig(),
+      biometricsEnabled: true,
+      biometricsCredentialId: 'AQIDBA',
+      autoLockTimeoutSeconds: 60,
+    });
+    env.sec.lockSecurity();
+
+    const { render, unmount } = env.mount();
+    let tree = render();
+    await new Promise((r) => setTimeout(r, 100));
+    tree = render();
+    const faceIdBtn = findNodes(tree, (n) => n.props?.className === 'lock-faceid-btn')[0];
+    assert.ok(faceIdBtn, 'Expected Face ID button');
+    faceIdBtn.props.onClick();
+    await new Promise((r) => setTimeout(r, 25));
+    tree = render();
+    const hintNode = findNodes(tree, (n) => n.props?.className === 'lock-hint-text')[0];
+    assert.match(nodeText(hintNode), /Face ID doğrulanamadı/);
+    unmount();
+  }
+
+  // 8. Lockout interval, non-hanging SW reset, modal lock cleanup, and iOS scroll lock guards
+  {
+    const lockSrc = readFileSync(new URL('../src/MobileLockScreen.tsx', import.meta.url), 'utf8');
+    const secSrc = readFileSync(new URL('../src/mobileSecurity.ts', import.meta.url), 'utf8');
+    const mainSrc = readFileSync(new URL('../src/main.tsx', import.meta.url), 'utf8');
+    const cssSrc = readFileSync(new URL('../src/styles/mobile-lock.css', import.meta.url), 'utf8');
+    assert.match(lockSrc, /setInterval\(syncLockout,\s*500\)/);
+    assert.doesNotMatch(lockSrc, /serviceWorker\?\.ready/);
+    assert.match(lockSrc, /serviceWorker\?\.getRegistration/);
+    assert.match(secSrc, /addEventListener\("pagehide",\s*recordBackgrounded\)/);
+    assert.match(mainSrc, /\[!!form,\s*!!subscriptionDraft,\s*isLocked\]/);
+    assert.match(cssSrc, /html:has\(\.mobile-lock-overlay\)/);
   }
 });
 

@@ -7,7 +7,7 @@ import type { Subscription } from "../../shared/subscriptions";
 import type { PhoneTask, PhoneNote } from "../../shared/phone";
 import { upcomingMatches, formatMatchWhen, formatMatchChannels, type MatchesPayload } from "../../shared/matches";
 import { findMenuForDate, type DormMenuRecord } from "../../shared/dormMenu";
-import { TRACKED_PRAYERS, type PrayerLogDay } from "../../shared/prayerTimes";
+import { getTrackedPrayersForDate, type PrayerLogDay } from "../../shared/prayerTimes";
 import { buildPomodoroHistorySummary, type PomodoroLogDay } from "../../shared/pomodoroHistory";
 import type { StandingsPayload } from "../../shared/matchDetails";
 import { getMatchesWithCache } from "./matches";
@@ -262,10 +262,11 @@ export async function collectCloudAiContext(env: Env, nowMs = Date.now()): Promi
     .map((r) => {
       try {
         const d = JSON.parse(r.data) as PrayerLogDay;
+        const trackedForDay = getTrackedPrayersForDate(d.date);
         return {
           date: d.date,
-          prayed: TRACKED_PRAYERS.filter((p) => d.prayers?.[p.name] === "prayed").map((p) => p.label),
-          missed: TRACKED_PRAYERS.filter((p) => d.prayers?.[p.name] === "missed").map((p) => p.label),
+          prayed: trackedForDay.filter((p) => d.prayers?.[p.name] === "prayed").map((p) => p.label),
+          missed: trackedForDay.filter((p) => d.prayers?.[p.name] === "missed").map((p) => p.label),
         };
       } catch {
         return null;

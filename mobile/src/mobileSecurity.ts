@@ -72,6 +72,9 @@ function bufferToBase64(buf: Uint8Array): string {
 }
 
 function base64ToBuffer(b64: string): Uint8Array {
+  if (!b64 || !/^[A-Za-z0-9+/=_-]+$/.test(b64)) {
+    throw new Error("Invalid base64 credential id");
+  }
   const normalized = b64.replace(/-/g, "+").replace(/_/g, "/");
   const pad = normalized.length % 4 === 0 ? "" : "=".repeat(4 - (normalized.length % 4));
   const bin = atob(normalized + pad);
@@ -82,16 +85,20 @@ function base64ToBuffer(b64: string): Uint8Array {
   return arr;
 }
 
-const ATTEMPTS_KEY = "ack-deck.mobile-pin-attempts.session";
-const LOCKOUT_KEY = "ack-deck.mobile-pin-lockout.session";
+const ATTEMPTS_KEY = "ack-deck.mobile-pin-attempts.v1";
+const LOCKOUT_KEY = "ack-deck.mobile-pin-lockout.v1";
 
 export function getLockoutRemainingSeconds(): number {
   try {
-    const raw = window.sessionStorage.getItem(LOCKOUT_KEY);
+    const raw = window.localStorage.getItem(LOCKOUT_KEY);
     if (!raw) return 0;
     const until = Number(raw);
     const diff = Math.ceil((until - Date.now()) / 1000);
-    return diff > 0 ? diff : 0;
+    if (diff <= 0) {
+      window.localStorage.removeItem(LOCKOUT_KEY);
+      return 0;
+    }
+    return diff;
   } catch {
     return 0;
   }
@@ -99,12 +106,12 @@ export function getLockoutRemainingSeconds(): number {
 
 export function recordFailedAttempt(): { remainingLockout: number; failedCount: number } {
   try {
-    const raw = Number(window.sessionStorage.getItem(ATTEMPTS_KEY) || 0) + 1;
-    window.sessionStorage.setItem(ATTEMPTS_KEY, String(raw));
+    const raw = Number(window.localStorage.getItem(ATTEMPTS_KEY) || 0) + 1;
+    window.localStorage.setItem(ATTEMPTS_KEY, String(raw));
     if (raw >= 5) {
       const lockoutUntil = Date.now() + 30000; // 30 seconds
-      window.sessionStorage.setItem(LOCKOUT_KEY, String(lockoutUntil));
-      window.sessionStorage.removeItem(ATTEMPTS_KEY);
+      window.localStorage.setItem(LOCKOUT_KEY, String(lockoutUntil));
+      window.localStorage.removeItem(ATTEMPTS_KEY);
       return { remainingLockout: 30, failedCount: raw };
     }
     return { remainingLockout: 0, failedCount: raw };
@@ -115,8 +122,8 @@ export function recordFailedAttempt(): { remainingLockout: number; failedCount: 
 
 export function resetFailedAttempts(): void {
   try {
-    window.sessionStorage.removeItem(ATTEMPTS_KEY);
-    window.sessionStorage.removeItem(LOCKOUT_KEY);
+    window.localStorage.removeItem(ATTEMPTS_KEY);
+    window.localStorage.removeItem(LOCKOUT_KEY);
   } catch {}
 }
 
@@ -166,36 +173,46 @@ export async function registerBiometrics(): Promise<string> {
   if (typeof window === "undefined" || !window.PublicKeyCredential) {
     throw new Error("Bu cihazda Face ID / Biyometri desteği bulunmuyor.");
   }
-  const challenge = crypto.getRandomValues(new Uint8Array(32));
-  const userId = crypto.getRandomValues(new Uint8Array(16));
-
-  const cred = (await navigator.credentials.create({
-    publicKey: {
-      challenge,
-      rp: { name: "ACKDeck", id: window.location.hostname },
-      user: {
-        id: userId,
-        name: "owner@ackdeck",
-        displayName: "ACKDeck Sahibi",
-      },
-      pubKeyCredParams: [
-        { alg: -7, type: "public-key" }, // ES256
-        { alg: -257, type: "public-key" }, // RS256
-      ],
-      authenticatorSelection: {
-        authenticatorAttachment: "platform",
-        userVerification: "required",
-        residentKey: "preferred",
-      },
-      timeout: 60000,
-    },
-  })) as PublicKeyCredential | null;
-
-  if (!cred) {
-    throw new Error("Biyometrik kayıt oluşturulamadı veya iptal edildi.");
+  if (biometricsInFlight) {
+    throw new Error("Biyometrik doğrulama zaten devam ediyor.");
   }
+  biometricsInFlight = true;
+  try {
+    const challenge = crypto.getRandomValues(new Uint8Array(32));
+    const userId = crypto.getRandomValues(new Uint8Array(16));
 
-  return bufferToBase64(new Uint8Array(cred.rawId));
+    const cred = (await navigator.credentials.create({
+      publicKey: {
+        challenge,
+        rp: { name: "ACKDeck", id: window.location.hostname },
+        user: {
+          id: userId,
+          name: "owner@ackdeck",
+          displayName: "ACKDeck Sahibi",
+        },
+        pubKeyCredParams: [
+          { alg: -7, type: "public-key" }, // ES256
+          { alg: -257, type: "public-key" }, // RS256
+        ],
+        authenticatorSelection: {
+          authenticatorAttachment: "platform",
+          userVerification: "required",
+          residentKey: "preferred",
+        },
+        timeout: 60000,
+      },
+    })) as PublicKeyCredential | null;
+
+    if (!cred) {
+      throw new Error("Biyometrik kayıt oluşturulamadı veya iptal edildi.");
+    }
+
+    return bufferToBase64(new Uint8Array(cred.rawId));
+  } finally {
+    biometricsInFlight = false;
+    lastUnlockedAt = Date.now();
+    updateLastActive();
+  }
 }
 
 let biometricsInFlight = false;
@@ -207,18 +224,18 @@ export async function authenticateBiometrics(credentialId?: string): Promise<boo
     return false;
   }
   biometricsInFlight = true;
-  const challenge = crypto.getRandomValues(new Uint8Array(32));
-  const allowCredentials: PublicKeyCredentialDescriptor[] = credentialId
-    ? [
-        {
-          id: base64ToBuffer(credentialId).buffer as ArrayBuffer,
-          type: "public-key",
-          transports: ["internal"],
-        },
-      ]
-    : [];
-
   try {
+    const challenge = crypto.getRandomValues(new Uint8Array(32));
+    const allowCredentials: PublicKeyCredentialDescriptor[] = credentialId
+      ? [
+          {
+            id: base64ToBuffer(credentialId).buffer as ArrayBuffer,
+            type: "public-key",
+            transports: ["internal"],
+          },
+        ]
+      : [];
+
     const assertion = await navigator.credentials.get({
       publicKey: {
         challenge,
@@ -239,7 +256,7 @@ export async function authenticateBiometrics(credentialId?: string): Promise<boo
 
 export async function setSecurityPasscode(
   passcode: string,
-  enableBiometrics = false
+  enableBiometrics?: boolean
 ): Promise<MobileSecurityConfig> {
   if (typeof passcode !== "string" || !/^\d{4,12}$/.test(passcode)) {
     throw new Error("Şifre 4 ile 12 basamaklı rakamlardan oluşmalıdır.");
@@ -249,22 +266,35 @@ export async function setSecurityPasscode(
   const salt = bufferToBase64(saltBytes);
   const passcodeHash = await hashPasscode(passcode, salt);
 
+  const existing = loadSecurityConfig();
+  let biometricsEnabled = false;
   let biometricsCredentialId: string | undefined = undefined;
-  if (enableBiometrics) {
-    try {
-      biometricsCredentialId = await registerBiometrics();
-    } catch (e) {
-      console.warn("Face ID kaydı başarısız oldu, şifre ile devam ediliyor:", e);
+
+  if (enableBiometrics === undefined) {
+    if (existing.enabled) {
+      biometricsEnabled = existing.biometricsEnabled;
+      biometricsCredentialId = existing.biometricsCredentialId;
+    }
+  } else if (enableBiometrics) {
+    if (existing.biometricsEnabled && existing.biometricsCredentialId) {
+      biometricsEnabled = true;
+      biometricsCredentialId = existing.biometricsCredentialId;
+    } else {
+      try {
+        biometricsCredentialId = await registerBiometrics();
+        biometricsEnabled = Boolean(biometricsCredentialId);
+      } catch (e) {
+        console.warn("Face ID kaydı başarısız oldu, şifre ile devam ediliyor:", e);
+      }
     }
   }
 
-  const existing = loadSecurityConfig();
   const nextConfig: MobileSecurityConfig = {
     enabled: true,
     salt,
     passcodeHash,
     pinLength: passcode.length,
-    biometricsEnabled: Boolean(biometricsCredentialId),
+    biometricsEnabled,
     biometricsCredentialId,
     autoLockTimeoutSeconds: existing.autoLockTimeoutSeconds,
   };
@@ -361,16 +391,32 @@ export function updateLastActive(): void {
 }
 
 export function initAutoLockListener(): () => void {
+  let lastTouchPing = 0;
+
+  function onUserActivity() {
+    const now = Date.now();
+    if (now - lastTouchPing < 15_000) return;
+    if (window.sessionStorage.getItem(SESSION_UNLOCKED_KEY) === "true") {
+      lastTouchPing = now;
+      updateLastActive();
+    }
+  }
+
+  function recordBackgrounded() {
+    const cfg = loadSecurityConfig();
+    if (!cfg.enabled || biometricsInFlight) return;
+    if (window.sessionStorage.getItem(SESSION_UNLOCKED_KEY) === "true") {
+      backgroundTimestamp = Date.now();
+      updateLastActive();
+    }
+  }
+
   function onVisibilityChange() {
     const cfg = loadSecurityConfig();
     if (!cfg.enabled) return;
 
     if (document.visibilityState === "hidden") {
-      if (biometricsInFlight) return;
-      if (window.sessionStorage.getItem(SESSION_UNLOCKED_KEY) === "true") {
-        backgroundTimestamp = Date.now();
-        updateLastActive();
-      }
+      recordBackgrounded();
     } else if (document.visibilityState === "visible") {
       if (biometricsInFlight) {
         backgroundTimestamp = 0;
@@ -380,10 +426,22 @@ export function initAutoLockListener(): () => void {
         backgroundTimestamp = 0;
         return;
       }
-      if (backgroundTimestamp > 0 && window.sessionStorage.getItem(SESSION_UNLOCKED_KEY) === "true") {
-        const elapsed = (Date.now() - backgroundTimestamp) / 1000;
-        if (cfg.autoLockTimeoutSeconds === 0 || elapsed >= cfg.autoLockTimeoutSeconds) {
-          lockSecurity();
+      if (window.sessionStorage.getItem(SESSION_UNLOCKED_KEY) === "true") {
+        if (backgroundTimestamp > 0) {
+          const elapsed = (Date.now() - backgroundTimestamp) / 1000;
+          if (cfg.autoLockTimeoutSeconds === 0 || elapsed >= cfg.autoLockTimeoutSeconds) {
+            lockSecurity();
+          } else {
+            updateLastActive();
+          }
+        } else if (cfg.autoLockTimeoutSeconds > 0) {
+          const lastActiveStr = window.sessionStorage.getItem(LAST_ACTIVE_KEY);
+          if (lastActiveStr) {
+            const lastActive = Number(lastActiveStr);
+            if (Number.isFinite(lastActive) && Date.now() - lastActive >= cfg.autoLockTimeoutSeconds * 1000) {
+              lockSecurity();
+            }
+          }
         }
       }
       backgroundTimestamp = 0;
@@ -391,7 +449,13 @@ export function initAutoLockListener(): () => void {
   }
 
   document.addEventListener("visibilitychange", onVisibilityChange);
+  window.addEventListener("pagehide", recordBackgrounded);
+  window.addEventListener("pointerdown", onUserActivity, { passive: true });
+  window.addEventListener("keydown", onUserActivity, { passive: true });
   return () => {
     document.removeEventListener("visibilitychange", onVisibilityChange);
+    window.removeEventListener("pagehide", recordBackgrounded);
+    window.removeEventListener("pointerdown", onUserActivity);
+    window.removeEventListener("keydown", onUserActivity);
   };
 }

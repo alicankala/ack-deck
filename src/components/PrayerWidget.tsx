@@ -4,7 +4,7 @@ import { resolveDateOnDayChange } from "../dashboardData";
 import { localDateKey } from "../taskStore";
 import {
   formatRemainingTime,
-  TRACKED_PRAYERS,
+  getTrackedPrayersForDate,
   createEmptyPrayerLog,
   type PrayerDayInfo,
   type PrayerItem,
@@ -222,7 +222,7 @@ export function PrayerWidget() {
         </div>
 
         <div className="prayer-check-grid" role="group" aria-label="Günlük namaz çetelesi">
-          {TRACKED_PRAYERS.map(tp => {
+          {getTrackedPrayersForDate(selectedDate).map(tp => {
             const status: PrayerStatus = currentLog.prayers[tp.name] ?? "missed";
             const isPrayed = status === "prayed";
             return (

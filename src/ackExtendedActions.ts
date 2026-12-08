@@ -6,7 +6,7 @@ import { MEDIA_STATUS_LABELS, validMediaItem, type MediaItem, type MediaStatus }
 import { loadSubscriptions, saveSubscriptions } from "./subscriptionStore";
 import { validSubscription, type Subscription } from "../shared/subscriptions";
 import { loadPrayerLogs, savePrayerLogs } from "./prayerStore";
-import { createEmptyPrayerLog, TRACKED_PRAYERS, type PrayerStatus, type TrackedPrayerName } from "../shared/prayerTimes";
+import { createEmptyPrayerLog, getTrackedPrayerLabel, type PrayerStatus, type TrackedPrayerName } from "../shared/prayerTimes";
 import { setStudyBlockStatus, type AttendanceStatus } from "../shared/studyAttendance";
 import {
   MODE_LABELS,
@@ -190,9 +190,10 @@ export function formatExtendedProposal(action: ExtendedAckAction, current?: Reco
     return `"${String(current?.name ?? "Abonelik")}" aboneliği silinsin mi?`;
   }
   if (action.type === "mark_prayer") {
-    const label = TRACKED_PRAYERS.find((p) => p.name === action.prayerName)?.label ?? action.prayerName;
+    const targetDate = action.date ?? localDateKey();
+    const label = getTrackedPrayerLabel(action.prayerName, targetDate);
     const statusText = action.prayerStatus === "prayed" ? "Kılındı" : action.prayerStatus === "missed" ? "Kaza / Kaçırıldı" : "İşareti kaldır";
-    return `${action.date ?? localDateKey()} · ${label} namazı "${statusText}" olarak işaretlensin mi?`;
+    return `${targetDate} · ${label} namazı "${statusText}" olarak işaretlensin mi?`;
   }
   if (action.type === "mark_study_attendance") {
     const statusText = action.attendanceStatus === "attended" ? "Çalışıldı" : action.attendanceStatus === "skipped" ? "Çalışılmadı" : "İşareti kaldır";
@@ -318,7 +319,7 @@ export function executeExtendedAction(
       ? loaded.entries.map((l) => (l.date === date ? nextDay : l))
       : [nextDay, ...loaded.entries];
     if (!savePrayerLogs(entries, loaded)) throw new Error("Namaz kaydı kaydedilemedi.");
-    const label = TRACKED_PRAYERS.find((p) => p.name === action.prayerName)?.label ?? action.prayerName;
+    const label = getTrackedPrayerLabel(action.prayerName, date);
     return `${label} namazı güncellendi.`;
   }
 

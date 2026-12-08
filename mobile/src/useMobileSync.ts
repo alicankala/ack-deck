@@ -34,7 +34,10 @@ export function useMobileSync({ stopRecordingRef }: UseMobileSyncParams) {
 
   const ref = useRef(state);
   const locked = useRef(false);
+  const isLockedRef = useRef(isLocked);
+  const bootstrappedRef = useRef(false);
   ref.current = state;
+  isLockedRef.current = isLocked;
 
   const lastSyncTimeRef = useRef<number>(Date.now());
   const resumeTimerRef = useRef<number | null>(null);
@@ -171,8 +174,11 @@ export function useMobileSync({ stopRecordingRef }: UseMobileSyncParams) {
       setOnline(true);
       setIsLocked(false);
       setReady(true);
+      bootstrappedRef.current = true;
       return;
     }
+    if (isLocked || bootstrappedRef.current) return;
+    bootstrappedRef.current = true;
     let active = true;
     void readState()
       .then(async (value) => {
@@ -186,10 +192,17 @@ export function useMobileSync({ stopRecordingRef }: UseMobileSyncParams) {
         }
       })
       .catch(() => setError("Telefon kayıtları okunamadı. Mevcut veriler korundu."));
-    const reconnect = () => void refresh();
-    window.addEventListener("online", reconnect);
     return () => {
       active = false;
+    };
+  }, [isLocked]);
+
+  useEffect(() => {
+    const reconnect = () => {
+      if (!isLockedRef.current && bootstrappedRef.current) void refresh();
+    };
+    window.addEventListener("online", reconnect);
+    return () => {
       window.removeEventListener("online", reconnect);
       stopRecordingRef.current();
     };
@@ -197,7 +210,7 @@ export function useMobileSync({ stopRecordingRef }: UseMobileSyncParams) {
 
   async function checkOnlineStatus() {
     if (import.meta.env.DEV && isDevPreviewEnabled()) return;
-    if (!ref.current.token || document.hidden || !navigator.onLine || locked.current) return;
+    if (isLockedRef.current || !ref.current.token || document.hidden || !navigator.onLine || locked.current) return;
     try {
       const res = await api<{ online: boolean }>(ref.current, "status");
       setOnline(res.online);
@@ -205,13 +218,19 @@ export function useMobileSync({ stopRecordingRef }: UseMobileSyncParams) {
   }
 
   async function handleResumeSync() {
-    if (document.hidden || !ref.current.token || !navigator.onLine) return;
+    if (isLockedRef.current || document.hidden || !ref.current.token || !navigator.onLine) return;
     if (Date.now() - lastSyncTimeRef.current >= RESUME_SYNC_THRESHOLD_MS) {
       await refresh(ref.current, true);
     } else {
       await checkOnlineStatus();
     }
   }
+
+  useEffect(() => {
+    if (!isLocked && bootstrappedRef.current && ref.current.token) {
+      void handleResumeSync();
+    }
+  }, [isLocked]);
 
   useEffect(() => {
     const triggerResumeCheck = () => {
