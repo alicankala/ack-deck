@@ -1,0 +1,280 @@
+import type { PomodoroLogDay } from "./pomodoroHistory";
+import { dateKey } from "./weeklyPlan";
+
+export type PomodoroMode = "pomodoro" | "shortBreak" | "longBreak";
+
+export type PomodoroTarget = {
+  kind: "study" | "task";
+  id: string;
+  label: string;
+  durationMinutes?: number;
+};
+
+export type PomodoroState = {
+  mode: PomodoroMode;
+  timeLeft: number;
+  totalSeconds: number;
+  isRunning: boolean;
+  endTimeMs: number | null;
+  completedSessions: number;
+  completedFocusMinutes: number;
+  sessionDate?: string;
+  autoStartBreaks: boolean;
+  target?: PomodoroTarget;
+  targetRemainingSeconds?: number;
+  pendingConfirm?: PomodoroTarget;
+  manualFreeFocus?: boolean;
+};
+
+export type PomodoroPhaseCompletedEvent =
+  | {
+      kind: "focus";
+      nextMode: PomodoroMode;
+      isLong: boolean;
+      finishedTarget?: PomodoroTarget;
+      hasMoreStudy: boolean;
+      nextRemainingSeconds: number;
+    }
+  | {
+      kind: "break";
+      target?: PomodoroTarget;
+      nextFocusDurationSeconds: number;
+    };
+
+export type PomodoroStoreOptions = {
+  onSessionRecorded?: (dateStr: string, addedMinutes: number, now: number, entry: PomodoroLogDay | null) => void;
+  onPhaseCompleted?: (event: PomodoroPhaseCompletedEvent) => void;
+  persistOnTick?: boolean;
+};
+
+export const MODE_DURATIONS: Record<PomodoroMode, number> = {
+  pomodoro: 25 * 60,
+  shortBreak: 5 * 60,
+  longBreak: 15 * 60,
+};
+
+export const MODE_LABELS: Record<PomodoroMode, { title: string; icon: string }> = {
+  pomodoro: { title: "Odak", icon: "🍅" },
+  shortBreak: { title: "Kısa Mola", icon: "☕" },
+  longBreak: { title: "Uzun Mola", icon: "🌴" },
+};
+
+export const POMODORO_STORAGE_KEY = "ack-deck.pomodoro.v1";
+
+export function getPomodoroStorage(): Pick<Storage, "getItem" | "setItem"> | null {
+  try {
+    if (typeof window !== "undefined" && window.localStorage) return window.localStorage;
+    if (typeof localStorage !== "undefined") return localStorage;
+  } catch {
+    // Ignore restricted storage access
+  }
+  return null;
+}
+
+export function isStaleStudyTarget(target: PomodoroTarget | undefined, today: string): boolean {
+  return Boolean(target && target.kind === "study" && !target.id.endsWith(`:${today}`));
+}
+
+export function nextChunkSeconds(remainingSeconds?: number): number {
+  if (!remainingSeconds || remainingSeconds <= 0) return MODE_DURATIONS.pomodoro;
+  return Math.min(MODE_DURATIONS.pomodoro, remainingSeconds);
+}
+
+export function defaultPomodoroState(today: string): PomodoroState {
+  return {
+    mode: "pomodoro",
+    timeLeft: MODE_DURATIONS.pomodoro,
+    totalSeconds: MODE_DURATIONS.pomodoro,
+    isRunning: false,
+    endTimeMs: null,
+    completedSessions: 0,
+    completedFocusMinutes: 0,
+    sessionDate: today,
+    autoStartBreaks: true,
+  };
+}
+
+export function computeUpdatedTargetSeconds(
+  prevTarget: PomodoroTarget | undefined,
+  prevRemaining: number | undefined,
+  nextTarget: PomodoroTarget | undefined,
+): number | undefined {
+  if (!nextTarget) return undefined;
+  const newTotalSec =
+    nextTarget.durationMinutes && nextTarget.durationMinutes > 0
+      ? Math.round(nextTarget.durationMinutes * 60)
+      : MODE_DURATIONS.pomodoro;
+  if (prevTarget?.id === nextTarget.id && typeof prevRemaining === "number" && prevRemaining > 0) {
+    const oldTotalSec =
+      prevTarget.durationMinutes && prevTarget.durationMinutes > 0
+        ? Math.round(prevTarget.durationMinutes * 60)
+        : MODE_DURATIONS.pomodoro;
+    const workedSec = Math.max(0, oldTotalSec - prevRemaining);
+    return Math.max(60, newTotalSec - workedSec);
+  }
+  return newTotalSec;
+}
+
+export function playPomodoroBeep(gainValue = 0.2): void {
+  try {
+    if (typeof window === "undefined") return;
+    const AudioCtx =
+      window.AudioContext ||
+      (window as unknown as { webkitAudioContext?: typeof AudioContext }).webkitAudioContext;
+    if (!AudioCtx) return;
+    const ctx = new AudioCtx();
+    const osc = ctx.createOscillator();
+    const gain = ctx.createGain();
+    osc.type = "sine";
+    osc.frequency.setValueAtTime(587.33, ctx.currentTime);
+    osc.frequency.setValueAtTime(880, ctx.currentTime + 0.15);
+    gain.gain.setValueAtTime(gainValue, ctx.currentTime);
+    gain.gain.exponentialRampToValueAtTime(0.001, ctx.currentTime + 0.6);
+    osc.connect(gain);
+    gain.connect(ctx.destination);
+    osc.start();
+    osc.stop(ctx.currentTime + 0.6);
+  } catch {
+    // Ignore audio context errors in restricted environments
+  }
+}
+
+export function loadInitialPomodoroState(
+  recordSession: (dateStr: string, addedMinutes: number, now?: number) => void,
+  now = Date.now(),
+): PomodoroState {
+  const today = dateKey(new Date(now));
+  const fallback = defaultPomodoroState(today);
+  try {
+    const raw = getPomodoroStorage()?.getItem(POMODORO_STORAGE_KEY) ?? null;
+    if (!raw) return fallback;
+    const parsed = JSON.parse(raw) as Partial<PomodoroState>;
+    const mode: PomodoroMode = parsed.mode && MODE_DURATIONS[parsed.mode] ? parsed.mode : "pomodoro";
+    const isSameDay = parsed.sessionDate === today;
+    const completedSessions =
+      isSameDay && typeof parsed.completedSessions === "number" ? parsed.completedSessions : 0;
+    const completedFocusMinutes = isSameDay
+      ? typeof parsed.completedFocusMinutes === "number"
+        ? parsed.completedFocusMinutes
+        : completedSessions * 25
+      : 0;
+    const autoStartBreaks = typeof parsed.autoStartBreaks === "boolean" ? parsed.autoStartBreaks : true;
+    const rawTarget = parsed.target && typeof parsed.target.id === "string" ? parsed.target : undefined;
+    const dropStaleTarget = !parsed.isRunning && isStaleStudyTarget(rawTarget, today);
+    const target = dropStaleTarget ? undefined : rawTarget;
+    const targetRemainingSeconds =
+      !dropStaleTarget && typeof parsed.targetRemainingSeconds === "number" && parsed.targetRemainingSeconds > 0
+        ? parsed.targetRemainingSeconds
+        : undefined;
+    const rawPending =
+      parsed.pendingConfirm && typeof parsed.pendingConfirm.id === "string" ? parsed.pendingConfirm : undefined;
+    const pendingConfirm = isStaleStudyTarget(rawPending, today) ? undefined : rawPending;
+    const manualFreeFocus =
+      isSameDay && typeof parsed.manualFreeFocus === "boolean" ? parsed.manualFreeFocus : undefined;
+    const fallbackTotal =
+      mode === "pomodoro" && target?.durationMinutes
+        ? nextChunkSeconds(target.durationMinutes * 60)
+        : MODE_DURATIONS[mode];
+    const totalSeconds =
+      typeof parsed.totalSeconds === "number" && parsed.totalSeconds > 0 ? parsed.totalSeconds : fallbackTotal;
+
+    if (parsed.isRunning && typeof parsed.endTimeMs === "number") {
+      if (now >= parsed.endTimeMs) {
+        if (mode === "pomodoro") {
+          const finishedDate = dateKey(new Date(parsed.endTimeMs));
+          const finishedToday = finishedDate === today;
+          const nextSessions = finishedToday ? completedSessions + 1 : 0;
+          const addedMin = Math.max(1, Math.round(totalSeconds / 60));
+          recordSession(finishedDate, addedMin, parsed.endTimeMs);
+          const nextFocusMinutes = finishedToday ? completedFocusMinutes + addedMin : 0;
+          const activeTarget = isStaleStudyTarget(target, today) ? undefined : target;
+          const nextRemaining = activeTarget
+            ? Math.max(0, (targetRemainingSeconds ?? totalSeconds) - totalSeconds)
+            : 0;
+          const hasMoreStudy = Boolean(activeTarget && nextRemaining > 0);
+          const nextMode: PomodoroMode = nextSessions > 0 && nextSessions % 4 === 0 ? "longBreak" : "shortBreak";
+          const breakDur = MODE_DURATIONS[nextMode];
+          const breakAlsoElapsed = now >= parsed.endTimeMs + breakDur * 1000;
+          const nextFocusDur = hasMoreStudy ? nextChunkSeconds(nextRemaining) : MODE_DURATIONS.pomodoro;
+          return {
+            mode: breakAlsoElapsed ? "pomodoro" : nextMode,
+            timeLeft: breakAlsoElapsed ? nextFocusDur : breakDur,
+            totalSeconds: breakAlsoElapsed ? nextFocusDur : breakDur,
+            isRunning: false,
+            endTimeMs: null,
+            completedSessions: nextSessions,
+            completedFocusMinutes: nextFocusMinutes,
+            sessionDate: today,
+            autoStartBreaks,
+            target: hasMoreStudy ? activeTarget : undefined,
+            targetRemainingSeconds: hasMoreStudy ? nextRemaining : undefined,
+            pendingConfirm: hasMoreStudy ? undefined : (activeTarget ?? pendingConfirm),
+            manualFreeFocus,
+          };
+        }
+        const activeTarget = isStaleStudyTarget(target, today) ? undefined : target;
+        const activeRemaining = activeTarget ? targetRemainingSeconds : undefined;
+        const nextFocusDur =
+          activeTarget && activeRemaining && activeRemaining > 0
+            ? nextChunkSeconds(activeRemaining)
+            : MODE_DURATIONS.pomodoro;
+        return {
+          mode: "pomodoro",
+          timeLeft: nextFocusDur,
+          totalSeconds: nextFocusDur,
+          isRunning: false,
+          endTimeMs: null,
+          completedSessions,
+          completedFocusMinutes,
+          sessionDate: today,
+          autoStartBreaks,
+          target: activeTarget,
+          targetRemainingSeconds: activeRemaining,
+          pendingConfirm,
+          manualFreeFocus,
+        };
+      }
+      const remaining = Math.max(1, Math.round((parsed.endTimeMs - now) / 1000));
+      return {
+        mode,
+        timeLeft: remaining,
+        totalSeconds: Math.max(totalSeconds, remaining),
+        isRunning: true,
+        endTimeMs: parsed.endTimeMs,
+        completedSessions,
+        completedFocusMinutes,
+        sessionDate: today,
+        autoStartBreaks,
+        target,
+        targetRemainingSeconds,
+        pendingConfirm,
+        manualFreeFocus,
+      };
+    }
+
+    const defaultIdleDur = MODE_DURATIONS[mode];
+    const timeLeft = dropStaleTarget
+      ? defaultIdleDur
+      : typeof parsed.timeLeft === "number" && parsed.timeLeft > 0
+        ? parsed.timeLeft
+        : defaultIdleDur;
+    const effectiveTotal = dropStaleTarget ? defaultIdleDur : Math.max(totalSeconds, timeLeft);
+    return {
+      mode,
+      timeLeft,
+      totalSeconds: effectiveTotal,
+      isRunning: false,
+      endTimeMs: null,
+      completedSessions,
+      completedFocusMinutes,
+      sessionDate: today,
+      autoStartBreaks,
+      target,
+      targetRemainingSeconds,
+      pendingConfirm,
+      manualFreeFocus,
+    };
+  } catch {
+    return fallback;
+  }
+}

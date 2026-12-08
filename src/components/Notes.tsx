@@ -1,28 +1,21 @@
 import { ActionMenu } from "./ActionMenu";
 import { DeleteConfirmBar } from "../../shared/DeleteConfirmBar";
 import { offerUndo } from "../recordUndo";
-import { PhoneMedia } from "./PhoneMedia";
 import { useEffect, useMemo, useRef, useState } from "react";
 import { loadNotes, saveNotes, type Note } from "../notesStore";
 import { Icon } from "./Icon";
 import { recordRecent } from "../recentStore";
 import { moveBy } from "../reorder";
+import {
+  countNoteMetrics,
+  noteDateFormatter,
+  NotesAttachmentsSection,
+  NotesDraftRow,
+  NotesEmptyEditor,
+  NotesEmptyListBox,
+  NotesUnsavedConfirm,
+} from "./NotesParts";
 import "./notes.css";
-
-const dateFormatter = new Intl.DateTimeFormat("tr-TR", {
-  day: "numeric",
-  month: "short",
-  year: "numeric",
-  hour: "2-digit",
-  minute: "2-digit",
-});
-
-function countNoteMetrics(content: string): { words: number; chars: number; lines: number } {
-  const trimmed = content.trim();
-  const words = trimmed ? trimmed.split(/\s+/).length : 0;
-  const lines = content ? content.split(/\r\n|\r|\n/).length : 0;
-  return { words, chars: content.length, lines };
-}
 
 export function Notes({ initialId, createNew = false }: { initialId?: string; createNew?: boolean }) {
   const created = useRef(false);
@@ -353,20 +346,11 @@ export function Notes({ initialId, createNew = false }: { initialId?: string; cr
 
           <div className="notes-list">
             {isNewDraft && (
-              <div className="note-list-row active">
-                <button className="note-list-item active" type="button">
-                  <strong>{draftTitle.trim() || "Yeni not (taslak)"}</strong>
-                  <span className="note-card-excerpt">{draftContent.trim() || "Henüz kaydedilmedi..."}</span>
-                  <div className="note-card-meta">
-                    <span>Taslak</span>
-                    {metrics && metrics.words > 0 && (
-                      <span className="note-card-badges">
-                        <span>{metrics.words} kelime</span>
-                      </span>
-                    )}
-                  </div>
-                </button>
-              </div>
+              <NotesDraftRow
+                draftTitle={draftTitle}
+                draftContent={draftContent}
+                words={metrics?.words ?? 0}
+              />
             )}
 
             {visible.length ? (
@@ -390,7 +374,7 @@ export function Notes({ initialId, createNew = false }: { initialId?: string; cr
                         <span className="note-card-excerpt">{displayContent.trim() || "İçerik yok"}</span>
                         <div className="note-card-meta">
                           <time dateTime={new Date(note.updatedAt).toISOString()}>
-                            {dateFormatter.format(note.updatedAt)}
+                            {noteDateFormatter.format(note.updatedAt)}
                           </time>
                           <span className="note-card-badges">
                             {attachCount > 0 && (
@@ -440,21 +424,14 @@ export function Notes({ initialId, createNew = false }: { initialId?: string; cr
                 );
               })
             ) : !isNewDraft ? (
-              <div className="notes-empty-list-box">
-                <p>{search ? "Aramayla eşleşen not yok." : "Bu görünümde not yok."}</p>
-                {(search || filterType !== "all") && (
-                  <button
-                    type="button"
-                    className="button button-secondary"
-                    onClick={() => {
-                      setQuery("");
-                      setFilterType("all");
-                    }}
-                  >
-                    Filtreyi Temizle
-                  </button>
-                )}
-              </div>
+              <NotesEmptyListBox
+                search={search}
+                filterType={filterType}
+                onClear={() => {
+                  setQuery("");
+                  setFilterType("all");
+                }}
+              />
             ) : null}
           </div>
         </aside>
@@ -502,30 +479,11 @@ export function Notes({ initialId, createNew = false }: { initialId?: string; cr
               </div>
 
               {pendingSwitchId && (
-                <div className="notes-unsaved-confirm" role="alert">
-                  <span>Kaydedilmemiş değişiklikler var.</span>
-                  <button
-                    type="button"
-                    className="button button-primary"
-                    onClick={() => applyPendingSwitch(true)}
-                  >
-                    Kaydet ve Geç
-                  </button>
-                  <button
-                    type="button"
-                    className="button button-secondary"
-                    onClick={() => applyPendingSwitch(false)}
-                  >
-                    Kaydetmeden Geç
-                  </button>
-                  <button
-                    type="button"
-                    className="button button-secondary"
-                    onClick={() => setPendingSwitchId(null)}
-                  >
-                    İptal
-                  </button>
-                </div>
+                <NotesUnsavedConfirm
+                  onSaveAndSwitch={() => applyPendingSwitch(true)}
+                  onDiscardAndSwitch={() => applyPendingSwitch(false)}
+                  onCancel={() => setPendingSwitchId(null)}
+                />
               )}
 
               <div className="notes-writing-sheet">
@@ -553,23 +511,14 @@ export function Notes({ initialId, createNew = false }: { initialId?: string; cr
                 </div>
               </div>
 
-              {selected && (selected.attachments?.length ?? 0) > 0 && (
-                <div className="notes-attachments-section">
-                  {selected.attachments!.map((file) => (
-                    <section className="note-attachment" key={file.id}>
-                      <strong>{file.name}</strong>
-                      <PhoneMedia file={file} cached />
-                    </section>
-                  ))}
-                </div>
-              )}
+              {selected && <NotesAttachmentsSection note={selected} />}
 
               <div className="notes-save-info">
                 <span>
                   {selected ? (
                     <>
                       <time dateTime={new Date(selected.updatedAt).toISOString()}>
-                        {dateFormatter.format(selected.updatedAt)}
+                        {noteDateFormatter.format(selected.updatedAt)}
                       </time>{" "}
                       · {isDirty ? "Kaydedilmemiş değişiklik var (Kaydet veya Ctrl+S)" : "Kaydedildi"}
                     </>
@@ -585,21 +534,7 @@ export function Notes({ initialId, createNew = false }: { initialId?: string; cr
               </div>
             </>
           ) : (
-            <div className="notes-empty-editor">
-              <span className="feature-icon">
-                <Icon name="note" size={24} />
-              </span>
-              <h2>Bir not seç veya yeni not oluştur</h2>
-              <p>Başlık ve içerik yazdıktan sonra Kaydet tuşuyla notunu kaydedebilirsin.</p>
-              <button
-                type="button"
-                className="button button-primary"
-                onClick={requestCreateNote}
-                disabled={!!initial.error}
-              >
-                <Icon name="plus" size={16} /> Yeni Not Oluştur
-              </button>
-            </div>
+            <NotesEmptyEditor disabled={!!initial.error} onCreate={requestCreateNote} />
           )}
         </section>
       </div>

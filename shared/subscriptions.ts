@@ -129,6 +129,27 @@ export function subscriptionShares(entries:Subscription[],maxSegments=4):Subscri
   }));
 }
 
+export function compareSubscriptionsByRenewal(a:Subscription,b:Subscription,now=Date.now()):number {
+  const rank=(s:Subscription)=>s.status==="active"?0:s.status==="paused"?1:2;
+  const rDiff=rank(a)-rank(b);
+  if(rDiff!==0)return rDiff;
+  if(a.status==="active") {
+    const nextAt=(s:Subscription)=>{
+      const occ=paymentOccurrence(s,now-1);
+      if(occ)return occ.at;
+      const fallback=Date.parse(`${s.nextPayment}T12:00:00Z`);
+      return Number.isFinite(fallback)?fallback:Number.POSITIVE_INFINITY;
+    };
+    const tDiff=nextAt(a)-nextAt(b);
+    if(tDiff!==0)return tDiff;
+  }
+  return a.name.localeCompare(b.name,"tr-TR");
+}
+
+export function sortSubscriptionsByRenewal<T>(items:readonly T[],getSub:(item:T)=>Subscription,now=Date.now()):T[] {
+  return [...items].sort((a,b)=>compareSubscriptionsByRenewal(getSub(a),getSub(b),now));
+}
+
 export function moveSubscriptionItem<T extends {id:string}>(items:readonly T[],fromId:string,toIndex:number):T[] {
   const fromIndex=items.findIndex(item=>item.id===fromId);
   if(fromIndex===-1||toIndex<0||toIndex>=items.length||fromIndex===toIndex)return [...items];

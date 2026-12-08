@@ -35,6 +35,7 @@ export const MARKET_RATE_DEFS: MarketRateDef[] = [
 
 export const MARKET_RATES_CACHE_KEY = "ack-deck.market-rates.v1";
 export const MARKET_RATES_TTL_MS = 3 * 60 * 1000;
+const MARKET_RATES_FETCH_TIMEOUT_MS = 8000;
 const DEFAULT_WORKER_URL = "https://ack-deck-phone.ack-deck-cloud.workers.dev";
 
 const trNum = (v: number) => v.toLocaleString("tr-TR", { minimumFractionDigits: 2, maximumFractionDigits: 2 });
@@ -107,7 +108,20 @@ export async function fetchMarketRates(options?: { workerUrl?: string; force?: b
   const cached = loadMarketRatesCache();
   if (!options?.force && isMarketRatesFresh(cached)) return cached!;
   const base = resolveRatesBaseUrl(options?.workerUrl);
-  const res = await fetch(`${base}/api/rates${options?.force ? "?force=1" : ""}`, { cache: "no-store" });
+  const signal =
+    typeof AbortSignal !== "undefined" && typeof AbortSignal.timeout === "function"
+      ? AbortSignal.timeout(MARKET_RATES_FETCH_TIMEOUT_MS)
+      : undefined;
+  let res: Response;
+  try {
+    res = await fetch(`${base}/api/rates${options?.force ? "?force=1" : ""}`, {
+      cache: "no-store",
+      ...(signal ? { signal } : {}),
+    });
+  } catch (err) {
+    if (cached) return cached;
+    throw err;
+  }
   if (!res.ok) {
     if (cached) return cached;
     throw new Error(`Piyasa kurları alınamadı (${res.status}).`);

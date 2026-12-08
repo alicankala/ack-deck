@@ -16,33 +16,32 @@ const DEV_PREVIEW_RATES: MarketRatesPayload = {
   date: "Önizleme",
   updatedAt: Date.now(),
   rates: [
-    { code: "GRA", buying: 6163.1, selling: 6164.05, changePercent: -0.72 },
-    { code: "USD", buying: 35.05, selling: 35.12, changePercent: 0.14 },
-    { code: "EUR", buying: 37.4, selling: 37.48, changePercent: -0.18 },
-    { code: "GBP", buying: 44.1, selling: 44.25, changePercent: 0.22 },
-    { code: "BTC", buying: 47933.01, selling: 47933.01, changePercent: 3.03 },
-    { code: "ETH", buying: 2518.4, selling: 2518.4, changePercent: 1.42 },
-    { code: "XU100", buying: 10142.3, selling: 10142.3, changePercent: 0.85 },
+    { code: "GRA", buying: 6163.1, selling: 6164.05, changePercent: -0.72, sparkline: [6210, 6202, 6190, 6196, 6175, 6164] },
+    { code: "USD", buying: 35.05, selling: 35.12, changePercent: 0.14, sparkline: [35.01, 35.04, 35.03, 35.08, 35.1, 35.12] },
+    { code: "EUR", buying: 37.4, selling: 37.48, changePercent: -0.18, sparkline: [37.56, 37.55, 37.52, 37.53, 37.49, 37.48] },
+    { code: "GBP", buying: 44.1, selling: 44.25, changePercent: 0.22, sparkline: [44.12, 44.14, 44.16, 44.15, 44.21, 44.25] },
+    { code: "BTC", buying: 47933.01, selling: 47933.01, changePercent: 3.03, sparkline: [46450, 46820, 46710, 47250, 47690, 47933] },
+    { code: "ETH", buying: 2518.4, selling: 2518.4, changePercent: 1.42, sparkline: [2475, 2488, 2480, 2496, 2509, 2518] },
+    { code: "XU100", buying: 10142.3, selling: 10142.3, changePercent: 0.85, sparkline: [10040, 10072, 10065, 10105, 10128, 10142] },
   ],
 };
 
 function MiniSparkline({ points, positive }: { points?: number[]; positive: boolean }) {
+  const valid = Array.isArray(points) ? points.filter(v => typeof v === "number" && Number.isFinite(v)) : [];
+  if (valid.length < 2) return null;
   const color = positive ? "var(--app-success)" : "var(--app-danger)";
-  let d = positive ? "M1 9 L7 7 L13 8 L19 4 L27 2" : "M1 3 L7 5 L13 4 L19 8 L27 10";
-  if (points && points.length >= 2) {
-    const min = Math.min(...points);
-    const max = Math.max(...points);
-    const span = max - min || 1;
-    d = points
-      .map((v, i) => {
-        const x = 1 + (i / (points.length - 1)) * 26;
-        const y = 10.5 - ((v - min) / span) * 9;
-        return `${i === 0 ? "M" : "L"}${x.toFixed(1)} ${y.toFixed(1)}`;
-      })
-      .join(" ");
-  }
+  const min = Math.min(...valid);
+  const max = Math.max(...valid);
+  const span = Math.max(1e-6, max - min);
+  const d = valid
+    .map((v, i) => {
+      const x = 1 + (i / (valid.length - 1)) * 26;
+      const y = 10.5 - ((v - min) / span) * 9;
+      return `${i === 0 ? "M" : "L"}${x.toFixed(1)} ${y.toFixed(1)}`;
+    })
+    .join(" ");
   return (
-    <svg className="mobile-market-spark" width="26" height="12" viewBox="0 0 28 12" fill="none" aria-hidden="true">
+    <svg className="mobile-market-spark" width="28" height="12" viewBox="0 0 28 12" fill="none" aria-hidden="true">
       <path d={d} stroke={color} strokeWidth="1.6" strokeLinecap="round" strokeLinejoin="round" />
     </svg>
   );
@@ -146,9 +145,7 @@ export function MobileMarketsStrip() {
               {active.changePercent.toFixed(2)}%
             </span>
           )}
-          {(active.changePercent !== null || (active.rate?.sparkline?.length ?? 0) >= 2) && (
-            <MiniSparkline points={active.rate?.sparkline} positive={active.positive} />
-          )}
+          <MiniSparkline points={active.rate?.sparkline} positive={active.positive} />
           <span className="mobile-markets-chevron" aria-hidden="true">›</span>
         </span>
       </button>
@@ -200,10 +197,15 @@ export function MobileMarketsStrip() {
                   </span>
                   <span className="mobile-markets-row-right">
                     <strong className="mobile-markets-row-val">{row.detail}</strong>
-                    {row.changePercent !== null && (
-                      <span className={`mobile-markets-chg ${row.positive ? "is-up" : "is-down"}`}>
-                        {row.changePercent >= 0 ? "+" : ""}
-                        {row.changePercent.toFixed(2)}%
+                    {(row.changePercent !== null || (row.rate?.sparkline?.length ?? 0) >= 2) && (
+                      <span className="mobile-markets-row-meta">
+                        {row.changePercent !== null && (
+                          <span className={`mobile-markets-chg ${row.positive ? "is-up" : "is-down"}`}>
+                            {row.changePercent >= 0 ? "+" : ""}
+                            {row.changePercent.toFixed(2)}%
+                          </span>
+                        )}
+                        <MiniSparkline points={row.rate?.sparkline} positive={row.positive} />
                       </span>
                     )}
                   </span>

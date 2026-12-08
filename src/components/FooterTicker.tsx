@@ -1,5 +1,11 @@
 import { useEffect, useRef, useState } from "react";
 import {
+  MARKET_RATE_DEFS,
+  formatMarketRateCompact,
+  formatMarketRateDetail,
+  type MarketRateDef,
+} from "../../shared/marketRates";
+import {
   RATES_REFRESH_MS,
   fetchRates,
   isMarketRatesFresh,
@@ -20,7 +26,13 @@ import {
 } from "../pomodoroStore";
 
 let rateCache: { data: Rates; at: number } | undefined;
-const number = (value: number) => value.toLocaleString("tr-TR", { minimumFractionDigits: 2, maximumFractionDigits: 2 });
+
+const SOURCE_TITLES: Record<MarketRateDef["type"], string> = {
+  fiat: "Serbest Piyasa · Canlı kur",
+  gold: "Serbest Piyasa · Canlı Altın",
+  crypto: "Binance / Global Piyasa · Canlı (USD)",
+  stock: "Borsa İstanbul (BIST) · Canlı Endeks",
+};
 
 function PomodoroFooterPill() {
   const { mode, timeLeft, totalSeconds, isRunning, target, pendingConfirm } = usePomodoroStore();
@@ -212,74 +224,37 @@ export function FooterTicker({ hidePomodoro = false }: { hidePomodoro?: boolean 
     };
   }, []);
 
-  const items = [
-    { code: "USD", shortLabel: "USD", fullLabel: "Dolar", symbol: "$", type: "fiat" },
-    { code: "EUR", shortLabel: "EUR", fullLabel: "Euro", symbol: "€", type: "fiat" },
-    { code: "GBP", shortLabel: "GBP", fullLabel: "Sterlin", symbol: "£", type: "fiat" },
-    { code: "GRA", shortLabel: "Altın", fullLabel: "Gram Altın", symbol: "🪙", type: "gold" },
-    { code: "BTC", shortLabel: "BTC", fullLabel: "Bitcoin", symbol: "₿", type: "crypto" },
-    { code: "ETH", shortLabel: "ETH", fullLabel: "Ethereum", symbol: "Ξ", type: "crypto" },
-    { code: "XU100", shortLabel: "BIST", fullLabel: "BIST 100", symbol: "📈", type: "stock" },
-  ]
-    .map(def => {
-      const rate = rates?.rates.find(value => value.code === def.code);
-      if (!rate && rates) {
-        return null;
-      }
-      let sourceLabel = "Serbest Piyasa";
-      let sourceTitle = "Serbest Piyasa · Canlı kur";
-      let compactValue = "…";
-      let detailValue = "Yükleniyor…";
+  const items = MARKET_RATE_DEFS.map(def => {
+    const rate = rates?.rates.find(value => value.code === def.code);
+    if (!rate && rates) {
+      return null;
+    }
+    const sourceTitle = SOURCE_TITLES[def.type];
+    const compactValue = rate ? formatMarketRateCompact(def, rate) : rateError ? "—" : "…";
+    const detailValue = rate ? formatMarketRateDetail(def, rate) : rateError ? "Alınamadı" : "Yükleniyor…";
 
-      if (rate) {
-        if (def.type === "crypto") {
-          sourceLabel = "Binance · 24s";
-          sourceTitle = "Binance / Global Piyasa · Canlı (USD)";
-          compactValue = `$${Math.round(rate.selling).toLocaleString("en-US")}`;
-          detailValue = `$${rate.selling.toLocaleString("en-US", { minimumFractionDigits: 2, maximumFractionDigits: 2 })}`;
-        } else if (def.type === "stock") {
-          sourceLabel = "BIST · Günlük";
-          sourceTitle = "Borsa İstanbul (BIST) · Canlı Endeks";
-          compactValue = `${Math.round(rate.selling).toLocaleString("tr-TR")} P`;
-          detailValue = `${rate.selling.toLocaleString("tr-TR", { minimumFractionDigits: 2, maximumFractionDigits: 2 })} P`;
-        } else if (def.type === "gold") {
-          sourceLabel = "Serbest Piyasa";
-          sourceTitle = "Serbest Piyasa · Canlı Altın";
-          compactValue = `${number(rate.selling)} ₺`;
-          detailValue = `${number(rate.buying)} / ${number(rate.selling)} ₺`;
-        } else {
-          sourceLabel = "Serbest Piyasa";
-          sourceTitle = "Serbest Piyasa · Canlı kur";
-          compactValue = `${number(rate.selling)} ₺`;
-          detailValue = `${number(rate.buying)} / ${number(rate.selling)} ₺`;
-        }
-      } else if (rateError) {
-        compactValue = "—";
-        detailValue = "Alınamadı";
-      }
+    const changePercent = typeof rate?.changePercent === "number" && Number.isFinite(rate.changePercent) ? rate.changePercent : null;
+    const apiSpark = Array.isArray(rate?.sparkline) ? rate.sparkline.filter((v) => typeof v === "number" && Number.isFinite(v)) : [];
+    const recorded = (history[def.code] ?? []).map((p) => p.value);
+    let sparkValues = apiSpark.length >= 2 ? apiSpark : recorded;
+    if (sparkValues.length < 2 && rate && changePercent !== null) {
+      const prev = rate.selling / (1 + changePercent / 100);
+      if (Number.isFinite(prev) && prev > 0) sparkValues = [prev, rate.selling];
+    }
 
-      const changePercent = typeof rate?.changePercent === "number" && Number.isFinite(rate.changePercent) ? rate.changePercent : null;
-      const apiSpark = Array.isArray(rate?.sparkline) ? rate.sparkline.filter((v) => typeof v === "number" && Number.isFinite(v)) : [];
-      const recorded = (history[def.code] ?? []).map((p) => p.value);
-      let sparkValues = apiSpark.length >= 2 ? apiSpark : recorded;
-      if (sparkValues.length < 2 && rate && changePercent !== null) {
-        const prev = rate.selling / (1 + changePercent / 100);
-        if (Number.isFinite(prev) && prev > 0) sparkValues = [prev, rate.selling];
-      }
-
-      return {
-        code: def.code,
-        shortLabel: def.shortLabel,
-        fullLabel: def.fullLabel,
-        symbol: def.symbol,
-        compactValue,
-        detailValue,
-        sourceLabel,
-        changePercent,
-        sparkValues,
-        title: `${def.fullLabel}: ${detailValue} · ${sourceTitle}${rates?.date ? ` (${rates.date})` : ""}${rateError ? " · Son veri" : ""}`,
-      };
-    })
+    return {
+      code: def.code,
+      shortLabel: def.shortLabel,
+      fullLabel: def.fullLabel,
+      symbol: def.symbol,
+      compactValue,
+      detailValue,
+      sourceLabel: def.sourceLabel,
+      changePercent,
+      sparkValues,
+      title: `${def.fullLabel}: ${detailValue} · ${sourceTitle}${rates?.date ? ` (${rates.date})` : ""}${rateError ? " · Son veri" : ""}`,
+    };
+  })
     .filter(Boolean) as {
       code: string;
       shortLabel: string;

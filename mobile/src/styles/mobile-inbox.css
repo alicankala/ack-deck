@@ -365,7 +365,7 @@
   align-items: baseline;
   gap: 4px 12px;
 }
-.subscription-totals strong {
+.subscription-totals-amounts strong {
   font-size: 23px;
   font-weight: 750;
   letter-spacing: -0.03em;
@@ -460,22 +460,28 @@
 .subscription-list {
   display: flex;
   flex-direction: column;
-  gap: 8px;
+  gap: 10px;
 }
 .subscription-row {
   display: flex;
-  flex-wrap: wrap;
-  align-items: center;
-  justify-content: space-between;
+  flex-direction: column;
+  align-items: stretch;
   gap: 10px;
   background: var(--app-surface);
   border: 1px solid var(--app-border);
   border-radius: 15px;
-  padding: 12px 13px;
+  padding: 13px 14px;
   margin: 0;
 }
 .subscription-row.is-inactive-sub {
-  opacity: 0.65;
+  opacity: 0.68;
+}
+.mobile-sub-row-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  min-width: 0;
 }
 .subscription-row .mobile-task-open {
   flex: 1;
@@ -495,8 +501,8 @@
   text-align: left;
 }
 .mobile-sub-monogram {
-  width: 34px;
-  height: 34px;
+  width: 36px;
+  height: 36px;
   border-radius: 10px;
   font-size: 14px;
   font-weight: 700;
@@ -508,31 +514,28 @@
   justify-content: center;
   flex-shrink: 0;
 }
-.mobile-sub-ledger-body {
-  flex: 1;
-  min-width: 0;
-  display: flex;
-  flex-direction: column;
-  align-items: stretch;
-  text-align: left;
-  gap: 4px;
-}
-.mobile-sub-ledger-top {
-  display: flex;
-  align-items: baseline;
-  justify-content: space-between;
-  gap: 8px;
-  width: 100%;
-  min-width: 0;
-}
 .mobile-sub-title {
   margin: 0;
-  font-size: 14.5px;
+  flex: 1;
+  min-width: 0;
+  font-size: 15px;
   font-weight: 650;
   color: var(--app-text);
   overflow: hidden;
   text-overflow: ellipsis;
   white-space: nowrap;
+}
+.subscription-row .mobile-sub-ledger-meta {
+  display: flex;
+  flex-direction: row;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  width: 100%;
+  min-height: 0;
+  border-radius: 0;
+  padding: 9px 0 0;
+  border-top: 1px solid var(--app-border);
 }
 .mobile-sub-amount {
   flex-shrink: 0;
@@ -542,27 +545,24 @@
   font-variant-numeric: tabular-nums;
 }
 .mobile-sub-amount strong {
-  font-size: 14px;
+  font-size: 15px;
   font-weight: 700;
   color: var(--app-text);
 }
 .mobile-sub-amount small {
-  font-size: 11px;
+  font-size: 11.5px;
   color: var(--app-muted);
-}
-.mobile-sub-ledger-bottom {
-  display: flex;
-  align-items: center;
-  gap: 6px;
-  min-width: 0;
 }
 .subscription-price { font-size: 13px; font-weight: 600; color: var(--app-accent); margin: 2px 0 4px; }
 .subscription-badge {
   display: inline-flex;
-  font-size: 11px;
+  align-items: center;
+  font-size: 11.5px;
   font-weight: 600;
-  padding: 2px 8px;
-  border-radius: 7px;
+  padding: 3px 9px;
+  border-radius: 8px;
+  white-space: nowrap;
+  flex-shrink: 0;
   font-variant-numeric: tabular-nums;
 }
 .subscription-badge.status-active {

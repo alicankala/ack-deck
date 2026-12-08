@@ -1,13 +1,19 @@
 {
   "name": "ack-deck",
   "private": true,
-  "version": "2.7.1",
+  "version": "2.7.2",
   "type": "module",
   "scripts": {
     "dev": "vite",
     "build": "tsc && vite build",
     "preview": "vite preview",
-    "tauri": "tauri"
+    "tauri": "tauri",
+    "test:desktop": "node --test tests/*.test.mjs",
+    "test:mobile": "node --test mobile/tests/*.test.mjs",
+    "test:cloud": "node --test cloud/tests/*.test.mjs",
+    "test:rust": "cargo test --manifest-path src-tauri/Cargo.toml",
+    "test": "npm run test:desktop && npm run test:mobile && npm run test:cloud",
+    "test:all": "npm test && npm run test:rust"
   },
   "dependencies": {
     "@cloudflare/speedtest": "^1.14.1",

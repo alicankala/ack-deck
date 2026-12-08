@@ -250,7 +250,6 @@ export function MediaFormModal({
                       completedDate: undefined,
                     });
                   } else {
-                    onChangeEditor({ ...editor, droppedAt: undefined });
                     handleStatusChange(val as MediaStatus);
                   }
                 }}

@@ -107,41 +107,12 @@
   margin-bottom: 12px;
 }
 
-/* Mobile Subscription reordering and hiding */
+/* Mobile Subscription actions and hiding */
 .subscription-card-actions {
   display: flex;
   align-items: center;
   gap: 6px;
   flex-shrink: 0;
-}
-.subscription-order-buttons {
-  display: flex;
-  flex-direction: column;
-  gap: 2px;
-}
-.order-btn {
-  padding: 0;
-  width: 22px;
-  height: 18px;
-  min-height: 18px;
-  line-height: 18px;
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  font-size: 8px;
-  background: var(--app-surface-soft, rgba(255, 255, 255, 0.08));
-  border: 1px solid var(--app-border);
-  color: var(--app-text);
-  border-radius: 4px;
-  cursor: pointer;
-  transition: background 0.15s ease;
-}
-.order-btn:hover:not(:disabled) {
-  background: var(--app-control);
-}
-.order-btn:disabled {
-  opacity: 0.35;
-  cursor: default;
 }
 .hidden-subs-container {
   margin-top: 14px;

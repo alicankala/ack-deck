@@ -42,6 +42,7 @@ type Props = {
   online: boolean;
   onNotice: (msg: string) => void;
   onError: (msg: string) => void;
+  previewMessages?: ChatMsg[];
 };
 
 const QUICK_STARTERS = [
@@ -51,10 +52,28 @@ const QUICK_STARTERS = [
   "Yaklaşan abonelik ödemelerim neler?",
 ];
 
-export function MobileAiChat({ state, online, onNotice, onError }: Props) {
-  const [threads, setThreads] = useState<MobileAiThread[]>(() => loadMobileThreads());
-  const [activeThreadId, setActiveThreadId] = useState<string | null>(null);
-  const [messages, setMessages] = useState<ChatMsg[]>([]);
+export function MobileAiChat({ state, online, onNotice, onError, previewMessages }: Props) {
+  const isPreview = Boolean(previewMessages && previewMessages.length > 0);
+  const [threads, setThreads] = useState<MobileAiThread[]>(() => {
+    if (isPreview && previewMessages) {
+      const now = Date.now();
+      return [{
+        id: "preview-mobile-thread-1",
+        title: previewMessages[0]?.text ?? "Önizleme sohbeti",
+        createdAt: now - 600_000,
+        updatedAt: now,
+        messages: previewMessages,
+        model: "fast",
+      }];
+    }
+    return loadMobileThreads();
+  });
+  const [activeThreadId, setActiveThreadId] = useState<string | null>(() =>
+    isPreview ? "preview-mobile-thread-1" : null
+  );
+  const [messages, setMessages] = useState<ChatMsg[]>(() =>
+    isPreview && previewMessages ? previewMessages : []
+  );
   const [showHistory, setShowHistory] = useState(false);
   const [draft, setDraft] = useState("");
   const [model, setModel] = useState<"fast" | "powerful">("fast");

@@ -58,10 +58,8 @@ export function MobileMediaFormModal({
 
   const todayKey = localMediaDate();
   const isDropped = Boolean(editor.droppedAt);
-  const hasPairedStatusField =
-    editor.status === "completed" || (editor.status === "in_progress" && !isDropped);
   const showProgressInDetails =
-    editor.status === "planned" || editor.status === "completed" || isDropped;
+    editor.status === "planned" || editor.status === "completed";
 
   const statusField = (
     <label className="ack-task-field">
@@ -79,7 +77,6 @@ export function MobileMediaFormModal({
               completedDate: undefined,
             });
           } else {
-            onChangeEditor({ ...editor, droppedAt: undefined });
             handleStatusChange(val as MediaStatus);
           }
         }}
@@ -226,7 +223,7 @@ export function MobileMediaFormModal({
                 />
               )}
               <div className="ack-media-preview-fields">
-                <div className="ack-task-row-2">
+                <div className="ack-media-preview-row">
                   <input
                     type="text"
                     value={editor.year ?? ""}
@@ -257,136 +254,137 @@ export function MobileMediaFormModal({
             </div>
           )}
 
-          {hasPairedStatusField ? (
+          {editor.status === "completed" ? (
             <div className="ack-task-row-2">
               {statusField}
-
-              {editor.status === "completed" ? (
-                <label className="ack-task-field">
-                  <div className="ack-task-label-row">
-                    <span className="ack-task-label">Puan</span>
-                    {seasonAvg !== undefined &&
-                      (isFollowingSeasonAvg ? (
-                        <span className="mobile-media-avg-auto">Ort.</span>
-                      ) : (
-                        <button type="button" className="ack-task-chip" onClick={handleUseSeasonAverage}>
-                          Ort: {seasonAvg}
-                        </button>
-                      ))}
-                  </div>
-                  <input
-                    type="number"
-                    min="1"
-                    max="10"
-                    step="0.1"
-                    value={editor.rating ?? seasonAvg ?? 8}
-                    onChange={(e) => handleRatingChange(Number(e.target.value))}
-                  />
-                </label>
-              ) : editor.type === "series" ? (
-                <div className="ack-task-field">
-                  <span className="ack-task-label">Sezon / Bölüm</span>
-                  <div className="ack-task-row-2 ack-media-tight-row">
-                    <input
-                      type="number"
-                      min="1"
-                      max="100"
-                      placeholder="S"
-                      aria-label="Sezon"
-                      value={editor.currentSeason ?? ""}
-                      onChange={(e) => {
-                        const s = e.target.value ? Math.max(1, Math.min(100, Number(e.target.value))) : undefined;
-                        const ep = editor.currentEpisode ?? 1;
-                        onChangeEditor({
-                          ...editor,
-                          currentSeason: s,
-                          progress: s ? `S${s} B${ep}` : editor.progress,
-                        });
-                      }}
-                    />
-                    <input
-                      type="number"
-                      min="0"
-                      max="10000"
-                      placeholder="B"
-                      aria-label="Bölüm"
-                      value={editor.currentEpisode ?? ""}
-                      onChange={(e) => {
-                        const ep = e.target.value ? Math.max(0, Math.min(10000, Number(e.target.value))) : undefined;
-                        const s = editor.currentSeason ?? 1;
-                        onChangeEditor({
-                          ...editor,
-                          currentSeason: ep !== undefined ? s : editor.currentSeason,
-                          currentEpisode: ep,
-                          progress: ep !== undefined ? `S${s} B${ep}` : editor.progress,
-                        });
-                      }}
-                    />
-                  </div>
+              <label className="ack-task-field">
+                <div className="ack-task-label-row">
+                  <span className="ack-task-label">Puan</span>
+                  {seasonAvg !== undefined &&
+                    (isFollowingSeasonAvg ? (
+                      <span className="mobile-media-avg-auto">Ort.</span>
+                    ) : (
+                      <button type="button" className="ack-task-chip" onClick={handleUseSeasonAverage}>
+                        Ort: {seasonAvg}
+                      </button>
+                    ))}
                 </div>
-              ) : editor.type === "book" ? (
-                <div className="ack-task-field">
-                  <span className="ack-task-label">Sayfa</span>
-                  <div className="ack-task-row-2 ack-media-tight-row">
-                    <input
-                      type="number"
-                      min="0"
-                      max="100000"
-                      placeholder="Şu an"
-                      aria-label="Mevcut sayfa"
-                      value={editor.currentPage ?? ""}
-                      onChange={(e) => {
-                        const p = e.target.value ? Math.max(0, Math.min(100000, Number(e.target.value))) : undefined;
-                        onChangeEditor({
-                          ...editor,
-                          currentPage: p,
-                          progress:
-                            p !== undefined
-                              ? editor.totalPages
-                                ? `${p} / ${editor.totalPages} s.`
-                                : `${p}. sayfa`
-                              : editor.progress,
-                        });
-                      }}
-                    />
-                    <input
-                      type="number"
-                      min="1"
-                      max="100000"
-                      placeholder="Toplam"
-                      aria-label="Toplam sayfa"
-                      value={editor.totalPages ?? ""}
-                      onChange={(e) => {
-                        const t = e.target.value ? Math.max(1, Math.min(100000, Number(e.target.value))) : undefined;
-                        onChangeEditor({
-                          ...editor,
-                          totalPages: t,
-                          progress:
-                            editor.currentPage !== undefined
-                              ? t
-                                ? `${editor.currentPage} / ${t} s.`
-                                : `${editor.currentPage}. sayfa`
-                              : editor.progress,
-                        });
-                      }}
-                    />
-                  </div>
-                </div>
-              ) : (
-                <label className="ack-task-field">
-                  <span className="ack-task-label">İlerleme</span>
-                  <input
-                    type="text"
-                    value={editor.progress ?? ""}
-                    onChange={(e) => onChangeEditor({ ...editor, progress: e.target.value })}
-                    placeholder="örn. %45, 2. saat"
-                    maxLength={60}
-                  />
-                </label>
-              )}
+                <input
+                  type="number"
+                  min="1"
+                  max="10"
+                  step="0.1"
+                  value={editor.rating ?? seasonAvg ?? 8}
+                  onChange={(e) => handleRatingChange(Number(e.target.value))}
+                />
+              </label>
             </div>
           ) : (
-            statusField
+            <>
+              {statusField}
+              {editor.status === "in_progress" &&
+                (editor.type === "series" ? (
+                  <div className="ack-task-field">
+                    <span className="ack-task-label">Sezon / Bölüm</span>
+                    <div className="ack-task-row-2">
+                      <input
+                        type="number"
+                        min="1"
+                        max="100"
+                        placeholder="Sezon"
+                        aria-label="Sezon"
+                        value={editor.currentSeason ?? ""}
+                        onChange={(e) => {
+                          const s = e.target.value ? Math.max(1, Math.min(100, Number(e.target.value))) : undefined;
+                          const ep = editor.currentEpisode ?? 1;
+                          onChangeEditor({
+                            ...editor,
+                            currentSeason: s,
+                            progress: s ? `S${s} B${ep}` : editor.progress,
+                          });
+                        }}
+                      />
+                      <input
+                        type="number"
+                        min="0"
+                        max="10000"
+                        placeholder="Bölüm"
+                        aria-label="Bölüm"
+                        value={editor.currentEpisode ?? ""}
+                        onChange={(e) => {
+                          const ep = e.target.value ? Math.max(0, Math.min(10000, Number(e.target.value))) : undefined;
+                          const s = editor.currentSeason ?? 1;
+                          onChangeEditor({
+                            ...editor,
+                            currentSeason: ep !== undefined ? s : editor.currentSeason,
+                            currentEpisode: ep,
+                            progress: ep !== undefined ? `S${s} B${ep}` : editor.progress,
+                          });
+                        }}
+                      />
+                    </div>
+                  </div>
+                ) : editor.type === "book" ? (
+                  <div className="ack-task-field">
+                    <span className="ack-task-label">Sayfa / Toplam</span>
+                    <div className="ack-task-row-2">
+                      <input
+                        type="number"
+                        min="0"
+                        max="100000"
+                        placeholder="Şu an"
+                        aria-label="Mevcut sayfa"
+                        value={editor.currentPage ?? ""}
+                        onChange={(e) => {
+                          const p = e.target.value ? Math.max(0, Math.min(100000, Number(e.target.value))) : undefined;
+                          onChangeEditor({
+                            ...editor,
+                            currentPage: p,
+                            progress:
+                              p !== undefined
+                                ? editor.totalPages
+                                  ? `${p} / ${editor.totalPages} s.`
+                                  : `${p}. sayfa`
+                                : editor.progress,
+                          });
+                        }}
+                      />
+                      <input
+                        type="number"
+                        min="1"
+                        max="100000"
+                        placeholder="Toplam"
+                        aria-label="Toplam sayfa"
+                        value={editor.totalPages ?? ""}
+                        onChange={(e) => {
+                          const t = e.target.value ? Math.max(1, Math.min(100000, Number(e.target.value))) : undefined;
+                          onChangeEditor({
+                            ...editor,
+                            totalPages: t,
+                            progress:
+                              editor.currentPage !== undefined
+                                ? t
+                                  ? `${editor.currentPage} / ${t} s.`
+                                  : `${editor.currentPage}. sayfa`
+                                : editor.progress,
+                          });
+                        }}
+                      />
+                    </div>
+                  </div>
+                ) : (
+                  <label className="ack-task-field">
+                    <span className="ack-task-label">İlerleme</span>
+                    <input
+                      type="text"
+                      value={editor.progress ?? ""}
+                      onChange={(e) => onChangeEditor({ ...editor, progress: e.target.value })}
+                      placeholder="örn. %45, 2. saat"
+                      maxLength={60}
+                    />
+                  </label>
+                ))}
+            </>
           )}
 
           {editor.status === "completed" && (

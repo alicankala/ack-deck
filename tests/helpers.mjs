@@ -9,7 +9,8 @@ export function setupModules(initial = [], options = {}) {
   const invoke = async (command, args) => { calls.push({ command, args }); if (options.invoke) return options.invoke(command, args); return { cpuPercent: 18, ramUsedBytes: 8, ramTotalBytes: 16 }; };
   const isTauri = () => Boolean(options.tauri);
   const listen = options.listen ?? (async () => () => {});
-  function load(name) {
+  function load(rawName) {
+    const name = rawName.replace(/\.ts$/, '');
     if (modules[name]) return modules[name]; const exports = {}; modules[name] = exports;
     const source = ts.transpileModule(readFileSync(new URL('../src/' + name + '.ts', import.meta.url), 'utf8'), { compilerOptions: { module: ts.ModuleKind.CommonJS, target: ts.ScriptTarget.ES2022 } }).outputText;
     runInNewContext(source, { exports, require: id => id === 'adhan' ? options.adhan ?? (options.requireAdhan ? options.requireAdhan() : null) : id === 'react' ? (options.react ?? { useState: v => [typeof v === 'function' ? v() : v, () => {}], useEffect: () => {} }) : id === '@tauri-apps/api/core' ? { invoke, isTauri } : id === '@tauri-apps/api/event' ? { listen } : id === '@tauri-apps/plugin-dialog' ? {} : load(posix.normalize(posix.join(posix.dirname(name),id))), crypto: webcrypto, URL, TextEncoder, structuredClone, ...(options.indexedDB ? { indexedDB: options.indexedDB } : {}), window: { localStorage: storage, addEventListener: () => {}, removeEventListener: () => {}, dispatchEvent: event => options.events?.push(event) }, Event, CustomEvent, Date, setTimeout, clearTimeout, setInterval, clearInterval });

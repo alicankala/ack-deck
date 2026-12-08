@@ -14,6 +14,7 @@ import {
   type MediaStatus,
   type MediaType,
 } from "../../shared/media";
+import { matchesMediaStatusFilter, type MediaFilterStatus } from "../../shared/mediaGrouping";
 import { fetchMediaRating, searchMediaCatalog } from "../../shared/mediaSearch";
 import { loadMedia, saveMedia } from "../mediaStore";
 import { MediaAiAssistant } from "./MediaAiAssistant";
@@ -30,7 +31,7 @@ export function MediaTracker() {
   const [mediaData, setMediaData] = useState(loadMedia);
   const [items, setItems] = useState<MediaItem[]>(mediaData.entries);
   const [typeFilter, setTypeFilter] = useState<MediaType | "all">("all");
-  const [statusFilter, setStatusFilter] = useState<MediaStatus | "all">("all");
+  const [statusFilter, setStatusFilter] = useState<MediaFilterStatus>("all");
   const [search, setSearch] = useState("");
   const [editorState, setEditorState] = useState<EditorState | null>(null);
   const [aiModalOpen, setAiModalOpen] = useState(false);
@@ -232,11 +233,14 @@ export function MediaTracker() {
     const initialStatus: MediaStatus =
       statusFilter === "planned"
         ? "planned"
-        : statusFilter === "in_progress"
+        : statusFilter === "in_progress" || statusFilter === "dropped"
         ? "in_progress"
         : "completed";
     const item = newMediaItem(initialType);
     item.status = initialStatus;
+    if (statusFilter === "dropped") {
+      item.droppedAt = localMediaDate();
+    }
     if (initialStatus === "planned" || initialStatus === "in_progress") {
       delete item.rating;
       delete item.completedDate;
@@ -273,8 +277,7 @@ export function MediaTracker() {
   const filtered = useMemo(() => {
     return items.filter((item) => {
       if (typeFilter !== "all" && item.type !== typeFilter) return false;
-      if (statusFilter === "in_progress" && (item.status !== "in_progress" || Boolean(item.droppedAt))) return false;
-      if (statusFilter !== "all" && statusFilter !== "in_progress" && item.status !== statusFilter) return false;
+      if (!matchesMediaStatusFilter(item, statusFilter)) return false;
       if (search.trim()) {
         const q = search.toLowerCase();
         const matchTitle = item.title.toLowerCase().includes(q);
@@ -416,12 +419,13 @@ export function MediaTracker() {
             className="media-status-select"
             aria-label="Durum Filtresi"
             value={statusFilter}
-            onChange={(e) => setStatusFilter(e.target.value as MediaStatus | "all")}
+            onChange={(e) => setStatusFilter(e.target.value as MediaFilterStatus)}
           >
             <option value="all">Durum: Tümü</option>
             <option value="in_progress">Durum: {MEDIA_STATUS_LABELS.in_progress}</option>
             <option value="planned">Durum: {MEDIA_STATUS_LABELS.planned}</option>
             <option value="completed">Durum: {MEDIA_STATUS_LABELS.completed}</option>
+            <option value="dropped">Durum: Yarım Bıraktım</option>
           </select>
 
           <button

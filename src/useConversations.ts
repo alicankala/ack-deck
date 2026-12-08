@@ -5,9 +5,26 @@ import { conversationTitle, deleteConversation, loadConversations, discardConver
 export function useConversations() {
   const [threads, setThreads] = useState<Conversation[]>([]), [activeId, setActiveId] = useState(""), [ready, setReady] = useState(false), [mutating, setMutating] = useState(false), [error, setError] = useState("");
   const queue = useRef(Promise.resolve());
-  useEffect(() => { let alive = true; loadConversations().then(items => { if (alive) { const now = Date.now(); const initial = items.length ? items : [{ id: crypto.randomUUID(), title: "Yeni sohbet", createdAt: now, updatedAt: now, messages: [] }]; setThreads(initial); setActiveId(initial[0].id); setReady(true); } }).catch(reason => { if (alive) setError(reason.message); }); return () => { alive = false; }; }, []);
+  const isPreview = import.meta.env.DEV && typeof window !== "undefined" && new URLSearchParams(window.location.search).get("preview") === "1";
+  useEffect(() => {
+    let alive = true;
+    if (isPreview) {
+      void import("./devPreview").then(({ getDesktopPreviewAiMessages }) => {
+        if (!alive) return;
+        const now = Date.now();
+        const previewMsgs = getDesktopPreviewAiMessages();
+        const initial: Conversation[] = [{ id: "preview-thread-1", title: conversationTitle(previewMsgs), createdAt: now - 600_000, updatedAt: now, messages: previewMsgs }];
+        setThreads(initial);
+        setActiveId(initial[0].id);
+        setReady(true);
+      });
+      return () => { alive = false; };
+    }
+    loadConversations().then(items => { if (alive) { const now = Date.now(); const initial = items.length ? items : [{ id: crypto.randomUUID(), title: "Yeni sohbet", createdAt: now, updatedAt: now, messages: [] }]; setThreads(initial); setActiveId(initial[0].id); setReady(true); } }).catch(reason => { if (alive) setError(reason.message); });
+    return () => { alive = false; };
+  }, [isPreview]);
   const unsaved = useRef(new Map<string, Conversation>());
-  function persist(thread: Conversation) { unsaved.current.set(thread.id, thread); queue.current = queueConversationSave(thread).then(() => { if (unsaved.current.get(thread.id) === thread) unsaved.current.delete(thread.id); if (!unsaved.current.size) setError(""); }).catch(() => { setError("Sohbet kaydedilemedi. Konuşma ekranda korunuyor; kaydetmeyi tekrar deneyin."); }); }
+  function persist(thread: Conversation) { if (isPreview) return; unsaved.current.set(thread.id, thread); queue.current = queueConversationSave(thread).then(() => { if (unsaved.current.get(thread.id) === thread) unsaved.current.delete(thread.id); if (!unsaved.current.size) setError(""); }).catch(() => { setError("Sohbet kaydedilemedi. Konuşma ekranda korunuyor; kaydetmeyi tekrar deneyin."); }); }
   const state = useRef({ threads, activeId }); state.current = { threads, activeId };
   useEffect(() => {
     const reload = (event?: Event) => {

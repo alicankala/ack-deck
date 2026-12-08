@@ -12,6 +12,7 @@ import {
   type MediaStatus,
   type MediaType,
 } from "../../shared/media";
+import { matchesMediaStatusFilter, type MediaFilterStatus } from "../../shared/mediaGrouping";
 import { fetchMediaRating, searchMediaCatalog } from "../../shared/mediaSearch";
 import type { CloudRecord, Mutation } from "../../shared/phone";
 import { MobileMediaAiAssistant } from "./MobileMediaAiAssistant";
@@ -49,7 +50,7 @@ export function MobileMediaTracker({
   onError?: (text: string) => void;
 }) {
   const [typeFilter, setTypeFilter] = useState<MediaType | "all">("all");
-  const [statusFilter, setStatusFilter] = useState<MediaStatus | "all">("all");
+  const [statusFilter, setStatusFilter] = useState<MediaFilterStatus>("all");
   const [search, setSearch] = useState("");
   const [editorState, setEditorState] = useState<EditorState | null>(null);
   const [aiModalOpen, setAiModalOpen] = useState(false);
@@ -282,11 +283,14 @@ export function MobileMediaTracker({
     const initialStatus: MediaStatus =
       statusFilter === "planned"
         ? "planned"
-        : statusFilter === "in_progress"
+        : statusFilter === "in_progress" || statusFilter === "dropped"
         ? "in_progress"
         : "completed";
     const item = newMediaItem(initialType);
     item.status = initialStatus;
+    if (statusFilter === "dropped") {
+      item.droppedAt = localMediaDate();
+    }
     if (initialStatus === "planned" || initialStatus === "in_progress") {
       delete item.rating;
       delete item.completedDate;
@@ -311,8 +315,7 @@ export function MobileMediaTracker({
 
   const filtered = items.filter((item) => {
     if (typeFilter !== "all" && item.type !== typeFilter) return false;
-    if (statusFilter === "in_progress" && (item.status !== "in_progress" || Boolean(item.droppedAt))) return false;
-    if (statusFilter !== "all" && statusFilter !== "in_progress" && item.status !== statusFilter) return false;
+    if (!matchesMediaStatusFilter(item, statusFilter)) return false;
     if (search.trim()) {
       const q = search.toLowerCase();
       const matchTitle = item.title.toLowerCase().includes(q);
@@ -435,37 +438,40 @@ export function MobileMediaTracker({
           );
         })}
       </div>
-      {/* Compact Search + Status Select + Refresh Row */}
+      {/* Two-row Search + Refresh and Full-Width Status Select */}
       <div className="mobile-media-subbar">
-        <input
-          type="search"
-          value={search}
-          onChange={(e) => setSearch(e.target.value)}
-          placeholder="Ara…"
-          className="mobile-search-input"
-          style={{ flex: 1, minWidth: 0, fontSize: "16px" }}
-        />
+        <div className="mobile-media-search-row">
+          <input
+            type="search"
+            value={search}
+            onChange={(e) => setSearch(e.target.value)}
+            placeholder="Ara…"
+            className="mobile-search-input"
+            style={{ flex: 1, minWidth: 0, fontSize: "16px" }}
+          />
+          <button
+            type="button"
+            className="mobile-media-refresh-icon"
+            onClick={() => void handleRefreshImdbRatings()}
+            title="IMDb puanlarını yenile"
+            aria-label="IMDb puanlarını yenile"
+            disabled={refreshingRatings}
+          >
+            {refreshingRatings ? "⏳" : "↻"}
+          </button>
+        </div>
         <select
           className="mobile-media-status-select"
           aria-label="Durum Filtresi"
           value={statusFilter}
-          onChange={(e) => setStatusFilter(e.target.value as MediaStatus | "all")}
+          onChange={(e) => setStatusFilter(e.target.value as MediaFilterStatus)}
         >
-          <option value="all">Tümü</option>
-          <option value="in_progress">{MEDIA_STATUS_LABELS.in_progress}</option>
-          <option value="planned">{MEDIA_STATUS_LABELS.planned}</option>
-          <option value="completed">{MEDIA_STATUS_LABELS.completed}</option>
+          <option value="all">Durum: Tümü</option>
+          <option value="in_progress">Durum: {MEDIA_STATUS_LABELS.in_progress}</option>
+          <option value="planned">Durum: {MEDIA_STATUS_LABELS.planned}</option>
+          <option value="completed">Durum: {MEDIA_STATUS_LABELS.completed}</option>
+          <option value="dropped">Durum: Yarım Bıraktım</option>
         </select>
-        <button
-          type="button"
-          className="mobile-media-refresh-icon"
-          onClick={() => void handleRefreshImdbRatings()}
-          title="IMDb puanlarını yenile"
-          aria-label="IMDb puanlarını yenile"
-          disabled={refreshingRatings}
-        >
-          {refreshingRatings ? "⏳" : "↻"}
-        </button>
       </div>
 
       {/* Upcoming Episode Releases Strip */}

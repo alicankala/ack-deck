@@ -32,6 +32,7 @@ export function applyMediaStatusChange(
   manualRatingOverride: boolean,
 ): MediaItem {
   const updated: MediaItem = { ...editor, status: nextStatus };
+  delete updated.droppedAt;
   if (nextStatus === "completed") {
     if (editor.type === "series" && seasonAvg !== undefined && !manualRatingOverride) {
       updated.rating = seasonAvg;

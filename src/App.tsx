@@ -63,6 +63,7 @@ import "./styles/widgets-cards.css";
 import "./styles/media-overview.css";
 import "./styles/media-tracker.css";
 import "./styles/media-modals.css";
+import "./styles/media-ai-modal.css";
 import "./styles/media-seasons.css";
 import "./styles/update-settings.css";
 import "./components/ackAi.css";

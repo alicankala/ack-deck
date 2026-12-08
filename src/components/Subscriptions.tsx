@@ -16,7 +16,7 @@ import {
   daysUntilPayment,
   paymentCountdownLabel,
   subscriptionShares,
-  moveSubscriptionItem,
+  sortSubscriptionsByRenewal,
   type Subscription,
 } from "../../shared/subscriptions";
 import { newSubscription, SubscriptionForm } from "../../shared/SubscriptionForm";
@@ -29,8 +29,6 @@ export function Subscriptions({ compact = false, onOpen, initialId }: { compact?
   const [loaded, setLoaded] = useState(loadSubscriptions);
   const [draft, setDraft] = useState<Subscription | null>(null);
   const [error, setError] = useState("");
-  const [draggedId, setDraggedId] = useState<string | null>(null);
-  const [dragOverId, setDragOverId] = useState<string | null>(null);
   const [deleteId, setDeleteId] = useState<string | null>(null);
 
   useEffect(() => {
@@ -54,33 +52,7 @@ export function Subscriptions({ compact = false, onOpen, initialId }: { compact?
     setLoaded(loadSubscriptions());
   }
 
-  function reorderByStep(id: string, delta: -1 | 1) {
-    if (loaded.locked) return;
-    const current = loadSubscriptions().entries;
-    const idx = current.findIndex(item => item.id === id);
-    if (idx === -1) return;
-    const nextIdx = idx + delta;
-    if (nextIdx < 0 || nextIdx >= current.length) return;
-    try {
-      commit(moveSubscriptionItem(current, id, nextIdx));
-      setError("");
-    } catch {
-      setError("Sıralama kaydedilemedi.");
-    }
-  }
-
-  function reorderByDrop(fromId: string, targetId: string) {
-    if (loaded.locked || fromId === targetId) return;
-    const current = loadSubscriptions().entries;
-    const targetIdx = current.findIndex(item => item.id === targetId);
-    if (targetIdx === -1) return;
-    try {
-      commit(moveSubscriptionItem(current, fromId, targetIdx));
-      setError("");
-    } catch {
-      setError("Sıralama kaydedilemedi.");
-    }
-  }
+  const orderedEntries = sortSubscriptionsByRenewal(loaded.entries, s => s);
 
   const total = (
     <div className="subscription-totals">
@@ -284,9 +256,9 @@ export function Subscriptions({ compact = false, onOpen, initialId }: { compact?
       )}
 
       {/* Finans Listesi / Ledger */}
-      {loaded.entries.length > 0 && (
+      {orderedEntries.length > 0 && (
         <div className="subscriptions-ledger surface" role="list" aria-label="Abonelik listesi">
-          {loaded.entries.map((s, idx) => {
+          {orderedEntries.map(s => {
             const isPaused = s.status === "paused";
             const isCancelled = s.status === "cancelled";
             const days = daysUntilPayment(s);
@@ -297,40 +269,10 @@ export function Subscriptions({ compact = false, onOpen, initialId }: { compact?
               <article
                 id={"subscription-" + s.id}
                 role="listitem"
-                draggable={!loaded.locked && loaded.entries.length > 1}
-                onDragStart={e => {
-                  setDraggedId(s.id);
-                  e.dataTransfer.effectAllowed = "move";
-                  e.dataTransfer.setData("text/plain", s.id);
-                }}
-                onDragOver={e => {
-                  if (!draggedId || draggedId === s.id) return;
-                  e.preventDefault();
-                  e.dataTransfer.dropEffect = "move";
-                  if (dragOverId !== s.id) setDragOverId(s.id);
-                }}
-                onDragLeave={e => {
-                  if (!e.currentTarget.contains(e.relatedTarget as Node | null) && dragOverId === s.id) {
-                    setDragOverId(null);
-                  }
-                }}
-                onDrop={e => {
-                  e.preventDefault();
-                  const fromId = draggedId || e.dataTransfer.getData("text/plain");
-                  setDraggedId(null);
-                  setDragOverId(null);
-                  if (fromId) reorderByDrop(fromId, s.id);
-                }}
-                onDragEnd={() => {
-                  setDraggedId(null);
-                  setDragOverId(null);
-                }}
                 className={[
                   "subscription-ledger-row",
                   initialId === s.id ? "record-highlight" : "",
                   isPaused || isCancelled ? "is-inactive" : "",
-                  draggedId === s.id ? "is-dragging" : "",
-                  dragOverId === s.id ? "is-drag-over" : "",
                 ].filter(Boolean).join(" ")}
                 key={s.id}
               >
@@ -390,45 +332,10 @@ export function Subscriptions({ compact = false, onOpen, initialId }: { compact?
                 </button>
 
                 <div className="subscription-ledger-actions">
-                  {loaded.entries.length > 1 && (
-                    <div className="subscription-order-controls" role="group" aria-label={`${s.name} sırasını değiştir`}>
-                      <button
-                        type="button"
-                        className="ledger-order-btn"
-                        disabled={loaded.locked || idx === 0}
-                        onClick={() => reorderByStep(s.id, -1)}
-                        title="Yukarı taşı"
-                        aria-label={`${s.name} yukarı taşı`}
-                      >
-                        ▲
-                      </button>
-                      <button
-                        type="button"
-                        className="ledger-order-btn"
-                        disabled={loaded.locked || idx === loaded.entries.length - 1}
-                        onClick={() => reorderByStep(s.id, 1)}
-                        title="Aşağı taşı"
-                        aria-label={`${s.name} aşağı taşı`}
-                      >
-                        ▼
-                      </button>
-                    </div>
-                  )}
-
                   <ActionMenu label={`${s.name} işlemleri`}>
                     <button type="button" disabled={loaded.locked} onClick={() => setDraft(s)}>
                       Düzenle
                     </button>
-                    {idx > 0 && (
-                      <button type="button" disabled={loaded.locked} onClick={() => reorderByStep(s.id, -1)}>
-                        Yukarı taşı
-                      </button>
-                    )}
-                    {idx < loaded.entries.length - 1 && (
-                      <button type="button" disabled={loaded.locked} onClick={() => reorderByStep(s.id, 1)}>
-                        Aşağı taşı
-                      </button>
-                    )}
                     <button
                       type="button"
                       disabled={loaded.locked}

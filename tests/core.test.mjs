@@ -1451,7 +1451,8 @@ function createTask8Vm(options = {}) {
     },
   };
   let nextTimerId = 1;
-  function load(name) {
+  function load(rawName) {
+    const name = rawName.replace(/\.ts$/, '');
     if (modules[name]) return modules[name];
     const exports = {};
     modules[name] = exports;

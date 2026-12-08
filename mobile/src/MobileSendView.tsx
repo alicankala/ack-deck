@@ -1,5 +1,6 @@
 import { useState, type Dispatch, type SetStateAction } from "react";
 import { MobileAiChat } from "./MobileAiChat";
+import { getMobileDevPreviewAiMessages, isDevPreviewEnabled } from "./devPreview";
 import { SendCard } from "./SendCard";
 import { api, type MobileState } from "./store";
 import { Icon } from "./Icon";
@@ -158,6 +159,7 @@ export function MobileSendView({
           online={online}
           onNotice={onNotice}
           onError={onError}
+          previewMessages={isDevPreviewEnabled() ? getMobileDevPreviewAiMessages() : undefined}
         />
       ) : (
         <div className="send-content-panel">

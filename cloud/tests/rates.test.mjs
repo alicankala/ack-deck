@@ -119,3 +119,80 @@ test("getRatesWithCache uses Truncgil + Binance with 3m price cache, 30m Yahoo s
     globalThis.fetch = origFetch;
   }
 });
+
+test("buildTryGoldSparkline converts USD ounce series to TRY gram gold series", async () => {
+  const { buildTryGoldSparkline } = await loadRatesModule();
+  // 3110.34768 USD/oz * 40 TRY/USD / 31.1034768 = 4000 TRY/gram
+  const result = buildTryGoldSparkline([3110.34768, 3110.34768], [40, 41]);
+  assert.deepEqual(result, [4000, 4100]);
+  assert.deepEqual(buildTryGoldSparkline([3110.34768]), []);
+});
+
+test("getRatesWithCache falls back to Yahoo prices when Truncgil is unavailable", async () => {
+  const { getRatesWithCache } = await loadRatesModule();
+  const kv = createMemoryKv();
+  const origFetch = globalThis.fetch;
+
+  globalThis.fetch = async (input) => {
+    const url = String(input);
+    if (url.includes("truncgil.com")) {
+      return new Response("upstream down", { status: 503 });
+    }
+    if (url.includes("binance.vision/api/v3/ticker/24hr")) {
+      return new Response(
+        JSON.stringify([
+          { symbol: "BTCUSDT", lastPrice: "95000", priceChangePercent: "1.0" },
+          { symbol: "ETHUSDT", lastPrice: "3200", priceChangePercent: "-0.5" },
+        ]),
+        { status: 200, headers: { "content-type": "application/json" } },
+      );
+    }
+    if (url.includes("binance.vision/api/v3/klines")) {
+      return new Response(JSON.stringify([[0, "1", "2", "1", "100"], [0, "1", "2", "1", "102"]]), { status: 200 });
+    }
+    if (url.includes("USDTRY%3DX")) {
+      return new Response(
+        JSON.stringify({ chart: { result: [{ meta: { regularMarketPrice: 40 }, indicators: { quote: [{ close: [39.5, 40] }] } }] } }),
+        { status: 200 },
+      );
+    }
+    if (url.includes("EURTRY%3DX")) {
+      return new Response(
+        JSON.stringify({ chart: { result: [{ meta: { regularMarketPrice: 44 }, indicators: { quote: [{ close: [43.5, 44] }] } }] } }),
+        { status: 200 },
+      );
+    }
+    if (url.includes("GBPTRY%3DX")) {
+      return new Response(
+        JSON.stringify({ chart: { result: [{ meta: { regularMarketPrice: 52 }, indicators: { quote: [{ close: [51.5, 52] }] } }] } }),
+        { status: 200 },
+      );
+    }
+    if (url.includes("GC%3DF")) {
+      return new Response(
+        JSON.stringify({ chart: { result: [{ meta: { regularMarketPrice: 3110.34768 }, indicators: { quote: [{ close: [3110.34768, 3110.34768] }] } }] } }),
+        { status: 200 },
+      );
+    }
+    if (url.includes("XU100.IS")) {
+      return new Response(
+        JSON.stringify({ chart: { result: [{ meta: { regularMarketPrice: 10500 }, indicators: { quote: [{ close: [10400, 10500] }] } }] } }),
+        { status: 200 },
+      );
+    }
+    throw new Error(`Unexpected URL: ${url}`);
+  };
+
+  try {
+    const res = await getRatesWithCache(kv, false, Date.UTC(2026, 11, 8, 12, 0, 0));
+    assert.equal(res.rates.length, 7);
+    assert.equal(res.rates.find(r => r.code === "USD")?.selling, 40);
+    assert.equal(res.rates.find(r => r.code === "EUR")?.selling, 44);
+    assert.equal(res.rates.find(r => r.code === "GBP")?.selling, 52);
+    assert.equal(res.rates.find(r => r.code === "GRA")?.selling, 4000);
+    assert.deepEqual(res.rates.find(r => r.code === "GRA")?.sparkline, [3950, 4000]);
+    assert.equal(res.rates.find(r => r.code === "XU100")?.selling, 10500);
+  } finally {
+    globalThis.fetch = origFetch;
+  }
+});

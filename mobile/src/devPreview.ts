@@ -1,25 +1,24 @@
+import { buildDevFixtureBundle } from "../../shared/devFixtures";
 import type { MobileState } from "./store";
 
 /**
  * Local-only DEV preview helper (?preview=1&theme=light|dark&page=today|tasks|notes|subscriptions|ai|send|media|settings).
  * Guarded by `import.meta.env.DEV` at every call site so Vite tree-shakes it completely out of production builds.
+ * Backed by the single shared fixture source (`shared/devFixtures.ts`) and never touches IndexedDB.
  */
 export function isDevPreviewEnabled(): boolean {
   if (!import.meta.env.DEV || typeof window === "undefined") return false;
   return new URLSearchParams(window.location.search).get("preview") === "1";
 }
 
-function todayIso(): string {
-  const d = new Date();
-  const y = d.getFullYear();
-  const m = String(d.getMonth() + 1).padStart(2, "0");
-  const day = String(d.getDate()).padStart(2, "0");
-  return `${y}-${m}-${day}`;
+export function getMobileDevPreviewAiMessages() {
+  return buildDevFixtureBundle().aiMessages;
 }
 
 export function buildDevPreviewState(): MobileState {
-  const now = Date.now();
-  const today = todayIso();
+  const bundle = buildDevFixtureBundle();
+  const { now } = bundle;
+
   return {
     token: "dev-preview-local-only",
     name: "iPhone 11 (Önizleme)",
@@ -28,52 +27,53 @@ export function buildDevPreviewState(): MobileState {
     queue: [],
     conflicts: [],
     records: [
-      {
-        kind: "tasks",
-        id: "preview-task-1",
+      ...bundle.tasks.map((task) => ({
+        kind: "tasks" as const,
+        id: task.id,
         version: 1,
         deleted: false,
         updatedAt: now,
         data: {
-          text: "Sayısal Analiz ödevini tamamla",
-          completed: false,
-          dueDate: today,
-          dueTime: "18:00",
-          priority: "important",
-          reminder: false,
-          dueAt: null,
-          timezone: "Europe/Istanbul",
+          text: task.text,
+          completed: task.completed,
+          dueDate: task.dueDate,
+          dueTime: task.dueTime,
+          priority: task.priority,
+          reminder: task.reminder,
+          ...(task.recurrence ? { recurrence: task.recurrence } : {}),
+          ...(task.checklist ? { checklist: task.checklist } : {}),
+          dueAt: task.dueAt,
+          timezone: task.timezone,
         },
-      },
-      {
-        kind: "tasks",
-        id: "preview-task-2",
+      })),
+      ...bundle.notes.map((note) => ({
+        kind: "notes" as const,
+        id: note.id,
         version: 1,
         deleted: false,
-        updatedAt: now,
+        updatedAt: note.updatedAt,
         data: {
-          text: "Kütüphaneden kitap iadesi",
-          completed: true,
-          dueDate: today,
-          dueTime: null,
-          priority: "normal",
-          reminder: false,
-          dueAt: null,
-          timezone: "Europe/Istanbul",
+          title: note.title,
+          content: note.content,
+          updatedAt: note.updatedAt,
         },
-      },
-      {
-        kind: "notes",
-        id: "preview-note-1",
+      })),
+      ...bundle.mediaItems.map((item) => ({
+        kind: "mediaItems" as const,
+        id: item.id,
         version: 1,
         deleted: false,
-        updatedAt: now,
-        data: {
-          title: "Ders Notu Özeti",
-          content: "Hafta 9: İnterpolasyon ve sayısal türev formülleri.",
-          updatedAt: now,
-        },
-      },
+        updatedAt: item.updatedAt,
+        data: item,
+      })),
+      ...bundle.subscriptions.map((sub) => ({
+        kind: "subscriptions" as const,
+        id: sub.id,
+        version: 1,
+        deleted: false,
+        updatedAt: sub.updatedAt,
+        data: sub,
+      })),
     ],
   };
 }

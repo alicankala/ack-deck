@@ -140,7 +140,8 @@ async function main() {
   const results = await withBrowserSession({ rootDir: ROOT, needDesktop, needMobile }, async ({ cdp, desktopPort, mobilePort }) => {
     const out = [];
     if (needDesktop) {
-      const base = `http://127.0.0.1:${desktopPort}/`;
+      const desktopPreview = args.empty === "true" ? "" : "?preview=1";
+      const base = `http://127.0.0.1:${desktopPort}/${desktopPreview}`;
       let loadedDesktop = false;
       for (const page of desktopPages) {
         const label = DESKTOP_PAGE_LABELS[page];

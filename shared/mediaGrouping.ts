@@ -12,18 +12,29 @@ export type MediaCollectionEntry =
       yearRange?: string;
     };
 
+export type MediaSectionStatus = MediaStatus | "dropped";
+export type MediaFilterStatus = MediaSectionStatus | "all";
+
 export type MediaStatusSection = {
-  status: MediaStatus;
+  status: MediaSectionStatus;
   label: string;
   entries: MediaCollectionEntry[];
   totalItems: number;
 };
 
-const SECTION_ORDER: Array<{ status: MediaStatus; label: string }> = [
+const SECTION_ORDER: Array<{ status: MediaSectionStatus; label: string }> = [
   { status: "in_progress", label: "Devam Ediyor" },
   { status: "planned", label: "Listemde" },
   { status: "completed", label: "Bitirildi" },
+  { status: "dropped", label: "Yarım Bıraktım" },
 ];
+
+export function matchesMediaStatusFilter(item: MediaItem, filter: MediaFilterStatus): boolean {
+  if (filter === "all") return true;
+  if (filter === "dropped") return Boolean(item.droppedAt);
+  if (filter === "in_progress") return item.status === "in_progress" && !item.droppedAt;
+  return item.status === filter && !item.droppedAt;
+}
 
 function normalizeTitleKey(value: string): string {
   return value
@@ -164,16 +175,20 @@ export function seriesCountLabel(items: MediaItem[]): string {
   return `${items.length} yapım`;
 }
 
-function resolveEntryStatus(entry: MediaCollectionEntry): MediaStatus {
-  if (entry.kind === "single") return entry.item.status;
+function resolveEntryStatus(entry: MediaCollectionEntry): MediaSectionStatus {
+  if (entry.kind === "single") {
+    return entry.item.droppedAt ? "dropped" : entry.item.status;
+  }
   const statuses = entry.items.map((i) => i.status);
   if (statuses.every((s) => s === "completed")) return "completed";
   if (statuses.every((s) => s === "planned")) return "planned";
+  if (entry.items.every((i) => Boolean(i.droppedAt))) return "dropped";
   return "in_progress";
 }
 
 /**
- * Splits media items into ordered status sections (Devam Ediyor -> Listemde -> Bitirildi).
+ * Splits media items into ordered status sections
+ * (Devam Ediyor -> Listemde -> Bitirildi -> Yarım Bıraktım).
  * When groupSeries is enabled, multi-entry franchises are grouped first across all statuses
  * so a 5-movie series stays together under a single card instead of splitting across sections.
  */

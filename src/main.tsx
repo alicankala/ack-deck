@@ -6,7 +6,15 @@ import { recoverPendingRestore } from "./backupStore";
 import { initUnlimitedStorage } from "./unlimitedStorage";
 
 const root = ReactDOM.createRoot(document.getElementById("root") as HTMLElement);
-void initUnlimitedStorage()
-  .then(() => recoverPendingRestore())
+const isDevPreview =
+  import.meta.env.DEV &&
+  typeof window !== "undefined" &&
+  new URLSearchParams(window.location.search).get("preview") === "1";
+
+const boot = isDevPreview
+  ? import("./devPreview").then(({ installDesktopDevPreview }) => installDesktopDevPreview())
+  : initUnlimitedStorage().then(() => recoverPendingRestore());
+
+void boot
   .then(() => root.render(<React.StrictMode><DisplayScaleProvider><App /></DisplayScaleProvider></React.StrictMode>))
   .catch(() => root.render(<main style={{ padding: 32, color: "#edf3f9", background: "#101317" }}><h1>ACKDeck verileri korunuyor</h1><p>Yarım kalan geri yükleme kurtarılamadı veya yerel depolamaya erişilemiyor. Normal kullanım güvenli şekilde durduruldu. Kurtarma kaydı silinmedi; uygulamayı yeniden açın.</p></main>));

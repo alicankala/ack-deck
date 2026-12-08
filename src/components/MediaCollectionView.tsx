@@ -8,9 +8,13 @@ import {
   mediaRewatchCount,
   mediaStatusLabel,
   type MediaItem,
-  type MediaStatus,
 } from "../../shared/media";
-import { buildMediaSections, seriesCountLabel, type MediaCollectionEntry } from "../../shared/mediaGrouping";
+import {
+  buildMediaSections,
+  seriesCountLabel,
+  type MediaCollectionEntry,
+  type MediaSectionStatus,
+} from "../../shared/mediaGrouping";
 import { MediaPoster, sanitizeMediaProgress } from "./MediaPoster";
 
 type MediaCollectionViewProps = {
@@ -52,7 +56,7 @@ export function MediaCollectionView({
   onLoadMore,
 }: MediaCollectionViewProps) {
   const [expandedSeries, setExpandedSeries] = useState<Record<string, boolean>>({});
-  const [collapsedSections, setCollapsedSections] = useState<Partial<Record<MediaStatus, boolean>>>({});
+  const [collapsedSections, setCollapsedSections] = useState<Partial<Record<MediaSectionStatus, boolean>>>({});
   const [openMenu, setOpenMenu] = useState<{ item: MediaItem; top: number; left: number } | null>(null);
 
   useEffect(() => {
@@ -125,7 +129,7 @@ export function MediaCollectionView({
     setExpandedSeries((prev) => ({ ...prev, [sectionKey]: !prev[sectionKey] }));
   };
 
-  const toggleSection = (status: MediaStatus) => {
+  const toggleSection = (status: MediaSectionStatus) => {
     setCollapsedSections((prev) => ({ ...prev, [status]: !prev[status] }));
   };
 
@@ -252,7 +256,7 @@ export function MediaCollectionView({
 
   const renderSeriesListGroup = (
     entry: Extract<MediaCollectionEntry, { kind: "series" }>,
-    sectionStatus: MediaStatus
+    sectionStatus: MediaSectionStatus
   ) => {
     const expandKey = `${sectionStatus}::${entry.key}`;
     const isExpanded = Boolean(expandedSeries[expandKey]);

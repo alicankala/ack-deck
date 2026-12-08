@@ -7,6 +7,29 @@ const RATES_PARTIAL_TTL_MS = 60 * 1000;
 const SPARKLINES_KV_TTL_MS = 30 * 60 * 1000;
 const RATES_STALE_MERGE_MS = 2 * 60 * 60 * 1000;
 const EXPECTED_CODES: MarketRateCode[] = ["USD", "EUR", "GBP", "GRA", "BTC", "ETH", "XU100"];
+const TROY_OUNCE_GRAMS = 31.1034768;
+
+function round2(v: number): number {
+  return Math.round(v * 100) / 100;
+}
+
+export function buildTryGoldSparkline(
+  onsSeries?: number[],
+  usdSeries?: number[],
+  fallbackUsdRate?: number | null,
+): number[] {
+  if (!Array.isArray(onsSeries) || onsSeries.length < 2) return [];
+  if (Array.isArray(usdSeries) && usdSeries.length >= 2) {
+    const len = Math.min(onsSeries.length, usdSeries.length);
+    const onsSlice = onsSeries.slice(-len);
+    const usdSlice = usdSeries.slice(-len);
+    return onsSlice.map((ons, i) => round2((ons * usdSlice[i]) / TROY_OUNCE_GRAMS));
+  }
+  if (typeof fallbackUsdRate === "number" && Number.isFinite(fallbackUsdRate) && fallbackUsdRate > 0) {
+    return onsSeries.map(ons => round2((ons * fallbackUsdRate) / TROY_OUNCE_GRAMS));
+  }
+  return onsSeries;
+}
 
 function parseNum(v: unknown): number | null {
   if (typeof v === "number" && Number.isFinite(v)) return v;
@@ -290,34 +313,79 @@ export async function getRatesWithCache(
 
   const byCode = new Map<MarketRateCode, MarketRate>();
 
-  // Fiat (Truncgil Serbest Piyasa)
-  for (const r of truncgil?.fiat ?? []) {
-    const y = yahooByCode[r.code];
-    byCode.set(r.code, {
-      ...r,
-      changePercent: r.changePercent ?? y?.changePercent ?? null,
-      sparkline: y?.sparkline ?? [],
-    });
+  // Fiat (Truncgil Serbest Piyasa -> Yahoo Finance fallback)
+  const truncgilFiatByCode = new Map((truncgil?.fiat ?? []).map(r => [r.code, r]));
+  for (const code of ["USD", "EUR", "GBP"] as const) {
+    const r = truncgilFiatByCode.get(code);
+    const y = yahooByCode[code];
+    if (r) {
+      byCode.set(code, {
+        ...r,
+        changePercent: r.changePercent ?? y?.changePercent ?? null,
+        sparkline: y?.sparkline ?? [],
+      });
+    } else if (y?.price && y.price > 0) {
+      const price = round2(y.price);
+      byCode.set(code, {
+        code,
+        buying: price,
+        selling: price,
+        changePercent: y.changePercent ?? null,
+        sparkline: y.sparkline ?? [],
+      });
+    }
   }
 
-  // Gram Altın (Truncgil Serbest Piyasa)
+  // Gram Altın (Truncgil Serbest Piyasa -> Yahoo GC=F * USDTRY / 31.1035 fallback; TL bazlı sparkline)
+  const usdRefPrice = byCode.get("USD")?.selling ?? yahooByCode.USD?.price ?? null;
+  const graSparkline = buildTryGoldSparkline(
+    yahooByCode.GRA?.sparkline,
+    yahooByCode.USD?.sparkline,
+    usdRefPrice,
+  );
   if (truncgil?.gra) {
+    const graFallbackChange =
+      graSparkline.length >= 2
+        ? parseChange(((graSparkline[graSparkline.length - 1] - graSparkline[0]) / graSparkline[0]) * 100)
+        : yahooByCode.GRA?.changePercent ?? null;
     byCode.set("GRA", {
       ...truncgil.gra,
-      changePercent: truncgil.gra.changePercent ?? yahooByCode.GRA?.changePercent ?? null,
-      sparkline: yahooByCode.GRA?.sparkline ?? [],
+      changePercent: truncgil.gra.changePercent ?? graFallbackChange,
+      sparkline: graSparkline,
+    });
+  } else if (yahooByCode.GRA?.price && yahooByCode.GRA.price > 0 && usdRefPrice && usdRefPrice > 0) {
+    const gramTry = round2((yahooByCode.GRA.price * usdRefPrice) / TROY_OUNCE_GRAMS);
+    const graChange =
+      graSparkline.length >= 2
+        ? parseChange(((gramTry - graSparkline[0]) / graSparkline[0]) * 100)
+        : yahooByCode.GRA.changePercent ?? null;
+    byCode.set("GRA", {
+      code: "GRA",
+      buying: gramTry,
+      selling: gramTry,
+      changePercent: graChange,
+      sparkline: graSparkline,
     });
   }
 
   // Crypto (Binance Vision -> Kraken -> CoinGecko)
   for (const c of crypto) byCode.set(c.code, c);
 
-  // BIST 100 (Truncgil)
+  // BIST 100 (Truncgil -> Yahoo XU100.IS fallback)
   if (truncgil?.xu100) {
     byCode.set("XU100", {
       ...truncgil.xu100,
       changePercent: truncgil.xu100.changePercent ?? yahooByCode.XU100?.changePercent ?? null,
       sparkline: yahooByCode.XU100?.sparkline ?? [],
+    });
+  } else if (yahooByCode.XU100?.price && yahooByCode.XU100.price > 0) {
+    const xuPrice = round2(yahooByCode.XU100.price);
+    byCode.set("XU100", {
+      code: "XU100",
+      buying: xuPrice,
+      selling: xuPrice,
+      changePercent: yahooByCode.XU100.changePercent ?? null,
+      sparkline: yahooByCode.XU100.sparkline ?? [],
     });
   }
 

@@ -3,9 +3,10 @@ import assert from "node:assert/strict";
 import { setupModules } from "./helpers.mjs";
 
 const plain = (v) => JSON.parse(JSON.stringify(v));
-const { extractSeriesBaseTitle, groupMediaSeries, buildMediaSections } = setupModules().load(
+const { extractSeriesBaseTitle, groupMediaSeries, buildMediaSections, matchesMediaStatusFilter } = setupModules().load(
   "../shared/mediaGrouping"
 );
+const { applyMediaStatusChange } = setupModules().load("../shared/mediaForm");
 
 test("extractSeriesBaseTitle normalizes franchise titles", () => {
   assert.equal(extractSeriesBaseTitle("The Hunger Games: Catching Fire"), "The Hunger Games");
@@ -57,4 +58,70 @@ test("buildMediaSections orders sections Devam Ediyor -> Listemde -> Bitirildi a
   assert.equal(sections[0].totalItems, 3);
   assert.equal(sections[1].label, "Listemde");
   assert.equal(sections[2].label, "Bitirildi");
+});
+
+test("buildMediaSections places dropped items in a separate bottom section and matchesMediaStatusFilter filters them cleanly", () => {
+  const dropped = {
+    id: "d1",
+    type: "series",
+    title: "Lost",
+    year: "2004",
+    status: "in_progress",
+    droppedAt: "2026-05-01",
+    progress: "S3 B4",
+    createdAt: 1,
+    updatedAt: 1,
+  };
+  const active = {
+    id: "a1",
+    type: "series",
+    title: "Severance",
+    year: "2022",
+    status: "in_progress",
+    progress: "S2 B3",
+    createdAt: 2,
+    updatedAt: 2,
+  };
+  const done = {
+    id: "c1",
+    type: "movie",
+    title: "Arrival",
+    year: "2016",
+    status: "completed",
+    createdAt: 3,
+    updatedAt: 3,
+  };
+
+  const sections = buildMediaSections([done, dropped, active], { groupSeries: true });
+  assert.deepEqual(
+    plain(sections.map((s) => s.status)),
+    ["in_progress", "completed", "dropped"]
+  );
+  assert.equal(sections[2].label, "Yarım Bıraktım");
+  assert.equal(sections[2].totalItems, 1);
+
+  assert.equal(matchesMediaStatusFilter(dropped, "all"), true);
+  assert.equal(matchesMediaStatusFilter(dropped, "dropped"), true);
+  assert.equal(matchesMediaStatusFilter(dropped, "in_progress"), false);
+  assert.equal(matchesMediaStatusFilter(active, "in_progress"), true);
+  assert.equal(matchesMediaStatusFilter(active, "dropped"), false);
+});
+
+test("applyMediaStatusChange clears droppedAt when switching away from Yarım Bıraktım", () => {
+  const dropped = {
+    id: "d2",
+    type: "series",
+    title: "Lost",
+    status: "in_progress",
+    droppedAt: "2026-05-01",
+    progress: "S3 B4",
+    createdAt: 1,
+    updatedAt: 1,
+  };
+
+  for (const nextStatus of ["in_progress", "planned", "completed"]) {
+    const updated = applyMediaStatusChange(dropped, nextStatus, undefined, false);
+    assert.equal(updated.status, nextStatus);
+    assert.equal(updated.droppedAt, undefined);
+  }
 });

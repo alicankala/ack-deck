@@ -7,10 +7,14 @@ import {
   mediaRewatchCount,
   mediaStatusLabel,
   type MediaItem,
-  type MediaStatus,
   type MediaType,
 } from "../../shared/media";
-import { buildMediaSections, seriesCountLabel, type MediaCollectionEntry } from "../../shared/mediaGrouping";
+import {
+  buildMediaSections,
+  seriesCountLabel,
+  type MediaCollectionEntry,
+  type MediaSectionStatus,
+} from "../../shared/mediaGrouping";
 import { getPosterFallbackUrls, proxyPosterUrl } from "../../shared/mediaSearch";
 
 export function sanitizeMediaProgress(progress?: string): string | undefined {
@@ -92,7 +96,7 @@ export function MobileMediaCards({
   onLoadMore,
 }: MobileMediaCardsProps) {
   const [expandedSeries, setExpandedSeries] = useState<Record<string, boolean>>({});
-  const [collapsedSections, setCollapsedSections] = useState<Partial<Record<MediaStatus, boolean>>>({});
+  const [collapsedSections, setCollapsedSections] = useState<Partial<Record<MediaSectionStatus, boolean>>>({});
   const [menuItem, setMenuItem] = useState<MediaItem | null>(null);
 
   if (filtered.length === 0) {
@@ -111,12 +115,18 @@ export function MobileMediaCards({
     setExpandedSeries((prev) => ({ ...prev, [key]: !prev[key] }));
   };
 
-  const toggleSection = (status: MediaStatus) => {
+  const toggleSection = (status: MediaSectionStatus) => {
     setCollapsedSections((prev) => ({ ...prev, [status]: !prev[status] }));
   };
 
   const renderListRow = (item: MediaItem, nested = false) => {
     const userRating = effectiveMediaRating(item);
+    const cleanProgress = sanitizeMediaProgress(item.progress);
+    const rewatchCount = mediaRewatchCount(item);
+    const hasImdb = (item.type === "movie" || item.type === "series") && item.imdbRating !== undefined;
+    const hasSeasons = item.type === "series" && Boolean(item.seasonRatings && item.seasonRatings.length > 0);
+    const hasMetrics = hasImdb || userRating !== undefined || hasSeasons || rewatchCount > 0;
+
     return (
       <div
         key={item.id}
@@ -145,29 +155,33 @@ export function MobileMediaCards({
             {item.droppedAt && (
               <span className="status-badge is-dropped">{mediaStatusLabel(item)}</span>
             )}
-            {mediaRewatchCount(item) > 0 && (
-              <span className="mobile-seasons-chip">🔁 {mediaRewatchCount(item) + 1}×</span>
-            )}
-            {(item.type === "movie" || item.type === "series") && item.imdbRating !== undefined && (
-              <span className="mobile-imdb-badge">
-                <span className="mobile-imdb-stamp">IMDb</span>
-                <span>{item.imdbRating}</span>
-              </span>
-            )}
-            {userRating !== undefined && (
-              <span className="rating-tag" title={`Senin Puanın: ${userRating}/10`}>
-                <span className="rating-star" aria-hidden="true">★</span>
-                <span className="rating-val">{userRating}</span>
-                <span className="rating-max">/10</span>
-              </span>
-            )}
-            {item.type === "series" && item.seasonRatings && item.seasonRatings.length > 0 && (
-              <span className="mobile-seasons-chip">📺 {item.seasonRatings.length}S</span>
-            )}
-            {sanitizeMediaProgress(item.progress) && (
-              <span className="mobile-progress-tag">📌 {sanitizeMediaProgress(item.progress)}</span>
+            {cleanProgress && (
+              <span className="mobile-progress-tag">📌 {cleanProgress}</span>
             )}
           </div>
+          {hasMetrics && (
+            <div className="mobile-media-row-sub is-metrics">
+              {hasImdb && (
+                <span className="mobile-imdb-badge">
+                  <span className="mobile-imdb-stamp">IMDb</span>
+                  <span>{item.imdbRating}</span>
+                </span>
+              )}
+              {userRating !== undefined && (
+                <span className="rating-tag" title={`Senin Puanın: ${userRating}/10`}>
+                  <span className="rating-star" aria-hidden="true">★</span>
+                  <span className="rating-val">{userRating}</span>
+                  <span className="rating-max">/10</span>
+                </span>
+              )}
+              {hasSeasons && (
+                <span className="mobile-seasons-chip">📺 {item.seasonRatings!.length}S</span>
+              )}
+              {rewatchCount > 0 && (
+                <span className="mobile-seasons-chip">🔁 {rewatchCount + 1}×</span>
+              )}
+            </div>
+          )}
           {item.review && <p className="mobile-media-review">"{item.review}"</p>}
         </div>
 
@@ -188,7 +202,7 @@ export function MobileMediaCards({
 
   const renderSeriesListGroup = (
     entry: Extract<MediaCollectionEntry, { kind: "series" }>,
-    sectionStatus: MediaStatus
+    sectionStatus: MediaSectionStatus
   ) => {
     const expandKey = `${sectionStatus}::${entry.key}`;
     const isExpanded = Boolean(expandedSeries[expandKey]);

@@ -346,6 +346,15 @@ test("subscription ledger helpers compute exact 100% shares, annual totals, coun
   assert.deepEqual(Array.from(movedDown, (s) => s.id), ["spo", "yt", "gem"]);
   const movedUp = subs.moveSubscriptionItem(movedDown, "gem", 0);
   assert.deepEqual(Array.from(movedUp, (s) => s.id), ["gem", "spo", "yt"]);
+
+  const withPaused = [
+    { ...entries[1], id: "paused-soon", status: "paused", nextPayment: "2026-11-26" },
+    entries[1], // 2026-12-21
+    entries[0], // 2026-12-02
+    { ...entries[2], nextPayment: "2026-12-10" }, // 2026-12-10
+  ];
+  const byRenewal = subs.sortSubscriptionsByRenewal(withPaused, (s) => s, now);
+  assert.deepEqual(Array.from(byRenewal, (s) => s.id), ["gem", "yt", "spo", "paused-soon"]);
 });
 
 test("editing an active study target duration (e.g. 90 -> 130 or 15) updates targetRemainingSeconds while preserving worked minutes", () => {
