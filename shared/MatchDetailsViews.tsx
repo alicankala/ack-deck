@@ -49,7 +49,7 @@ export function StandingsPanel({ standings, loading, error, onRefresh }: Standin
             className={`ack-standings-tab ${activeTable.key === t.key ? "is-active" : ""}`}
             onClick={() => setSelectedKey(t.key)}
           >
-            {t.key === "super_lig" ? "Süper Lig" : t.key === "ucl" ? "Şamp. Ligi" : t.key === "f1" ? "F1" : "A Milli"}
+            {t.key === "super_lig" ? "Süper Lig" : t.key === "ucl" ? "Şampiyonlar Ligi" : t.key === "f1" ? "F1" : "A Milli"}
           </button>
         ))}
       </div>

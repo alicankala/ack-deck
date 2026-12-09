@@ -68,7 +68,10 @@ export function MobileMarketsStrip() {
   }, [isDevPreview]);
 
   useEffect(() => {
-    void refresh();
+    const cached = loadMarketRatesCache();
+    if (!cached || !isMarketRatesFresh(cached)) {
+      void refresh();
+    }
     const onWake = () => {
       if (document.hidden) return;
       if (!isMarketRatesFresh(loadMarketRatesCache())) {

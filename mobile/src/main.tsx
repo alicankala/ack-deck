@@ -10,11 +10,15 @@ import "./styles/mobile-lock.css";
 const loadMobileApp = () => import("./MobileApp");
 const MobileApp = lazy(loadMobileApp);
 
+const initialLocked = !(import.meta.env.DEV && isDevPreviewEnabled()) && isSecurityLocked();
+if (!initialLocked && !(import.meta.env.DEV && isDevPreviewEnabled())) {
+  void loadMobileApp();
+  void prefetchState().catch(() => {});
+}
+
 function Root() {
-  const [isLocked, setIsLocked] = useState(
-    () => !(import.meta.env.DEV && isDevPreviewEnabled()) && isSecurityLocked()
-  );
-  const [hasUnlockedOnce, setHasUnlockedOnce] = useState(() => !isLocked);
+  const [isLocked, setIsLocked] = useState(initialLocked);
+  const [hasUnlockedOnce, setHasUnlockedOnce] = useState(() => !initialLocked);
 
   useEffect(() => {
     const cleanup = initAutoLockListener();
@@ -69,15 +73,23 @@ try {
 } catch {}
 
 if ("serviceWorker" in navigator) {
-  let refreshing = false;
+  let pendingReload = false;
   const hadController = Boolean(navigator.serviceWorker.controller);
   navigator.serviceWorker
     .register("/sw.js")
-    .then(reg => void reg.update())
+    .then(reg => {
+      // Delay SW update check slightly so it never competes with first paint / Face ID
+      window.setTimeout(() => void reg.update().catch(() => {}), 3000);
+    })
     .catch(() => {});
   navigator.serviceWorker.addEventListener("controllerchange", () => {
-    if (!refreshing && hadController) {
-      refreshing = true;
+    if (hadController) {
+      pendingReload = true;
+    }
+  });
+  document.addEventListener("visibilitychange", () => {
+    if (pendingReload && !document.hidden && !isSecurityLocked()) {
+      pendingReload = false;
       window.location.reload();
     }
   });

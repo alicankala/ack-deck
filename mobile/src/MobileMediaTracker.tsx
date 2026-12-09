@@ -400,7 +400,7 @@ export function MobileMediaTracker({
   return (
     <div className="mobile-media-page">
       {/* Header */}
-      <header className="mobile-media-header">
+      <header className="notebook-heading mobile-media-header">
         <div className="mobile-media-heading-copy">
           <h1>Koleksiyon</h1>
           <p>

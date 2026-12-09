@@ -3,7 +3,7 @@ import { loadPrayerConfig, savePrayerConfig, shouldApplyRemotePrayerConfig, type
 import { migrateLegacyMobileStorage } from "./mobileAppHelpers";
 import type { MobileInboxItem } from "./MobileSendView";
 import { buildDevPreviewState, isDevPreviewEnabled } from "./devPreview";
-import { api, consumePrefetchedState, emptyState, isAuthRevokedError, json, readState, saveState, synchronize, type MobileState } from "./store";
+import { api, consumePrefetchedState, emptyState, isAuthRevokedError, json, peekCachedState, readState, saveState, synchronize, type MobileState } from "./store";
 import { createStudyReminderWriter, readPendingStudyReminders, readStudyReminders, writeStudyRemindersLocally, type StudyReminderPreference } from "./studyReminderSync";
 
 type UseMobileSyncParams = {
@@ -15,8 +15,9 @@ type UseMobileSyncParams = {
 const RESUME_SYNC_THRESHOLD_MS = 30_000;
 /** Core sync state, IndexedDB bootstrap/migration, resume polling, pairing, and lock/study-reminder persistence. */
 export function useMobileSync({ stopRecordingRef, isLocked, setIsLocked }: UseMobileSyncParams) {
-  const [state, setState] = useState<MobileState>(emptyState);
-  const [ready, setReady] = useState(false);
+  const initialCached = !isLocked ? peekCachedState() : null;
+  const [state, setState] = useState<MobileState>(() => initialCached ?? emptyState());
+  const [ready, setReady] = useState(() => Boolean(initialCached));
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState("");
   const [notice, setNotice] = useState("");
@@ -36,6 +37,7 @@ export function useMobileSync({ stopRecordingRef, isLocked, setIsLocked }: UseMo
   const ref = useRef(state);
   const locked = useRef(false);
   const isLockedRef = useRef(isLocked);
+  const wasLockedRef = useRef(isLocked);
   const bootstrappedRef = useRef(false);
   ref.current = state;
   isLockedRef.current = isLocked;
@@ -187,7 +189,7 @@ export function useMobileSync({ stopRecordingRef, isLocked, setIsLocked }: UseMo
           setState(initial);
           setName(initial.name);
           setReady(true);
-          void refresh(initial);
+          void refresh(initial, true);
         }
       })
       .catch(() => setError("Telefon kayıtları okunamadı. Mevcut veriler korundu."));
@@ -228,7 +230,9 @@ export function useMobileSync({ stopRecordingRef, isLocked, setIsLocked }: UseMo
   }
 
   useEffect(() => {
-    if (!isLocked && bootstrappedRef.current && ref.current.token) {
+    const unlockedNow = wasLockedRef.current && !isLocked;
+    wasLockedRef.current = isLocked;
+    if (unlockedNow && bootstrappedRef.current && ref.current.token) {
       void handleResumeSync();
     }
   }, [isLocked]);

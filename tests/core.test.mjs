@@ -2380,6 +2380,22 @@ test('daily countdown and custom-clock task reminders schedule, advance, format,
   // Summary formatting
   assert.equal(reminders.formatReminderSummary(baseTask), 'Son 1 hafta her gün · 19:30');
   assert.equal(
+    reminders.formatReminderSummary({ reminder: true, reminderLeadMinutes: 7200, reminderDaily: true, reminderTime: '10:00' }),
+    'Son 5 gün boyunca · 10:00',
+  );
+  assert.equal(
+    reminders.formatReminderSummary({ reminder: true, reminderLeadMinutes: 4320, reminderDaily: true, reminderTime: '11:00' }),
+    'Son 3 gün boyunca · 11:00',
+  );
+  assert.equal(
+    reminders.formatReminderSummary({ reminder: true, reminderLeadMinutes: 2880, reminderDaily: true, reminderTime: '09:00' }),
+    'Son 2 gün boyunca · 09:00',
+  );
+  assert.equal(
+    reminders.formatReminderSummary({ reminder: true, reminderLeadMinutes: 1440, reminderDaily: true, reminderTime: '09:00' }),
+    'Son gün · 09:00',
+  );
+  assert.equal(
     reminders.formatReminderSummary({ reminder: true, reminderLeadMinutes: 1440, reminderDaily: false, reminderTime: '10:00' }),
     '1 gün önce · 10:00',
   );

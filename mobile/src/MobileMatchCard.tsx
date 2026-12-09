@@ -188,9 +188,7 @@ export function MobileMatchCard() {
             >
               {showAll ? "Özet" : `Tümü (${allUpcoming.length})`}
             </button>
-          ) : tab === "standings" ? (
-            <span className="mobile-card-meta-pill">Süper Lig</span>
-          ) : allUpcoming.length > 0 ? (
+          ) : tab === "matches" && allUpcoming.length > 0 ? (
             <span className="mobile-card-meta-pill">{allUpcoming.length} etkinlik</span>
           ) : null}
         </div>

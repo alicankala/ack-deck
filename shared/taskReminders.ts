@@ -114,9 +114,14 @@ export function formatReminderSummary(
   if (!task.reminder) return "";
   if (task.reminderDaily) {
     const days = Math.max(1, Math.min(7, Math.round((task.reminderLeadMinutes ?? 4320) / 1440)));
-    const span = days === 7 ? "Son 1 hafta" : `Son ${days} gün`;
+    const label =
+      days === 7
+        ? "Son 1 hafta her gün"
+        : days === 1
+          ? "Son gün"
+          : `Son ${days} gün boyunca`;
     const timePart = validReminderTime(task.reminderTime) ? ` · ${task.reminderTime}` : "";
-    return `${span} her gün${timePart}`;
+    return `${label}${timePart}`;
   }
   const lead = task.reminderLeadMinutes ?? 0;
   if (lead > 0) {

@@ -194,18 +194,18 @@ async function runDesktopFlows(cdp, port) {
       await clickSelector(cdp, 'button[aria-label="Görevler"]', "Görevler sekmesi");
       await clickSelector(cdp, 'button[title="Sınav ekle veya ders programını aç"]', "Sınav/Program menüsü");
       await clickButtonText(cdp, "Ders programı");
-      await waitFor(cdp, `document.querySelector(".study-programs-modal-dialog")`, "Ders Programları modalı");
-      await clickButtonText(cdp, "Program", ".study-programs-modal-dialog");
-      await waitFor(cdp, `document.querySelector(".study-dialog:not(.study-programs-modal-dialog)")`, "Program editörü");
-      await fillControl(cdp, '.study-dialog:not(.study-programs-modal-dialog) input[placeholder*="Güz"]', "E2E Programı");
-      await fillControl(cdp, '.study-dialog:not(.study-programs-modal-dialog) input[placeholder*="Matematik"]', "E2E Dersi");
+      await waitFor(cdp, `document.querySelector(".sp-modal-list")`, "Ders Programları modalı");
+      await clickButtonText(cdp, "Yeni Program", ".sp-modal-list");
+      await waitFor(cdp, `document.querySelector(".sp-modal-editor")`, "Program editörü");
+      await fillControl(cdp, '.sp-modal-editor input[placeholder*="Güz"]', "E2E Programı");
+      await fillControl(cdp, '.sp-modal-editor input[placeholder*="Elektronik"]', "E2E Dersi");
       await cdp.evalJson(`
-        const pzt = Array.from(document.querySelectorAll(".study-weekdays button")).find(b => (b.textContent || "").trim() === "Pzt");
+        const pzt = Array.from(document.querySelectorAll(".sp-weekdays button")).find(b => (b.textContent || "").trim() === "Pzt");
         if (pzt && pzt.getAttribute("aria-pressed") !== "true") pzt.click();
       `);
-      await clickButtonText(cdp, "Programı kaydet", ".study-dialog:not(.study-programs-modal-dialog)");
-      await waitFor(cdp, `!document.querySelector(".study-dialog:not(.study-programs-modal-dialog)")`, "Program editörü kapanması");
-      await clickSelector(cdp, '.study-programs-modal-dialog button[aria-label="Kapat"]', "Ders Programları modalı kapat");
+      await clickButtonText(cdp, "Kaydet", ".sp-modal-editor");
+      await waitFor(cdp, `!document.querySelector(".sp-modal-editor")`, "Program editörü kapanması");
+      await clickSelector(cdp, '.sp-modal-list button[aria-label="Kapat"]', "Ders Programları modalı kapat");
     }),
   );
 
@@ -367,18 +367,18 @@ async function runMobileFlows(cdp, port) {
       await clickButtonText(cdp, "Plan", ".mobile-nav");
       await clickSelector(cdp, 'button[aria-label="Sınav veya ders programı ekle"]', "Mobil sınav/program menüsü");
       await clickButtonText(cdp, "Ders programı");
-      await waitFor(cdp, `document.querySelector(".study-programs-modal-dialog")`, "Mobil Ders Programları modalı");
-      await clickButtonText(cdp, "Program", ".study-programs-modal-dialog");
-      await waitFor(cdp, `document.querySelector(".study-dialog:not(.study-programs-modal-dialog)")`, "Mobil Program editörü");
-      await fillControl(cdp, '.study-dialog:not(.study-programs-modal-dialog) input[placeholder*="Güz"]', "Mobil E2E Programı");
-      await fillControl(cdp, '.study-dialog:not(.study-programs-modal-dialog) input[placeholder*="Matematik"]', "Mobil E2E Dersi");
+      await waitFor(cdp, `document.querySelector(".sp-modal-list")`, "Mobil Ders Programları modalı");
+      await clickButtonText(cdp, "Yeni Program", ".sp-modal-list");
+      await waitFor(cdp, `document.querySelector(".sp-modal-editor")`, "Mobil Program editörü");
+      await fillControl(cdp, '.sp-modal-editor input[placeholder*="Güz"]', "Mobil E2E Programı");
+      await fillControl(cdp, '.sp-modal-editor input[placeholder*="Elektronik"]', "Mobil E2E Dersi");
       await cdp.evalJson(`
-        const pzt = Array.from(document.querySelectorAll(".study-weekdays button")).find(b => (b.textContent || "").trim() === "Pzt");
+        const pzt = Array.from(document.querySelectorAll(".sp-weekdays button")).find(b => (b.textContent || "").trim() === "Pzt");
         if (pzt && pzt.getAttribute("aria-pressed") !== "true") pzt.click();
       `);
-      await clickButtonText(cdp, "Programı kaydet", ".study-dialog:not(.study-programs-modal-dialog)");
-      await waitFor(cdp, `!document.querySelector(".study-dialog:not(.study-programs-modal-dialog)")`, "Mobil Program editörü kapanması");
-      await clickSelector(cdp, '.study-programs-modal-dialog button[aria-label="Kapat"]', "Mobil Ders Programları modalı kapat");
+      await clickButtonText(cdp, "Kaydet", ".sp-modal-editor");
+      await waitFor(cdp, `!document.querySelector(".sp-modal-editor")`, "Mobil Program editörü kapanması");
+      await clickSelector(cdp, '.sp-modal-list button[aria-label="Kapat"]', "Mobil Ders Programları modalı kapat");
     }),
   );
 

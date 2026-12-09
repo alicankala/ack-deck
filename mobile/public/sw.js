@@ -16,7 +16,28 @@ self.addEventListener('fetch', event => {
     }));
     return;
   }
-  event.respondWith(fetch(event.request).then(response => { if (response.ok) { const clone = response.clone(); void caches.open(SHELL).then(cache => cache.put(event.request, clone)); } return response; }).catch(async () => (await caches.match(event.request)) || (event.request.mode === 'navigate' ? await caches.match('/') : undefined) || new Response('Çevrimdışı içerik bulunamadı.', {status:503})));
+  if (event.request.mode === 'navigate' || url.pathname === '/' || url.pathname === '/index.html') {
+    event.respondWith((async () => {
+      const cache = await caches.open(SHELL);
+      const cached = (await cache.match('/')) || (await cache.match(event.request));
+      const networkFetch = fetch(event.request)
+        .then(response => {
+          if (response.ok) {
+            void cache.put('/', response.clone());
+          }
+          return response;
+        })
+        .catch(() => null);
+      if (cached) {
+        event.waitUntil(networkFetch);
+        return cached;
+      }
+      const live = await networkFetch;
+      return live || new Response('Çevrimdışı içerik bulunamadı.', { status: 503 });
+    })());
+    return;
+  }
+  event.respondWith(fetch(event.request).then(response => { if (response.ok) { const clone = response.clone(); void caches.open(SHELL).then(cache => cache.put(event.request, clone)); } return response; }).catch(async () => (await caches.match(event.request)) || new Response('Çevrimdışı içerik bulunamadı.', {status:503})));
 });
 self.addEventListener('push', event => {
   let data; try { data = event.data?.json(); } catch { return; }
