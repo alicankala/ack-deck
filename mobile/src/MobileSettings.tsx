@@ -529,17 +529,25 @@ export function MobileSettings({
           className="disconnect-button"
           disabled={busy}
           onClick={() => {
-            if (confirm("Bu telefonun masaüstüyle bağlantısı kesilsin mi?")) {
-              void api<{ id: string }>(state, "me")
-                .then(me => api(state, "revoke", json({ deviceId: me.id })))
-                .then(async () => {
+            const msg = state.queue.length
+              ? `Henüz eşitlenmemiş ${state.queue.length} değişiklik var. Yine de bu telefonun bağlantısı kesilsin mi?`
+              : "Bu telefonun masaüstüyle bağlantısı kesilsin mi?";
+            if (confirm(msg)) {
+              void (async () => {
+                try {
+                  const me = await api<{ id: string }>(state, "me");
+                  await api(state, "revoke", json({ deviceId: me.id }));
+                } catch {
+                  // Token zaten geçersiz (401) veya çevrimdışıysa da yerel oturum sıfırlanır.
+                }
+                try {
                   const registration = await navigator.serviceWorker?.getRegistration?.();
                   await (await registration?.pushManager?.getSubscription())?.unsubscribe();
-                  disableSecurity();
-                  resetFailedAttempts();
-                  await commit(emptyState());
-                })
-                .catch(e => onError(e.message));
+                } catch {}
+                disableSecurity();
+                resetFailedAttempts();
+                await commit(emptyState());
+              })().catch(e => onError(e instanceof Error ? e.message : "Bağlantı kesilemedi."));
             }
           }}
         >

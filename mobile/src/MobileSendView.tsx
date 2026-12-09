@@ -1,5 +1,6 @@
-import { useState, type Dispatch, type SetStateAction } from "react";
+import { useState, useSyncExternalStore, type Dispatch, type SetStateAction } from "react";
 import { MobileAiChat } from "./MobileAiChat";
+import { getMobileAiSnapshot, subscribeMobileAi } from "./mobileAiClient";
 import { getMobileDevPreviewAiMessages, isDevPreviewEnabled } from "./devPreview";
 import { SendCard } from "./SendCard";
 import { api, type MobileState } from "./store";
@@ -67,6 +68,7 @@ export function MobileSendView({
 }: MobileSendViewProps) {
   const [editingInboxId, setEditingInboxId] = useState<string | null>(null);
   const [editingInboxText, setEditingInboxText] = useState("");
+  const { cloudKeyConfigured } = useSyncExternalStore(subscribeMobileAi, getMobileAiSnapshot);
 
   async function internalSendText(kind: "text" | "link" | "ai_prompt", text: string): Promise<boolean> {
     if (onSendText) {
@@ -134,9 +136,9 @@ export function MobileSendView({
           <h1>{sendTab === "ai" ? "ACK AI" : "PC'ye Gönder"}</h1>
           <p>
             {sendTab === "ai"
-              ? online
-                ? "PC bağlı · Sohbete hazır"
-                : "PC çevrimdışı · Açılınca yanıtlar"
+              ? cloudKeyConfigured || online
+                ? "Sohbete hazır"
+                : "Masaüstünden Gemini anahtarı ekle"
               : online
               ? "PC bağlı · Anında iletilir"
               : "PC çevrimdışı · Açılınca iletilir"}

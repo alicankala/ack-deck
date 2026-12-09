@@ -15,6 +15,7 @@ import {
 import { Icon, type IconName } from "./Icon";
 import { DisplayScaleControls } from "./DisplayScaleControls";
 import { PhoneSettings } from "./PhoneSettings";
+import { clearMobileAiKey, phoneStatus, provisionMobileAi } from "../phoneClient";
 import { DesktopSettings } from "./DesktopSettings";
 import { BackupSettings } from "./BackupSettings";
 import { UpdateSettings } from "./UpdateSettings";
@@ -26,12 +27,12 @@ import type { DesktopStatus } from "../desktopClient";
 const sections: { id: string; label: string; description: string; icon: IconName }[] = [
   { id: "general", label: "Genel", description: "Görünüm, şehir ve Windows", icon: "settings" },
   { id: "notifications", label: "Bildirimler", description: "Masaüstü ve mobil bildirimleri", icon: "bell" },
-  { id: "connections", label: "Bağlantılar", description: "Telefon eşitleme ve ACK AI", icon: "files" },
+  { id: "connections", label: "Bağlantılar", description: "ACK AI ve telefon eşitleme", icon: "files" },
   { id: "data", label: "Veri & Güncelleme", description: "Yedekler, çöp kutusu ve sürüm", icon: "archive" },
 ];
 
 type Action = "save" | "delete" | "test";
-type Feedback = { kind: "success" | "error"; text: string };
+type ToastMessage = { kind: "info" | "error"; text: string };
 
 export function Settings({
   preferences,
@@ -45,13 +46,20 @@ export function Settings({
   onDesktopChange: (status: DesktopStatus) => void;
 }) {
   const [selectedSection, setSelectedSection] = useState("general");
-  const [toast, setToast] = useState<string | null>(null);
+  const [toast, setToast] = useState<ToastMessage | null>(null);
+
+  function showToast(text: string, kind: "info" | "error" = "info") {
+    setToast({ kind, text });
+  }
 
   useEffect(() => {
     const handleToast = (e: Event) => {
-      const detail = (e as CustomEvent<string>).detail;
-      if (detail) {
-        setToast(detail);
+      const detail = (e as CustomEvent<string | ToastMessage>).detail;
+      if (!detail) return;
+      if (typeof detail === "string") {
+        setToast({ kind: "info", text: detail });
+      } else if (typeof detail.text === "string" && detail.text) {
+        setToast({ kind: detail.kind === "error" ? "error" : "info", text: detail.text });
       }
     };
     window.addEventListener("ack-settings-toast", handleToast);
@@ -60,16 +68,16 @@ export function Settings({
 
   useEffect(() => {
     if (!toast) return;
-    const t = setTimeout(() => setToast(null), 3200);
+    const t = setTimeout(() => setToast(null), 3500);
     return () => clearTimeout(t);
   }, [toast]);
 
   function changePreference(value: Preferences) {
     if (savePreferences(value)) {
       onPreferencesChange(value);
-      setToast("Tercihler kaydedildi.");
+      showToast("Tercihler kaydedildi.");
     } else {
-      setToast("Tercihler kaydedilemedi.");
+      showToast("Tercihler kaydedilemedi.", "error");
     }
   }
 
@@ -77,7 +85,6 @@ export function Settings({
   const inputRef = useRef<HTMLInputElement>(null);
   const [hasKey, setHasKey] = useState<boolean | null>(null);
   const [action, setAction] = useState<Action | null>(null);
-  const [feedback, setFeedback] = useState<Feedback | null>(null);
 
   useEffect(() => {
     let active = true;
@@ -86,7 +93,7 @@ export function Settings({
         if (active) setHasKey(saved);
       })
       .catch((error: unknown) => {
-        if (active) setFeedback({ kind: "error", text: aiErrorMessage(error) });
+        if (active) showToast(aiErrorMessage(error), "error");
       });
     return () => {
       active = false;
@@ -97,20 +104,31 @@ export function Settings({
     event.preventDefault();
     let apiKey = inputRef.current?.value.trim() ?? "";
     if (!apiKey) {
-      setFeedback({ kind: "error", text: "Gemini API anahtarını girin." });
+      showToast("Gemini API anahtarını girin.", "error");
       return;
     }
     if (inputRef.current) inputRef.current.value = "";
     setAction("save");
-    setFeedback(null);
     try {
       const request = saveGeminiKey(apiKey);
       apiKey = "";
       await request;
       setHasKey(true);
-      setFeedback({ kind: "success", text: "API anahtarı Windows Kimlik Bilgisi Yöneticisi'ne güvenle kaydedildi." });
+      let syncedCloud = false;
+      try {
+        const pStatus = await phoneStatus();
+        if (pStatus.enabled && pStatus.configured) {
+          await provisionMobileAi();
+          syncedCloud = true;
+        }
+      } catch {}
+      showToast(
+        syncedCloud
+          ? "API anahtarı kaydedildi ve mobil ACK AI ile eşitlendi."
+          : "API anahtarı Windows Kimlik Bilgisi Yöneticisi'ne güvenle kaydedildi.",
+      );
     } catch (error) {
-      setFeedback({ kind: "error", text: aiErrorMessage(error) });
+      showToast(aiErrorMessage(error), "error");
     } finally {
       setAction(null);
     }
@@ -118,14 +136,25 @@ export function Settings({
 
   async function removeKey() {
     setAction("delete");
-    setFeedback(null);
     try {
       await deleteGeminiKey();
       if (inputRef.current) inputRef.current.value = "";
       setHasKey(false);
-      setFeedback({ kind: "success", text: "API anahtarı silindi." });
+      let clearedCloud = false;
+      try {
+        const pStatus = await phoneStatus();
+        if (pStatus.enabled && pStatus.configured) {
+          await clearMobileAiKey();
+          clearedCloud = true;
+        }
+      } catch {}
+      showToast(
+        clearedCloud
+          ? "API anahtarı masaüstünden ve mobil buluttan silindi."
+          : "API anahtarı silindi.",
+      );
     } catch (error) {
-      setFeedback({ kind: "error", text: aiErrorMessage(error) });
+      showToast(aiErrorMessage(error), "error");
     } finally {
       setAction(null);
     }
@@ -133,12 +162,11 @@ export function Settings({
 
   async function testKey() {
     setAction("test");
-    setFeedback(null);
     try {
       await testGeminiConnection("fast");
-      setFeedback({ kind: "success", text: "Gemini bağlantısı başarılı. ACK AI kullanıma hazır." });
+      showToast("Gemini bağlantısı başarılı. ACK AI kullanıma hazır.");
     } catch (error) {
-      setFeedback({ kind: "error", text: aiErrorMessage(error) });
+      showToast(aiErrorMessage(error), "error");
     } finally {
       setAction(null);
     }
@@ -155,12 +183,13 @@ export function Settings({
       {toast && (
         <div
           role="status"
+          onClick={() => setToast(null)}
           style={{
             position: "fixed",
             bottom: "2.5rem",
             right: "2.5rem",
             background: "rgba(15, 23, 42, 0.95)",
-            border: "1px solid rgba(56, 189, 248, 0.4)",
+            border: `1px solid ${toast.kind === "error" ? "rgba(248, 113, 113, 0.5)" : "rgba(56, 189, 248, 0.4)"}`,
             color: "#f8fafc",
             padding: "0.75rem 1.25rem",
             borderRadius: "0.75rem",
@@ -172,11 +201,14 @@ export function Settings({
             gap: "0.6rem",
             zIndex: 9999,
             backdropFilter: "blur(8px)",
+            cursor: "pointer",
             animation: "livePulse 0.3s ease-out",
           }}
         >
-          <span style={{ color: "#38bdf8" }}>✓</span>
-          <span>{toast}</span>
+          <span style={{ color: toast.kind === "error" ? "#f87171" : "#38bdf8" }}>
+            {toast.kind === "error" ? "✕" : "✓"}
+          </span>
+          <span>{toast.text}</span>
         </div>
       )}
 
@@ -281,7 +313,7 @@ export function Settings({
             <NotificationSettings />
           </section>
 
-          {/* 3. SEKME: BAĞLANTILAR (Telefon & ACK AI) */}
+          {/* 3. SEKME: BAĞLANTILAR (ACK AI & Telefon) */}
           <section
             role="tabpanel"
             id="settings-panel-connections"
@@ -289,9 +321,6 @@ export function Settings({
             hidden={selectedSection !== "connections"}
             className="settings-section-panel"
           >
-            {/* Telefon Eşitleme Kartı */}
-            <PhoneSettings />
-
             {/* ACK AI Gemini Kartı */}
             <section className="settings-card surface local-settings" aria-labelledby="ai-settings-heading">
               <div className="settings-card-heading" style={{ display: "flex", justifyContent: "space-between", alignItems: "flex-start" }}>
@@ -334,13 +363,10 @@ export function Settings({
                   </ActionMenu>
                 </div>
               </form>
-
-              {feedback && (
-                <div className={"feedback " + feedback.kind} role="status" style={{ marginTop: "0.75rem" }}>
-                  {feedback.text}
-                </div>
-              )}
             </section>
+
+            {/* Telefon Eşitleme Kartı */}
+            <PhoneSettings />
           </section>
 
           {/* 4. SEKME: VERİ & GÜNCELLEME (En Son Sekme) */}

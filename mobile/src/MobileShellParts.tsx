@@ -1,8 +1,27 @@
-import type { FormEvent } from "react";
+import { useState, type FormEvent } from "react";
 import type { WeatherData } from "../../shared/weather";
 import type { CloudRecord, Mutation } from "../../shared/phone";
 import type { MobileState } from "./store";
+import { enablePush } from "./push";
 import { Icon } from "./Icon";
+
+function formatPairingCodeInput(raw: string): string {
+  // Preserve legacy long base64url tokens if pasted verbatim
+  if (raw.trim().length > 12) return raw.trim();
+  const compact = raw.replace(/[^a-zA-Z0-9]/g, "").toUpperCase().slice(0, 8);
+  return compact.length > 4 ? `${compact.slice(0, 4)}-${compact.slice(4)}` : compact;
+}
+
+function isIosSafariBrowser(): boolean {
+  if (typeof navigator === "undefined" || typeof window === "undefined") return false;
+  const ua = navigator.userAgent || "";
+  const isIos = /iPhone|iPad|iPod/i.test(ua) || (navigator.platform === "MacIntel" && navigator.maxTouchPoints > 1);
+  if (!isIos) return false;
+  const isStandalone =
+    Boolean((navigator as Navigator & { standalone?: boolean }).standalone) ||
+    Boolean(window.matchMedia?.("(display-mode: standalone)").matches);
+  return !isStandalone;
+}
 
 export function MobilePairingScreen(props: {
   name: string;
@@ -15,6 +34,9 @@ export function MobilePairingScreen(props: {
   onSubmit: (e: FormEvent) => void;
 }) {
   const { name, setName, code, setCode, busy, ready, error, onSubmit } = props;
+  const [iosSafari] = useState(isIosSafariBrowser);
+  const [bypassSafariGuide, setBypassSafariGuide] = useState(false);
+
   return (
     <main className="pairing-page">
       <header>
@@ -26,23 +48,120 @@ export function MobilePairingScreen(props: {
         <h2>Her şey yanında.</h2>
         <p>Görevlerin, notların, derslerin ve namaz vakitlerin tek yerde.</p>
       </div>
-      <h3>Telefonunu eşleştir</h3>
-      <p>
-        Safari paylaşım menüsünden Ana Ekrana Ekle'yi seçin. Uygulamayı Ana Ekranınızdan açıp bilgisayardaki Telefon
-        bölümünün kodunu girin.
-      </p>
-      <form onSubmit={onSubmit}>
-        <label>
-          Cihaz adı
-          <input value={name} onChange={e => setName(e.target.value)} required maxLength={80} />
-        </label>
-        <label>
-          Eşleştirme kodu
-          <input autoComplete="off" value={code} onChange={e => setCode(e.target.value)} required />
-        </label>
-        <button disabled={busy || !ready}>Eşleştir</button>
-      </form>
+
+      {iosSafari && !bypassSafariGuide ? (
+        <section className="pairing-ios-guide" aria-label="Ana Ekrana Ekle rehberi">
+          <h3>Önce Ana Ekrana Ekle</h3>
+          <ol className="pairing-steps">
+            <li>
+              Safari alt menüsündeki <strong>Paylaş</strong> simgesine dokun ve <strong>Ana Ekrana Ekle</strong>'yi seç.
+            </li>
+            <li>
+              Ana Ekrandaki <strong>ACKDeck</strong> simgesinden aç ve bilgisayardaki 8 haneli kodu gir.
+            </li>
+          </ol>
+          <p className="pairing-guide-note">
+            Safari'de eşleştirirsen iOS depolamayı ayırdığı için Ana Ekran uygulamasında tekrar kod girmen gerekir.
+          </p>
+          <button
+            type="button"
+            className="pairing-secondary-btn"
+            onClick={() => setBypassSafariGuide(true)}
+          >
+            Yine de Safari'de devam et
+          </button>
+        </section>
+      ) : (
+        <>
+          <h3>Telefonunu eşleştir</h3>
+          <p className="pairing-subtitle">
+            Bilgisayarda <strong>Ayarlar › Telefon Eşitleme › Telefon Eşleştir</strong> bölümünde görünen 8 haneli kodu gir.
+          </p>
+          <form onSubmit={onSubmit}>
+            <label>
+              Eşleştirme kodu
+              <input
+                className="pairing-code-input"
+                autoComplete="off"
+                autoCorrect="off"
+                autoCapitalize="characters"
+                spellCheck={false}
+                placeholder="ABCD-1234"
+                value={code}
+                onChange={e => setCode(formatPairingCodeInput(e.target.value))}
+                required
+              />
+            </label>
+            <label>
+              Cihaz adı
+              <input value={name} onChange={e => setName(e.target.value)} required maxLength={80} />
+            </label>
+            <button disabled={busy || !ready || code.trim().length < 4}>
+              {busy ? "Eşleştiriliyor..." : "Eşleştir"}
+            </button>
+          </form>
+        </>
+      )}
       {error && <p role="alert" className="error">{error}</p>}
+    </main>
+  );
+}
+
+export function MobilePostPairPushPrompt(props: {
+  state: MobileState;
+  onEnabled: () => void;
+  onSkip: () => void;
+}) {
+  const { state, onEnabled, onSkip } = props;
+  const [enabling, setEnabling] = useState(false);
+  const [err, setErr] = useState("");
+
+  async function handleEnable() {
+    if (enabling) return;
+    setEnabling(true);
+    setErr("");
+    try {
+      await enablePush(state);
+      onEnabled();
+    } catch (e) {
+      setErr(e instanceof Error ? e.message : "Bildirim açılamadı.");
+    } finally {
+      setEnabling(false);
+    }
+  }
+
+  return (
+    <main className="pairing-page">
+      <header>
+        <img src="/icon-192.png" alt="ACK" />
+        <h1>ACKDeck</h1>
+      </header>
+      <div className="pairing-intro">
+        <span className="mobile-eyebrow">EŞLEŞTİRME TAMAMLANDI</span>
+        <h2>Bildirimleri aç</h2>
+        <p>Görev hatırlatıcıları, namaz vakitleri ve ders programı uyarıları kilit ekranına gelsin.</p>
+      </div>
+      <section className="pairing-ios-guide" aria-label="Bildirim kurulumu">
+        <div className="pairing-push-actions">
+          <button
+            type="button"
+            className="pairing-primary-btn"
+            disabled={enabling}
+            onClick={() => void handleEnable()}
+          >
+            {enabling ? "Açılıyor..." : "Bildirimleri Aç"}
+          </button>
+          <button
+            type="button"
+            className="pairing-secondary-btn"
+            disabled={enabling}
+            onClick={onSkip}
+          >
+            Şimdi değil
+          </button>
+        </div>
+        {err && <p role="alert" className="error">{err}</p>}
+      </section>
     </main>
   );
 }

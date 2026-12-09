@@ -6,7 +6,25 @@ export type MobileState = { taskOrder?: string[]; noteOrder?: string[]; baseNote
 export const emptyState = (): MobileState => ({token:null,name:"iPhone",cursor:0,records:[],queue:[],conflicts:[]});
 function open(): Promise<IDBDatabase> { return new Promise((resolve,reject) => { const request = indexedDB.open("ack-deck-mobile-v1",1); request.onupgradeneeded = () => request.result.createObjectStore("state"); request.onsuccess = () => resolve(request.result); request.onerror = () => reject(new Error("Telefon kayıtlarına erişilemedi.")); }); }
 export async function readState(): Promise<MobileState> { const db = await open(); try { return await new Promise((resolve,reject) => { const tx = db.transaction("state","readonly"), request = tx.objectStore("state").get("current"); request.onsuccess = () => {const value=request.result??emptyState();if(!value||!Array.isArray(value.records)||!value.records.every(validCloudRecord)||!Array.isArray(value.queue)||!value.queue.every(validMutation)||!Array.isArray(value.conflicts)||!value.conflicts.every((row:MobileState["conflicts"][number])=>row&&validMutation(row.mutation)&&(row.server===null||validCloudRecord(row.server)))||typeof value.name!=="string"||!Number.isSafeInteger(value.cursor)||value.cursor<0||(value.token!==null&&typeof value.token!=="string")||(value.baseNotes!==undefined&&(typeof value.baseNotes!=="object"||value.baseNotes===null||Array.isArray(value.baseNotes)))){reject(new Error("Telefon kayıtları okunamadı. Mevcut veriler korunuyor."));return;}resolve(value);}; request.onerror = () => reject(new Error("Telefon kayıtları okunamadı.")); }); } finally { db.close(); } }
-export async function saveState(state: MobileState): Promise<void> { const db = await open(); try { await new Promise<void>((resolve,reject) => { const tx = db.transaction("state","readwrite"); tx.objectStore("state").put(state,"current"); tx.oncomplete = () => resolve(); tx.onabort = tx.onerror = () => reject(new Error("Kaydedilemedi. Telefon depolaması dolu olabilir.")); }); } finally { db.close(); } }
+let prefetchedStatePromise: Promise<MobileState> | null = null;
+export function prefetchState(): Promise<MobileState> {
+  if (!prefetchedStatePromise) {
+    prefetchedStatePromise = readState().catch(err => {
+      prefetchedStatePromise = null;
+      throw err;
+    });
+  }
+  return prefetchedStatePromise;
+}
+export function consumePrefetchedState(): Promise<MobileState> {
+  if (prefetchedStatePromise) {
+    const pending = prefetchedStatePromise;
+    prefetchedStatePromise = null;
+    return pending;
+  }
+  return readState();
+}
+export async function saveState(state: MobileState): Promise<void> { prefetchedStatePromise = null; const db = await open(); try { await new Promise<void>((resolve,reject) => { const tx = db.transaction("state","readwrite"); tx.objectStore("state").put(state,"current"); tx.oncomplete = () => resolve(); tx.onabort = tx.onerror = () => reject(new Error("Kaydedilemedi. Telefon depolaması dolu olabilir.")); }); } finally { db.close(); } }
 export function enqueue(state: MobileState, mutation: Mutation): MobileState {
   if (!validMutation(mutation)) throw new Error("Kayıt bilgileri geçersiz.");
   const existing = state.records.find(row => row.kind === mutation.kind && row.id === mutation.id);
@@ -20,11 +38,20 @@ export function enqueue(state: MobileState, mutation: Mutation): MobileState {
       : state.baseNotes;
   return {...state,...(nextBaseNotes ? { baseNotes: nextBaseNotes } : {}),queue:[...state.queue,next],records:[...state.records.filter(row => row.kind !== next.kind || row.id !== next.id),{kind:next.kind,id:next.id,version:version+1,data:next.data,deleted:next.deleted,updatedAt:Date.now()}]};
 }
-export async function api<T>(state: MobileState, path: string, options: RequestInit = {}): Promise<T> {
+export function isAuthRevokedError(err: unknown): boolean {
+  return Boolean(err && typeof err === "object" && "status" in err && (err as { status?: unknown }).status === 401);
+}
+export async function api<T>(state: MobileState, path: string, options: RequestInit = {}, timeoutMs = 20000): Promise<T> {
   const headers = new Headers(options.headers); if (state.token) headers.set("Authorization",`Bearer ${state.token}`);
   headers.set("X-ACKDeck-Schema","6");
-  let response:Response;try{response=await fetch(`/api/${path}`,{...options,headers,cache:"no-store",signal:AbortSignal.timeout(20000)});}catch{throw new Error("Sunucuya ulaşılamadı. İnternet bağlantısını kontrol edin.");}
-  let result:T & {error?:string};try{result=await response.json();}catch{throw new Error("Sunucu yanıtı alınamadı. Daha sonra tekrar deneyin.");} if (!response.ok) throw new Error(result.error || "Sunucuya ulaşılamadı."); return result;
+  let response:Response;try{response=await fetch(`/api/${path}`,{...options,headers,cache:"no-store",signal:AbortSignal.timeout(timeoutMs)});}catch{throw new Error("Sunucuya ulaşılamadı. İnternet bağlantısını kontrol edin.");}
+  let result:T & {error?:string};try{result=await response.json();}catch{throw new Error("Sunucu yanıtı alınamadı. Daha sonra tekrar deneyin.");}
+  if (!response.ok) {
+    const err = new Error(result.error || "Sunucuya ulaşılamadı.") as Error & { status?: number };
+    err.status = response.status;
+    throw err;
+  }
+  return result;
 }
 export const json = (body: unknown): RequestInit => ({method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify(body)});
 export async function synchronize(initial: MobileState, request = api, persist = saveState): Promise<MobileState> {

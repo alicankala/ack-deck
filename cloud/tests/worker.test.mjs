@@ -133,7 +133,9 @@ test('strict owner/device auth, same-origin policy and credential-free status',a
 test('pairing is single-use, expired codes fail, tokens are hashed and revocation disables access/push',async()=>{
   assert.equal((await call('pair/exchange',{code:owner.data.code,name:'Again'},null)).response.status,400);
   const pair=await call('pair',{});await db.prepare('UPDATE pairing_codes SET expires_at=0 WHERE hash=?').bind(await security.hash(pair.data.code)).run();assert.equal((await call('pair/exchange',{code:pair.data.code,name:'Expired'},null)).response.status,400);
-  const next=await call('pair',{}),paired=await call('pair/exchange',{code:next.data.code,name:'Revoked'},null),me=await call('me',undefined,paired.data.token);
+  const next=await call('pair',{});
+  assert.match(next.data.code,/^[A-Z2-9]{4}-[A-Z2-9]{4}$/);
+  const paired=await call('pair/exchange',{code:next.data.code.replace('-','').toLowerCase(),name:'Revoked'},null),me=await call('me',undefined,paired.data.token);
   const stored=await db.prepare('SELECT token_hash FROM devices WHERE id=?').bind(me.data.id).first();assert.notEqual(stored.token_hash,paired.data.token);
   await call('revoke',{deviceId:me.data.id});assert.equal((await call('status',undefined,paired.data.token)).response.status,401);
 });

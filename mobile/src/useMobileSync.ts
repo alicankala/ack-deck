@@ -2,18 +2,19 @@ import { useEffect, useRef, useState, type FormEvent } from "react";
 import { loadPrayerConfig, savePrayerConfig, shouldApplyRemotePrayerConfig, type PrayerTimesConfig } from "../../shared/prayerTimes";
 import { migrateLegacyMobileStorage } from "./mobileAppHelpers";
 import type { MobileInboxItem } from "./MobileSendView";
-import { initAutoLockListener, isSecurityLocked } from "./mobileSecurity";
 import { buildDevPreviewState, isDevPreviewEnabled } from "./devPreview";
-import { api, emptyState, json, readState, saveState, synchronize, type MobileState } from "./store";
+import { api, consumePrefetchedState, emptyState, isAuthRevokedError, json, readState, saveState, synchronize, type MobileState } from "./store";
 import { createStudyReminderWriter, readPendingStudyReminders, readStudyReminders, writeStudyRemindersLocally, type StudyReminderPreference } from "./studyReminderSync";
 
 type UseMobileSyncParams = {
   stopRecordingRef: { current: () => void };
+  isLocked: boolean;
+  setIsLocked: (locked: boolean) => void;
 };
 
 const RESUME_SYNC_THRESHOLD_MS = 30_000;
 /** Core sync state, IndexedDB bootstrap/migration, resume polling, pairing, and lock/study-reminder persistence. */
-export function useMobileSync({ stopRecordingRef }: UseMobileSyncParams) {
+export function useMobileSync({ stopRecordingRef, isLocked, setIsLocked }: UseMobileSyncParams) {
   const [state, setState] = useState<MobileState>(emptyState);
   const [ready, setReady] = useState(false);
   const [busy, setBusy] = useState(false);
@@ -24,7 +25,7 @@ export function useMobileSync({ stopRecordingRef }: UseMobileSyncParams) {
   const [name, setName] = useState("iPhone");
   const [online, setOnline] = useState(false);
   const [push, setPush] = useState(false);
-  const [isLocked, setIsLocked] = useState(() => isSecurityLocked());
+  const [showPostPairPush, setShowPostPairPush] = useState(false);
   const [inbox, setInbox] = useState<MobileInboxItem[]>([]);
   const [inboxLoaded, setInboxLoaded] = useState(false);
   const [studyReminders, setStudyReminders] = useState<StudyReminderPreference[]>(readStudyReminders);
@@ -61,16 +62,6 @@ export function useMobileSync({ stopRecordingRef }: UseMobileSyncParams) {
     return () => clearTimeout(timer);
   }, [notice]);
 
-  useEffect(() => {
-    const cleanup = initAutoLockListener();
-    const handleLockState = () => setIsLocked(isSecurityLocked());
-    window.addEventListener("ack-mobile-lock-state-changed", handleLockState);
-    return () => {
-      cleanup();
-      window.removeEventListener("ack-mobile-lock-state-changed", handleLockState);
-    };
-  }, []);
-
   async function commit(value: MobileState) {
     if (import.meta.env.DEV && isDevPreviewEnabled()) {
       ref.current = value;
@@ -80,6 +71,13 @@ export function useMobileSync({ stopRecordingRef }: UseMobileSyncParams) {
     await saveState(value);
     ref.current = value;
     setState(value);
+  }
+
+  async function clearRevokedSession() {
+    try { await commit({ ...emptyState(), name: ref.current.name || "iPhone" }); } catch {}
+    setOnline(false);
+    setPush(false);
+    setError("Bu cihazın erişimi kaldırılmış. Yeniden eşleştirmek için masaüstünden yeni kod oluşturun.");
   }
 
   async function refresh(value = ref.current, silent = false) {
@@ -145,6 +143,7 @@ export function useMobileSync({ stopRecordingRef }: UseMobileSyncParams) {
         setNotice("Eşitleme çakışması var; iki sürüm de korundu.");
       }
     } catch (e) {
+      if (isAuthRevokedError(e)) { await clearRevokedSession(); return; }
       if (!silent) {
         setError(
           navigator.onLine
@@ -180,7 +179,7 @@ export function useMobileSync({ stopRecordingRef }: UseMobileSyncParams) {
     if (isLocked || bootstrappedRef.current) return;
     bootstrappedRef.current = true;
     let active = true;
-    void readState()
+    void consumePrefetchedState()
       .then(async (value) => {
         if (active) {
           const initial = await migrateLegacyMobileStorage(value);
@@ -214,7 +213,9 @@ export function useMobileSync({ stopRecordingRef }: UseMobileSyncParams) {
     try {
       const res = await api<{ online: boolean }>(ref.current, "status");
       setOnline(res.online);
-    } catch {}
+    } catch (e) {
+      if (isAuthRevokedError(e)) await clearRevokedSession();
+    }
   }
 
   async function handleResumeSync() {
@@ -262,51 +263,34 @@ export function useMobileSync({ stopRecordingRef }: UseMobileSyncParams) {
     locked.current = true;
     setBusy(true);
     setError("");
+    let pairedState: MobileState | null = null;
     try {
       const current = ref.current;
-      const result = await api<{ token: string }>(current, "pair/exchange", json({ code: code.trim(), name: name.trim() }));
-      const next = { ...current, token: result.token, name: name.trim() };
+      const cleanName = name.trim() || "iPhone";
+      const result = await api<{ token: string }>(current, "pair/exchange", json({ code: code.trim(), name: cleanName }));
+      const next = { ...current, token: result.token, name: cleanName };
       await commit(next);
       history.replaceState(null, "", location.pathname);
       setCode("");
+      setShowPostPairPush(true);
       setNotice("Telefon eşleştirildi.");
-      locked.current = false;
-      void refresh(next);
+      pairedState = next;
     } catch (e) {
       setError(e instanceof Error ? e.message : "Eşleştirme tamamlanamadı.");
     } finally {
       locked.current = false;
       setBusy(false);
     }
+    if (pairedState) {
+      await refresh(pairedState);
+    }
   }
 
   return {
-    state,
-    stateRef: ref,
-    lockedRef: locked,
-    ready,
-    busy,
-    setBusy,
-    error,
-    setError,
-    notice,
-    setNotice,
-    code,
-    setCode,
-    name,
-    setName,
-    online,
-    push,
-    setPush,
-    isLocked,
-    setIsLocked,
-    inbox,
-    setInbox,
-    inboxLoaded,
-    studyReminders,
-    updateStudyReminder,
-    commit,
-    refresh,
-    pair,
+    state, stateRef: ref, lockedRef: locked, ready, busy, setBusy, error, setError, notice, setNotice,
+    code, setCode, name, setName, online, push, setPush,
+    showPostPairPush, dismissPostPairPush: () => setShowPostPairPush(false),
+    isLocked, setIsLocked, inbox, setInbox, inboxLoaded,
+    studyReminders, updateStudyReminder, commit, refresh, pair,
   };
 }

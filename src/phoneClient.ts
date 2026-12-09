@@ -8,3 +8,6 @@ export const downloadPhoneFile = (id:string,name:string) => invoke<boolean>("pho
 export const cachePhoneFile = (id:string,name:string) => invoke<import("./notesStore").NoteAttachment>("phone_cache_attachment",{id,name});
 export const readPhoneFile = (id:string) => invoke<import("./notesStore").NoteAttachment & {base64:string}>("phone_read_attachment",{id});
 export const phoneAiAttachment = (id:string) => invoke<import("./aiAttachments").AiAttachment>("phone_ai_attachment",{id});
+export const provisionMobileAi = () => invoke<void>("phone_provision_mobile_ai");
+export const getMobileAiKeyStatus = () => phoneRequest<{configured:boolean}>("ai_key_status");
+export const clearMobileAiKey = () => phoneRequest<{ok:boolean;configured:boolean}>("ai_key_clear");

@@ -1,5 +1,12 @@
 import { useEffect } from "react";
-import { configurePhone, phoneRequest, phoneStatus } from "./phoneClient";
+import {
+  configurePhone,
+  getMobileAiKeyStatus,
+  phoneRequest,
+  phoneStatus,
+  provisionMobileAi,
+} from "./phoneClient";
+import { getGeminiKeyStatus } from "./geminiClient";
 import { synchronizePhone, pausePhoneSync, isPhoneSyncRunning } from "./phoneSync";
 import { saveInboxIndex, type InboxReference } from "./productIntelligence";
 import { loadPrayerConfig, applyRemotePrayerConfig } from "./prayerStore";
@@ -97,6 +104,17 @@ export function usePhoneCompanion(paused:boolean,onError:(message:string)=>void,
           heartbeatTimer=setInterval(()=>void sendHeartbeat(),20000);
           void run();
           timer=setInterval(()=>void run(),30000);
+          void (async()=>{
+            try{
+              const [hasLocalKey,cloudStatus]=await Promise.all([
+                getGeminiKeyStatus().catch(()=>false),
+                getMobileAiKeyStatus().catch(()=>null),
+              ]);
+              if(active&&hasLocalKey&&cloudStatus&&!cloudStatus.configured){
+                await provisionMobileAi();
+              }
+            }catch{}
+          })();
         }
       }catch{
         enabled=false;

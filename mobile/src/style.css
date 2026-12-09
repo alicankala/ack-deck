@@ -29,6 +29,29 @@
   -webkit-text-size-adjust: 100%;
 }
 
+:root[data-theme="light"] {
+  --app-bg: #e6e3dc;
+  --app-surface: #f3f1eb;
+  --app-surface-elevated: #ece9e1;
+  --app-control: #e3dfd6;
+  --app-field: #f7f5f0;
+  --app-border: #d1ccc2;
+  --app-border-strong: #bcb6aa;
+  --app-text: #1f2328;
+  --app-secondary: #4c535d;
+  --app-muted: #69707a;
+  --app-accent: #0369a1;
+  --app-accent-soft: rgba(3, 105, 161, 0.11);
+  --app-accent-border: rgba(3, 105, 161, 0.34);
+  --app-on-accent: #f8fafc;
+  --app-hover: #d9d4ca;
+  --app-nav: rgba(243, 241, 235, 0.96);
+  --app-success: #15803d;
+  --app-warning: #a16207;
+  --app-danger: #b91c1c;
+  color-scheme: light;
+}
+
 * { 
   box-sizing: border-box; 
   -webkit-touch-callout: none;

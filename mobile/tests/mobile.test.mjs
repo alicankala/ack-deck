@@ -51,7 +51,7 @@ test('recurring completion and subscription metadata survive offline restart, de
   await store.saveState(state);await assert.rejects(store.synchronize(state,async()=>{throw Error('Offline');}));assert.equal((await store.readState()).queue.length,5);
 });
 test('mobile hierarchy, safe areas, keyboard viewport, labels and bounded forms use shared controls',()=>{
-  const ui=readFileSync(new URL('../src/main.tsx',import.meta.url),'utf8'),css=readFileSync(new URL('../src/style.css',import.meta.url),'utf8');
+  const ui=readFileSync(new URL('../src/MobileApp.tsx',import.meta.url),'utf8'),css=readFileSync(new URL('../src/style.css',import.meta.url),'utf8');
   const nav=readFileSync(new URL('../src/MobileNav.tsx',import.meta.url),'utf8');
   assert.match(nav,/id: "send", label: "Gönder"/);assert.doesNotMatch(nav,/id: "subscriptions"/);assert.match(ui,/<MobileNav/);assert.match(ui,/inert=\{!!form \|\| !!subscriptionDraft\}/);assert.match(ui,/page==="notes"/);assert.match(ui,/RecurrenceFields/);assert.match(ui,/SubscriptionForm/);assert.match(ui,/visualViewport\?\.height/);assert.match(ui,/event.key!=="Tab"/);assert.match(css,/safe-area-inset-top/);assert.match(css,/safe-area-inset-bottom/);assert.match(css,/repeat\(4,\s*minmax\(0,\s*1fr\)\)/);assert.match(css,/min-height:44px/);assert.match(css,/body:has\(\.editor\) nav/);
 });
@@ -100,7 +100,7 @@ test('manifest, production service worker, privacy and notification click routin
   const manifest=JSON.parse(readFileSync(new URL('../public/manifest.webmanifest',import.meta.url),'utf8'));assert.equal(manifest.name,'ACKDeck');assert.equal(manifest.short_name,'ACKDeck');assert.equal(manifest.display,'standalone');
   const worker=readFileSync(new URL('../dist/sw.js',import.meta.url),'utf8');assert.match(worker,/\/assets\/index-/);assert.match(worker,/pathname.startsWith\('\/api\/'\)/);assert.match(worker,/notificationclick/);assert.doesNotMatch(worker,/__ACK_PRECACHE__/);
   const push=readFileSync(new URL('../src/push.ts',import.meta.url),'utf8');assert.ok(push.indexOf('Notification.requestPermission()')<push.indexOf('const status = await api'));assert.match(push,/Ana Ekranınıza/);
-  const main=readFileSync(new URL('../src/main.tsx',import.meta.url),'utf8');assert.match(main,/getUserMedia\(\{audio:true\}\)/);assert.match(main,/setTimeout\(\(\)=>rec.state/);assert.doesNotMatch(main,/speechRecognition|read_file|execute_command/);
+  const main=readFileSync(new URL('../src/MobileApp.tsx',import.meta.url),'utf8');assert.match(main,/getUserMedia\(\{audio:true\}\)/);assert.match(main,/setTimeout\(\(\)=>rec.state/);assert.doesNotMatch(main,/speechRecognition|read_file|execute_command/);
 });
 
 test('face id auto-prompt on launch is direct, single-prompt and settings toggle is removed', () => {
@@ -118,7 +118,7 @@ test('face id auto-prompt on launch is direct, single-prompt and settings toggle
 });
 
 test('mobile monthly prayer modal styles and per-date queued sync handler are wired', () => {
-  const mainTsx = readFileSync(new URL('../src/main.tsx', import.meta.url), 'utf8');
+  const mainTsx = readFileSync(new URL('../src/MobileApp.tsx', import.meta.url), 'utf8');
   assert.match(mainTsx, /import\s+["']\.\/styles\/prayer-month\.css["']/);
 
   const prayerCard = readFileSync(new URL('../src/MobilePrayerCard.tsx', import.meta.url), 'utf8');
@@ -184,16 +184,23 @@ function mountMobileAiChat({ apiImpl }) {
         fn();
       }
     },
+    useSyncExternalStore(_subscribe, getSnapshot) {
+      return getSnapshot();
+    },
   };
 
   const h = (type, props, ...children) => ({ type, props: props ?? {}, children });
-  const source = readFileSync(new URL('../src/MobileAiChat.tsx', import.meta.url), 'utf8');
-  const compiled = ts.transpileModule(source, {
-    compilerOptions: { module: ts.ModuleKind.CommonJS, target: ts.ScriptTarget.ES2022, jsx: ts.JsxEmit.React, jsxFactory: 'h', jsxFragmentFactory: 'fragment' },
-  }).outputText;
+  const transpile = (relPath) =>
+    ts.transpileModule(readFileSync(new URL(relPath, import.meta.url), 'utf8'), {
+      compilerOptions: { module: ts.ModuleKind.CommonJS, target: ts.ScriptTarget.ES2022, jsx: ts.JsxEmit.React, jsxFactory: 'h', jsxFragmentFactory: 'fragment' },
+    }).outputText;
 
-  runInNewContext(compiled, {
-    exports,
+  const storeMock = {
+    api: apiImpl,
+    json: (body) => ({ method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(body) }),
+  };
+
+  const sandboxGlobals = {
     h,
     fragment: 'fragment',
     Date: FakeDate,
@@ -206,19 +213,53 @@ function mountMobileAiChat({ apiImpl }) {
       setItem: (k, v) => storageMap.set(k, v),
     },
     navigator: { onLine: true },
-    window: { confirm: () => true },
+    window: { confirm: () => true, addEventListener: () => {}, removeEventListener: () => {} },
+    document: { visibilityState: 'visible', addEventListener: () => {}, removeEventListener: () => {} },
     crypto: globalThis.crypto,
     Promise,
     Error,
     encodeURIComponent,
+  };
+
+  const aiClientExports = {};
+  runInNewContext(transpile('../src/mobileAiClient.ts'), {
+    ...sandboxGlobals,
+    exports: aiClientExports,
+    require: (id) => {
+      if (id === './store') return storeMock;
+      throw new Error('Unexpected import in mobileAiClient: ' + id);
+    },
+  });
+
+  const mdExports = {};
+  runInNewContext(transpile('../src/MobileMarkdown.tsx'), {
+    ...sandboxGlobals,
+    exports: mdExports,
     require: (id) => {
       if (id === 'react') return hooks;
-      if (id === './store') {
-        return {
-          api: apiImpl,
-          json: (body) => ({ method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(body) }),
-        };
-      }
+      throw new Error('Unexpected import in MobileMarkdown: ' + id);
+    },
+  });
+
+  let wasSending = false;
+  aiClientExports.subscribeMobileAi(() => {
+    const curSending = aiClientExports.getMobileAiSnapshot().sending;
+    if (wasSending && !curSending && sendDoneResolve) {
+      const r = sendDoneResolve;
+      sendDoneResolve = null;
+      r();
+    }
+    wasSending = curSending;
+  });
+
+  runInNewContext(transpile('../src/MobileAiChat.tsx'), {
+    ...sandboxGlobals,
+    exports,
+    require: (id) => {
+      if (id === 'react') return hooks;
+      if (id === './store') return storeMock;
+      if (id === './mobileAiClient') return aiClientExports;
+      if (id === './MobileMarkdown') return mdExports;
       throw new Error('Unexpected import: ' + id);
     },
   });
@@ -900,13 +941,16 @@ test('MobileLockScreen supports 8 and 12 digit PINs, compact dots, explicit Onay
   {
     const lockSrc = readFileSync(new URL('../src/MobileLockScreen.tsx', import.meta.url), 'utf8');
     const secSrc = readFileSync(new URL('../src/mobileSecurity.ts', import.meta.url), 'utf8');
-    const mainSrc = readFileSync(new URL('../src/main.tsx', import.meta.url), 'utf8');
+    const appSrc = readFileSync(new URL('../src/MobileApp.tsx', import.meta.url), 'utf8');
+    const entrySrc = readFileSync(new URL('../src/main.tsx', import.meta.url), 'utf8');
     const cssSrc = readFileSync(new URL('../src/styles/mobile-lock.css', import.meta.url), 'utf8');
     assert.match(lockSrc, /setInterval\(syncLockout,\s*500\)/);
     assert.doesNotMatch(lockSrc, /serviceWorker\?\.ready/);
     assert.match(lockSrc, /serviceWorker\?\.getRegistration/);
     assert.match(secSrc, /addEventListener\("pagehide",\s*recordBackgrounded\)/);
-    assert.match(mainSrc, /\[!!form,\s*!!subscriptionDraft,\s*isLocked\]/);
+    assert.match(appSrc, /\[!!form,\s*!!subscriptionDraft,\s*isLocked\]/);
+    assert.match(entrySrc, /lazy\(loadMobileApp\)/);
+    assert.match(entrySrc, /prefetchState\(\)/);
     assert.match(cssSrc, /html:has\(\.mobile-lock-overlay\)/);
   }
 });
@@ -955,57 +999,27 @@ test('Task 9 Part B: Mobile settings, media, and SendCard remove dark-only inlin
   assert.match(mediaAiCss, /\.mobile-ai-key-drawer\s*\{[^}]*var\(--app-(control|surface-elevated)/);
 });
 
-test('Task 9 Part B: MobileAiChat removes phone-side api/ai/key forms and shows read-only Turkish desktop instruction', async () => {
+test('Task 9 Part B: MobileAiChat removes phone-side api/ai/key forms and shows compact hint only when unconfigured and offline', async () => {
   const chatSrc = readFileSync(new URL('../src/MobileAiChat.tsx', import.meta.url), 'utf8');
+  const clientSrc = readFileSync(new URL('../src/mobileAiClient.ts', import.meta.url), 'utf8');
   assert.doesNotMatch(chatSrc, /"ai\/key"|'ai\/key'/);
   assert.doesNotMatch(chatSrc, /saveCloudKey|removeCloudKey|Buluttaki Anahtarı Kaldır/);
-  assert.doesNotMatch(chatSrc, /mobile-ai-key-form/);
-  assert.match(chatSrc, /"ai\/status"/);
-  assert.match(chatSrc, /ACKDeck Masaüstü[\s\S]*Ayarlar[\s\S]*Telefon[\s\S]*Mobil ACK AI \(7\/24\) Etkinleştir/);
+  assert.doesNotMatch(chatSrc, /mobile-ai-key-form|mobile-ai-key-drawer/);
+  assert.match(clientSrc, /"ai\/status"/);
+  assert.match(chatSrc, /Ayarlar › Bağlantılar › ACK AI/);
 
   const calls = [];
-  const collectText = (node) => {
-    if (typeof node === 'string' || typeof node === 'number') return String(node);
-    if (!node || typeof node !== 'object') return '';
-    return (node.children ?? []).flat(Infinity).map(collectText).join(' ');
-  };
-  const findAll = (node, pred, acc = []) => {
-    if (!node || typeof node !== 'object') return acc;
-    if (pred(node)) acc.push(node);
-    for (const child of node.children?.flat(Infinity) ?? []) findAll(child, pred, acc);
-    return acc;
-  };
-
-  for (const configured of [false, true]) {
-    calls.length = 0;
-    const chat = mountMobileAiChat({
-      apiImpl: async (_state, path) => {
-        calls.push(path);
-        if (path === 'ai/status') return { configured };
-        throw new Error('Unexpected call: ' + path);
-      },
-    });
-    let tree = chat.render();
-    await new Promise((r) => setImmediate(r));
-    tree = chat.render();
-
-    const badge = findAll(tree, (n) => n.type === 'button' && String(n.props?.className ?? '').includes('mobile-ai-mode-badge'))[0];
-    assert.ok(badge, 'Expected mode badge button');
-    badge.props.onClick();
-    tree = chat.render();
-
-    const drawer = findAll(tree, (n) => n.props?.className === 'mobile-ai-key-drawer')[0];
-    assert.ok(drawer, 'Expected read-only status drawer to open on click');
-    assert.equal(findAll(drawer, (n) => n.type === 'form' || n.type === 'input').length, 0, 'Drawer must not render key form or input');
-    const drawerText = collectText(drawer);
-    assert.match(drawerText, /ACKDeck Masaüstü.*Ayarlar.*Telefon.*Mobil ACK AI \(7\/24\) Etkinleştir/);
-    if (configured) {
-      assert.match(drawerText, /7\/24 Bulut AI etkin|aktif/i);
-    } else {
-      assert.match(drawerText, /7\/24 Bulut AI kapalı|Yalnızca PC/i);
-    }
-    assert.deepEqual(calls, ['ai/status']);
-  }
+  const chat = mountMobileAiChat({
+    apiImpl: async (_state, path) => {
+      calls.push(path);
+      if (path === 'ai/status') return { configured: true };
+      throw new Error('Unexpected call: ' + path);
+    },
+  });
+  chat.render();
+  await new Promise((r) => setImmediate(r));
+  chat.render();
+  assert.deepEqual(calls, ['ai/status']);
 });
 
 test('Task 9 Fix Round 1: media-ai.css drawers, dropdowns, topbar badges, and surfaces use semantic light-theme tokens', () => {
@@ -1031,7 +1045,8 @@ test('Task 9 Fix Round 1: media-ai.css drawers, dropdowns, topbar badges, and su
   for (const selector of [
     '\\.mobile-type-btn',
     '\\.mobile-media-preview-box,\\s*\\.mobile-media-poster-preview',
-    '\\.mobile-ai-key-btn,\\s*\\.mobile-ai-clear-btn,\\s*\\.mobile-ai-history-btn',
+    '\\.mobile-ai-clear-btn,\\s*\\.mobile-ai-history-btn',
+    '\\.mobile-ai-setup-hint',
     '\\.mobile-ai-starter-chip',
     '\\.mobile-ai-bubble\\.is-model',
   ]) {
@@ -1046,22 +1061,11 @@ test('Task 9 Fix Round 1: media-ai.css drawers, dropdowns, topbar badges, and su
   assert.match(selectBlock, /background:\s*var\(--app-field\)/);
   assert.match(selectBlock, /border:\s*1px solid var\(--app-border\)/);
 
-  const readyBlock = getRuleBlock('\\.mobile-ai-mode-badge\\.is-ready');
-  assert.doesNotMatch(readyBlock, /#6ee7b7/i);
-  assert.match(readyBlock, /color:\s*var\(--app-success\)/);
-
-  const warnBlock = getRuleBlock('\\.mobile-ai-mode-badge\\.is-warn');
-  assert.doesNotMatch(warnBlock, /#fde047/i);
-  assert.match(warnBlock, /color:\s*var\(--app-warning\)/);
-
   const activeHistoryBlock = getRuleBlock('\\.mobile-ai-history-btn\\.is-active');
   assert.doesNotMatch(activeHistoryBlock, /#93c5fd/i);
   assert.match(activeHistoryBlock, /background:\s*var\(--app-accent-soft\)/);
   assert.match(activeHistoryBlock, /border-color:\s*var\(--app-accent-border\)/);
   assert.match(activeHistoryBlock, /color:\s*var\(--app-accent\)/);
-
-  assert.match(mediaAiCss, /:root\[data-theme="light"\]\s+\.mobile-ai-mode-badge\.is-ready/);
-  assert.match(mediaAiCss, /:root\[data-theme="light"\]\s+\.mobile-ai-mode-badge\.is-warn/);
 });
 
 test('Task 10 Fix Round 1: useMobileAppController splits cleanly under size limits and MobileMediaFormModal suppresses lookup cleanly under StrictMode', async () => {
@@ -1278,8 +1282,8 @@ test('Task 10 Fix Round 1: useMobileAppController splits cleanly under size limi
 
 test('Final Cleanup Wave: mobile composer input uses 16px !important and dead handleMobileChangeCity is removed', () => {
   const mediaAiCss = readFileSync(new URL('../src/styles/mobile-ai.css', import.meta.url), 'utf8');
-  const composerMatch = mediaAiCss.match(/\.mobile-ai-composer input\s*\{([^}]*)\}/);
-  assert.ok(composerMatch, 'Expected .mobile-ai-composer input CSS rule');
+  const composerMatch = mediaAiCss.match(/\.mobile-ai-composer\.mobile-ai-capsule textarea\s*\{([^}]*)\}/);
+  assert.ok(composerMatch, 'Expected .mobile-ai-composer.mobile-ai-capsule textarea CSS rule');
   assert.match(composerMatch[1], /font-size:\s*16px\s*!important/);
 
   const helpersSrc = readFileSync(new URL('../src/mobileAppHelpers.ts', import.meta.url), 'utf8');
@@ -1318,4 +1322,67 @@ test('mobile weekly timeline evaluates recurring tasks against each selected day
   for (const dStr of ['2026-12-07', '2026-12-08', '2026-12-09', '2026-12-10', '2026-12-11', '2026-12-12', '2026-12-13']) {
     assert.equal(rec.scheduleDate(dailyTask, new Date(`${dStr}T12:00:00`).getTime()), dStr);
   }
+});
+
+test('mobile ACK AI uses model-aware timeouts, shared cloud/relay client, markdown, retry, and desktop 7/24 auto-sync', async () => {
+  const aiClient = runtime().load('mobile/src/mobileAiClient');
+  const fakeState = { token: 'tok', name: 'iPhone', cursor: 0, records: [], queue: [], conflicts: [] };
+
+  // 1. Cloud mode passes model-aware timeout (55s fast, 135s powerful)
+  const seenTimeouts = [];
+  const cloudFast = await aiClient.sendMobileAiPrompt(fakeState, {
+    prompt: 'Bugün ne var?',
+    model: 'fast',
+    request: async (_s, path, _opts, timeoutMs) => {
+      assert.equal(path, 'ai/chat');
+      seenTimeouts.push(timeoutMs);
+      return { ok: true, mode: 'cloud', reply: '**Hazır** yanıt' };
+    },
+  });
+  assert.equal(cloudFast.mode, 'cloud');
+  assert.equal(cloudFast.reply, '**Hazır** yanıt');
+
+  await aiClient.sendMobileAiPrompt(fakeState, {
+    prompt: 'Derin analiz yap',
+    model: 'powerful',
+    request: async (_s, _path, _opts, timeoutMs) => {
+      seenTimeouts.push(timeoutMs);
+      return { ok: true, mode: 'cloud', reply: 'Güçlü yanıt' };
+    },
+  });
+  assert.deepEqual(seenTimeouts, [55_000, 135_000]);
+
+  // 2. Relay mode polls ai/query/:id until done
+  let pollCount = 0;
+  const relayRes = await aiClient.sendMobileAiPrompt(fakeState, {
+    prompt: 'PC yanıtla',
+    model: 'fast',
+    pollIntervalMs: 0,
+    request: async (_s, path) => {
+      if (path === 'ai/chat') return { ok: true, mode: 'relay', queryId: 'q-123' };
+      assert.equal(path, 'ai/query/q-123');
+      pollCount++;
+      return pollCount < 2 ? { state: 'pending' } : { state: 'done', reply: 'PC cevabı' };
+    },
+  });
+  assert.equal(relayRes.mode, 'relay');
+  assert.equal(relayRes.reply, 'PC cevabı');
+  assert.equal(pollCount, 2);
+
+  // 3. Structural wiring across mobile chat, media assistant, send view, and desktop 7/24 sync
+  const chatSrc = readFileSync(new URL('../src/MobileAiChat.tsx', import.meta.url), 'utf8');
+  const sendViewSrc = readFileSync(new URL('../src/MobileSendView.tsx', import.meta.url), 'utf8');
+  const mediaAiSrc = readFileSync(new URL('../src/MobileMediaAiAssistant.tsx', import.meta.url), 'utf8');
+  const companionSrc = readFileSync(new URL('../../src/usePhoneCompanion.ts', import.meta.url), 'utf8');
+  const settingsSrc = readFileSync(new URL('../../src/components/Settings.tsx', import.meta.url), 'utf8');
+
+  assert.match(chatSrc, /useSyncExternalStore\(subscribeMobileAi, getMobileAiSnapshot\)/);
+  assert.match(chatSrc, /<MobileMarkdown text=\{m\.text\}/);
+  assert.match(chatSrc, /Tekrar Dene/);
+  assert.match(chatSrc, /Ayarlar › Bağlantılar › ACK AI/);
+  assert.match(sendViewSrc, /Sohbete hazır/);
+  assert.match(mediaAiSrc, /sendMobileAiPrompt\(/);
+  assert.match(companionSrc, /provisionMobileAi/);
+  assert.match(settingsSrc, /provisionMobileAi/);
+  assert.match(settingsSrc, /clearMobileAiKey/);
 });

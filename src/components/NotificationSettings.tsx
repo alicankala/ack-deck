@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState } from "react";
+import { useEffect, useState } from "react";
 import { Icon } from "./Icon";
 import { type NotificationPreferences } from "../../shared/notificationPreferences";
 import { loadNotificationPreferences, saveNotificationPreferences } from "../notificationStore";
@@ -14,29 +14,13 @@ import "./notificationSettings.css";
 
 export function NotificationSettings() {
   const [prefs, setPrefs] = useState<NotificationPreferences>(loadNotificationPreferences);
-  const [feedback, setFeedback] = useState<{ kind: "success" | "error"; text: string } | null>(null);
   const [testBusy, setTestBusy] = useState(false);
   const [phoneState, setPhoneState] = useState<PhoneStatus | null>(null);
   const [devices, setDevices] = useState<NotificationDevice[]>([]);
   const [testingDeviceId, setTestingDeviceId] = useState<string | null>(null);
-  const feedbackTimerRef = useRef<number | null>(null);
 
-  function clearFeedbackTimer() {
-    if (feedbackTimerRef.current !== null) {
-      window.clearTimeout(feedbackTimerRef.current);
-      feedbackTimerRef.current = null;
-    }
-  }
-
-  function showFeedback(kind: "success" | "error", text: string, autoClearMs = 3500) {
-    clearFeedbackTimer();
-    setFeedback({ kind, text });
-    if (autoClearMs) {
-      feedbackTimerRef.current = window.setTimeout(() => {
-        feedbackTimerRef.current = null;
-        setFeedback(null);
-      }, autoClearMs);
-    }
+  function showToast(kind: "info" | "error", text: string) {
+    window.dispatchEvent(new CustomEvent("ack-settings-toast", { detail: { kind, text } }));
   }
 
   useEffect(() => {
@@ -64,7 +48,6 @@ export function NotificationSettings() {
     return () => {
       active = false;
       window.removeEventListener("ack-notification-preferences-changed", handleChanged);
-      clearFeedbackTimer();
     };
   }, []);
 
@@ -92,18 +75,16 @@ export function NotificationSettings() {
       mobileSubscriptions: enabled,
       mobileMatches: enabled,
     });
-    showFeedback("success", enabled ? "Tüm bildirim kanalları açıldı." : "Tüm bildirimler sessize alındı.", 3000);
+    showToast("info", enabled ? "Tüm bildirim kanalları açıldı." : "Tüm bildirimler sessize alındı.");
   }
 
   async function handleTestDesktop() {
     setTestBusy(true);
-    clearFeedbackTimer();
-    setFeedback(null);
     try {
       await notifyDesktop("ACKDeck Test Bildirimi", "Masaüstü bildirim sistemi sorunsuz çalışıyor.");
-      showFeedback("success", "Masaüstü test bildirimi gönderildi. Sağ alt köşeyi kontrol edin.");
+      showToast("info", "Masaüstü test bildirimi gönderildi. Sağ alt köşeyi kontrol edin.");
     } catch {
-      showFeedback("error", "Windows bildirim sistemi yanıt vermedi.");
+      showToast("error", "Windows bildirim sistemi yanıt vermedi.");
     } finally {
       setTestBusy(false);
     }
@@ -111,14 +92,12 @@ export function NotificationSettings() {
 
   async function handleTestDevicePush(deviceId: string, deviceName: string) {
     setTestingDeviceId(deviceId);
-    clearFeedbackTimer();
-    setFeedback(null);
     try {
       await phoneRequest("push/test-device", { deviceId });
-      showFeedback("success", `"${deviceName}" cihazına test push bildirimi başarıyla iletildi.`);
+      showToast("info", `"${deviceName}" cihazına test push bildirimi başarıyla iletildi.`);
     } catch (err) {
       const msg = err instanceof Error ? err.message : "Test push iletilemedi.";
-      showFeedback("error", `${deviceName}: ${msg}`);
+      showToast("error", `${deviceName}: ${msg}`);
     } finally {
       setTestingDeviceId(null);
     }
@@ -171,20 +150,6 @@ export function NotificationSettings() {
             </button>
           </div>
         </div>
-
-        {feedback && (
-          <div
-            className={"feedback notification-feedback " + feedback.kind}
-            role="status"
-            onClick={() => {
-              clearFeedbackTimer();
-              setFeedback(null);
-            }}
-            title="Kapatmak için tıklayın"
-          >
-            <span>{feedback.text}</span>
-          </div>
-        )}
       </section>
 
       {/* Unified 7-Row Channel Matrix */}

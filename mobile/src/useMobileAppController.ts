@@ -9,10 +9,12 @@ type UseMobileAppControllerParams = {
   audio: Blob | null;
   setAudio: (blob: Blob | null) => void;
   stopRecording: () => void;
+  isLocked: boolean;
+  setIsLocked: (locked: boolean) => void;
 };
 
 /** Thin controller composing mobile sync, weather, send, editor, attendance, and hash routing hooks. */
-export function useMobileAppController({ audio, setAudio, stopRecording }: UseMobileAppControllerParams) {
+export function useMobileAppController({ audio, setAudio, stopRecording, isLocked, setIsLocked }: UseMobileAppControllerParams) {
   const [page, setPage] = useState<string>("today");
   const [notesTab, setNotesTab] = useState<"notes" | "subscriptions">("notes");
   const [sendTab, setSendTab] = useState<"ai" | "send">("send");
@@ -25,7 +27,7 @@ export function useMobileAppController({ audio, setAudio, stopRecording }: UseMo
 
   const sending = useRef(false);
 
-  const sync = useMobileSync({ stopRecordingRef });
+  const sync = useMobileSync({ stopRecordingRef, isLocked, setIsLocked });
   const weatherState = useMobileWeather();
 
   const sendState = useMobileSend({
@@ -161,6 +163,8 @@ export function useMobileAppController({ audio, setAudio, stopRecording }: UseMo
     online: sync.online,
     push: sync.push,
     setPush: sync.setPush,
+    showPostPairPush: sync.showPostPairPush,
+    dismissPostPairPush: sync.dismissPostPairPush,
     isLocked: sync.isLocked,
     setIsLocked: sync.setIsLocked,
     inbox: sync.inbox,

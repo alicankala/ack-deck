@@ -2,7 +2,7 @@ import { exact, id, object, text } from "../../../shared/phone";
 import { DESKTOP_ONLINE_THRESHOLD_MS, owner, rate, type RouteContext } from "../http";
 import { hasEncryptedGeminiKey } from "../mobileAi";
 import { sendNotification } from "../reminders";
-import { ApiError, hash, jsonBody, pushEndpoint, randomToken, reply } from "../security";
+import { ApiError, hash, jsonBody, pushEndpoint, randomPairingCode, reply } from "../security";
 import { ensureSyncTables, mutate } from "../sync";
 import { recordView, type Actor, type RecordRow } from "../types";
 
@@ -81,7 +81,7 @@ export async function handleSyncRoutes(ctx: RouteContext, actor: Actor): Promise
 
   if (path === "/api/pair" && request.method === "POST") {
     owner(actor);
-    const code = randomToken();
+    const code = randomPairingCode();
     await env.DB.prepare("INSERT INTO pairing_codes(hash,expires_at) VALUES(?,?)").bind(await hash(code), now + 300000).run();
     return reply({ url: `${url.origin}/#pair=${code}`, code, expiresAt: now + 300000 });
   }

@@ -242,19 +242,91 @@
 .pairing-intro { padding: 32px 0 20px; }
 .mobile-eyebrow { font-size: 11px; font-weight: 700; letter-spacing: 0.14em; color: var(--app-accent); text-transform: uppercase; }
 .pairing-intro h2 { font-size: 32px; font-weight: 800; margin: 10px 0; letter-spacing: -0.04em; }
+.pairing-subtitle {
+  font-size: 14px;
+  color: var(--app-muted);
+  line-height: 1.5;
+  margin: 6px auto 0;
+  max-width: 340px;
+}
 .pairing-page form {
   border: 1px solid var(--app-border);
   border-radius: 20px;
   background: var(--app-surface);
   padding: 16px;
-  margin-top: 20px;
+  margin-top: 18px;
   text-align: left;
+  display: grid;
+  gap: 12px;
+}
+.pairing-code-input {
+  font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
+  font-weight: 700;
+  letter-spacing: 0.14em;
+  text-align: center;
+  text-transform: uppercase;
 }
 .pairing-page form > button {
   width: 100%;
-  margin-top: 12px;
+  margin-top: 4px;
   background: var(--app-accent);
   color: var(--app-on-accent);
+  font-weight: 700;
+}
+.pairing-ios-guide {
+  border: 1px solid var(--app-border);
+  border-radius: 20px;
+  background: var(--app-surface);
+  padding: 18px 16px;
+  margin-top: 14px;
+  text-align: left;
+}
+.pairing-ios-guide h3 {
+  margin: 0 0 10px;
+  font-size: 17px;
+  color: var(--app-text);
+}
+.pairing-steps {
+  margin: 0;
+  padding-left: 20px;
+  display: grid;
+  gap: 8px;
+  font-size: 14px;
+  line-height: 1.5;
+  color: var(--app-text);
+}
+.pairing-guide-note {
+  margin: 12px 0 14px;
+  padding: 10px 12px;
+  border-radius: 12px;
+  background: var(--app-field);
+  border: 1px solid var(--app-border);
+  font-size: 12.5px;
+  line-height: 1.45;
+  color: var(--app-muted);
+}
+.pairing-secondary-btn {
+  width: 100%;
+  min-height: 40px;
+  border-radius: 12px;
+  border: 1px solid var(--app-border);
+  background: transparent;
+  color: var(--app-muted);
+  font-size: 13px;
+  font-weight: 600;
+}
+.pairing-push-actions {
+  display: grid;
+  gap: 10px;
+}
+.pairing-primary-btn {
+  width: 100%;
+  min-height: 46px;
+  border-radius: 12px;
+  border: 0;
+  background: var(--app-accent);
+  color: var(--app-on-accent);
+  font-size: 15px;
   font-weight: 700;
 }
 

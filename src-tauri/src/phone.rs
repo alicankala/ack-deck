@@ -97,6 +97,8 @@ fn route(operation: &str, body: &Value) -> Result<(&'static str, String), String
         "result" => ("POST", "commands/result".into()),
         "ai_pending" => ("GET", "ai/pending".into()),
         "ai_reply" => ("POST", "ai/reply".into()),
+        "ai_key_status" => ("GET", "ai/key".into()),
+        "ai_key_clear" => ("DELETE", "ai/key".into()),
         "sync" => (
             "GET",
             format!(
@@ -323,7 +325,7 @@ pub async fn phone_provision_mobile_ai(
         .map_err(|_| "Windows kimlik bilgilerine erişilemedi.")?;
     let gemini_key = match gemini_entry.get_password() {
         Ok(k) if !k.trim().is_empty() => k.trim().to_string(),
-        _ => return Err("Önce Ayarlar > ACK AI bölümünden Gemini API anahtarını kaydedin.".into()),
+        _ => return Err("Önce Ayarlar > Bağlantılar > ACK AI bölümünden Gemini API anahtarını kaydedin.".into()),
     };
     let client = reqwest::Client::builder()
         .redirect(reqwest::redirect::Policy::none())

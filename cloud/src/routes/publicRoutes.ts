@@ -8,7 +8,7 @@ import { getMatchesWithCache } from "../matches";
 import { getRatesWithCache } from "../rates";
 import { getMatchLineupWithCache, getStandingsWithCache } from "../matchDetails";
 import { fetchImdbRating, searchPublicMedia } from "../mediaSearch";
-import { ApiError, hash, jsonBody, randomToken, reply } from "../security";
+import { ApiError, hash, jsonBody, normalizePairingCode, randomToken, reply } from "../security";
 
 async function handleMatches(ctx: RouteContext): Promise<Response> {
   const { request, url, now, env } = ctx;
@@ -291,7 +291,7 @@ export async function handlePairExchangeRoute({ request, path, now, env }: Route
   }
   const deviceId = crypto.randomUUID();
   const token = randomToken();
-  const codeHash = await hash(body.code);
+  const codeHash = await hash(normalizePairingCode(body.code));
   // Check the device cap in the same serialized D1 batch that consumes the code.
   const result = await env.DB.batch([
     env.DB.prepare("UPDATE pairing_codes SET used_at=? WHERE hash=? AND used_at IS NULL AND expires_at>? AND (SELECT COUNT(*) FROM devices WHERE revoked_at IS NULL) < 5 RETURNING hash").bind(

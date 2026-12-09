@@ -2227,8 +2227,8 @@ test('Final Cleanup Wave: MediaCollectionView single IMDb badge + semantic delet
   const notifSrc = readFileSync(new URL('../src/components/NotificationSettings.tsx', import.meta.url), 'utf8');
   const notifLines = notifSrc.split(/\r?\n/).length;
   assert.ok(notifLines < 260, `Expected NotificationSettings.tsx < 260 lines, got ${notifLines}`);
-  assert.match(notifSrc, /feedbackTimerRef\s*=\s*useRef/);
-  assert.match(notifSrc, /clearFeedbackTimer\(\)/);
+  assert.match(notifSrc, /ack-settings-toast/);
+  assert.doesNotMatch(notifSrc, /className=.*feedback/);
   assert.doesNotMatch(notifSrc, /return\s*\(\)\s*=>\s*clearTimeout\(timer\)/);
 });
 

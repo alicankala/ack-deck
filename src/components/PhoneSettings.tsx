@@ -2,8 +2,11 @@ import { useEffect, useRef, useState } from "react";
 import { toDataURL } from "qrcode";
 import { configurePhone, phoneRequest, phoneStatus, type PhoneStatus } from "../phoneClient";
 import { readPhoneSync, resolvePhoneConflict, synchronizePhone } from "../phoneSync";
+import "../styles/phone-settings.css";
 
 type Device = { id: string; name: string; lastSeen: number; notifications: number | null };
+
+const DEFAULT_PHONE_URL = "https://ack-deck-phone.ack-deck-cloud.workers.dev";
 
 export function PhoneSettings() {
   const [status, setStatus] = useState<PhoneStatus | null>(null);
@@ -12,6 +15,7 @@ export function PhoneSettings() {
   const [pair, setPair] = useState<{ url: string; code: string; expiresAt: number } | null>(null);
   const [qr, setQr] = useState("");
   const [remaining, setRemaining] = useState(0);
+  const [copiedCode, setCopiedCode] = useState(false);
   const [sync, setSync] = useState(() => {
     try {
       return readPhoneSync();
@@ -21,6 +25,7 @@ export function PhoneSettings() {
   });
 
   const busyRef = useRef(false);
+  const pairBaselineIdsRef = useRef<Set<string>>(new Set());
 
   useEffect(() => {
     let active = true;
@@ -63,6 +68,33 @@ export function PhoneSettings() {
     return () => clearInterval(timer);
   }, [pair]);
 
+  // Poll connected devices while pairing QR is visible so desktop confirms immediately.
+  useEffect(() => {
+    if (!pair || remaining <= 0) return;
+    let active = true;
+    const poll = async () => {
+      try {
+        const res = await phoneRequest<{ devices: Device[] }>("devices");
+        if (!active) return;
+        const added = res.devices.find((d) => !pairBaselineIdsRef.current.has(d.id));
+        if (added) {
+          setDevices(res.devices);
+          setPair(null);
+          setQr("");
+          window.dispatchEvent(new CustomEvent("ack-settings-toast", { detail: `${added.name} başarıyla eşleştirildi.` }));
+          void synchronizePhone().then(() => {
+            try { setSync(readPhoneSync()); } catch {}
+          }).catch(() => {});
+        }
+      } catch {}
+    };
+    const interval = setInterval(() => void poll(), 3000);
+    return () => {
+      active = false;
+      clearInterval(interval);
+    };
+  }, [pair, remaining > 0]);
+
   async function action(fn: () => Promise<void>) {
     if (busyRef.current) return;
     busyRef.current = true;
@@ -80,15 +112,32 @@ export function PhoneSettings() {
 
   async function handleStartPair() {
     await action(async () => {
-      if (!status?.enabled) {
-        await configurePhone("", true);
+      const currentStatus = status ?? (await phoneStatus());
+      if (!currentStatus.enabled || !currentStatus.url) {
+        const targetUrl = (currentStatus.url || DEFAULT_PHONE_URL).trim();
+        await configurePhone(targetUrl, true);
+        try {
+          window.localStorage.removeItem("ack-deck.phone-restore-review.v1");
+        } catch {}
         setStatus(await phoneStatus());
         window.dispatchEvent(new Event("ack-phone-configured"));
       }
+      const existing = await phoneRequest<{ devices: Device[] }>("devices").catch(() => ({ devices }));
+      setDevices(existing.devices);
+      pairBaselineIdsRef.current = new Set(existing.devices.map((d) => d.id));
       const result = await phoneRequest<{ url: string; code: string; expiresAt: number }>("pair");
+      setCopiedCode(false);
       setPair(result);
       setQr(await toDataURL(result.url, { width: 220, margin: 2 }));
     });
+  }
+
+  function handleCopyCode() {
+    if (!pair) return;
+    void navigator.clipboard?.writeText(pair.code).then(() => {
+      setCopiedCode(true);
+      setTimeout(() => setCopiedCode(false), 1800);
+    }).catch(() => {});
   }
 
   async function handleRevoke(device: Device) {
@@ -150,17 +199,27 @@ export function PhoneSettings() {
             <div style={{ display: "flex", gap: "1.5rem", alignItems: "center", flexWrap: "wrap" }}>
               <img src={qr} alt="Eşleştirme QR kodu" style={{ width: "160px", height: "160px", borderRadius: "8px", background: "white", padding: "4px" }} />
               <div style={{ flex: 1, minWidth: "220px" }}>
-                <p style={{ margin: "0 0 0.5rem", fontSize: "0.85rem", color: "var(--app-secondary)" }}>
-                  1. iPhone kamerasından QR kodu okutun veya Safari ile açın.
+                <p style={{ margin: "0 0 0.45rem", fontSize: "0.85rem", color: "var(--app-secondary)" }}>
+                  1. iPhone kamerasıyla QR kodu okutun ve Safari'den <strong>Ana Ekrana Ekle</strong> deyin.
                 </p>
                 <p style={{ margin: "0 0 0.75rem", fontSize: "0.85rem", color: "var(--app-secondary)" }}>
-                  2. İstersen mobil açılışta aşağıdaki eşleştirme kodunu girin:
+                  2. Ana Ekrandaki ACKDeck'i açıp aşağıdaki 8 haneli kodu girin:
                 </p>
-                <div style={{ display: "inline-block", padding: "0.4rem 0.8rem", background: "rgba(255, 255, 255, 0.06)", border: "1px dashed rgba(255, 255, 255, 0.2)", borderRadius: "6px", fontFamily: "monospace", fontSize: "1.25rem", letterSpacing: "2px", fontWeight: "bold", color: "#38bdf8" }}>
-                  {pair.code}
+                <div style={{ display: "flex", alignItems: "center", gap: "0.6rem", flexWrap: "wrap" }}>
+                  <div style={{ display: "inline-block", padding: "0.45rem 0.9rem", background: "rgba(255, 255, 255, 0.06)", border: "1px dashed rgba(255, 255, 255, 0.2)", borderRadius: "6px", fontFamily: "monospace", fontSize: "1.35rem", letterSpacing: "3px", fontWeight: "bold", color: "#38bdf8", userSelect: "all" }}>
+                    {pair.code}
+                  </div>
+                  <button
+                    type="button"
+                    className="button button-secondary"
+                    style={{ fontSize: "0.78rem", padding: "0.4rem 0.7rem" }}
+                    onClick={handleCopyCode}
+                  >
+                    {copiedCode ? "Kopyalandı ✓" : "Kopyala"}
+                  </button>
                 </div>
-                <p style={{ marginTop: "0.5rem", fontSize: "0.75rem", color: "#eab308" }}>
-                  ⏱ Kalan süre: {remaining} saniye
+                <p style={{ marginTop: "0.55rem", fontSize: "0.75rem", color: "#eab308" }}>
+                  ⏱ Kalan süre: {Math.floor(remaining / 60)}:{String(remaining % 60).padStart(2, "0")} · Telefon bağlanınca otomatik kapanır
                 </p>
               </div>
             </div>
@@ -258,6 +317,36 @@ export function PhoneSettings() {
           ))}
         </div>
       )}
+
+      <div className="phone-install-guide">
+        <h3 className="phone-install-guide-title">Mobil Uygulama Nasıl Kurulur?</h3>
+        <ol className="phone-install-steps">
+          <li className="phone-install-step">
+            <span className="phone-install-num" aria-hidden="true">1</span>
+            <div className="phone-install-step-body">
+              <strong>QR Kodu Okut</strong>
+              <p>Yukarıdaki <strong>Telefon Eşleştir</strong> butonuna basıp çıkan QR kodu iPhone kamerasıyla Safari'de aç.</p>
+            </div>
+          </li>
+          <li className="phone-install-step">
+            <span className="phone-install-num" aria-hidden="true">2</span>
+            <div className="phone-install-step-body">
+              <strong>Ana Ekrana Ekle</strong>
+              <p>Safari alt menüsünden <strong>Paylaş › Ana Ekrana Ekle</strong> seçerek ACKDeck'i ana ekranına kur.</p>
+            </div>
+          </li>
+          <li className="phone-install-step">
+            <span className="phone-install-num" aria-hidden="true">3</span>
+            <div className="phone-install-step-body">
+              <strong>8 Haneli Kodu Gir</strong>
+              <p>Ana Ekrandaki ACKDeck simgesinden aç ve buradaki 8 haneli kodu gir. Cihaz otomatik bağlanır.</p>
+            </div>
+          </li>
+        </ol>
+        <p className="phone-install-note">
+          App Store gerekmez. iOS depolamayı ayırdığı için eşleştirmeyi Safari yerine Ana Ekrana eklediğiniz uygulamadan yapın; eşleştirme bitince bildirim izni otomatik sorulur.
+        </p>
+      </div>
 
       {/* toast handles feedback */}
     </section>

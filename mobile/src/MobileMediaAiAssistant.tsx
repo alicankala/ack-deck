@@ -5,7 +5,8 @@ import {
 } from "../../shared/media";
 import { proxyPosterUrl } from "../../shared/mediaSearch";
 import { useMediaAiAssistant } from "../../shared/mediaAiAssistant";
-import { api, json, type MobileState } from "./store";
+import { sendMobileAiPrompt } from "./mobileAiClient";
+import type { MobileState } from "./store";
 
 type Props = {
   items: MediaItem[];
@@ -48,12 +49,11 @@ export function MobileMediaAiAssistant({
     onAddItem,
     onUpdateItem,
     requestRecommendations: async (promptText) => {
-      const res = await api<{ reply?: string }>(
-        state,
-        "ai/chat",
-        json({ prompt: promptText, model: "fast" }),
-      );
-      return res.reply ?? "";
+      const res = await sendMobileAiPrompt(state, {
+        prompt: promptText,
+        model: "fast",
+      });
+      return res.reply;
     },
     promptConfig: {
       minRating: 7,

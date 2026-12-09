@@ -1,6 +1,20 @@
 import { MAX_ATTACHMENT } from "../../shared/phone";
 export class ApiError extends Error { constructor(public status: number, message: string) { super(message); } }
 export const randomToken = () => { const bytes = crypto.getRandomValues(new Uint8Array(32)); return btoa(String.fromCharCode(...bytes)).replaceAll("+", "-").replaceAll("/", "_").replaceAll("=", ""); };
+const PAIR_ALPHABET = "ABCDEFGHJKLMNPQRSTUVWXYZ23456789";
+export const randomPairingCode = () => {
+  const bytes = crypto.getRandomValues(new Uint8Array(8));
+  const raw = Array.from(bytes, b => PAIR_ALPHABET[b & 31]).join("");
+  return `${raw.slice(0, 4)}-${raw.slice(4)}`;
+};
+export function normalizePairingCode(input: string): string {
+  const trimmed = input.trim();
+  const compact = trimmed.replace(/[\s-]+/g, "").toUpperCase();
+  if (/^[A-Z0-9]{8}$/.test(compact)) {
+    return `${compact.slice(0, 4)}-${compact.slice(4)}`;
+  }
+  return trimmed;
+}
 export async function hash(value: string) { return [...new Uint8Array(await crypto.subtle.digest("SHA-256", new TextEncoder().encode(value)))].map(b => b.toString(16).padStart(2, "0")).join(""); }
 export async function equalSecret(a: string, b: string) { const [x, y] = await Promise.all([hash(a), hash(b)]); let different = 0; for (let i = 0; i < 64; i++) different |= x.charCodeAt(i) ^ y.charCodeAt(i); return different === 0; }
 export async function boundedBytes(request: Request, max = 65536): Promise<Uint8Array> {
