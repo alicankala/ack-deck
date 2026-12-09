@@ -373,23 +373,18 @@ export function Dashboard({ onNavigate, onAskAi, targetId }: Props) {
                         <div className="timeline-content">
                           <strong>{item.kind === "study" ? item.label : item.text}</strong>
                           {item.kind === "study" && item.topic ? <small>{item.topic}</small> : null}
-                          {item.kind === "study" && attendance[item.id]?.status && (
-                            <div style={{ marginTop: "4px" }}>
-                              {attendance[item.id]?.status === "attended" ? (
-                                <span className="timeline-status-badge is-attended" style={{ fontSize: "0.78rem", color: "#34d399", fontWeight: 600 }}>
-                                  ✓ Çalışıldı
-                                </span>
-                              ) : attendance[item.id]?.status === "skipped" ? (
-                                <span className="timeline-status-badge is-skipped" style={{ fontSize: "0.78rem", color: "#f87171", fontWeight: 600 }}>
-                                  ✗ Çalışılmadı
-                                </span>
-                              ) : null}
-                            </div>
-                          )}
                         </div>
-                        <span className={`timeline-tag ${item.kind === "study" ? "" : "task-tag"}`}>
-                          {item.kind === "study" ? "Ders" : "Görev"}
-                        </span>
+                        <div className="timeline-tags">
+                          {item.kind === "study" && attendance[item.id]?.status === "attended" && (
+                            <span className="timeline-status-badge is-attended">✓ Çalışıldı</span>
+                          )}
+                          {item.kind === "study" && attendance[item.id]?.status === "skipped" && (
+                            <span className="timeline-status-badge is-skipped">✗ Çalışılmadı</span>
+                          )}
+                          <span className={`timeline-tag ${item.kind === "study" ? "" : "task-tag"}`}>
+                            {item.kind === "study" ? "Ders" : "Görev"}
+                          </span>
+                        </div>
                       </div>
                     ))}
                   </div>

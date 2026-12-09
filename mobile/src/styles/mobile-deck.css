@@ -160,17 +160,17 @@
 .deck-volume-row {
   display: flex;
   align-items: center;
-  gap: 12px;
+  gap: 8px;
   padding-top: 2px;
 }
 
 .deck-mute-btn {
-  width: 40px;
-  height: 40px;
+  width: 36px;
+  height: 36px;
   min-height: 0;
   padding: 0;
   flex-shrink: 0;
-  border-radius: 12px;
+  border-radius: 11px;
   border: 1px solid var(--app-border);
   background: var(--app-control);
   color: var(--app-secondary);
@@ -178,6 +178,36 @@
   align-items: center;
   justify-content: center;
   cursor: pointer;
+}
+
+.deck-vol-step-btn {
+  width: 34px;
+  height: 34px;
+  min-height: 0;
+  padding: 0;
+  flex-shrink: 0;
+  border-radius: 10px;
+  border: 1px solid var(--app-border);
+  background: var(--app-control);
+  color: var(--app-text);
+  font-size: 1.05rem;
+  font-weight: 700;
+  line-height: 1;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  cursor: pointer;
+  transition: transform 0.1s ease, background 0.15s ease;
+}
+
+.deck-vol-step-btn:active:not(:disabled) {
+  transform: scale(0.92);
+  background: var(--app-accent-soft);
+  border-color: var(--app-accent-border);
+}
+
+.deck-vol-step-btn:disabled {
+  opacity: 0.42;
 }
 
 .deck-mute-btn.is-muted {
@@ -224,7 +254,7 @@ input.deck-volume-slider[type="range"]::-webkit-slider-thumb {
 }
 
 .deck-volume-pct {
-  min-width: 44px;
+  min-width: 40px;
   text-align: right;
   font-size: 0.82rem;
   font-weight: 650;
@@ -319,7 +349,7 @@ input.deck-volume-slider[type="range"]::-webkit-slider-thumb {
 
 .deck-power-grid {
   display: grid;
-  grid-template-columns: repeat(3, 1fr);
+  grid-template-columns: repeat(2, 1fr);
   gap: 10px;
 }
 

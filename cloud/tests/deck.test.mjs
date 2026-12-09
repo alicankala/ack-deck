@@ -188,4 +188,12 @@ test("deckRoutes: mobile wake, volume coalescing, owner poll/state round-trip, a
   // 9. Subsequent poll returns 0 pending commands
   const poll2 = await (await call("GET", "/api/deck/poll", null, ownerActor, now + 700)).json();
   assert.equal(poll2.commands.length, 0);
+
+  // 10. shutdown_now is accepted with null value
+  const shutdownRes = await call("POST", "/api/deck/command", { action: "shutdown_now" }, deviceActor, now + 800);
+  assert.equal(shutdownRes.status, 200);
+  const poll3 = await (await call("GET", "/api/deck/poll", null, ownerActor, now + 900)).json();
+  assert.equal(poll3.commands.length, 1);
+  assert.equal(poll3.commands[0].action, "shutdown_now");
+  assert.equal(poll3.commands[0].value, null);
 });

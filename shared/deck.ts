@@ -7,6 +7,7 @@ export type DeckAction =
   | "lock"
   | "monitor_off"
   | "sleep"
+  | "shutdown_now"
   | "shutdown_timer"
   | "cancel_shutdown";
 
@@ -19,6 +20,7 @@ export const DECK_ACTIONS: readonly DeckAction[] = [
   "lock",
   "monitor_off",
   "sleep",
+  "shutdown_now",
   "shutdown_timer",
   "cancel_shutdown",
 ] as const;

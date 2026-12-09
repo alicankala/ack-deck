@@ -93,20 +93,25 @@ mod win {
         GlobalSystemMediaTransportControlsSessionManager,
         GlobalSystemMediaTransportControlsSessionPlaybackStatus,
     };
-    use windows::Win32::Foundation::{LPARAM, WPARAM};
+    use windows::Win32::Foundation::{CloseHandle, HANDLE, HWND, LPARAM, LUID, WPARAM};
     use windows::Win32::Media::Audio::Endpoints::IAudioEndpointVolume;
     use windows::Win32::Media::Audio::{eConsole, eRender, IMMDeviceEnumerator, MMDeviceEnumerator};
+    use windows::Win32::Security::{
+        AdjustTokenPrivileges, LookupPrivilegeValueW, LUID_AND_ATTRIBUTES, SE_PRIVILEGE_ENABLED,
+        SE_SHUTDOWN_NAME, TOKEN_ADJUST_PRIVILEGES, TOKEN_PRIVILEGES, TOKEN_QUERY,
+    };
     use windows::Win32::System::Com::{
         CoCreateInstance, CoInitializeEx, CoUninitialize, CLSCTX_ALL, COINIT_MULTITHREADED,
     };
     use windows::Win32::System::Power::SetSuspendState;
     use windows::Win32::System::Shutdown::LockWorkStation;
+    use windows::Win32::System::Threading::{GetCurrentProcess, OpenProcessToken};
     use windows::Win32::UI::Input::KeyboardAndMouse::{
         SendInput, INPUT, INPUT_0, INPUT_KEYBOARD, KEYBDINPUT, KEYEVENTF_KEYUP, VIRTUAL_KEY,
         VK_MEDIA_NEXT_TRACK, VK_MEDIA_PLAY_PAUSE, VK_MEDIA_PREV_TRACK,
     };
     use windows::Win32::UI::WindowsAndMessaging::{
-        GetDesktopWindow, PostMessageW, SC_MONITORPOWER, WM_SYSCOMMAND,
+        PostMessageW, HWND_BROADCAST, SC_MONITORPOWER, WM_SYSCOMMAND,
     };
 
     const CREATE_NO_WINDOW: u32 = 0x08000000;
@@ -253,9 +258,12 @@ mod win {
         Ok(())
     }
 
-    pub fn monitor_off() -> Result<(), String> {
+    pub fn monitor_off(hwnd_raw: Option<isize>) -> Result<(), String> {
         unsafe {
-            let target = GetDesktopWindow();
+            let target = hwnd_raw
+                .filter(|&h| h != 0)
+                .map(|h| HWND(h as *mut std::ffi::c_void))
+                .unwrap_or(HWND_BROADCAST);
             PostMessageW(
                 Some(target),
                 WM_SYSCOMMAND,
@@ -267,12 +275,62 @@ mod win {
         Ok(())
     }
 
+    pub(super) fn enable_shutdown_privilege() -> Result<(), String> {
+        unsafe {
+            let mut token = HANDLE::default();
+            OpenProcessToken(
+                GetCurrentProcess(),
+                TOKEN_ADJUST_PRIVILEGES | TOKEN_QUERY,
+                &mut token,
+            )
+            .map_err(|_| "İşlem belirteci açılamadı.".to_string())?;
+
+            let mut luid = LUID::default();
+            let lookup = LookupPrivilegeValueW(None, SE_SHUTDOWN_NAME, &mut luid);
+            if lookup.is_err() {
+                let _ = CloseHandle(token);
+                return Err("Uyku yetkisi bulunamadı.".to_string());
+            }
+
+            let tp = TOKEN_PRIVILEGES {
+                PrivilegeCount: 1,
+                Privileges: [LUID_AND_ATTRIBUTES {
+                    Luid: luid,
+                    Attributes: SE_PRIVILEGE_ENABLED,
+                }],
+            };
+
+            let adjust = AdjustTokenPrivileges(token, false, Some(&tp), 0, None, None);
+            let _ = CloseHandle(token);
+            adjust.map_err(|_| "Uyku yetkisi etkinleştirilemedi.".to_string())?;
+        }
+        Ok(())
+    }
+
     pub fn sleep_pc() -> Result<(), String> {
+        enable_shutdown_privilege()?;
         unsafe {
             if !SetSuspendState(false, false, false) {
                 return Err("Bilgisayar uyku moduna alınamadı.".into());
             }
         }
+        Ok(())
+    }
+
+    pub fn shutdown_now() -> Result<(), String> {
+        let _ = Command::new("shutdown")
+            .args(["/a"])
+            .creation_flags(CREATE_NO_WINDOW)
+            .output();
+        let output = Command::new("shutdown")
+            .args(["/s", "/t", "5"])
+            .creation_flags(CREATE_NO_WINDOW)
+            .output()
+            .map_err(|_| "Bilgisayar kapatılamadı.".to_string())?;
+        if !output.status.success() {
+            return Err("Bilgisayar kapatma komutu başarısız oldu.".into());
+        }
+        SHUTDOWN_AT_MS.store(now_ms() + 5_000, Ordering::Relaxed);
         Ok(())
     }
 
@@ -328,10 +386,13 @@ mod win {
     pub fn lock_screen() -> Result<(), String> {
         Err("Bu özellik yalnızca Windows'ta desteklenir.".into())
     }
-    pub fn monitor_off() -> Result<(), String> {
+    pub fn monitor_off(_hwnd_raw: Option<isize>) -> Result<(), String> {
         Err("Bu özellik yalnızca Windows'ta desteklenir.".into())
     }
     pub fn sleep_pc() -> Result<(), String> {
+        Err("Bu özellik yalnızca Windows'ta desteklenir.".into())
+    }
+    pub fn shutdown_now() -> Result<(), String> {
         Err("Bu özellik yalnızca Windows'ta desteklenir.".into())
     }
     pub fn schedule_shutdown(_minutes: i64) -> Result<(), String> {
@@ -354,7 +415,7 @@ fn snapshot_sync() -> DeckState {
     }
 }
 
-fn execute_sync(action: &str, value: Option<i64>) -> Result<(), String> {
+fn execute_sync(action: &str, value: Option<i64>, hwnd_raw: Option<isize>) -> Result<(), String> {
     match action {
         "play_pause" | "next" | "prev" => win::send_media_key(action),
         "set_volume" => {
@@ -366,8 +427,9 @@ fn execute_sync(action: &str, value: Option<i64>) -> Result<(), String> {
         }
         "toggle_mute" => win::toggle_mute(),
         "lock" => win::lock_screen(),
-        "monitor_off" => win::monitor_off(),
+        "monitor_off" => win::monitor_off(hwnd_raw),
         "sleep" => win::sleep_pc(),
+        "shutdown_now" => win::shutdown_now(),
         "shutdown_timer" => {
             let mins = value.ok_or("Kapatma süresi eksik.")?;
             win::schedule_shutdown(mins)
@@ -385,9 +447,25 @@ pub async fn deck_get_state() -> Result<DeckState, String> {
 }
 
 #[tauri::command]
-pub async fn deck_execute(action: String, value: Option<i64>) -> Result<DeckState, String> {
+pub async fn deck_execute(
+    app: tauri::AppHandle,
+    action: String,
+    value: Option<i64>,
+) -> Result<DeckState, String> {
+    use tauri::Manager;
+    #[cfg(target_os = "windows")]
+    let hwnd_raw: Option<isize> = app
+        .get_webview_window("main")
+        .and_then(|w| w.hwnd().ok())
+        .map(|h| h.0 as isize);
+    #[cfg(not(target_os = "windows"))]
+    let hwnd_raw: Option<isize> = {
+        let _ = &app;
+        None
+    };
+
     let action_copy = action.clone();
-    tokio::task::spawn_blocking(move || execute_sync(&action_copy, value))
+    tokio::task::spawn_blocking(move || execute_sync(&action_copy, value, hwnd_raw))
         .await
         .map_err(|_| "Deck komutu çalıştırılamadı.".to_string())??;
 
@@ -417,10 +495,16 @@ mod tests {
 
     #[test]
     fn execute_sync_rejects_unknown_action_and_out_of_bounds_values() {
-        assert!(execute_sync("rm_rf", None).is_err());
-        assert!(execute_sync("set_volume", Some(150)).is_err());
-        assert!(execute_sync("set_volume", Some(-1)).is_err());
-        assert!(execute_sync("shutdown_timer", Some(0)).is_err());
-        assert!(execute_sync("shutdown_timer", Some(999)).is_err());
+        assert!(execute_sync("rm_rf", None, None).is_err());
+        assert!(execute_sync("set_volume", Some(150), None).is_err());
+        assert!(execute_sync("set_volume", Some(-1), None).is_err());
+        assert!(execute_sync("shutdown_timer", Some(0), None).is_err());
+        assert!(execute_sync("shutdown_timer", Some(999), None).is_err());
+    }
+
+    #[cfg(target_os = "windows")]
+    #[test]
+    fn enable_shutdown_privilege_succeeds_for_current_user() {
+        assert!(win::enable_shutdown_privilege().is_ok());
     }
 }

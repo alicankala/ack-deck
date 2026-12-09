@@ -5,9 +5,9 @@ body:has(.notes-page) { background: var(--app-bg); }
 .notes-page .mobile-nav button[aria-current] { background: var(--app-accent-soft); color: var(--app-accent); }
 .phone-notebook { --note-accent: var(--app-accent); color: var(--app-text); padding-top: 0; }
 
-.notebook-heading { display: flex; flex-wrap: nowrap; justify-content: space-between; align-items: center; gap: 12px; margin: 8px 0 20px; }
-.notebook-heading h1 { font-size: 36px; font-weight: 700; letter-spacing: -.055em; line-height: 1.1; margin: 0; }
-.notebook-heading p { margin: 10px 0 0; font-size: 12px; color: var(--app-muted); }
+.notebook-heading { display: flex; flex-wrap: nowrap; justify-content: space-between; align-items: center; gap: 12px; margin: 8px 0 14px; }
+.notebook-heading h1 { font-size: 30px; font-weight: 700; letter-spacing: -.04em; line-height: 1.1; margin: 0; }
+.notebook-heading p { margin: 6px 0 0; font-size: 12px; color: var(--app-muted); }
 .notebook-heading p > span { padding-inline: 4px; color: var(--app-border-strong); }
 .notebook-heading .new-note-button { display: flex; align-items: center; justify-content: center; flex-shrink: 0; gap: 7px; padding: 12px 15px; min-height: 46px; border: 0; border-radius: 15px; background: var(--note-accent); color: var(--app-on-accent); font-size: 13px; font-weight: 650; box-shadow: 0 5px 20px #0002; }
 .phone-subscriptions .notebook-heading .new-note-button { background: var(--app-accent); color: var(--app-on-accent); border: 1px solid var(--app-accent); }
@@ -42,7 +42,7 @@ body:has(.notes-page) { background: var(--app-bg); }
 .notebook-empty button { margin-top: 24px; color: var(--note-accent); background: transparent; border: 1px solid var(--app-accent-border); border-radius: 12px; font-size: 14px; }
 .phone-notebook button:focus-visible { outline-color: var(--app-accent); }
 @media (min-width: 560px) { .notebook-list { grid-template-columns: repeat(2,minmax(0,1fr)); } .notebook-row { padding: 17px; } .notebook-row > strong { font-size: 17px; } .notebook-preview { font-size: 13px; -webkit-line-clamp: 4; } }
-@media (max-width: 360px) { .mobile-app.notes-page { padding-inline: 16px; } .notebook-heading h1 { font-size: 32px; } .notebook-heading .new-note-button { padding-inline: 12px; } }
+@media (max-width: 360px) { .mobile-app.notes-page { padding-inline: 16px; } .notebook-heading h1 { font-size: 26px; } .notebook-heading .new-note-button { padding-inline: 12px; } }
 
 .mobile-app .editor.note-editor,
 .editor.note-editor {

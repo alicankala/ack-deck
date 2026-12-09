@@ -194,28 +194,22 @@ export function MobileTimelineCard({
         ) : (
           mobileTimelineItems.map(item => {
             if (item.kind === "study") {
+              const studyStatus = attendance[item.id]?.status;
               return (
                 <article className="mobile-timeline-card session-card" key={item.id}>
                   <span className="timeline-time-col">{item.time} – {item.endTime}</span>
                   <div className="timeline-content-col">
                     <strong className="timeline-item-title">{item.label}</strong>
                     {item.topic && <small className="timeline-item-sub">{item.topic}</small>}
-                    {attendance[item.id]?.status && (
-                      <div style={{ marginTop: "4px" }}>
-                        {attendance[item.id]?.status === "attended" ? (
-                          <span className="timeline-status-badge is-attended" style={{ fontSize: "0.75rem", color: "#34d399", fontWeight: 600 }}>
-                            ✓ Çalışıldı
-                          </span>
-                        ) : attendance[item.id]?.status === "skipped" ? (
-                          <span className="timeline-status-badge is-skipped" style={{ fontSize: "0.75rem", color: "#f87171", fontWeight: 600 }}>
-                            ✗ Çalışılmadı
-                          </span>
-                        ) : null}
-                      </div>
-                    )}
                   </div>
                   <div className="timeline-end-col">
-                    <span className="timeline-badge study-badge">Ders</span>
+                    {studyStatus === "attended" ? (
+                      <span className="timeline-badge attended-badge">✓ Çalışıldı</span>
+                    ) : studyStatus === "skipped" ? (
+                      <span className="timeline-badge skipped-badge">✗ Çalışılmadı</span>
+                    ) : (
+                      <span className="timeline-badge study-badge">Ders</span>
+                    )}
                   </div>
                 </article>
               );

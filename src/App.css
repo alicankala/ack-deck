@@ -57,7 +57,7 @@ button:focus-visible, input:focus-visible, textarea:focus-visible, select:focus-
 .footer-market-wrap { position: relative; margin-left: auto; display: flex; align-items: center; }
 .footer-ticker { display: inline-flex; align-items: center; gap: calc(var(--ui-unit) * 7); border: 1px solid var(--app-border); border-radius: 999px; padding: calc(var(--ui-unit) * 5) calc(var(--ui-unit) * 12); background: var(--app-surface-2, rgba(255, 255, 255, 0.03)); color: var(--app-text-muted, #aebbc8); font-size: calc(var(--ui-unit) * 12); text-align: right; max-width: 100%; transition: border-color .15s ease, background .15s ease; }
 .footer-ticker:hover, .footer-ticker.is-open { border-color: rgba(155, 200, 245, 0.45); background: rgba(155, 200, 245, 0.06); }
-.footer-ticker-viewport { position: relative; display: inline-grid; align-items: center; overflow: hidden; min-width: calc(var(--ui-unit) * 224); }
+.footer-ticker-viewport { position: relative; display: inline-grid; align-items: center; overflow: hidden; }
 .footer-ticker-slide { grid-area: 1 / 1; display: flex; flex-wrap: nowrap; justify-content: flex-end; align-items: center; gap: calc(var(--ui-unit) * 7); white-space: nowrap; }
 .footer-ticker-slide.is-enter { animation: footer-slot-in .3s cubic-bezier(0.22, 1, 0.36, 1) both; }
 .footer-ticker-slide.is-exit { animation: footer-slot-out .3s cubic-bezier(0.22, 1, 0.36, 1) both; pointer-events: none; }

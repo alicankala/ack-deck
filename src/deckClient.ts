@@ -28,7 +28,7 @@ function stateSignature(state: DeckState): string {
   });
 }
 
-const PRE_ACK_ACTIONS = new Set<DeckAction>(["sleep", "lock", "monitor_off"]);
+const PRE_ACK_ACTIONS = new Set<DeckAction>(["sleep", "lock", "monitor_off", "shutdown_now"]);
 
 export async function pollAndProcessDeck(): Promise<boolean> {
   const poll = await phoneRequest<{

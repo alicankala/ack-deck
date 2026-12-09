@@ -40,7 +40,7 @@ export function usePhoneCompanion(paused:boolean,onError:(message:string)=>void,
         const keepFast = await pollAndProcessDeck();
         if(keepFast){
           if(!deckTimer){
-            deckTimer=setInterval(()=>void runDeckTick(), 1500);
+            deckTimer=setInterval(()=>void runDeckTick(), 800);
           }
         }else{
           stopDeckLoop();
@@ -56,7 +56,7 @@ export function usePhoneCompanion(paused:boolean,onError:(message:string)=>void,
       if(!active||!enabled||paused)return;
       if(!deckTimer){
         void runDeckTick();
-        deckTimer=setInterval(()=>void runDeckTick(), 1500);
+        deckTimer=setInterval(()=>void runDeckTick(), 800);
       }
     }
 

@@ -309,10 +309,22 @@ export function MobileDeckView({
     void sendCommand("set_volume", nextVal);
   }
 
+  function handleVolumeStep(delta: number) {
+    const nextVal = Math.max(0, Math.min(100, localVol + delta));
+    setLocalVol(nextVal);
+    draggingUntilRef.current = Date.now() + 2000;
+    setDeck((cur) => (cur ? { ...cur, volume: nextVal, muted: nextVal === 0 ? cur.muted : false } : cur));
+    hapticLight();
+    if (volDebounceRef.current) clearTimeout(volDebounceRef.current);
+    volDebounceRef.current = setTimeout(() => {
+      void sendCommand("set_volume", nextVal);
+    }, 160);
+  }
+
   function handleMediaTap(action: "prev" | "play_pause" | "next") {
     hapticMedium();
-    optimisticUntilRef.current = Date.now() + 2600;
     if (action === "play_pause") {
+      optimisticUntilRef.current = Date.now() + 2600;
       setDeck((cur) =>
         cur?.nowPlaying
           ? {
@@ -398,9 +410,9 @@ export function MobileDeckView({
           ) : (
             <>
               <div className="deck-track-title is-empty">Şu an çalan medya yok</div>
-              <div className="deck-track-artist">
-                {pcOnline ? "Spotify, YouTube veya tarayıcı açıldığında burada görünür" : "Bilgisayar açık olduğunda canlı görünür"}
-              </div>
+              {!pcOnline ? (
+                <div className="deck-track-artist">Bilgisayar açık olduğunda canlı görünür</div>
+              ) : null}
             </>
           )}
         </div>
@@ -443,7 +455,16 @@ export function MobileDeckView({
             onClick={handleMuteTap}
             aria-label={isMuted ? "Sesi aç" : "Sessize al"}
           >
-            <Icon name={isMuted ? "volumeMute" : "volume"} size={19} />
+            <Icon name={isMuted ? "volumeMute" : "volume"} size={18} />
+          </button>
+          <button
+            type="button"
+            className="deck-vol-step-btn"
+            disabled={controlsDisabled || localVol <= 0}
+            onClick={() => handleVolumeStep(-5)}
+            aria-label="Sesi azalt"
+          >
+            −
           </button>
           <input
             type="range"
@@ -459,6 +480,15 @@ export function MobileDeckView({
             onPointerUp={(e) => handleVolumeCommit(Number((e.target as HTMLInputElement).value))}
             onPointerCancel={(e) => handleVolumeCommit(Number((e.target as HTMLInputElement).value))}
           />
+          <button
+            type="button"
+            className="deck-vol-step-btn"
+            disabled={controlsDisabled || localVol >= 100}
+            onClick={() => handleVolumeStep(5)}
+            aria-label="Sesi artır"
+          >
+            +
+          </button>
           <span className="deck-volume-pct">{isMuted ? "Sessiz" : `%${localVol}`}</span>
         </div>
       </section>
@@ -534,9 +564,16 @@ export function MobileDeckView({
           <HoldPowerButton
             icon="moon"
             label="Uyku Modu"
-            tone="danger"
+            tone="warning"
             disabled={controlsDisabled}
             onTrigger={() => void sendCommand("sleep", undefined, "Uyku modu komutu gönderildi.")}
+          />
+          <HoldPowerButton
+            icon="power"
+            label="PC'yi Kapat"
+            tone="danger"
+            disabled={controlsDisabled}
+            onTrigger={() => void sendCommand("shutdown_now", undefined, "Bilgisayar 5 saniye içinde kapatılıyor.")}
           />
         </div>
       </section>

@@ -106,6 +106,27 @@
   color: var(--app-muted);
   font-size: 0.74rem;
 }
+.timeline-tags {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.4rem;
+  flex-shrink: 0;
+}
+.timeline-status-badge {
+  font-size: 0.68rem;
+  font-weight: 600;
+  padding: 0.15rem 0.45rem;
+  border-radius: 0.3rem;
+  white-space: nowrap;
+}
+.timeline-status-badge.is-attended {
+  background: rgba(52, 211, 153, 0.14);
+  color: #34d399;
+}
+.timeline-status-badge.is-skipped {
+  background: rgba(248, 113, 113, 0.14);
+  color: #f87171;
+}
 .timeline-tag {
   font-size: 0.68rem;
   font-weight: 600;
