@@ -15,7 +15,16 @@ import {
 import { Icon, type IconName } from "./Icon";
 import { DisplayScaleControls } from "./DisplayScaleControls";
 import { PhoneSettings } from "./PhoneSettings";
-import { clearMobileAiKey, phoneStatus, provisionMobileAi } from "../phoneClient";
+import {
+  clearMobileAiKey,
+  configurePhone,
+  phoneRequest,
+  phoneStatus,
+  provisionMobileAi,
+  savePhoneOwnerSecret,
+  type PhoneStatus,
+} from "../phoneClient";
+import "../styles/phone-settings.css";
 import { DesktopSettings } from "./DesktopSettings";
 import { BackupSettings } from "./BackupSettings";
 import { UpdateSettings } from "./UpdateSettings";
@@ -33,6 +42,7 @@ const sections: { id: string; label: string; description: string; icon: IconName
 
 type Action = "save" | "delete" | "test";
 type ToastMessage = { kind: "info" | "error"; text: string };
+const DEFAULT_PHONE_URL = "https://ack-deck-phone.ack-deck-cloud.workers.dev";
 
 export function Settings({
   preferences,
@@ -86,6 +96,13 @@ export function Settings({
   const [hasKey, setHasKey] = useState<boolean | null>(null);
   const [action, setAction] = useState<Action | null>(null);
 
+  // Cloud Phone Owner Key & Server State
+  const ownerSecretRef = useRef<HTMLInputElement>(null);
+  const [phoneState, setPhoneState] = useState<PhoneStatus | null>(null);
+  const [serverUrl, setServerUrl] = useState(DEFAULT_PHONE_URL);
+  const [advancedOpen, setAdvancedOpen] = useState(false);
+  const [savingServer, setSavingServer] = useState(false);
+
   useEffect(() => {
     let active = true;
     getGeminiKeyStatus()
@@ -95,10 +112,62 @@ export function Settings({
       .catch((error: unknown) => {
         if (active) showToast(aiErrorMessage(error), "error");
       });
+    void phoneStatus()
+      .then((st) => {
+        if (!active) return;
+        setPhoneState(st);
+        if (st.url) setServerUrl(st.url);
+        if (!st.configured) setAdvancedOpen(true);
+      })
+      .catch(() => {});
+    const onConfigured = () => {
+      void phoneStatus()
+        .then((st) => {
+          if (!active) return;
+          setPhoneState(st);
+          if (st.url) setServerUrl(st.url);
+        })
+        .catch(() => {});
+    };
+    window.addEventListener("ack-phone-configured", onConfigured);
     return () => {
       active = false;
+      window.removeEventListener("ack-phone-configured", onConfigured);
     };
   }, []);
+
+  async function saveServerConfig(event: FormEvent<HTMLFormElement>) {
+    event.preventDefault();
+    if (savingServer) return;
+    setSavingServer(true);
+    try {
+      const trimmedUrl = serverUrl.trim().replace(/\/+$/, "");
+      let rawSecret = ownerSecretRef.current?.value.trim() ?? "";
+      if (!phoneState?.configured && !rawSecret) {
+        throw new Error("Yeni bilgisayar kurulumu için sahip anahtarını girin.");
+      }
+      if (rawSecret) {
+        if (ownerSecretRef.current) ownerSecretRef.current.value = "";
+        const saveReq = savePhoneOwnerSecret(rawSecret);
+        rawSecret = "";
+        await saveReq;
+      }
+      await configurePhone(trimmedUrl, true);
+      try {
+        window.localStorage.removeItem("ack-deck.phone-restore-review.v1");
+      } catch {}
+      const updated = await phoneStatus();
+      setPhoneState(updated);
+      window.dispatchEvent(new Event("ack-phone-configured"));
+      await phoneRequest("status");
+      showToast("Sunucu ve sahip anahtarı doğrulandı, telefon eşitleme hazır.");
+    } catch (error) {
+      const msg = error instanceof Error ? error.message : typeof error === "string" ? error : "Sunucu bağlantısı doğrulanamadı.";
+      showToast(msg, "error");
+    } finally {
+      setSavingServer(false);
+    }
+  }
 
   async function saveKey(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
@@ -321,17 +390,17 @@ export function Settings({
             hidden={selectedSection !== "connections"}
             className="settings-section-panel"
           >
-            {/* ACK AI Gemini Kartı */}
+            {/* API & Bulut Anahtarları Kartı */}
             <section className="settings-card surface local-settings" aria-labelledby="ai-settings-heading">
               <div className="settings-card-heading" style={{ display: "flex", justifyContent: "space-between", alignItems: "flex-start" }}>
                 <div>
-                  <h2 id="ai-settings-heading" style={{ margin: 0 }}>ACK AI (Gemini)</h2>
+                  <h2 id="ai-settings-heading" style={{ margin: 0 }}>API &amp; Bulut Anahtarları</h2>
                   <p className="task-hint" style={{ marginTop: "0.25rem" }}>
-                    ACK AI sohbeti ve akıllı asistan için Google Gemini API bağlantısı.
+                    ACK AI (Gemini) sohbeti ve güvenli telefon eşitleme sunucu bağlantısı.
                   </p>
                 </div>
                 <span className={"key-status " + (hasKey ? "saved" : "")}>
-                  {hasKey === null ? "Kontrol ediliyor" : hasKey ? "● Anahtar Kayıtlı" : "Anahtar Yok"}
+                  {hasKey === null ? "Kontrol ediliyor" : hasKey ? "● Gemini Kayıtlı" : "Gemini Yok"}
                 </span>
               </div>
 
@@ -347,7 +416,7 @@ export function Settings({
                   disabled={action !== null}
                 />
                 <p className="task-hint" style={{ fontSize: "0.78rem", marginTop: "0.4rem" }}>
-                  API anahtarınız yerel Windows Kimlik Bilgisi Yöneticisi'nde şifreli olarak korunur; asla dışarıya sızdırılmaz.
+                  API anahtarınız yerel Windows Kimlik Bilgisi Yöneticisi'nde şifreli olarak korunur; telefon bağlıyken mobil ACK AI ile otomatik eşitlenir.
                 </p>
                 <div className="settings-actions" style={{ marginTop: "0.75rem", display: "flex", gap: "0.5rem" }}>
                   <button className="button button-primary" type="submit" disabled={action !== null}>
@@ -363,6 +432,57 @@ export function Settings({
                   </ActionMenu>
                 </div>
               </form>
+
+              <details
+                className="phone-advanced"
+                open={advancedOpen}
+                onToggle={(e) => setAdvancedOpen(e.currentTarget.open)}
+              >
+                <summary className="phone-advanced-summary">
+                  <span>Gelişmiş: Bulut Sunucu &amp; Sahip Anahtarı</span>
+                  <span className={`phone-advanced-badge ${phoneState?.configured ? "is-ready" : ""}`}>
+                    {phoneState?.configured ? "Anahtar Kayıtlı" : "Kurulum Gerekli"}
+                  </span>
+                </summary>
+                <form className="phone-advanced-form" onSubmit={(e) => void saveServerConfig(e)}>
+                  <p className="phone-install-note" style={{ marginTop: 0 }}>
+                    Yeni bir bilgisayarda kendi Cloudflare sunucunuza bağlanmak için Worker adresini ve sahip anahtarını bir kez kaydedin. Anahtar Windows Kimlik Bilgisi Yöneticisi'nde saklanır.
+                  </p>
+                  <div className="phone-advanced-fields">
+                    <label className="phone-advanced-field">
+                      <span>Sunucu Adresi (HTTPS workers.dev)</span>
+                      <input
+                        type="url"
+                        value={serverUrl}
+                        onChange={(e) => setServerUrl(e.target.value)}
+                        placeholder={DEFAULT_PHONE_URL}
+                        required
+                        disabled={savingServer}
+                      />
+                    </label>
+                    <label className="phone-advanced-field">
+                      <span>Bulut Sahip Anahtarı (OWNER_SECRET)</span>
+                      <input
+                        ref={ownerSecretRef}
+                        type="password"
+                        autoComplete="new-password"
+                        spellCheck={false}
+                        placeholder={
+                          phoneState?.configured
+                            ? "•••••••••••••••••••••••••••••••• (Kayıtlı — değiştirmek için yenisini girin)"
+                            : "En az 32 karakterlik sahip anahtarını yapıştırın"
+                        }
+                        disabled={savingServer}
+                      />
+                    </label>
+                  </div>
+                  <div className="phone-advanced-actions">
+                    <button type="submit" className="button button-secondary" disabled={savingServer}>
+                      {savingServer ? "Doğrulanıyor..." : "Kaydet ve Bağlan"}
+                    </button>
+                  </div>
+                </form>
+              </details>
             </section>
 
             {/* Telefon Eşitleme Kartı */}

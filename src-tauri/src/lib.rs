@@ -97,6 +97,7 @@ pub fn run() {
             updates::install_update,
             system_check::system_health,
             phone::phone_status,
+            phone::phone_save_owner_secret,
             phone::phone_configure,
             phone::phone_request,
             phone::phone_download,

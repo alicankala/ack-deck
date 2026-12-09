@@ -66,3 +66,78 @@
   line-height: 1.45;
   color: var(--app-muted);
 }
+
+.phone-advanced {
+  margin-top: 0.5rem;
+  border-top: 1px solid var(--app-border);
+  padding-top: 0.85rem;
+}
+
+.phone-advanced-summary {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.75rem;
+  cursor: pointer;
+  list-style: none;
+  font-size: 0.84rem;
+  font-weight: 600;
+  color: var(--app-muted);
+  user-select: none;
+}
+
+.phone-advanced-summary::-webkit-details-marker {
+  display: none;
+}
+
+.phone-advanced-summary:hover {
+  color: var(--app-text);
+}
+
+.phone-advanced-badge {
+  font-size: 0.72rem;
+  font-weight: 600;
+  padding: 0.18rem 0.55rem;
+  border-radius: 999px;
+  border: 1px solid var(--app-border);
+  color: var(--app-muted);
+  background: var(--app-field);
+}
+
+.phone-advanced-badge.is-ready {
+  color: #10b981;
+  border-color: rgba(16, 185, 129, 0.28);
+  background: rgba(16, 185, 129, 0.08);
+}
+
+.phone-advanced-form {
+  margin-top: 0.75rem;
+  padding: 0.9rem;
+  border-radius: 10px;
+  background: var(--app-field);
+  border: 1px solid var(--app-border);
+  display: grid;
+  gap: 0.75rem;
+}
+
+.phone-advanced-fields {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(240px, 1fr));
+  gap: 0.75rem;
+}
+
+.phone-advanced-field {
+  display: grid;
+  gap: 0.35rem;
+}
+
+.phone-advanced-field span {
+  font-size: 0.78rem;
+  font-weight: 600;
+  color: var(--app-text);
+}
+
+.phone-advanced-actions {
+  display: flex;
+  justify-content: flex-start;
+}

@@ -59,6 +59,27 @@ pub fn phone_status(app: tauri::AppHandle) -> Result<Value, String> {
     };
     Ok(json!({"url":config.url,"enabled":config.enabled,"configured":configured}))
 }
+fn valid_owner_secret(input: &str) -> bool {
+    let trimmed = input.trim();
+    trimmed.len() >= 32
+        && trimmed.len() <= 256
+        && !trimmed.chars().any(|c| c.is_control() || c.is_whitespace())
+}
+
+#[tauri::command]
+pub fn phone_save_owner_secret(window: tauri::WebviewWindow, secret: String) -> Result<(), String> {
+    if window.label() != "main" {
+        return Err("Bu işlem yalnızca ana pencereden yapılabilir.".into());
+    }
+    let clean = secret.trim();
+    if !valid_owner_secret(clean) {
+        return Err("Sahip anahtarı en az 32 karakter olmalı ve boşluk içermemelidir.".into());
+    }
+    credential()?
+        .set_password(clean)
+        .map_err(|_| "Sahip anahtarı Windows Kimlik Bilgisi Yöneticisi'ne kaydedilemedi.".into())
+}
+
 #[tauri::command]
 pub fn phone_configure(app: tauri::AppHandle, url: String, enabled: bool) -> Result<(), String> {
     if !valid_url(&url) {
@@ -402,5 +423,9 @@ mod tests {
             assert!(route(operation, &json!({})).is_err());
         }
         assert!(route("delete_inbox", &json!({"id":"../file"})).is_err());
+        assert!(valid_owner_secret(&"a".repeat(32)));
+        assert!(!valid_owner_secret(&"a".repeat(31)));
+        assert!(!valid_owner_secret(&format!("{} {}", "a".repeat(16), "b".repeat(16))));
+        assert!(!valid_owner_secret(&format!("{}\n{}", "a".repeat(20), "b".repeat(20))));
     }
 }

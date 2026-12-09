@@ -42,7 +42,17 @@ export function PhoneSettings() {
       .catch(() => window.dispatchEvent(new CustomEvent("ack-settings-toast", { detail: "Telefon ayarları okunamadı." })));
 
     const configured = () => {
-      void phoneStatus().then((val) => active && setStatus(val)).catch(() => {});
+      void phoneStatus()
+        .then((val) => {
+          if (!active) return;
+          setStatus(val);
+          if (val.enabled) {
+            void phoneRequest<{ devices: Device[] }>("devices")
+              .then((res) => active && setDevices(res.devices))
+              .catch(() => {});
+          }
+        })
+        .catch(() => {});
     };
     window.addEventListener("ack-phone-configured", configured);
 
@@ -103,7 +113,7 @@ export function PhoneSettings() {
       await fn();
     } catch (error) {
       const msg = error instanceof Error ? error.message : typeof error === "string" ? error : "Telefon işlemi tamamlanamadı.";
-      window.dispatchEvent(new CustomEvent("ack-settings-toast", { detail: msg }));
+      window.dispatchEvent(new CustomEvent("ack-settings-toast", { detail: { kind: "error", text: msg } }));
     } finally {
       busyRef.current = false;
       setBusy(false);
@@ -344,7 +354,7 @@ export function PhoneSettings() {
           </li>
         </ol>
         <p className="phone-install-note">
-          App Store gerekmez. iOS depolamayı ayırdığı için eşleştirmeyi Safari yerine Ana Ekrana eklediğiniz uygulamadan yapın; eşleştirme bitince bildirim izni otomatik sorulur.
+          Yeni bir bilgisayarda ilk kurulumda yukarıdaki <strong>API &amp; Bulut Anahtarları</strong> kartından sunucu ve sahip anahtarını bir kez kaydetmeniz yeterlidir. App Store gerekmez; iOS depolamayı ayırdığı için eşleştirmeyi Safari yerine Ana Ekrana eklediğiniz uygulamadan yapın, bildirim izni otomatik sorulur.
         </p>
       </div>
 
