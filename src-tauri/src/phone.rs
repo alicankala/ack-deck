@@ -120,6 +120,8 @@ fn route(operation: &str, body: &Value) -> Result<(&'static str, String), String
         "ai_reply" => ("POST", "ai/reply".into()),
         "ai_key_status" => ("GET", "ai/key".into()),
         "ai_key_clear" => ("DELETE", "ai/key".into()),
+        "deck_poll" => ("GET", "deck/poll".into()),
+        "deck_state" => ("POST", "deck/state".into()),
         "sync" => (
             "GET",
             format!(

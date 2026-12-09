@@ -17,7 +17,7 @@ type UseMobileAppControllerParams = {
 export function useMobileAppController({ audio, setAudio, stopRecording, isLocked, setIsLocked }: UseMobileAppControllerParams) {
   const [page, setPage] = useState<string>("today");
   const [notesTab, setNotesTab] = useState<"notes" | "subscriptions">("notes");
-  const [sendTab, setSendTab] = useState<"ai" | "send">("send");
+  const [sendTab, setSendTab] = useState<"deck" | "send" | "ai">("deck");
 
   const pageRef = useRef(page);
   pageRef.current = page;
@@ -98,7 +98,7 @@ export function useMobileAppController({ audio, setAudio, stopRecording, isLocke
       return;
     }
     if (next === "notes") setNotesTab("notes");
-    if (next === "send") setSendTab("send");
+    if (next === "send") setSendTab("deck");
     setPage(next);
     window.scrollTo(0, 0);
   }

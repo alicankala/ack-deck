@@ -348,7 +348,7 @@ export function useMobileStudyAttendance(params: {
 export function useMobileHashRouting(params: {
   setPage: (p: string) => void;
   setNotesTab: (t: "notes" | "subscriptions") => void;
-  setSendTab: (t: "ai" | "send") => void;
+  setSendTab: (t: "deck" | "send" | "ai") => void;
   setNotificationTask: (id: string | null) => void;
 }) {
   const { setPage, setNotesTab, setSendTab, setNotificationTask } = params;
@@ -396,8 +396,12 @@ export function useMobileHashRouting(params: {
         setNotesTab("notes");
       } else if (p === "today" || p === "tasks") {
         setPage("today");
+      } else if (p === "deck") {
+        setPage("send");
+        setSendTab("deck");
       } else if (p === "send") {
         setPage("send");
+        setSendTab("send");
       } else if (p === "ai") {
         setPage("send");
         setSendTab("ai");

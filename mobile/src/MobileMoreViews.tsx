@@ -23,8 +23,8 @@ type MobileMoreViewsProps = {
   setInbox: Dispatch<SetStateAction<MobileInboxItem[]>>;
   notesTab: "notes" | "subscriptions";
   setNotesTab: (tab: "notes" | "subscriptions") => void;
-  sendTab: "ai" | "send";
-  setSendTab: (tab: "ai" | "send") => void;
+  sendTab: "deck" | "send" | "ai";
+  setSendTab: (tab: "deck" | "send" | "ai") => void;
   name: string;
   setName: (name: string) => void;
   push: boolean;

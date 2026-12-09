@@ -10,6 +10,7 @@ import type { MediaItem } from "./media";
 import type { Recurrence } from "./recurrence";
 import type { ChecklistItem } from "./productivity";
 import type { Subscription } from "./subscriptions";
+import type { DeckState } from "./deck";
 
 export type DevFixtureTask = {
   id: string;
@@ -45,6 +46,7 @@ export type DevFixtureBundle = {
   mediaItems: MediaItem[];
   subscriptions: Subscription[];
   aiMessages: DevFixtureAiMessage[];
+  deckState: DeckState;
 };
 
 function formatIsoDate(date: Date): string {
@@ -361,6 +363,19 @@ export function buildDevFixtureBundle(now: number = Date.now()): DevFixtureBundl
     },
   ];
 
+  const deckState: DeckState = {
+    volume: 64,
+    muted: false,
+    nowPlaying: {
+      title: "Time (Inception OST)",
+      artist: "Hans Zimmer",
+      status: "playing",
+      source: "Spotify",
+    },
+    shutdownAt: now + 28 * 60_000,
+    updatedAt: now,
+  };
+
   return {
     now,
     today,
@@ -369,5 +384,6 @@ export function buildDevFixtureBundle(now: number = Date.now()): DevFixtureBundl
     mediaItems,
     subscriptions,
     aiMessages,
+    deckState,
   };
 }

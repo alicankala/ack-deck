@@ -81,7 +81,7 @@ export function buildDevPreviewState(): MobileState {
 export function applyDevPreviewParams(
   setPage: (p: string) => void,
   setNotesTab: (t: "notes" | "subscriptions") => void,
-  setSendTab: (t: "ai" | "send") => void,
+  setSendTab: (t: "deck" | "send" | "ai") => void,
 ): void {
   if (!isDevPreviewEnabled()) return;
   const params = new URLSearchParams(window.location.search);
@@ -94,6 +94,9 @@ export function applyDevPreviewParams(
   if (page === "subscriptions") {
     setNotesTab("subscriptions");
     setPage("notes");
+  } else if (page === "deck") {
+    setSendTab("deck");
+    setPage("send");
   } else if (page === "ai") {
     setSendTab("ai");
     setPage("send");

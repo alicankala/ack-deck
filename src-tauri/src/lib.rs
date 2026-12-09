@@ -1,5 +1,6 @@
 mod attachments;
 mod backup;
+mod deck;
 mod desktop;
 mod files;
 mod footer_info;
@@ -104,7 +105,9 @@ pub fn run() {
             phone::phone_provision_mobile_ai,
             phone_media::phone_cache_attachment,
             phone_media::phone_ai_attachment,
-            phone_media::phone_read_attachment
+            phone_media::phone_read_attachment,
+            deck::deck_get_state,
+            deck::deck_execute
         ])
         .run(tauri::generate_context!())
         .expect("error while running tauri application");

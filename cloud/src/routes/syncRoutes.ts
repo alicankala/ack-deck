@@ -4,6 +4,7 @@ import { hasEncryptedGeminiKey } from "../mobileAi";
 import { sendNotification } from "../reminders";
 import { ApiError, hash, jsonBody, pushEndpoint, randomPairingCode, reply } from "../security";
 import { ensureSyncTables, mutate } from "../sync";
+import { isDeckActive } from "./deckRoutes";
 import { recordView, type Actor, type RecordRow } from "../types";
 
 function parseJsonSafe<T>(raw: string | null | undefined): T | null {
@@ -351,7 +352,8 @@ export async function handleSyncRoutes(ctx: RouteContext, actor: Actor): Promise
       const usageRow = await env.DB.prepare("SELECT value FROM app_settings WHERE key='ai_cloud_usage'").first<{ value: string }>();
       cloudAiUsage = parseJsonSafe(usageRow?.value);
     } catch {}
-    return reply({ ok: true, cloudAiUsage, ...(effectivePrayerObj ? { prayerConfig: effectivePrayerObj } : {}) });
+    const deckActive = await isDeckActive(env, now);
+    return reply({ ok: true, deckActive, cloudAiUsage, ...(effectivePrayerObj ? { prayerConfig: effectivePrayerObj } : {}) });
   }
 
   if (path === "/api/study-reminders" && request.method === "POST") {

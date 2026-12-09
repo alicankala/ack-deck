@@ -1,5 +1,6 @@
 import { useState, useSyncExternalStore, type Dispatch, type SetStateAction } from "react";
 import { MobileAiChat } from "./MobileAiChat";
+import { MobileDeckView } from "./MobileDeckView";
 import { getMobileAiSnapshot, subscribeMobileAi } from "./mobileAiClient";
 import { getMobileDevPreviewAiMessages, isDevPreviewEnabled } from "./devPreview";
 import { SendCard } from "./SendCard";
@@ -17,9 +18,11 @@ export type MobileInboxItem = {
   handled: number;
 };
 
+export type SendTabId = "deck" | "send" | "ai";
+
 interface MobileSendViewProps {
-  sendTab: "ai" | "send";
-  setSendTab: (tab: "ai" | "send") => void;
+  sendTab: SendTabId;
+  setSendTab: (tab: SendTabId) => void;
   state: MobileState;
   online: boolean;
   busy: boolean;
@@ -113,8 +116,18 @@ export function MobileSendView({
   }
 
   return (
-    <section className="phone-send-view" aria-label={sendTab === "ai" ? "ACK AI" : "PC'ye Gönder"}>
+    <section
+      className="phone-send-view"
+      aria-label={sendTab === "deck" ? "Deck" : sendTab === "ai" ? "ACK AI" : "PC'ye Gönder"}
+    >
       <div className="mobile-segmented-bar plan-toggle-bar">
+        <button
+          type="button"
+          className={`segment-btn ${sendTab === "deck" ? "is-active" : ""}`}
+          onClick={() => setSendTab("deck")}
+        >
+          Deck
+        </button>
         <button
           type="button"
           className={`segment-btn ${sendTab === "send" ? "is-active" : ""}`}
@@ -133,9 +146,13 @@ export function MobileSendView({
 
       <header className="notebook-heading">
         <div>
-          <h1>{sendTab === "ai" ? "ACK AI" : "PC'ye Gönder"}</h1>
+          <h1>{sendTab === "deck" ? "Deck" : sendTab === "ai" ? "ACK AI" : "PC'ye Gönder"}</h1>
           <p>
-            {sendTab === "ai"
+            {sendTab === "deck"
+              ? online
+                ? "PC kumandası · Medya & Güç"
+                : "PC çevrimdışı · Açılınca aktif olur"
+              : sendTab === "ai"
               ? cloudKeyConfigured || online
                 ? "Sohbete hazır"
                 : "Masaüstünden Gemini anahtarı ekle"
@@ -155,7 +172,14 @@ export function MobileSendView({
         </button>
       </header>
 
-      {sendTab === "ai" ? (
+      {sendTab === "deck" ? (
+        <MobileDeckView
+          state={state}
+          online={online}
+          onNotice={onNotice}
+          onError={onError}
+        />
+      ) : sendTab === "ai" ? (
         <MobileAiChat
           state={state}
           online={online}

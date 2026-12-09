@@ -9,6 +9,7 @@ import "./mobile-settings.css";
 import "./cards-dorm-weather.css";
 import "./mobile-media-filters.css";
 import "./mobile-ai.css";
+import "./mobile-deck.css";
 import "./mobile-media-list.css";
 import "./mobile-media-sections.css";
 import "./prayer-guide.css";
