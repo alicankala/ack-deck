@@ -20,7 +20,6 @@ import { MobileWeatherModal } from "./MobileWeatherModal";
 import { NoteAttachments } from "./NoteAttachments";
 import { NoteEditor } from "./NoteEditor";
 import { deriveMobileAppData } from "./mobileAppHelpers";
-import { useCollapsedCards } from "./useCollapsedCards";
 import { useMobileAppController } from "./useMobileAppController";
 import "./styles";
 import "./styles/prayer-month.css";
@@ -32,7 +31,6 @@ export default function MobileApp({
   isLocked: boolean;
   setIsLocked: (locked: boolean) => void;
 }) {
-  const { isCollapsed, toggle: toggleCard } = useCollapsedCards();
   const [recording, setRecording] = useState(false);
   const [audio, setAudio] = useState<Blob | null>(null);
   const recordingStarting = useRef(false);
@@ -52,7 +50,7 @@ export default function MobileApp({
     weather, weatherError, weatherModalOpen, setWeatherModalOpen, form, setForm, editing,
     title, setTitle, content, setContent, date, setDate, time, setTime,
     reminder, setReminder, recurrence, setRecurrence, subscriptionDraft, setSubscriptionDraft,
-    reminderLead, setReminderLead, reminderDaily, setReminderDaily, reminderTime, setReminderTime, undo, setUndo, notesTab, setNotesTab, sendTab, setSendTab,
+    reminderLead, setReminderLead, reminderDaily, setReminderDaily, reminderTime, setReminderTime, undo, setUndo, routineTab, setRoutineTab, notesTab, setNotesTab, sendTab, setSendTab,
     studyReminders, updateStudyReminder, formRequestId, sending, inboxLoaded, sendFeedback,
     setSendFeedback, selectedFile, setSelectedFile, code, setCode, name, setName,
     online, push, setPush, showPostPairPush, dismissPostPairPush, inbox, setInbox,
@@ -296,8 +294,6 @@ export default function MobileApp({
             studyReminders={studyReminders}
             onUpdateStudyReminder={updateStudyReminder}
             busy={busy}
-            isCollapsed={isCollapsed}
-            toggleCard={toggleCard}
             onOpenWeatherModal={() => setWeatherModalOpen(true)}
             onOpenPlanCalendar={() => changePage("plan")}
             onOpenNotes={() => changePage("notes")}
@@ -338,6 +334,10 @@ export default function MobileApp({
           inboxLoaded={inboxLoaded}
           inbox={inbox}
           setInbox={setInbox}
+          routineTab={routineTab}
+          setRoutineTab={setRoutineTab}
+          todayStudyBlocks={todayStudyBlocks}
+          attendance={attendance}
           notesTab={notesTab}
           setNotesTab={setNotesTab}
           sendTab={sendTab}
@@ -537,7 +537,7 @@ export default function MobileApp({
         <MobileWeatherModal weather={weather} onClose={() => setWeatherModalOpen(false)} />
       )}
 
-      {page !== "today" && page !== "tasks" && <MobilePomodoroBar />}
+      {!(page === "routine" && routineTab === "focus") && <MobilePomodoroBar />}
       <MobileNav page={page} onChange={changePage} />
     </main>
   );

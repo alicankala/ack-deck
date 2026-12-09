@@ -8,17 +8,55 @@
   display: flex;
   align-items: center;
   justify-content: space-between;
-  gap: 8px;
-  min-height: 38px;
-  margin-bottom: 2px;
+  gap: 10px;
+  margin: 8px 0 8px;
 }
-.mobile-media-header h2 {
+.mobile-media-heading-copy {
+  min-width: 0;
+}
+.mobile-media-header h1 {
   margin: 0;
-  font-size: 20px;
+  font-size: 32px;
   font-weight: 700;
-  letter-spacing: -0.025em;
-  color: var(--app-text, #ffffff);
-  line-height: 1.2;
+  letter-spacing: -0.045em;
+  color: var(--app-text);
+  line-height: 1.1;
+}
+.mobile-media-header p {
+  margin: 8px 0 0;
+  font-size: 12px;
+  color: var(--app-muted);
+}
+.mobile-media-header p > span {
+  padding-inline: 4px;
+  color: var(--app-border-strong);
+}
+.mobile-media-header-actions {
+  display: flex;
+  gap: 6px;
+  align-items: center;
+  flex-shrink: 0;
+}
+.mobile-media-add-btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-height: 40px;
+  padding: 0 14px;
+  border: 0;
+  border-radius: 13px;
+  background: var(--app-accent);
+  color: var(--app-on-accent);
+  font-size: 13px;
+  font-weight: 650;
+  white-space: nowrap;
+  cursor: pointer;
+  box-shadow: 0 5px 18px #0002;
+}
+@media (max-width: 360px) {
+  .mobile-media-header h1 {
+    font-size: 28px;
+  }
 }
 
 .mobile-media-filters {

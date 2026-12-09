@@ -1,12 +1,12 @@
 import { Icon, type IconName } from "./Icon";
 
-export type MobileTabId = "today" | "notes" | "media" | "send";
+export type MobileTabId = "today" | "routine" | "notes" | "send";
 
 const tabs: { id: MobileTabId; label: string; icon: IconName }[] = [
-  { id: "today", label: "Akış", icon: "checkCircle" },
-  { id: "notes", label: "Notlar", icon: "note" },
-  { id: "media", label: "Koleksiyon", icon: "archive" },
-  { id: "send", label: "Gönder", icon: "send" },
+  { id: "today", label: "Plan", icon: "calendar" },
+  { id: "routine", label: "Rutin", icon: "clock" },
+  { id: "notes", label: "Arşiv", icon: "archive" },
+  { id: "send", label: "Motor", icon: "grid" },
 ];
 
 export function MobileNav({
@@ -22,7 +22,8 @@ export function MobileNav({
         const active =
           page === tab.id ||
           (tab.id === "today" && ["tasks", "plan", "calendar"].includes(page)) ||
-          (tab.id === "notes" && page === "subscriptions") ||
+          (tab.id === "routine" && ["routine", "focus", "prayer"].includes(page)) ||
+          (tab.id === "notes" && (page === "subscriptions" || page === "media")) ||
           (tab.id === "send" && ["send", "inbox", "settings", "work"].includes(page));
         return (
           <button

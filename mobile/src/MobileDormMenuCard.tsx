@@ -1,5 +1,4 @@
 import { useState, useEffect, useCallback } from "react";
-import { CollapseChevron } from "./MobileShellParts";
 import {
   fetchDormMenu,
   findMenuForDate,
@@ -9,13 +8,7 @@ import {
   isDormMenuFresh,
 } from "../../shared/dormMenu";
 
-export function MobileDormMenuCard({
-  isCollapsed,
-  onToggleCollapse,
-}: {
-  isCollapsed?: boolean;
-  onToggleCollapse?: () => void;
-} = {}) {
+export function MobileDormMenuCard() {
   const todayKey = turkeyDateKey();
   const [menu, setMenu] = useState<DailyMenu | null>(() => findMenuForDate(loadDormMenuCache(), todayKey));
   const [loading, setLoading] = useState(false);
@@ -91,30 +84,9 @@ export function MobileDormMenuCard({
   }, [todayKey, refresh]);
 
   const dishIcons = ["🍲", "🥩", "🍚", "🥗", "🍮", "🍞", "🍎"];
-
-  if (isCollapsed) {
-    const dishSummary = menu && menu.dinnerDishes.length > 0
-      ? menu.dinnerDishes.join(", ")
-      : (loading ? "Yükleniyor…" : (error || "Menü henüz yayınlanmadı"));
-
-    return (
-      <div
-        className="mobile-collapsed-card"
-        onClick={onToggleCollapse}
-        role="button"
-        tabIndex={0}
-        aria-expanded={false}
-        title="Yemek menüsü kartını genişletmek için tıkla"
-      >
-        <div className="mobile-collapsed-left">
-          <span className="mobile-collapsed-icon" aria-hidden="true">🍽️</span>
-          <span className="mobile-collapsed-title">Menü:</span>
-          <span className="mobile-collapsed-text">{dishSummary}</span>
-        </div>
-        <span className="mobile-collapsed-arrow" aria-hidden="true"><CollapseChevron direction="down" /></span>
-      </div>
-    );
-  }
+  const displayDate = menu?.isFallback
+    ? menu.date.split("-").reverse().join(".")
+    : todayKey.split("-").reverse().join(".");
 
   return (
     <article className="mobile-dorm-menu-card" aria-label="Günün Yemek Menüsü">
@@ -124,21 +96,11 @@ export function MobileDormMenuCard({
           <div>
             <h3>Günün Yemek Menüsü</h3>
             <span className="mobile-dorm-sub">
-              Altınkalem · {menu?.isFallback ? `Son Menü (${menu.date.split("-").reverse().join(".")})` : todayKey.split("-").reverse().join(".")}
+              {menu?.isFallback ? "Altınkalem · Son Menü" : "Altınkalem · Akşam"}
             </span>
           </div>
         </div>
-        {onToggleCollapse && (
-          <button
-            type="button"
-            className="mobile-card-collapse-btn"
-            onClick={onToggleCollapse}
-            title="Kartı daralt"
-            aria-label="Yemek menüsü kartını daralt"
-          >
-            <CollapseChevron direction="up" />
-          </button>
-        )}
+        <span className="mobile-card-meta-pill">{displayDate}</span>
       </div>
 
       {menu && menu.dinnerDishes.length > 0 ? (

@@ -57,6 +57,8 @@ fn main() {
             "phone_cache_attachment",
             "phone_ai_attachment",
             "phone_read_attachment",
+            "deck_get_state",
+            "deck_execute",
         ]),
     ))
     .expect("application permissions could not be built");

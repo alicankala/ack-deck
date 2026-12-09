@@ -51,6 +51,7 @@ export function MobileMarketsStrip() {
   const isDevPreview = import.meta.env.DEV && isDevPreviewEnabled();
   const [payload, setPayload] = useState<MarketRatesPayload | null>(() => (isDevPreview ? DEV_PREVIEW_RATES : loadMarketRatesCache()));
   const [index, setIndex] = useState(0);
+  const [prevIndex, setPrevIndex] = useState<number | null>(null);
   const [open, setOpen] = useState(false);
 
   const refresh = useCallback(async () => {
@@ -105,10 +106,21 @@ export function MobileMarketsStrip() {
   useEffect(() => {
     if (open || items.length <= 1) return;
     const timer = window.setInterval(() => {
-      if (!document.hidden) setIndex(v => (v + 1) % items.length);
-    }, 5000);
+      if (!document.hidden) {
+        setIndex(v => {
+          setPrevIndex(v % items.length);
+          return (v + 1) % items.length;
+        });
+      }
+    }, 7500);
     return () => window.clearInterval(timer);
   }, [open, items.length]);
+
+  useEffect(() => {
+    if (prevIndex === null) return;
+    const timer = window.setTimeout(() => setPrevIndex(null), 340);
+    return () => window.clearTimeout(timer);
+  }, [prevIndex]);
 
   useEffect(() => {
     if (!open) return;
@@ -122,6 +134,29 @@ export function MobileMarketsStrip() {
   if (items.length === 0) return null;
   const activeIdx = index % items.length;
   const active = items[activeIdx];
+  const prevItem =
+    prevIndex !== null && prevIndex !== activeIdx && items.length > 1
+      ? items[prevIndex % items.length]
+      : null;
+
+  const renderStripSlide = (entry: (typeof items)[number]) => (
+    <>
+      <span className="mobile-markets-strip-left">
+        <span className="mobile-markets-sym" aria-hidden="true">{entry.def.symbol}</span>
+        <span className="mobile-markets-label">{entry.def.shortLabel}</span>
+        <strong className="mobile-markets-val">{entry.compact}</strong>
+      </span>
+      <span className="mobile-markets-strip-right">
+        {entry.changePercent !== null && (
+          <span className={`mobile-markets-chg ${entry.positive ? "is-up" : "is-down"}`}>
+            {entry.changePercent >= 0 ? "+" : ""}
+            {entry.changePercent.toFixed(2)}%
+          </span>
+        )}
+        <MiniSparkline points={entry.rate?.sparkline} positive={entry.positive} />
+      </span>
+    </>
+  );
 
   return (
     <>
@@ -133,21 +168,17 @@ export function MobileMarketsStrip() {
         aria-expanded={open}
         aria-haspopup="dialog"
       >
-        <span key={activeIdx} className="mobile-markets-strip-left">
-          <span className="mobile-markets-sym" aria-hidden="true">{active.def.symbol}</span>
-          <span className="mobile-markets-label">{active.def.shortLabel}</span>
-          <strong className="mobile-markets-val">{active.compact}</strong>
-        </span>
-        <span className="mobile-markets-strip-right">
-          {active.changePercent !== null && (
-            <span className={`mobile-markets-chg ${active.positive ? "is-up" : "is-down"}`}>
-              {active.changePercent >= 0 ? "+" : ""}
-              {active.changePercent.toFixed(2)}%
+        <span className="mobile-markets-viewport">
+          {prevItem && (
+            <span key={`out-${prevIndex}`} className="mobile-markets-slide is-exit" aria-hidden="true">
+              {renderStripSlide(prevItem)}
             </span>
           )}
-          <MiniSparkline points={active.rate?.sparkline} positive={active.positive} />
-          <span className="mobile-markets-chevron" aria-hidden="true">›</span>
+          <span key={`in-${activeIdx}`} className={`mobile-markets-slide ${prevItem ? "is-enter" : ""}`}>
+            {renderStripSlide(active)}
+          </span>
         </span>
+        <span className="mobile-markets-chevron" aria-hidden="true">›</span>
       </button>
 
       {open && (
@@ -184,6 +215,7 @@ export function MobileMarketsStrip() {
                   type="button"
                   className={`mobile-markets-row ${idx === activeIdx ? "is-active" : ""}`}
                   onClick={() => {
+                    if (idx !== activeIdx) setPrevIndex(activeIdx);
                     setIndex(idx);
                     setOpen(false);
                   }}

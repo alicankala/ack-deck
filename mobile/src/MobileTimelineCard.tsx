@@ -5,7 +5,6 @@ import type { StudyBlock } from "../../shared/studyPrograms";
 import type { AttendanceEntry } from "../../shared/studyAttendance";
 import { formatReminderSummary } from "../../shared/taskReminders";
 import { Icon } from "./Icon";
-import { CollapseChevron } from "./MobileShellParts";
 
 const dateKey = (date = new Date()) =>
   `${date.getFullYear()}-${String(date.getMonth() + 1).padStart(2, "0")}-${String(date.getDate()).padStart(2, "0")}`;
@@ -24,8 +23,6 @@ interface MobileTimelineCardProps {
   todayTasks: CloudRecord[];
   unfinished: CloudRecord[];
   attendance: Record<string, AttendanceEntry>;
-  isCollapsed: boolean;
-  onToggleCollapse: () => void;
   onOpenFullPlan: () => void;
   onOpenTaskForm: (row: CloudRecord) => void;
 }
@@ -55,8 +52,6 @@ export function MobileTimelineCard({
   todayTasks,
   unfinished,
   attendance,
-  isCollapsed,
-  onToggleCollapse,
   onOpenFullPlan,
   onOpenTaskForm,
 }: MobileTimelineCardProps) {
@@ -135,30 +130,6 @@ export function MobileTimelineCard({
     }
   })();
 
-  if (isCollapsed) {
-    return (
-      <div
-        className="mobile-collapsed-card"
-        onClick={onToggleCollapse}
-        role="button"
-        tabIndex={0}
-        aria-expanded={false}
-        title="Haftalık çizelgeyi genişletmek için tıkla"
-      >
-        <div className="mobile-collapsed-left">
-          <span className="mobile-collapsed-icon" aria-hidden="true">📅</span>
-          <span className="mobile-collapsed-title">Çizelge:</span>
-          <span className="mobile-collapsed-text">
-            {isSelectedMobileToday
-              ? `Bugün ${todayStudyBlocks.length} ders, ${mobileTimelineItems.filter(i => i.kind === "task").length} görev`
-              : `${selectedMobileDateLabel} oturumları`}
-          </span>
-        </div>
-        <span className="mobile-collapsed-arrow" aria-hidden="true"><CollapseChevron direction="down" /></span>
-      </div>
-    );
-  }
-
   return (
     <section className="mobile-timeline-section unified-schedule-box" aria-label="Günün akışı ve haftalık çizelge">
       {/* Header inside the unified card */}
@@ -188,15 +159,6 @@ export function MobileTimelineCard({
             title="Tüm Haftalık Plan"
           >
             Tüm Plan ›
-          </button>
-          <button
-            type="button"
-            className="mobile-card-collapse-btn"
-            onClick={onToggleCollapse}
-            title="Kartı daralt"
-            aria-label="Çizelge kartını daralt"
-          >
-            <CollapseChevron direction="up" />
           </button>
         </div>
       </div>

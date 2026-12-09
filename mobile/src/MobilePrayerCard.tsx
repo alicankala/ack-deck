@@ -1,5 +1,4 @@
 import { useEffect, useRef, useState } from "react";
-import { CollapseChevron } from "./MobileShellParts";
 import { hapticSuccess, hapticLight } from "./haptics";
 import {
   calculatePrayerTimes,
@@ -37,13 +36,9 @@ function formatDayLabel(dateStr: string, todayStr: string): string {
 export function MobilePrayerCard({
   records,
   onSave,
-  isCollapsed,
-  onToggleCollapse,
 }: {
   records: CloudRecord[];
   onSave: (mutation: Mutation) => Promise<void>;
-  isCollapsed?: boolean;
-  onToggleCollapse?: () => void;
 }) {
   const [config, setConfig] = useState<PrayerTimesConfig>(loadPrayerConfig);
   const [info, setInfo] = useState<PrayerDayInfo | null>(null);
@@ -223,30 +218,6 @@ export function MobilePrayerCard({
   const kerahat = info.kerahat;
   const prayedCount = TRACKED_PRAYERS.filter(tp => currentLog.prayers[tp.name] === "prayed").length;
 
-  if (isCollapsed) {
-    return (
-      <div
-        className="mobile-collapsed-card"
-        onClick={onToggleCollapse}
-        role="button"
-        tabIndex={0}
-        aria-expanded={false}
-        title="Namaz kartını genişletmek için tıkla"
-      >
-        <div className="mobile-collapsed-left">
-          <span className="mobile-collapsed-icon" aria-hidden="true">🕌</span>
-          <span className="mobile-collapsed-title">Namaz:</span>
-          <span className="mobile-collapsed-text">
-            {info.nextPrayer
-              ? `${info.nextPrayer.label} vaktine ${formatRemainingTime(info.timeToNextMs)} kaldı · ${prayedCount}/5 kılındı`
-              : `${info.city} vakitleri · ${prayedCount}/5 kılındı`}
-          </span>
-        </div>
-        <span className="mobile-collapsed-arrow" aria-hidden="true"><CollapseChevron direction="down" /></span>
-      </div>
-    );
-  }
-
   return (
     <article className="mobile-prayer-card" aria-label="Namaz vakitleri ve takip">
       <div className="mobile-prayer-head">
@@ -266,17 +237,6 @@ export function MobilePrayerCard({
           >
             📖 Rehber
           </button>
-          {onToggleCollapse && (
-            <button
-              type="button"
-              className="mobile-card-collapse-btn"
-              onClick={onToggleCollapse}
-              title="Kartı daralt"
-              aria-label="Namaz kartını daralt"
-            >
-              <CollapseChevron direction="up" />
-            </button>
-          )}
         </div>
       </div>
 

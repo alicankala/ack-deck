@@ -6,7 +6,10 @@ import type { Actor, Env } from "../types";
 const DECK_ACTIVE_TTL_MS = 90_000;
 const DECK_COMMAND_TTL_MS = 60_000;
 
+const ensuredDbs = new WeakSet<object>();
+
 export async function ensureDeckTables(env: Env): Promise<void> {
+  if (env.DB && ensuredDbs.has(env.DB as object)) return;
   try {
     await env.DB.prepare(
       "CREATE TABLE IF NOT EXISTS deck_state (id INTEGER PRIMARY KEY CHECK (id = 1), state_json TEXT NOT NULL DEFAULT '{}', active_until INTEGER NOT NULL DEFAULT 0, updated_at INTEGER NOT NULL DEFAULT 0)",
@@ -20,6 +23,7 @@ export async function ensureDeckTables(env: Env): Promise<void> {
     await env.DB.prepare(
       "CREATE INDEX IF NOT EXISTS idx_deck_commands_pending ON deck_commands(acked_at, created_at)",
     ).run();
+    if (env.DB) ensuredDbs.add(env.DB as object);
   } catch {}
 }
 

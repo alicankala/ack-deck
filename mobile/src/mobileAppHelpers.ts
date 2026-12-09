@@ -347,11 +347,12 @@ export function useMobileStudyAttendance(params: {
 
 export function useMobileHashRouting(params: {
   setPage: (p: string) => void;
-  setNotesTab: (t: "notes" | "subscriptions") => void;
+  setRoutineTab: (t: "daily" | "focus") => void;
+  setNotesTab: (t: "notes" | "subscriptions" | "media") => void;
   setSendTab: (t: "deck" | "send" | "ai") => void;
   setNotificationTask: (id: string | null) => void;
 }) {
-  const { setPage, setNotesTab, setSendTab, setNotificationTask } = params;
+  const { setPage, setRoutineTab, setNotesTab, setSendTab, setNotificationTask } = params;
 
   useEffect(() => {
     function handleHashRoute(urlOrHash?: string) {
@@ -365,7 +366,8 @@ export function useMobileHashRouting(params: {
       if (!hashStr) return;
 
       if (hashStr === "prayer" || hashStr.startsWith("prayer")) {
-        setPage("today");
+        setPage("routine");
+        setRoutineTab("daily");
         setTimeout(() => {
           document.querySelector(".mobile-prayer-card")?.scrollIntoView({ behavior: "smooth" });
         }, 200);
@@ -382,10 +384,17 @@ export function useMobileHashRouting(params: {
 
       const p = urlParams.get("page");
       if (p === "prayer") {
-        setPage("today");
+        setPage("routine");
+        setRoutineTab("daily");
         setTimeout(() => {
           document.querySelector(".mobile-prayer-card")?.scrollIntoView({ behavior: "smooth" });
         }, 200);
+      } else if (p === "routine") {
+        setPage("routine");
+        setRoutineTab("daily");
+      } else if (p === "focus" || p === "pomodoro") {
+        setPage("routine");
+        setRoutineTab("focus");
       } else if (p === "subscriptions") {
         setPage("notes");
         setNotesTab("subscriptions");
@@ -406,7 +415,8 @@ export function useMobileHashRouting(params: {
         setPage("send");
         setSendTab("ai");
       } else if (p === "media") {
-        setPage("media");
+        setPage("notes");
+        setNotesTab("media");
       } else if (p === "settings") {
         setPage("settings");
       }

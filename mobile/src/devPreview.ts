@@ -80,7 +80,8 @@ export function buildDevPreviewState(): MobileState {
 
 export function applyDevPreviewParams(
   setPage: (p: string) => void,
-  setNotesTab: (t: "notes" | "subscriptions") => void,
+  setRoutineTab: (t: "daily" | "focus") => void,
+  setNotesTab: (t: "notes" | "subscriptions" | "media") => void,
   setSendTab: (t: "deck" | "send" | "ai") => void,
 ): void {
   if (!isDevPreviewEnabled()) return;
@@ -91,8 +92,14 @@ export function applyDevPreviewParams(
   }
   const page = params.get("page");
   if (!page) return;
-  if (page === "subscriptions") {
-    setNotesTab("subscriptions");
+  if (page === "routine") {
+    setRoutineTab("daily");
+    setPage("routine");
+  } else if (page === "focus" || page === "pomodoro") {
+    setRoutineTab("focus");
+    setPage("routine");
+  } else if (page === "subscriptions" || page === "media") {
+    setNotesTab(page);
     setPage("notes");
   } else if (page === "deck") {
     setSendTab("deck");

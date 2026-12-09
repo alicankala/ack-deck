@@ -1,5 +1,4 @@
 import { useEffect, useRef, useState } from "react";
-import { CollapseChevron } from "./MobileShellParts";
 import {
   fetchMatches,
   formatMatchChannels,
@@ -21,11 +20,6 @@ import {
 import { MatchLineupPitch, StandingsPanel } from "../../shared/MatchDetailsViews";
 import "../../shared/matchDetails.css";
 import { turkeyDateKey } from "../../shared/dormMenu";
-
-type Props = {
-  isCollapsed?: boolean;
-  onToggleCollapse?: () => void;
-};
 
 function MobileMatchRow({ match, now, showTeamTag = false }: { match: MatchItem; now: number; showTeamTag?: boolean }) {
   const isToday = match.dateKey === turkeyDateKey(new Date(now));
@@ -99,7 +93,7 @@ function MobileMatchRow({ match, now, showTeamTag = false }: { match: MatchItem;
   );
 }
 
-export function MobileMatchCard({ isCollapsed, onToggleCollapse }: Props) {
+export function MobileMatchCard() {
   const [tab, setTab] = useState<"matches" | "standings">("matches");
   const [matches, setMatches] = useState<MatchItem[]>(() => loadMatchesCache()?.matches ?? []);
   const [standings, setStandings] = useState<StandingsPayload | null>(() => loadStandingsCache());
@@ -174,31 +168,6 @@ export function MobileMatchCard({ isCollapsed, onToggleCollapse }: Props) {
 
   const summaryMatches = selectSummaryMatches(matches, now);
   const allUpcoming = upcomingMatches(matches, now, 6);
-  const firstMatch = allUpcoming[0] ?? null;
-
-  if (isCollapsed) {
-    return (
-      <div
-        className="mobile-collapsed-card"
-        onClick={onToggleCollapse}
-        role="button"
-        tabIndex={0}
-        aria-expanded={false}
-        title="Maç takvimini genişletmek için tıkla"
-      >
-        <div className="mobile-collapsed-left">
-          <span className="mobile-collapsed-icon" aria-hidden="true">⚽</span>
-          <span className="mobile-collapsed-title">Spor:</span>
-          <span className="mobile-collapsed-text">
-            {firstMatch
-              ? `${firstMatch.away ? `${firstMatch.home} – ${firstMatch.away}` : firstMatch.home} · ${formatMatchWhen(firstMatch, now)}`
-              : "Yaklaşan etkinlik yok"}
-          </span>
-        </div>
-        <span className="mobile-collapsed-arrow" aria-hidden="true"><CollapseChevron direction="down" /></span>
-      </div>
-    );
-  }
 
   return (
     <article className="mobile-match-card" aria-label="Maç Takvimi">
@@ -210,47 +179,38 @@ export function MobileMatchCard({ isCollapsed, onToggleCollapse }: Props) {
             <span className="mobile-match-sub">Galatasaray · A Milli · F1</span>
           </div>
         </div>
-        {onToggleCollapse && (
-          <div className="mobile-match-actions">
+        <div className="mobile-match-actions">
+          {tab === "matches" && allUpcoming.length > 2 ? (
             <button
               type="button"
-              className="mobile-card-collapse-btn"
-              onClick={onToggleCollapse}
-              title="Kartı daralt"
-              aria-label="Maç takvimi kartını daralt"
+              className="mobile-match-toggle-btn"
+              onClick={() => setShowAll(prev => !prev)}
             >
-              <CollapseChevron direction="up" />
+              {showAll ? "Özet" : `Tümü (${allUpcoming.length})`}
             </button>
-          </div>
-        )}
+          ) : tab === "standings" ? (
+            <span className="mobile-card-meta-pill">Süper Lig</span>
+          ) : allUpcoming.length > 0 ? (
+            <span className="mobile-card-meta-pill">{allUpcoming.length} etkinlik</span>
+          ) : null}
+        </div>
       </div>
 
-      <div style={{ display: "flex", alignItems: "center", justifyContent: "space-between", gap: "8px" }}>
-        <div style={{ display: "flex", alignItems: "center", gap: "6px" }}>
-          <button
-            type="button"
-            className={`ack-standings-tab ${tab === "matches" ? "is-active" : ""}`}
-            onClick={() => setTab("matches")}
-          >
-            Maçlar
-          </button>
-          <button
-            type="button"
-            className={`ack-standings-tab ${tab === "standings" ? "is-active" : ""}`}
-            onClick={() => setTab("standings")}
-          >
-            Puan Durumu
-          </button>
-        </div>
-        {tab === "matches" && allUpcoming.length > 2 && (
-          <button
-            type="button"
-            className="mobile-match-toggle-btn"
-            onClick={() => setShowAll(prev => !prev)}
-          >
-            {showAll ? "Özet" : `Tümü (${allUpcoming.length})`}
-          </button>
-        )}
+      <div style={{ display: "flex", alignItems: "center", gap: "6px" }}>
+        <button
+          type="button"
+          className={`ack-standings-tab ${tab === "matches" ? "is-active" : ""}`}
+          onClick={() => setTab("matches")}
+        >
+          Maçlar
+        </button>
+        <button
+          type="button"
+          className={`ack-standings-tab ${tab === "standings" ? "is-active" : ""}`}
+          onClick={() => setTab("standings")}
+        >
+          Puan Durumu
+        </button>
       </div>
 
       {tab === "standings" ? (

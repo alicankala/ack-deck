@@ -37,8 +37,6 @@ interface MobileTasksCardProps {
   onUpdateStudyReminder?: (id: string, leadMinutes: number | null) => void;
   onSaveMutation?: (mutation: Mutation) => Promise<void>;
   busy: boolean;
-  isCollapsed: boolean;
-  onToggleCollapse: () => void;
   onNewTask: (defaultToday: boolean) => void;
   onOpenTask: (row: CloudRecord) => void;
   onToggleStudyBlock: (blockId: string, desiredStatus?: "attended" | "skipped") => void;
@@ -58,8 +56,6 @@ export function MobileTasksCard({
   onUpdateStudyReminder,
   onSaveMutation,
   busy,
-  isCollapsed,
-  onToggleCollapse,
   onNewTask,
   onOpenTask,
   onToggleStudyBlock,
@@ -145,28 +141,6 @@ export function MobileTasksCard({
   const totalCompletedTasksCount = tasks.filter(row => isOccurrenceCompleted(row.data as PhoneTask)).length;
   const todayAttendedLessonsCount = todayStudyBlocks.filter(b => attendance[b.id]?.status === "attended").length;
 
-  if (isCollapsed) {
-    return (
-      <div
-        className="mobile-collapsed-card"
-        onClick={onToggleCollapse}
-        role="button"
-        tabIndex={0}
-        aria-expanded={false}
-        title="Görevler kartını genişletmek için tıkla"
-      >
-        <div className="mobile-collapsed-left">
-          <span className="mobile-collapsed-icon" aria-hidden="true">📋</span>
-          <span className="mobile-collapsed-title">Görevler:</span>
-          <span className="mobile-collapsed-text">
-            {totalRemainingCount} yapılacak kaldı · {totalCompletedTasksCount} tamamlandı
-          </span>
-        </div>
-        <span className="mobile-collapsed-arrow" aria-hidden="true"><CollapseChevron direction="down" /></span>
-      </div>
-    );
-  }
-
   return (
     <section className="mobile-tasks-card surface" aria-label="Görevler">
       <div className="mobile-tasks-header">
@@ -197,15 +171,6 @@ export function MobileTasksCard({
               <CollapseChevron direction={showAddMenu ? "up" : "down"} size={14} />
             </button>
           )}
-          <button
-            type="button"
-            className="mobile-card-collapse-btn"
-            onClick={onToggleCollapse}
-            title="Kartı daralt"
-            aria-label="Görevler kartını daralt"
-          >
-            <CollapseChevron direction="up" />
-          </button>
         </div>
       </div>
 

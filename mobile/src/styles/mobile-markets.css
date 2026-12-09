@@ -20,12 +20,38 @@
   background: var(--app-surface-elevated);
 }
 
+.mobile-markets-viewport {
+  position: relative;
+  flex: 1;
+  min-width: 0;
+  display: grid;
+  align-items: center;
+  overflow: hidden;
+}
+
+.mobile-markets-slide {
+  grid-area: 1 / 1;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  min-width: 0;
+}
+
+.mobile-markets-slide.is-enter {
+  animation: mobile-market-slot-in 0.3s cubic-bezier(0.22, 1, 0.36, 1) both;
+}
+
+.mobile-markets-slide.is-exit {
+  animation: mobile-market-slot-out 0.3s cubic-bezier(0.22, 1, 0.36, 1) both;
+  pointer-events: none;
+}
+
 .mobile-markets-strip-left {
   display: flex;
   align-items: center;
   gap: 8px;
   min-width: 0;
-  animation: mobile-market-fade 0.2s ease-out;
 }
 
 .mobile-markets-strip-right {
@@ -221,9 +247,19 @@
   display: block;
 }
 
-@keyframes mobile-market-fade {
-  from { opacity: 0; transform: translateY(3px); }
+@keyframes mobile-market-slot-in {
+  from { opacity: 0; transform: translateY(85%); }
   to { opacity: 1; transform: translateY(0); }
+}
+
+@keyframes mobile-market-slot-out {
+  from { opacity: 1; transform: translateY(0); }
+  to { opacity: 0; transform: translateY(-85%); }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .mobile-markets-slide { animation: none; }
+  .mobile-markets-slide.is-exit { display: none; }
 }
 
 @keyframes mobile-market-sheet-up {

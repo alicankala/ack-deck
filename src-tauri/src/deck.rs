@@ -54,7 +54,7 @@ fn friendly_source_name(raw: &str) -> Option<String> {
         Some("Chrome".into())
     } else if lower.contains("msedge") || lower.contains("edge") {
         Some("Edge".into())
-    } else if lower.contains("firefox") {
+    } else if lower.contains("firefox") || lower.contains("308046b0af4a39cb") {
         Some("Firefox".into())
     } else if lower.contains("brave") {
         Some("Brave".into())
@@ -75,6 +75,8 @@ fn friendly_source_name(raw: &str) -> Option<String> {
             .trim();
         if base.is_empty() {
             None
+        } else if base.len() >= 12 && base.chars().all(|c| c.is_ascii_hexdigit()) {
+            Some("Tarayıcı".into())
         } else {
             Some(base.chars().take(32).collect())
         }
@@ -95,7 +97,7 @@ mod win {
     use windows::Win32::Media::Audio::Endpoints::IAudioEndpointVolume;
     use windows::Win32::Media::Audio::{eConsole, eRender, IMMDeviceEnumerator, MMDeviceEnumerator};
     use windows::Win32::System::Com::{
-        CoCreateInstance, CoInitializeEx, CLSCTX_ALL, COINIT_MULTITHREADED,
+        CoCreateInstance, CoInitializeEx, CoUninitialize, CLSCTX_ALL, COINIT_MULTITHREADED,
     };
     use windows::Win32::System::Power::SetSuspendState;
     use windows::Win32::System::Shutdown::LockWorkStation;
@@ -104,17 +106,28 @@ mod win {
         VK_MEDIA_NEXT_TRACK, VK_MEDIA_PLAY_PAUSE, VK_MEDIA_PREV_TRACK,
     };
     use windows::Win32::UI::WindowsAndMessaging::{
-        PostMessageW, HWND_BROADCAST, SC_MONITORPOWER, WM_SYSCOMMAND,
+        GetDesktopWindow, PostMessageW, SC_MONITORPOWER, WM_SYSCOMMAND,
     };
 
     const CREATE_NO_WINDOW: u32 = 0x08000000;
+
+    struct ComGuard(bool);
+    impl Drop for ComGuard {
+        fn drop(&mut self) {
+            if self.0 {
+                unsafe {
+                    CoUninitialize();
+                }
+            }
+        }
+    }
 
     fn with_endpoint_volume<T, F>(f: F) -> Result<T, String>
     where
         F: FnOnce(&IAudioEndpointVolume) -> Result<T, String>,
     {
         unsafe {
-            let _ = CoInitializeEx(None, COINIT_MULTITHREADED);
+            let _com_guard = ComGuard(CoInitializeEx(None, COINIT_MULTITHREADED).is_ok());
             let enumerator: IMMDeviceEnumerator =
                 CoCreateInstance(&MMDeviceEnumerator, None, CLSCTX_ALL)
                     .map_err(|_| "Ses aygıtı yöneticisine erişilemedi.".to_string())?;
@@ -242,8 +255,9 @@ mod win {
 
     pub fn monitor_off() -> Result<(), String> {
         unsafe {
+            let target = GetDesktopWindow();
             PostMessageW(
-                Some(HWND_BROADCAST),
+                Some(target),
                 WM_SYSCOMMAND,
                 WPARAM(SC_MONITORPOWER as usize),
                 LPARAM(2),
@@ -397,6 +411,7 @@ mod tests {
         assert_eq!(friendly_source_name("chrome.exe").as_deref(), Some("Chrome"));
         assert_eq!(friendly_source_name("MSEdge").as_deref(), Some("Edge"));
         assert_eq!(friendly_source_name("vlc.exe").as_deref(), Some("VLC"));
+        assert_eq!(friendly_source_name("308046B0AF4A39CB").as_deref(), Some("Firefox"));
         assert_eq!(friendly_source_name(""), None);
     }
 

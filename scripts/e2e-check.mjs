@@ -253,13 +253,33 @@ async function runMobileFlows(cdp, port) {
 
   results.push(
     await runFlow(cdp, "mobile-nav-tabs", async () => {
-      for (const tab of ["Notlar", "Koleksiyon", "Gönder", "Akış"]) {
+      for (const tab of ["Rutin", "Arşiv", "Motor", "Plan"]) {
         await clickButtonText(cdp, tab, ".mobile-nav");
         await waitFor(
           cdp,
           `Array.from(document.querySelectorAll(".mobile-nav-btn.is-active")).some(b => (b.textContent || "").includes(${JSON.stringify(tab)}))`,
           `aktif sekme: ${tab}`,
         );
+        if (tab === "Rutin") {
+          for (const subTab of ["Odak", "Günlük"]) {
+            await clickButtonText(cdp, subTab, ".plan-toggle-bar");
+            await waitFor(
+              cdp,
+              `Array.from(document.querySelectorAll(".plan-toggle-bar .segment-btn.is-active")).some(b => (b.textContent || "").includes(${JSON.stringify(subTab)}))`,
+              `aktif Rutin alt sekmesi: ${subTab}`,
+            );
+          }
+        }
+        if (tab === "Arşiv") {
+          for (const subTab of ["Koleksiyon", "Abonelikler", "Notlar"]) {
+            await clickButtonText(cdp, subTab, ".plan-toggle-bar");
+            await waitFor(
+              cdp,
+              `Array.from(document.querySelectorAll(".plan-toggle-bar .segment-btn.is-active")).some(b => (b.textContent || "").includes(${JSON.stringify(subTab)}))`,
+              `aktif Arşiv alt sekmesi: ${subTab}`,
+            );
+          }
+        }
       }
     }),
   );
@@ -293,7 +313,7 @@ async function runMobileFlows(cdp, port) {
 
   results.push(
     await runFlow(cdp, "mobile-note-create-and-save", async () => {
-      await clickButtonText(cdp, "Notlar", ".mobile-nav");
+      await clickButtonText(cdp, "Arşiv", ".mobile-nav");
       await clickSelector(cdp, ".new-note-button", "Yeni not butonu");
       await fillControl(cdp, "#mobile-note-title", "Mobil E2E Notu");
       await fillControl(cdp, "#mobile-note-content", "Mobil önizleme E2E içerik testi.");
@@ -309,7 +329,7 @@ async function runMobileFlows(cdp, port) {
 
   results.push(
     await runFlow(cdp, "mobile-exam-modal-save", async () => {
-      await clickButtonText(cdp, "Akış", ".mobile-nav");
+      await clickButtonText(cdp, "Plan", ".mobile-nav");
       await clickSelector(cdp, 'button[aria-label="Sınav veya ders programı ekle"]', "Mobil sınav/program menüsü");
       await clickButtonText(cdp, "Sınav ekle");
       await waitFor(cdp, `document.querySelector(".exam-dialog-modal")`, "Mobil Sınav Ekle modalı");
@@ -344,7 +364,7 @@ async function runMobileFlows(cdp, port) {
 
   results.push(
     await runFlow(cdp, "mobile-study-program-save", async () => {
-      await clickButtonText(cdp, "Akış", ".mobile-nav");
+      await clickButtonText(cdp, "Plan", ".mobile-nav");
       await clickSelector(cdp, 'button[aria-label="Sınav veya ders programı ekle"]', "Mobil sınav/program menüsü");
       await clickButtonText(cdp, "Ders programı");
       await waitFor(cdp, `document.querySelector(".study-programs-modal-dialog")`, "Mobil Ders Programları modalı");
@@ -364,14 +384,14 @@ async function runMobileFlows(cdp, port) {
 
   results.push(
     await runFlow(cdp, "mobile-segments-and-settings", async () => {
-      await clickButtonText(cdp, "Notlar", ".mobile-nav");
+      await clickButtonText(cdp, "Arşiv", ".mobile-nav");
       await clickButtonText(cdp, "Abonelikler", ".mobile-segmented-bar");
       await waitFor(
         cdp,
         `document.querySelector(".mobile-segmented-bar .segment-btn.is-active")?.textContent?.includes("Abonelikler")`,
         "Abonelikler segmenti",
       );
-      await clickButtonText(cdp, "Gönder", ".mobile-nav");
+      await clickButtonText(cdp, "Motor", ".mobile-nav");
       await clickButtonText(cdp, "ACK AI", ".mobile-segmented-bar");
       await clickButtonText(cdp, "Gönder", ".mobile-segmented-bar");
       await clickSelector(cdp, 'button[aria-label="Ayarlar"], button[title="Ayarlar"]', "Mobil Ayarlar butonu");

@@ -2,11 +2,7 @@ import type { WeatherData } from "../../shared/weather";
 import type { CloudRecord, Mutation } from "../../shared/phone";
 import type { AttendanceEntry } from "../../shared/studyAttendance";
 import type { StudyBlock } from "../../shared/studyPrograms";
-import { MobileDormMenuCard } from "./MobileDormMenuCard";
 import { MobileMarketsStrip } from "./MobileMarketsStrip";
-import { MobileMatchCard } from "./MobileMatchCard";
-import { MobilePomodoroCard } from "./MobilePomodoroCard";
-import { MobilePrayerCard } from "./MobilePrayerCard";
 import { MobileTodayHero } from "./MobileShellParts";
 import { MobileTasksCard } from "./MobileTasksCard";
 import { MobileTimelineCard } from "./MobileTimelineCard";
@@ -27,8 +23,6 @@ type MobileTodayViewProps = {
   studyReminders: { id: string; leadMinutes: number | null }[];
   onUpdateStudyReminder: (id: string, leadMinutes: number | null) => void;
   busy: boolean;
-  isCollapsed: (id: string) => boolean;
-  toggleCard: (id: string) => void;
   onOpenWeatherModal: () => void;
   onOpenPlanCalendar: () => void;
   onOpenNotes: () => void;
@@ -57,8 +51,6 @@ export function MobileTodayView({
   studyReminders,
   onUpdateStudyReminder,
   busy,
-  isCollapsed,
-  toggleCard,
   onOpenWeatherModal,
   onOpenPlanCalendar,
   onOpenTaskForm,
@@ -87,8 +79,6 @@ export function MobileTodayView({
         todayTasks={todayTasks}
         unfinished={unfinished}
         attendance={attendance}
-        isCollapsed={isCollapsed("timeline")}
-        onToggleCollapse={() => toggleCard("timeline")}
         onOpenFullPlan={onOpenPlanCalendar}
         onOpenTaskForm={row => onOpenTaskForm(row)}
       />
@@ -104,40 +94,12 @@ export function MobileTodayView({
         onUpdateStudyReminder={onUpdateStudyReminder}
         onSaveMutation={onSaveMutation}
         busy={busy}
-        isCollapsed={isCollapsed("tasks")}
-        onToggleCollapse={() => toggleCard("tasks")}
         onNewTask={onNewTask}
         onOpenTask={row => onOpenTaskForm(row)}
         onToggleStudyBlock={onToggleStudyBlock}
         onCompleteTask={onCompleteTask}
         onSnoozeTask={onSnoozeTask}
         onDeleteTask={onDeleteTask}
-      />
-
-      <MobilePrayerCard
-        records={records}
-        onSave={onSaveMutation}
-        isCollapsed={isCollapsed("prayer")}
-        onToggleCollapse={() => toggleCard("prayer")}
-      />
-
-      <MobileDormMenuCard
-        isCollapsed={isCollapsed("dormMenu")}
-        onToggleCollapse={() => toggleCard("dormMenu")}
-      />
-
-      <MobileMatchCard
-        isCollapsed={isCollapsed("matches")}
-        onToggleCollapse={() => toggleCard("matches")}
-      />
-
-      <MobilePomodoroCard
-        isCollapsed={isCollapsed("pomodoro")}
-        onToggleCollapse={() => toggleCard("pomodoro")}
-        todayStudyBlocks={todayStudyBlocks}
-        attendance={attendance}
-        records={records}
-        onSave={onSaveMutation}
       />
     </>
   );

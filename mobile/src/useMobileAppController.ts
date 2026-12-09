@@ -16,7 +16,8 @@ type UseMobileAppControllerParams = {
 /** Thin controller composing mobile sync, weather, send, editor, attendance, and hash routing hooks. */
 export function useMobileAppController({ audio, setAudio, stopRecording, isLocked, setIsLocked }: UseMobileAppControllerParams) {
   const [page, setPage] = useState<string>("today");
-  const [notesTab, setNotesTab] = useState<"notes" | "subscriptions">("notes");
+  const [routineTab, setRoutineTab] = useState<"daily" | "focus">("daily");
+  const [notesTab, setNotesTab] = useState<"notes" | "subscriptions" | "media">("notes");
   const [sendTab, setSendTab] = useState<"deck" | "send" | "ai">("deck");
 
   const pageRef = useRef(page);
@@ -69,6 +70,7 @@ export function useMobileAppController({ audio, setAudio, stopRecording, isLocke
 
   useMobileHashRouting({
     setPage,
+    setRoutineTab,
     setNotesTab,
     setSendTab,
     setNotificationTask: editorState.setNotificationTask,
@@ -76,7 +78,7 @@ export function useMobileAppController({ audio, setAudio, stopRecording, isLocke
 
   useEffect(() => {
     if (import.meta.env.DEV && isDevPreviewEnabled()) {
-      applyDevPreviewParams(setPage, setNotesTab, setSendTab);
+      applyDevPreviewParams(setPage, setRoutineTab, setNotesTab, setSendTab);
     }
   }, []);
 
@@ -91,12 +93,19 @@ export function useMobileAppController({ audio, setAudio, stopRecording, isLocke
   }, [page, sendTab]);
 
   function changePage(next: string) {
-    if (next === "subscriptions") {
-      setNotesTab("subscriptions");
+    if (next === "subscriptions" || next === "media") {
+      setNotesTab(next);
       setPage("notes");
       window.scrollTo(0, 0);
       return;
     }
+    if (next === "focus") {
+      setRoutineTab("focus");
+      setPage("routine");
+      window.scrollTo(0, 0);
+      return;
+    }
+    if (next === "routine") setRoutineTab("daily");
     if (next === "notes") setNotesTab("notes");
     if (next === "send") setSendTab("deck");
     setPage(next);
@@ -143,6 +152,8 @@ export function useMobileAppController({ audio, setAudio, stopRecording, isLocke
     setReminderTime: editorState.setReminderTime,
     undo: editorState.undo,
     setUndo: editorState.setUndo,
+    routineTab,
+    setRoutineTab,
     notesTab,
     setNotesTab,
     sendTab,

@@ -165,10 +165,12 @@ export function usePhoneCompanion(paused:boolean,onError:(message:string)=>void,
         enabled=false;
         clearInterval(timer);
         clearInterval(heartbeatTimer);
+        stopDeckLoop();
+        stopDeckIdleLoop();
       }
     }
     const pauseForRestore=(event:Event)=>{if((event as CustomEvent).detail===true)pausePhoneSync(true);};
-    const restored=()=>{pausePhoneSync(true);enabled=false;clearInterval(timer);clearInterval(heartbeatTimer);try{window.localStorage.setItem("ack-deck.phone-restore-review.v1","true");}catch{}void phoneStatus().then(status=>status.enabled?configurePhone(status.url,false):undefined).then(()=>window.dispatchEvent(new Event("ack-phone-configured"))).catch(()=>{});};
+    const restored=()=>{pausePhoneSync(true);enabled=false;clearInterval(timer);clearInterval(heartbeatTimer);stopDeckLoop();stopDeckIdleLoop();try{window.localStorage.setItem("ack-deck.phone-restore-review.v1","true");}catch{}void phoneStatus().then(status=>status.enabled?configurePhone(status.url,false):undefined).then(()=>window.dispatchEvent(new Event("ack-phone-configured"))).catch(()=>{});};
     const onPrayerLogsChanged=()=>{if(active&&enabled&&!paused&&!isPhoneSyncRunning()){void sendHeartbeat(false,true);void run();}};
     const onNotifChanged=()=>{if(active&&enabled&&!paused)void sendHeartbeat(false,true);};
     window.addEventListener("ack-notification-preferences-changed",onNotifChanged);

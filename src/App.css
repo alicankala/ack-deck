@@ -55,9 +55,12 @@ button:focus-visible, input:focus-visible, textarea:focus-visible, select:focus-
 .main-column { flex: 1; min-width: 0; display: flex; flex-direction: column; }
 .app-footer { position: sticky; bottom: 0; margin-top: auto; min-height: calc(var(--ui-unit) * 42); padding: calc(var(--ui-unit) * 8) calc(var(--ui-unit) * 24); background: #0c1017; border-top: 1px solid var(--app-border); display: flex; justify-content: space-between; align-items: center; gap: 1rem; z-index: 20; }
 .footer-market-wrap { position: relative; margin-left: auto; display: flex; align-items: center; }
-.footer-ticker { border: 1px solid var(--app-border); border-radius: 999px; padding: calc(var(--ui-unit) * 5) calc(var(--ui-unit) * 12); background: var(--app-surface-2, rgba(255, 255, 255, 0.03)); color: var(--app-text-muted, #aebbc8); font-size: calc(var(--ui-unit) * 12); text-align: right; max-width: 100%; transition: border-color .15s ease, background .15s ease; }
+.footer-ticker { display: inline-flex; align-items: center; gap: calc(var(--ui-unit) * 7); border: 1px solid var(--app-border); border-radius: 999px; padding: calc(var(--ui-unit) * 5) calc(var(--ui-unit) * 12); background: var(--app-surface-2, rgba(255, 255, 255, 0.03)); color: var(--app-text-muted, #aebbc8); font-size: calc(var(--ui-unit) * 12); text-align: right; max-width: 100%; transition: border-color .15s ease, background .15s ease; }
 .footer-ticker:hover, .footer-ticker.is-open { border-color: rgba(155, 200, 245, 0.45); background: rgba(155, 200, 245, 0.06); }
-.footer-ticker-content { display: flex; flex-wrap: nowrap; justify-content: flex-end; align-items: center; gap: calc(var(--ui-unit) * 7); animation: footer-enter .2s ease-out; white-space: nowrap; }
+.footer-ticker-viewport { position: relative; display: inline-grid; align-items: center; overflow: hidden; min-width: calc(var(--ui-unit) * 224); }
+.footer-ticker-slide { grid-area: 1 / 1; display: flex; flex-wrap: nowrap; justify-content: flex-end; align-items: center; gap: calc(var(--ui-unit) * 7); white-space: nowrap; }
+.footer-ticker-slide.is-enter { animation: footer-slot-in .3s cubic-bezier(0.22, 1, 0.36, 1) both; }
+.footer-ticker-slide.is-exit { animation: footer-slot-out .3s cubic-bezier(0.22, 1, 0.36, 1) both; pointer-events: none; }
 .footer-ticker-label { font-weight: 500; }
 .footer-ticker strong { color: var(--app-text, #e5edf5); font-variant-numeric: tabular-nums; font-weight: 650; }
 .footer-symbol { color: #9bc8f5; font-size: calc(var(--ui-unit) * 14); line-height: 1; }
@@ -80,9 +83,10 @@ button:focus-visible, input:focus-visible, textarea:focus-visible, select:focus-
 .footer-market-row-right { display: flex; flex-direction: column; align-items: flex-end; gap: 3px; flex-shrink: 0; }
 .footer-market-row-val { font-size: 0.8rem; font-variant-numeric: tabular-nums; font-weight: 600; color: var(--app-text); }
 .footer-market-row-meta { display: flex; align-items: center; gap: 6px; }
-@keyframes footer-enter { from { opacity: 0; transform: translateY(4px); } to { opacity: 1; transform: translateY(0); } }
+@keyframes footer-slot-in { from { opacity: 0; transform: translateY(85%); } to { opacity: 1; transform: translateY(0); } }
+@keyframes footer-slot-out { from { opacity: 1; transform: translateY(0); } to { opacity: 0; transform: translateY(-85%); } }
 @keyframes footer-popover-up { from { opacity: 0; transform: translateY(6px); } to { opacity: 1; transform: translateY(0); } }
-@media (prefers-reduced-motion: reduce) { .footer-ticker-content, .footer-market-popover { animation: none; } }
+@media (prefers-reduced-motion: reduce) { .footer-ticker-slide, .footer-market-popover { animation: none; } .footer-ticker-slide.is-exit { display: none; } }
 .sidebar { width: calc(var(--ui-unit) * 228); flex: 0 0 calc(var(--ui-unit) * 228); min-height: 100vh; padding: var(--page-padding) calc(var(--ui-unit) * 18) var(--section-gap); background: #0c1017; border-right: 1px solid var(--app-border); display: flex; flex-direction: column; position: sticky; top: 0; height: 100vh; }
 .brand { display: flex; align-items: center; gap: calc(var(--ui-unit) * 12); padding: calc(var(--ui-unit) * 1) calc(var(--ui-unit) * 12) var(--section-gap); flex-shrink: 0; }
 .brand-mark { width: 2.4rem; height: 2.4rem; border: 0; border-radius: calc(var(--ui-unit) * 9); display: grid; place-items: center; transform: none; }

@@ -41,22 +41,44 @@ function HoldPowerButton({
   const [progress, setProgress] = useState(0);
   const [completed, setCompleted] = useState(false);
   const rafRef = useRef<number | null>(null);
+  const doneTimerRef = useRef<number | null>(null);
   const startRef = useRef<number>(0);
   const firedRef = useRef(false);
 
-  const cancelHold = useCallback(() => {
+  const cancelHold = useCallback((force = false) => {
     if (rafRef.current !== null) {
       cancelAnimationFrame(rafRef.current);
       rafRef.current = null;
     }
-    setProgress(0);
+    if (force || !firedRef.current) {
+      setProgress(0);
+    }
   }, []);
 
-  useEffect(() => () => cancelHold(), [cancelHold]);
+  useEffect(() => {
+    if (disabled) {
+      cancelHold(true);
+    }
+  }, [disabled, cancelHold]);
+
+  useEffect(
+    () => () => {
+      cancelHold(true);
+      if (doneTimerRef.current !== null) {
+        window.clearTimeout(doneTimerRef.current);
+        doneTimerRef.current = null;
+      }
+    },
+    [cancelHold],
+  );
 
   function startHold() {
     if (disabled) return;
-    cancelHold();
+    if (doneTimerRef.current !== null) {
+      window.clearTimeout(doneTimerRef.current);
+      doneTimerRef.current = null;
+    }
+    cancelHold(true);
     firedRef.current = false;
     setCompleted(false);
     startRef.current = performance.now();
@@ -73,7 +95,9 @@ function HoldPowerButton({
           setCompleted(true);
           hapticSuccess();
           onTrigger();
-          window.setTimeout(() => {
+          doneTimerRef.current = window.setTimeout(() => {
+            doneTimerRef.current = null;
+            firedRef.current = false;
             setCompleted(false);
             setProgress(0);
           }, 600);
@@ -97,8 +121,8 @@ function HoldPowerButton({
         e.currentTarget.setPointerCapture?.(e.pointerId);
         startHold();
       }}
-      onPointerUp={cancelHold}
-      onPointerCancel={cancelHold}
+      onPointerUp={() => cancelHold(false)}
+      onPointerCancel={() => cancelHold(false)}
       onContextMenu={(e) => e.preventDefault()}
       aria-label={`${label} (1 saniye basılı tut)`}
     >
@@ -144,6 +168,8 @@ export function MobileDeckView({
   const [nowTick, setNowTick] = useState(() => Date.now());
 
   const draggingUntilRef = useRef<number>(0);
+  const optimisticUntilRef = useRef<number>(0);
+  const serverOffsetRef = useRef<number>(0);
   const volDebounceRef = useRef<ReturnType<typeof setTimeout> | null>(null);
   const activeStateRef = useRef(state);
   activeStateRef.current = state;
@@ -160,11 +186,18 @@ export function MobileDeckView({
         online: boolean;
         deckActive: boolean;
         state: DeckState | null;
+        now?: number;
       }>(activeStateRef.current, "deck/state?wake=1");
+      if (typeof res.now === "number" && Number.isFinite(res.now)) {
+        serverOffsetRef.current = res.now - Date.now();
+      }
       setPcOnline(Boolean(res.online));
       if (res.state) {
-        setDeck(res.state);
-        if (Date.now() > draggingUntilRef.current) {
+        const nowLocal = Date.now();
+        if (nowLocal > optimisticUntilRef.current) {
+          setDeck(res.state);
+        }
+        if (nowLocal > draggingUntilRef.current) {
           setLocalVol(res.state.volume);
         }
       }
@@ -278,6 +311,7 @@ export function MobileDeckView({
 
   function handleMediaTap(action: "prev" | "play_pause" | "next") {
     hapticMedium();
+    optimisticUntilRef.current = Date.now() + 2600;
     if (action === "play_pause") {
       setDeck((cur) =>
         cur?.nowPlaying
@@ -296,38 +330,45 @@ export function MobileDeckView({
 
   function handleMuteTap() {
     hapticLight();
+    optimisticUntilRef.current = Date.now() + 2600;
     setDeck((cur) => (cur ? { ...cur, muted: !cur.muted } : cur));
     void sendCommand("toggle_mute");
   }
 
   function handleShutdownPreset(minutes: number) {
     hapticMedium();
+    optimisticUntilRef.current = Date.now() + 2600;
+    const targetAt = Date.now() + serverOffsetRef.current + minutes * 60_000;
     setDeck((cur) =>
       cur
-        ? { ...cur, shutdownAt: Date.now() + minutes * 60_000 }
+        ? { ...cur, shutdownAt: targetAt }
         : {
             volume: localVol,
             muted: false,
             nowPlaying: null,
-            shutdownAt: Date.now() + minutes * 60_000,
-            updatedAt: Date.now(),
+            shutdownAt: targetAt,
+            updatedAt: Date.now() + serverOffsetRef.current,
           },
     );
-    void sendCommand("shutdown_timer", minutes, `PC ${minutes} dakika sonra kapatılacak.`);
+    void sendCommand("shutdown_timer", minutes, `Kapatma zamanlayıcısı (${minutes} dk) gönderildi.`);
   }
 
   function handleCancelShutdown() {
     hapticLight();
+    optimisticUntilRef.current = Date.now() + 2600;
     setDeck((cur) => (cur ? { ...cur, shutdownAt: null } : cur));
-    void sendCommand("cancel_shutdown", undefined, "Kapatma zamanlayıcısı iptal edildi.");
+    void sendCommand("cancel_shutdown", undefined, "Zamanlayıcı iptal komutu gönderildi.");
   }
 
   const nowPlaying = deck?.nowPlaying ?? null;
   const isPlaying = nowPlaying?.status === "playing";
   const isMuted = Boolean(deck?.muted);
+  const adjustedNow = nowTick + serverOffsetRef.current;
   const shutdownRemaining =
-    deck?.shutdownAt && deck.shutdownAt > nowTick ? deck.shutdownAt - nowTick : 0;
-  const freshState = Boolean(deck && (devPreview || Date.now() - deck.updatedAt < 15_000));
+    deck?.shutdownAt && deck.shutdownAt > adjustedNow ? deck.shutdownAt - adjustedNow : 0;
+  const freshState = Boolean(
+    deck && (devPreview || Date.now() + serverOffsetRef.current - deck.updatedAt < 15_000),
+  );
   const controlsDisabled = !pcOnline && !devPreview;
 
   return (
@@ -416,7 +457,7 @@ export function MobileDeckView({
             style={{ ["--vol-pct" as string]: `${localVol}%` }}
             onChange={(e) => handleVolumeInput(Number(e.target.value))}
             onPointerUp={(e) => handleVolumeCommit(Number((e.target as HTMLInputElement).value))}
-            onTouchEnd={(e) => handleVolumeCommit(Number((e.target as HTMLInputElement).value))}
+            onPointerCancel={(e) => handleVolumeCommit(Number((e.target as HTMLInputElement).value))}
           />
           <span className="deck-volume-pct">{isMuted ? "Sessiz" : `%${localVol}`}</span>
         </div>
@@ -481,21 +522,21 @@ export function MobileDeckView({
             icon="lock"
             label="Kilitle"
             disabled={controlsDisabled}
-            onTrigger={() => void sendCommand("lock", undefined, "Ekran kilitlendi.")}
+            onTrigger={() => void sendCommand("lock", undefined, "Ekran kilitleme komutu gönderildi.")}
           />
           <HoldPowerButton
             icon="monitor"
             label="Ekranı Kapat"
             tone="warning"
             disabled={controlsDisabled}
-            onTrigger={() => void sendCommand("monitor_off", undefined, "Monitör kapatıldı.")}
+            onTrigger={() => void sendCommand("monitor_off", undefined, "Monitör kapatma komutu gönderildi.")}
           />
           <HoldPowerButton
             icon="moon"
             label="Uyku Modu"
             tone="danger"
             disabled={controlsDisabled}
-            onTrigger={() => void sendCommand("sleep", undefined, "PC uyku moduna alınıyor.")}
+            onTrigger={() => void sendCommand("sleep", undefined, "Uyku modu komutu gönderildi.")}
           />
         </div>
       </section>

@@ -1,5 +1,4 @@
 import { useEffect, useMemo, useRef, useState } from "react";
-import { CollapseChevron } from "./MobileShellParts";
 import {
   MODE_LABELS,
   dismissMobilePomodoroConfirm,
@@ -33,15 +32,11 @@ function localTodayKey(d = new Date()): string {
 }
 
 export function MobilePomodoroCard({
-  isCollapsed,
-  onToggleCollapse,
   todayStudyBlocks = [],
   attendance = {},
   records = [],
   onSave,
 }: {
-  isCollapsed?: boolean;
-  onToggleCollapse?: () => void;
   todayStudyBlocks?: StudyBlock[];
   attendance?: Record<string, AttendanceEntry>;
   records?: CloudRecord[];
@@ -181,34 +176,6 @@ export function MobilePomodoroCard({
     }
   }, [isRunning, mode, timeLeft, totalSeconds, target, pendingConfirm, manualFreeFocus, studySignature]);
 
-  if (isCollapsed) {
-    const collapsedTarget = target ?? studyTargets[0] ?? null;
-    const collapsedSummary = isRunning
-      ? `${timeFormatted} · ${target ? target.label : MODE_LABELS[mode].title}`
-      : collapsedTarget
-      ? `${collapsedTarget.label}${collapsedTarget.durationMinutes ? ` · ${collapsedTarget.durationMinutes} dk` : ""}`
-      : displaySessions > 0
-      ? `${displaySessions} seans tamamlandı`
-      : "25 dk odak";
-    return (
-      <div
-        className="mobile-collapsed-card"
-        onClick={onToggleCollapse}
-        role="button"
-        tabIndex={0}
-        aria-expanded={false}
-        title="Pomodoro kartını genişletmek için tıkla"
-      >
-        <div className="mobile-collapsed-left">
-          <span className="mobile-collapsed-icon" aria-hidden="true">🍅</span>
-          <span className="mobile-collapsed-title">Pomodoro:</span>
-          <span className="mobile-collapsed-text">{collapsedSummary}</span>
-        </div>
-        <span className="mobile-collapsed-arrow" aria-hidden="true"><CollapseChevron direction="down" /></span>
-      </div>
-    );
-  }
-
   const isFocusMode = mode === "pomodoro";
   const elapsedInCurrentFocus = isFocusMode ? Math.max(0, totalSeconds - timeLeft) : 0;
   const hasTargetRemaining = Boolean(isFocusMode && target && targetRemainingSeconds && targetRemainingSeconds > 0);
@@ -240,17 +207,13 @@ export function MobilePomodoroCard({
           <span className="mobile-pomodoro-icon" aria-hidden="true">🍅</span>
           <h3>Pomodoro Sayacı</h3>
         </div>
-        {onToggleCollapse && (
-          <button
-            type="button"
-            className="mobile-card-collapse-btn"
-            onClick={onToggleCollapse}
-            title="Kartı daralt"
-            aria-label="Pomodoro kartını daralt"
-          >
-            <CollapseChevron direction="up" />
-          </button>
-        )}
+        <span className={`mobile-card-meta-pill ${isRunning ? "is-live" : ""}`}>
+          {isRunning
+            ? `${MODE_LABELS[mode].title} · ${timeFormatted}`
+            : displaySessions > 0
+            ? `Bugün ${displaySessions} seans`
+            : "Hazır"}
+        </span>
       </div>
 
       {/* Bugünün Ders Programı / Serbest Odak Hapları */}

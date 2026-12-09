@@ -1,0 +1,27 @@
+/* Mobile Rutin Tab — Card layout for Günlük & Odak */
+
+.mobile-routine-page {
+  display: flex;
+  flex-direction: column;
+}
+
+.routine-daily-flow {
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+}
+
+.routine-daily-flow .mobile-prayer-card,
+.routine-daily-flow .mobile-dorm-menu-card,
+.routine-daily-flow .mobile-match-card {
+  margin: 0;
+}
+
+.routine-focus-view {
+  display: flex;
+  flex-direction: column;
+}
+
+.routine-focus-view .mobile-pomodoro-card {
+  margin: 0;
+}

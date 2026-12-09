@@ -16,5 +16,6 @@ import "./prayer-guide.css";
 import "./prayer-guide-details.css";
 import "./mobile-lock.css";
 import "./mobile-pomodoro.css";
+import "./mobile-routine.css";
 import "./matches.css";
 import "../notes.css";

@@ -28,6 +28,8 @@ function stateSignature(state: DeckState): string {
   });
 }
 
+const PRE_ACK_ACTIONS = new Set<DeckAction>(["sleep", "lock", "monitor_off"]);
+
 export async function pollAndProcessDeck(): Promise<boolean> {
   const poll = await phoneRequest<{
     ok: boolean;
@@ -40,12 +42,28 @@ export async function pollAndProcessDeck(): Promise<boolean> {
   let latestState: DeckState | null = null;
 
   for (const cmd of commands) {
+    let preAcked = false;
+    if (PRE_ACK_ACTIONS.has(cmd.action)) {
+      const preState = latestState ?? (await getDesktopDeckState().catch(() => null));
+      if (preState) {
+        try {
+          await phoneRequest("deck_state", { state: preState, ackIds: [cmd.id] });
+          preAcked = true;
+          lastPushedHash = stateSignature(preState);
+          lastPushedAt = Date.now();
+        } catch {
+          // Will fall back to post-execution ack below
+        }
+      }
+    }
     try {
       latestState = await executeDesktopDeckCommand(cmd.action, cmd.value ?? null);
     } catch (err) {
       console.warn("[ACKDeck Deck Command]", cmd.action, err);
     }
-    ackIds.push(cmd.id);
+    if (!preAcked) {
+      ackIds.push(cmd.id);
+    }
   }
 
   if (ackIds.length > 0 || poll.deckActive) {

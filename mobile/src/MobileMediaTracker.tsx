@@ -395,12 +395,25 @@ export function MobileMediaTracker({
     }
   };
 
+  const inProgressCount = items.filter((item) => item.status === "in_progress").length;
+
   return (
     <div className="mobile-media-page">
       {/* Header */}
-      <div className="mobile-media-header">
-        <h2>🎬 Koleksiyon</h2>
-        <div style={{ display: "flex", gap: "6px", alignItems: "center" }}>
+      <header className="mobile-media-header">
+        <div className="mobile-media-heading-copy">
+          <h1>Koleksiyon</h1>
+          <p>
+            {items.length} kayıt
+            {inProgressCount > 0 && (
+              <>
+                <span aria-hidden="true">·</span>
+                {inProgressCount} devam ediyor
+              </>
+            )}
+          </p>
+        </div>
+        <div className="mobile-media-header-actions">
           <button
             type="button"
             className="pill-btn mobile-media-ai-trigger"
@@ -410,14 +423,13 @@ export function MobileMediaTracker({
           </button>
           <button
             type="button"
-            className="mobile-button-primary"
-            style={{ padding: "6px 14px", fontSize: "12.5px", fontWeight: 650, borderRadius: "10px" }}
+            className="mobile-media-add-btn"
             onClick={() => openNewItemEditor()}
           >
             + Ekle
           </button>
         </div>
-      </div>
+      </header>
 
       {/* Underline Type Tabs */}
       <div className="mobile-media-type-tabs" role="tablist" aria-label="Tür Filtreleri">

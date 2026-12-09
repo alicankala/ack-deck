@@ -1,8 +1,11 @@
 import type { Dispatch, SetStateAction } from "react";
 import type { CloudRecord, Mutation } from "../../shared/phone";
 import type { Subscription } from "../../shared/subscriptions";
+import type { AttendanceEntry } from "../../shared/studyAttendance";
+import type { StudyBlock } from "../../shared/studyPrograms";
 import { MobileMediaTracker } from "./MobileMediaTracker";
 import { MobileCalendarView, MobileSubscriptionsView } from "./MobilePlanView";
+import { MobileRoutineView, type RoutineTabId } from "./MobileRoutineView";
 import { MobileSendView, type MobileInboxItem } from "./MobileSendView";
 import { MobileSettings } from "./MobileSettings";
 import { NotesList } from "./NotesList";
@@ -21,8 +24,12 @@ type MobileMoreViewsProps = {
   inboxLoaded: boolean;
   inbox: MobileInboxItem[];
   setInbox: Dispatch<SetStateAction<MobileInboxItem[]>>;
-  notesTab: "notes" | "subscriptions";
-  setNotesTab: (tab: "notes" | "subscriptions") => void;
+  routineTab: RoutineTabId;
+  setRoutineTab: (tab: RoutineTabId) => void;
+  todayStudyBlocks: StudyBlock[];
+  attendance: Record<string, AttendanceEntry>;
+  notesTab: "notes" | "subscriptions" | "media";
+  setNotesTab: (tab: "notes" | "subscriptions" | "media") => void;
   sendTab: "deck" | "send" | "ai";
   setSendTab: (tab: "deck" | "send" | "ai") => void;
   name: string;
@@ -66,6 +73,10 @@ export function MobileMoreViews({
   inboxLoaded,
   inbox,
   setInbox,
+  routineTab,
+  setRoutineTab,
+  todayStudyBlocks,
+  attendance,
   notesTab,
   setNotesTab,
   sendTab,
@@ -98,6 +109,17 @@ export function MobileMoreViews({
 }: MobileMoreViewsProps) {
   return (
     <>
+      {page === "routine" && (
+        <MobileRoutineView
+          routineTab={routineTab}
+          setRoutineTab={setRoutineTab}
+          records={state.records}
+          todayStudyBlocks={todayStudyBlocks}
+          attendance={attendance}
+          onSaveMutation={onSaveMutation}
+        />
+      )}
+
       {page === "notes" && (
         <>
           <div className="mobile-segmented-bar plan-toggle-bar">
@@ -107,6 +129,13 @@ export function MobileMoreViews({
               onClick={() => setNotesTab("notes")}
             >
               Notlar
+            </button>
+            <button
+              type="button"
+              className={`segment-btn ${notesTab === "media" ? "is-active" : ""}`}
+              onClick={() => setNotesTab("media")}
+            >
+              Koleksiyon
             </button>
             <button
               type="button"
@@ -125,12 +154,21 @@ export function MobileMoreViews({
               onNew={() => onOpenForm("note")}
               onOpen={row => onOpenForm("note", row)}
             />
-          ) : (
+          ) : notesTab === "subscriptions" ? (
             <MobileSubscriptionsView
               busy={busy}
               records={state.records}
               onOpenSubscription={onOpenSubscription}
               onDeleteSubscription={onDeleteSubscription}
+            />
+          ) : (
+            <MobileMediaTracker
+              state={state}
+              records={state.records}
+              onSave={onSaveMutation}
+              disabled={busy}
+              onNotice={onNotice}
+              onError={onError}
             />
           )}
         </>
@@ -147,17 +185,6 @@ export function MobileMoreViews({
           onOpenSubscription={onOpenSubscription}
           onUpdateStudyReminder={onUpdateStudyReminder}
           onBack={() => onChangePage("today")}
-        />
-      )}
-
-      {page === "media" && (
-        <MobileMediaTracker
-          state={state}
-          records={state.records}
-          onSave={onSaveMutation}
-          disabled={busy}
-          onNotice={onNotice}
-          onError={onError}
         />
       )}
 

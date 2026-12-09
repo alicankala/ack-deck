@@ -162,6 +162,7 @@ export function FooterTicker({ hidePomodoro = false }: { hidePomodoro?: boolean 
   const [history, setHistory] = useState<RateHistoryMap>(() => loadRateHistory());
   const [rateError, setRateError] = useState(false);
   const [index, setIndex] = useState(0);
+  const [prevIndex, setPrevIndex] = useState<number | null>(null);
   const [hovered, setHovered] = useState(false);
   const [focused, setFocused] = useState(false);
   const [open, setOpen] = useState(false);
@@ -269,16 +270,50 @@ export function FooterTicker({ hidePomodoro = false }: { hidePomodoro?: boolean 
     }[];
 
   useEffect(() => {
-    if (hovered || focused || open || items.length === 0) return;
+    if (hovered || focused || open || items.length <= 1) return;
     const timer = window.setInterval(() => {
-      if (!document.hidden) setIndex(value => (value + 1) % items.length);
-    }, 5000);
+      if (!document.hidden) {
+        setIndex(value => {
+          setPrevIndex(value % items.length);
+          return (value + 1) % items.length;
+        });
+      }
+    }, 7500);
     return () => window.clearInterval(timer);
   }, [hovered, focused, open, items.length]);
 
+  useEffect(() => {
+    if (prevIndex === null) return;
+    const timer = window.setTimeout(() => setPrevIndex(null), 340);
+    return () => window.clearTimeout(timer);
+  }, [prevIndex]);
+
   const activeIdx = items.length > 0 ? index % items.length : 0;
   const item = items[activeIdx];
-  const isPositive = item ? (item.changePercent ?? (item.sparkValues[item.sparkValues.length - 1] - item.sparkValues[0])) >= 0 : true;
+  const prevItem =
+    prevIndex !== null && prevIndex !== activeIdx && items.length > 1
+      ? items[prevIndex % items.length]
+      : null;
+
+  const renderTickerSlide = (entry: (typeof items)[number]) => {
+    const entryPos = (entry.changePercent ?? (entry.sparkValues[entry.sparkValues.length - 1] - entry.sparkValues[0])) >= 0;
+    return (
+      <>
+        <span className="footer-symbol" aria-hidden="true">
+          {entry.symbol}
+        </span>
+        <span className="footer-ticker-label">{entry.shortLabel}</span>
+        <strong>{entry.compactValue}</strong>
+        {entry.changePercent !== null && (
+          <span className={`footer-change-badge ${entryPos ? "is-up" : "is-down"}`}>
+            {entry.changePercent >= 0 ? "+" : ""}
+            {entry.changePercent.toFixed(2)}%
+          </span>
+        )}
+        <TickerSparkline values={entry.sparkValues} positive={entryPos} />
+      </>
+    );
+  };
 
   return (
     <footer className="app-footer" aria-label="Döviz bilgileri">
@@ -310,6 +345,7 @@ export function FooterTicker({ hidePomodoro = false }: { hidePomodoro?: boolean 
                       type="button"
                       className={`footer-market-row ${idx === activeIdx ? "is-active" : ""}`}
                       onClick={() => {
+                        if (idx !== activeIdx) setPrevIndex(activeIdx);
                         setIndex(idx);
                         setOpen(false);
                       }}
@@ -352,21 +388,17 @@ export function FooterTicker({ hidePomodoro = false }: { hidePomodoro?: boolean 
             onBlur={() => setFocused(false)}
             onClick={() => setOpen(v => !v)}
           >
-            <span key={activeIdx} className="footer-ticker-content">
-              <span className="footer-symbol" aria-hidden="true">
-                {item.symbol}
-              </span>
-              <span className="footer-ticker-label">{item.shortLabel}</span>
-              <strong>{item.compactValue}</strong>
-              {item.changePercent !== null && (
-                <span className={`footer-change-badge ${isPositive ? "is-up" : "is-down"}`}>
-                  {item.changePercent >= 0 ? "+" : ""}
-                  {item.changePercent.toFixed(2)}%
+            <span className="footer-ticker-viewport">
+              {prevItem && (
+                <span key={`out-${prevIndex}`} className="footer-ticker-slide is-exit" aria-hidden="true">
+                  {renderTickerSlide(prevItem)}
                 </span>
               )}
-              <TickerSparkline values={item.sparkValues} positive={isPositive} />
-              <span className="footer-ticker-caret" aria-hidden="true">{open ? "▾" : "▴"}</span>
+              <span key={`in-${activeIdx}`} className={`footer-ticker-slide ${prevItem ? "is-enter" : ""}`}>
+                {renderTickerSlide(item)}
+              </span>
             </span>
+            <span className="footer-ticker-caret" aria-hidden="true">{open ? "▾" : "▴"}</span>
           </button>
         </div>
       )}
