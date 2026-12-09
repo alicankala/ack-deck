@@ -3,7 +3,7 @@ import type { MarketRate, MarketRateCode, MarketRatesPayload } from "../../share
 const RATES_KV_KEY = "rates:cache";
 const SPARKLINES_KV_KEY = "rates:sparklines";
 const RATES_KV_TTL_MS = 3 * 60 * 1000;
-const RATES_PARTIAL_TTL_MS = 60 * 1000;
+const RATES_PARTIAL_TTL_MS = 3 * 60 * 1000;
 const SPARKLINES_KV_TTL_MS = 30 * 60 * 1000;
 const RATES_STALE_MERGE_MS = 2 * 60 * 60 * 1000;
 const EXPECTED_CODES: MarketRateCode[] = ["USD", "EUR", "GBP", "GRA", "BTC", "ETH", "XU100"];
