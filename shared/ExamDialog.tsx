@@ -1,5 +1,6 @@
 import { useState, useRef, useEffect, type FormEvent } from "react";
 import { ReminderFields, type ReminderConfig } from "./ReminderFields";
+import "./planner.css";
 
 export type ExamType = "Vize" | "Final" | "Büt" | "Quiz" | "Ödev";
 

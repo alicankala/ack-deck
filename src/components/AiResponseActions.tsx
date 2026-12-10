@@ -3,6 +3,7 @@ import { loadNotes, saveNotes } from "../notesStore";
 import { loadTasks, saveTasks } from "../taskStore";
 import { loadStudyPrograms, saveStudyPrograms } from "../studyProgramStore";
 import { extractStudyProgramDraft, newStudySession, validStudyProgram, WEEKDAY_SHORT, type StudyProgram, type StudySession } from "../../shared/studyPrograms";
+import "../../shared/planner.css";
 import type { NavigationTarget } from "../navigation";
 export function AiResponseActions({ text, disabled, onNavigate }: { text: string; disabled: boolean; onNavigate: (target: NavigationTarget) => void }) {
   const [feedback, setFeedback] = useState("");
