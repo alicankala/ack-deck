@@ -7,7 +7,6 @@
   gap: 0.9rem;
   position: relative;
   overflow: hidden;
-  min-height: var(--pomodoro-synced-height, auto);
   box-sizing: border-box;
   container-type: inline-size;
 }
