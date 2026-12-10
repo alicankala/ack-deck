@@ -1,0 +1,183 @@
+/* Shared ACK AI Confirmation Action Card (Desktop & Mobile) */
+
+.ack-ai-action-card {
+  display: flex;
+  flex-direction: column;
+  gap: 0.72rem;
+  padding: 0.9rem 1rem;
+  border-radius: 14px;
+  border: 1px solid var(--app-border-strong, rgba(148, 163, 184, 0.22));
+  background: var(--app-surface, rgba(20, 27, 38, 0.92));
+  box-shadow: 0 8px 24px rgba(0, 0, 0, 0.18);
+  max-width: 100%;
+  min-width: 0;
+}
+
+.ack-ai-action-card.tone-success {
+  border-color: rgba(52, 211, 153, 0.32);
+}
+
+.ack-ai-action-card.tone-danger {
+  border-color: rgba(248, 113, 113, 0.34);
+}
+
+.ack-ai-action-top {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.5rem;
+}
+
+.ack-ai-action-badge {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.35rem;
+  padding: 0.2rem 0.58rem;
+  border-radius: 999px;
+  font-size: 0.72rem;
+  font-weight: 650;
+  background: var(--app-accent-soft, rgba(56, 189, 248, 0.14));
+  color: var(--app-accent, #38bdf8);
+  border: 1px solid var(--app-accent-border, rgba(56, 189, 248, 0.32));
+}
+
+.ack-ai-action-card.tone-success .ack-ai-action-badge {
+  background: rgba(52, 211, 153, 0.13);
+  color: #34d399;
+  border-color: rgba(52, 211, 153, 0.32);
+}
+
+.ack-ai-action-card.tone-danger .ack-ai-action-badge {
+  background: rgba(248, 113, 113, 0.13);
+  color: #f87171;
+  border-color: rgba(248, 113, 113, 0.32);
+}
+
+.ack-ai-action-icon {
+  font-size: 0.78rem;
+  line-height: 1;
+}
+
+.ack-ai-action-status {
+  font-size: 0.72rem;
+  font-weight: 550;
+  color: var(--app-muted, #94a3b8);
+}
+
+.ack-ai-action-question {
+  margin: 0;
+  font-size: 0.9rem;
+  font-weight: 500;
+  line-height: 1.48;
+  color: var(--app-text, #f1f5f9);
+  white-space: pre-line;
+  overflow-wrap: break-word;
+}
+
+.ack-ai-action-batch {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.35rem;
+}
+
+.ack-ai-action-batch-chip {
+  padding: 0.22rem 0.58rem;
+  border-radius: 8px;
+  border: 1px solid var(--app-border, rgba(148, 163, 184, 0.18));
+  background: var(--app-control, rgba(255, 255, 255, 0.04));
+  color: var(--app-muted, #94a3b8);
+  font: inherit;
+  font-size: 0.74rem;
+  font-weight: 600;
+  cursor: pointer;
+}
+
+.ack-ai-action-batch-chip:hover:not(:disabled) {
+  color: var(--app-text, #f1f5f9);
+  border-color: var(--app-accent-border, rgba(56, 189, 248, 0.4));
+}
+
+.ack-ai-action-footer {
+  display: flex;
+  align-items: center;
+  justify-content: flex-end;
+  gap: 0.5rem;
+  padding-top: 0.55rem;
+  border-top: 1px solid var(--app-border, rgba(148, 163, 184, 0.12));
+}
+
+.ack-ai-action-btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-height: 34px;
+  padding: 0.4rem 0.95rem;
+  border-radius: 9px;
+  font: inherit;
+  font-size: 0.82rem;
+  font-weight: 650;
+  cursor: pointer;
+  transition: background 0.14s ease, border-color 0.14s ease, opacity 0.14s ease, filter 0.14s ease;
+}
+
+.ack-ai-action-btn.is-cancel {
+  background: var(--app-control, rgba(255, 255, 255, 0.04));
+  border: 1px solid var(--app-border, rgba(148, 163, 184, 0.18));
+  color: var(--app-muted, #94a3b8);
+}
+
+.ack-ai-action-btn.is-cancel:hover:not(:disabled) {
+  color: var(--app-text, #f1f5f9);
+  background: var(--app-surface-hover, rgba(255, 255, 255, 0.08));
+}
+
+.ack-ai-action-btn.is-confirm {
+  background: var(--app-accent, #38bdf8);
+  border: 1px solid transparent;
+  color: #08121e;
+}
+
+.ack-ai-action-btn.is-confirm:hover:not(:disabled) {
+  filter: brightness(1.06);
+}
+
+.ack-ai-action-btn.is-danger {
+  background: #dc2626;
+  border: 1px solid transparent;
+  color: #ffffff;
+}
+
+.ack-ai-action-btn.is-danger:hover:not(:disabled) {
+  background: #ef4444;
+}
+
+.ack-ai-action-btn:disabled {
+  opacity: 0.5;
+  cursor: default;
+}
+
+:root[data-theme="light"] .ack-ai-action-card {
+  box-shadow: 0 6px 20px rgba(15, 23, 42, 0.08);
+}
+
+:root[data-theme="light"] .ack-ai-action-btn.is-confirm {
+  color: #ffffff;
+}
+
+:root[data-theme="light"] .ack-ai-action-card.tone-success .ack-ai-action-badge {
+  color: #059669;
+}
+
+:root[data-theme="light"] .ack-ai-action-card.tone-danger .ack-ai-action-badge {
+  color: #dc2626;
+}
+
+@media (max-width: 520px) {
+  .ack-ai-action-footer {
+    display: grid;
+    grid-template-columns: 1fr 1.35fr;
+  }
+  .ack-ai-action-btn {
+    min-height: 38px;
+  }
+}

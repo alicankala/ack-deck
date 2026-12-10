@@ -275,7 +275,7 @@ export const ackReadTools = {
 type ReadTools = typeof ackReadTools;
 function hubTerms(text: string) { return searchTerms(text).filter(term => !/^(?:calisma|alan|alanlar|alanlarim|calismalar|calismalarim|kisayol|kisayollar|kisayollarim|neler|ac|acil|sabit|sik|kullanilan)$/.test(term)); }
 
-export async function collectAckContext(text: string, tools: ReadTools = ackReadTools): Promise<{ context: AckContext[]; warnings: string[] }> {
+export async function collectAckContext(text: string, tools: ReadTools = ackReadTools, previousUserText?: string): Promise<{ context: AckContext[]; warnings: string[] }> {
   if (tools === ackReadTools && /ilgili ne kaydet|hakkinda ne kaydet|ne kaydetmisim/.test(normalizeAckText(text))) {
     const query = searchTerms(text).join(" ");
     if (query) {
@@ -294,7 +294,15 @@ export async function collectAckContext(text: string, tools: ReadTools = ackRead
   }
   const intelligence=tools===ackReadTools?buildIntelligenceContext(text):null;
   if(intelligence)return {context:[{source:"activity",data:JSON.stringify(safeAiContext(JSON.parse(intelligence.text)))}],warnings:[]};
-  const sources = planAckSources(text);
+  let sources = planAckSources(text);
+  let queryText = text;
+  if (!sources.length && previousUserText) {
+    const prevSources = planAckSources(previousUserText);
+    if (prevSources.length) {
+      sources = prevSources;
+      queryText = `${previousUserText} ${text}`;
+    }
+  }
   const context: AckContext[] = []; const warnings: string[] = [];
   let budget = 16000;
   if (sources.length > 6) warnings.push("Bir mesajda en fazla altı veri kaynağı kullanılabilir. Daha dar bir soru sorun.");
@@ -302,20 +310,20 @@ export async function collectAckContext(text: string, tools: ReadTools = ackRead
     try {
       let data: unknown;
       switch (source) {
-        case "studyprograms": data = await tools.get_study_programs(text); break;
-        case "media": data = await (tools.get_media_items ?? ackReadTools.get_media_items)(text); break;
-        case "subscriptions": data=await tools.get_subscriptions(text);break;
+        case "studyprograms": data = await tools.get_study_programs(queryText); break;
+        case "media": data = await (tools.get_media_items ?? ackReadTools.get_media_items)(queryText); break;
+        case "subscriptions": data=await tools.get_subscriptions(queryText);break;
         case "inbox": data=await tools.get_inbox();break;
         case "activity": data=await tools.get_activity();break;
-        case "workspaces": data = await tools.search_workspaces(text); break;
-        case "shortcuts": data = await tools.search_shortcuts(text); break;
+        case "workspaces": data = await tools.search_workspaces(queryText); break;
+        case "shortcuts": data = await tools.search_shortcuts(queryText); break;
         case "recent": data = await tools.get_recent_items(); break;
         case "pinned": data = await tools.get_pinned_items(); break;
-        case "tasks": data = await tools.get_tasks(text); break;
+        case "tasks": data = await tools.get_tasks(queryText); break;
         case "projects": {
-          data = await tools.get_projects(text);
+          data = await tools.get_projects(queryText);
           // Only matching project records may bring matching notes/archive snippets.
-          if (Array.isArray(data) && data.length && /ne kaydet|hakkinda|ilgili/.test(normalizeAckText(text))) {
+          if (Array.isArray(data) && data.length && /ne kaydet|hakkinda|ilgili/.test(normalizeAckText(queryText))) {
             for (const project of data.slice(0, 2)) {
               const query = project.name;
               try { context.push({ source: "notes", data: redactSecrets(JSON.stringify(safeAiContext(await tools.get_notes(query)))).slice(0, 2000) }); } catch { warnings.push("İlgili notlara erişemedim."); }
@@ -325,13 +333,13 @@ export async function collectAckContext(text: string, tools: ReadTools = ackRead
           }
           break;
         }
-        case "notes": data = await tools.get_notes(text); break;
-        case "archive": data = await tools.get_archive_entries(text); break;
-        case "files": data = await tools.get_files(text); break;
+        case "notes": data = await tools.get_notes(queryText); break;
+        case "archive": data = await tools.get_archive_entries(queryText); break;
+        case "files": data = await tools.get_files(queryText); break;
         case "speed": data = await tools.get_last_speed_test(); break;
-        case "ip": data = await withAiTimeout(Promise.resolve(tools.get_ip_info(text)), 5000); break;
+        case "ip": data = await withAiTimeout(Promise.resolve(tools.get_ip_info(queryText)), 5000); break;
         case "settings": data = await tools.get_settings(); break;
-        case "matches": data = await (tools.get_matches ?? ackReadTools.get_matches)(text); break;
+        case "matches": data = await (tools.get_matches ?? ackReadTools.get_matches)(queryText); break;
         case "standings": data = await (tools.get_standings ?? ackReadTools.get_standings)(); break;
         case "prayer": data = await (tools.get_prayer ?? ackReadTools.get_prayer)(); break;
         case "dorm_menu": data = await (tools.get_dorm_menu ?? ackReadTools.get_dorm_menu)(); break;

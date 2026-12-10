@@ -1,5 +1,5 @@
 import { MarkdownText } from "./MarkdownText";
-import { AiResponseActions } from "./AiResponseActions";
+import { AiActionCard } from "../../shared/AiActionCard";
 import { buildIntelligenceContext,localIntelligenceAnswer } from "../productIntelligence";
 import { useEffect, useRef, useState, type Dispatch, type FormEvent, type KeyboardEvent, type SetStateAction } from "react";
 import { getSavedAiModel, saveAiModel } from "../aiModelPreference";
@@ -81,7 +81,7 @@ export function AckAi({ messages, onMessagesChange, onOpenSettings, onNavigate, 
   const actionBusy = useRef(false);
   const sendBusy = useRef(false);
   const generation = useRef(0);
-  const bottomRef = useRef<HTMLDivElement>(null);
+  const messagesRef = useRef<HTMLDivElement>(null);
   useEffect(() => () => cancelConfirmation(pending), [pending]);
   const consumedPrompt = useRef<string | null>(null);
 
@@ -93,7 +93,10 @@ export function AckAi({ messages, onMessagesChange, onOpenSettings, onNavigate, 
     return () => { active = false; generation.current++; };
   }, []);
 
-  useEffect(() => { bottomRef.current?.scrollIntoView({ block: "end" }); }, [messages, sending]);
+  useEffect(() => {
+    const el = messagesRef.current;
+    if (el) el.scrollTop = el.scrollHeight;
+  }, [messages, sending, pending]);
   function isLocal(text: string) { try { return !!localIntelligenceAnswer(text) || !!localAiDestination(text) || !!proposeAckAction(text); } catch { return false; } }
   useEffect(() => {
     if (sendBusy.current || pending) return;
@@ -140,11 +143,12 @@ export function AckAi({ messages, onMessagesChange, onOpenSettings, onNavigate, 
       const proposal = !attachment ? proposeAckAction(text) : null;
       if (proposal) {
         if (proposal.action.type === "navigate") { const result = "ACKDeck sayfası açıldı."; onMessagesChange([...next, { role: "model", text: "Yerel komut: " + result }]); onNavigate({ page: proposal.action.page }); return; }
-        setPending(createConfirmation(proposal)); onMessagesChange([...next, { role: "model", text: proposal.question, sources: proposal.action.type === "open_workspace" ? ["workspaces"] : proposal.action.type === "open_shortcut" ? ["shortcuts"] : [] }]); return;
+        setPending(createConfirmation(proposal)); return;
       }
       const localAnswer=!attachment?localIntelligenceAnswer(text):null;if(localAnswer){onMessagesChange([...next,{role:"model",text:localAnswer.answer,references:localAnswer.records}]);if(localAnswer.warnings.length)setError(localAnswer.warnings.join(" · "));return;}
       if (!hasKey) { setError("Gemini API anahtarını Ayarlar bölümünden ekleyin."); return; }
-      const { context, warnings } = await collectAckContext(text);
+      const prevUserText = [...messages].reverse().find((m) => m.role === "user")?.text;
+      const { context, warnings } = await collectAckContext(text, undefined, prevUserText);
       if (requestId !== generation.current) return;
       const actionRequest = isActionRequest(text)||/görev.*çıkar|arşiv.*taslak|toparla|ders.*program|çalışma.*plan|çalışma.*program|çizelge|haftalık.*plan/iu.test(text);
       const intelligence=!attachment?buildIntelligenceContext(text):null;
@@ -156,11 +160,13 @@ export function AckAi({ messages, onMessagesChange, onOpenSettings, onNavigate, 
         if (proposal) setPending(createConfirmation(proposal));
         const cleanReply = redactSecrets(reply.text.trim());
         const bubbleText = proposal
-          ? (cleanReply ? `${cleanReply}\n\n${proposal.question}` : proposal.question)
+          ? cleanReply
           : (actionRequest && (!cleanReply || /(?:\b(?:ekle|oluştur|düzenle|güncelle|sil|tamamla)\w*\b.*(?:\bmi\b|onay)|işlem\s+taslağı\s+hazır)/iu.test(cleanReply))
               ? "Uygulanabilir bir işlem taslağı hazırlanamadı. Hiçbir işlem yapılmadı. Tam kayıt adını ve istediğin değişikliği belirt."
               : cleanReply);
-        onMessagesChange((current) => [...current, { role: "model", text: bubbleText, references:intelligence?.records ?? contextReferences(context), sources: [...new Set(context.map((item) => item.source))] }]);
+        if (bubbleText) {
+          onMessagesChange((current) => [...current, { role: "model", text: bubbleText, references:intelligence?.records ?? contextReferences(context), sources: [...new Set(context.map((item) => item.source))] }]);
+        }
         if (warnings.length) setError(warnings.join(" "));
       }
     } catch (reason) {
@@ -324,15 +330,36 @@ export function AckAi({ messages, onMessagesChange, onOpenSettings, onNavigate, 
         </div>
       ) : (
         <>
-          <div className="ai-messages ai-minimal-messages" aria-live="polite">
+          <div className="ai-messages ai-minimal-messages" ref={messagesRef} aria-live="polite">
             <div className="ai-messages-inner">
               {messages.map((message, index) => <div className={"ai-message " + message.role} key={index}>
                 <span className="ai-avatar">{message.role === "user" ? "S" : <Icon name="spark" size={16} />}</span>
-                <div className="ai-message-body"><span className="ai-message-label">{message.role === "user" ? "Sen" : "ACK AI"}</span><div className="ai-bubble">{message.role === "user" ? message.text : <MarkdownText text={message.text}/>}</div>{message.role !== "user" && !!message.text.trim() && <AiResponseActions text={message.text} disabled={blocked || sending} onNavigate={onNavigate}/>}{message.attachments?.map((file, i) => <small className="ai-source" key={i}>Ek: {file.name} · {file.mime} · {Math.ceil(file.size / 1024)} KB</small>)}{!!message.sources?.length && <small className="ai-source">ACKDeck verileri kullanıldı: {message.sources.map((source) => SOURCE_LABELS[source]).join(", ")}</small>}{!!message.references?.length&&<div className="ai-record-links">{message.references.map(ref=><button key={ref.source+ref.id} type="button" onClick={()=>onNavigate({page:ref.source as NavigationTarget["page"],id:ref.id})}>{ref.label}</button>)}</div>}</div>
+                <div className="ai-message-body"><span className="ai-message-label">{message.role === "user" ? "Sen" : "ACK AI"}</span><div className="ai-bubble">{message.role === "user" ? message.text : <MarkdownText text={message.text}/>}</div>{message.attachments?.map((file, i) => <small className="ai-source" key={i}>Ek: {file.name} · {file.mime} · {Math.ceil(file.size / 1024)} KB</small>)}{!!message.sources?.length && <small className="ai-source">ACKDeck verileri kullanıldı: {message.sources.map((source) => SOURCE_LABELS[source]).join(", ")}</small>}{!!message.references?.length&&<div className="ai-record-links">{message.references.map(ref=><button key={ref.source+ref.id} type="button" onClick={()=>onNavigate({page:ref.source as NavigationTarget["page"],id:ref.id})}>{ref.label}</button>)}</div>}</div>
               </div>)}
-              {pending && <div className="ai-confirm" role="group" aria-label="ACK AI işlem onayı"><p>{pending.question}</p>{pending.action.type === "batch" && <div className="ai-record-links">{pending.action.actions.map((_, index) => <button key={index} type="button" disabled={sending} onClick={() => choosePlannedAction(index)}>Yalnız {index + 1}. işlemi incele</button>)}</div>}<button className="button button-primary" type="button" onClick={confirmAction} disabled={sending}>{pending.action.type === "batch" ? "Hepsini uygula" : pending.action.type === "open_workspace" ? "Çalışmaya Başla" : "Onayla"}</button><button className="button button-secondary" type="button" onClick={() => { cancelConfirmation(pending); setPending(null); setError(""); onMessagesChange((current) => [...current, { role: "model", text: "İşlem iptal edildi. Değişiklik yapılmadı." }]); }} disabled={sending}>İptal</button></div>}
+              {pending && (
+                <AiActionCard
+                  actionType={pending.action.type}
+                  question={pending.question}
+                  busy={sending}
+                  batchItems={
+                    pending.action.type === "batch"
+                      ? pending.action.actions.map((_, index) => `${index + 1}. işlemi incele`)
+                      : undefined
+                  }
+                  onSelectBatchItem={pending.action.type === "batch" ? choosePlannedAction : undefined}
+                  onConfirm={confirmAction}
+                  onCancel={() => {
+                    cancelConfirmation(pending);
+                    setPending(null);
+                    setError("");
+                    onMessagesChange((current) => [
+                      ...current,
+                      { role: "model", text: "İşlem iptal edildi. Değişiklik yapılmadı." },
+                    ]);
+                  }}
+                />
+              )}
               {sending && <div className="ai-message model"><span className="ai-avatar"><Icon name="spark" size={16} /></span><div className="ai-message-body"><span className="ai-message-label">ACK AI</span><div className="ai-bubble ai-loading" role="status">{pending ? "İşlem uygulanıyor" : "Yanıt hazırlanıyor"}<span className="loading-dots">...</span></div></div></div>}
-              <div ref={bottomRef} />
             </div>
           </div>
           {composerEl}

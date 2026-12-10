@@ -353,6 +353,7 @@ export default function MobileApp({
           onCommit={commit}
           onRefresh={() => refresh()}
           onSaveMutation={saveMutation}
+          onToggleStudyBlock={toggleMobileStudyBlock}
           onOpenForm={(kind, row) => openForm(kind, row)}
           onNewTaskOnDay={day => {
             openForm("task");

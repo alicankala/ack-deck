@@ -1,5 +1,37 @@
 /* ACK AI — Çalışma Alanı Kabuğu ve Sohbet Geçmişi Kenar Çubuğu (Tekilleştirilmiş) */
 
+.app-shell.is-ai-page {
+  height: 100dvh;
+  min-height: 0;
+  overflow: hidden;
+}
+
+.app-shell.is-ai-page .main-column {
+  height: 100%;
+  min-height: 0;
+  overflow: hidden;
+}
+
+.app-shell.is-ai-page .main-column > :not(.main-content) {
+  flex-shrink: 0;
+}
+
+.main-content.ai-main {
+  flex: 1 1 0%;
+  min-height: 0;
+  display: flex;
+  flex-direction: column;
+  overflow: hidden;
+  padding: 0.75rem clamp(1rem, 1.8vw, 1.75rem) 0.85rem;
+}
+
+.main-content.ai-main > div {
+  flex: 1 1 0%;
+  min-height: 0;
+  display: flex;
+  flex-direction: column;
+}
+
 .main-content .ai-workspace-page {
   width: 100%;
   max-width: 100%;
@@ -7,8 +39,10 @@
   display: flex;
   flex-direction: column;
   gap: 0.55rem;
-  height: calc(100dvh - 5.5rem);
-  min-height: 32rem;
+  flex: 1 1 0%;
+  height: 100%;
+  min-height: 0;
+  overflow: hidden;
 }
 
 .ai-minimal-topbar {
@@ -485,14 +519,14 @@
 @container (max-width: 48rem) {
   .main-content .ai-workspace-page .ai-history-layout {
     grid-template-columns: minmax(0, 1fr);
-    height: auto;
-    min-height: 36rem;
+    grid-template-rows: auto minmax(0, 1fr);
+    min-height: 0;
   }
   .main-content .ai-workspace-page .conversation-history {
     border-right: 0;
     border-bottom: 1px solid var(--app-border);
     height: auto;
-    max-height: 17rem;
+    max-height: 12rem;
   }
   .main-content .ai-workspace-page .conversation-card-menu {
     opacity: 1;

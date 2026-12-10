@@ -2420,4 +2420,13 @@ test('daily countdown and custom-clock task reminders schedule, advance, format,
   });
   assert.equal(syncedExam.lastCompletedAt, completedAt);
   assert.equal(phone.validTask(syncedExam), true);
+
+  // Navigation regexes must not hijack questions containing "kaç" ("ac" substring)
+  const actions = load('ackActions');
+  assert.equal(actions.proposeAckAction('koleksiyona eklediğim chernobyl kaç dakika'), null);
+  assert.equal(actions.proposeAckAction('takvimde kaç sınav var'), null);
+  assert.equal(actions.proposeAckAction('qr kodu kaç piksel'), null);
+  assert.equal(actions.proposeAckAction('ana sayfada kaç görev var'), null);
+  assert.equal(actions.proposeAckAction('koleksiyonu aç')?.action.type, 'navigate');
+  assert.equal(actions.proposeAckAction('koleksiyonu aç')?.action.page, 'media');
 });

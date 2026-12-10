@@ -1,4 +1,5 @@
 import type { AckContext } from "./ackIntegration";
+import { encodeRelayEnvelope, formatSharedActionQuestion, parseSharedAiToolCall } from "../shared/aiActions";
 import type { AiMessage, AiModel, AiReply } from "./geminiClient";
 import { redactSecrets } from "./privacy";
 
@@ -18,7 +19,7 @@ export type RelayReplyPayload = {
 
 export type RelayQueryDeps = {
   hasKey: boolean;
-  collectContext: (query: string) => Promise<{ context: AckContext[] }>;
+  collectContext: (query: string, previousUserText?: string) => Promise<{ context: AckContext[] }>;
   sendMessage: (
     messages: AiMessage[],
     model: AiModel,
@@ -111,14 +112,29 @@ export async function executeRelayQuery(
 
   try {
     const lastText = messages[messages.length - 1]?.text ?? "";
-    const { context } = await deps.collectContext(lastText);
-    const reply = await deps.sendMessage(messages, modelChoice, context, false, []);
+    const prevUserText = [...messages.slice(0, -1)].reverse().find((m) => m.role === "user")?.text;
+    const { context } = await deps.collectContext(lastText, prevUserText);
+    const reply = await deps.sendMessage(messages, modelChoice, context, true, []);
     const cleanReply = redactSecrets((reply?.text ?? "").trim());
-    if (!cleanReply) {
+    const sharedAction =
+      reply?.action && typeof reply.action === "object"
+        ? parseSharedAiToolCall(
+            String((reply.action as { type?: unknown }).type ?? ""),
+            reply.action,
+          )
+        : null;
+    if (!cleanReply && !sharedAction) {
       await sendFailure("ACK AI yanıt üretemedi.");
       return;
     }
-    await deps.sendReply({ id: q.id, reply: cleanReply.slice(0, 20000) });
+    const payloadReply = sharedAction
+      ? encodeRelayEnvelope({
+          reply: cleanReply,
+          action: sharedAction,
+          question: formatSharedActionQuestion(sharedAction),
+        })
+      : cleanReply;
+    await deps.sendReply({ id: q.id, reply: payloadReply.slice(0, 20000) });
   } catch (err) {
     const msg =
       err instanceof Error

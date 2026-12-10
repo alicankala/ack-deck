@@ -120,6 +120,24 @@ fn route(operation: &str, body: &Value) -> Result<(&'static str, String), String
         "ai_reply" => ("POST", "ai/reply".into()),
         "ai_key_status" => ("GET", "ai/key".into()),
         "ai_key_clear" => ("DELETE", "ai/key".into()),
+        "ai_threads_list" => ("GET", "ai/threads".into()),
+        "ai_thread_upsert" | "ai_thread_delete" => {
+            let id = body
+                .get("id")
+                .and_then(Value::as_str)
+                .ok_or("Sohbet kimliği geçersiz.")?;
+            if !safe_id(id) {
+                return Err("Sohbet kimliği geçersiz.".into());
+            }
+            (
+                if operation == "ai_thread_upsert" {
+                    "PUT"
+                } else {
+                    "DELETE"
+                },
+                format!("ai/threads/{id}"),
+            )
+        }
         "deck_poll" => ("GET", "deck/poll".into()),
         "deck_state" => ("POST", "deck/state".into()),
         "sync" => (
@@ -177,7 +195,8 @@ pub(crate) async fn request(
         return Err("Telefon sahibi anahtarı ayarlanmamış.".into());
     }
     let serialized = body.to_string();
-    if serialized.len() > 65536 || (serialized.contains("AIza") || crate::privacy::unsafe_sync(&body)) || serialized.contains(&secret) {
+    let max_body = if path.starts_with("ai/threads/") { 262_144 } else { 65536 };
+    if serialized.len() > max_body || (serialized.contains("AIza") || crate::privacy::unsafe_sync(&body)) || serialized.contains(&secret) {
         return Err("Telefon isteği çok büyük veya gizli bilgi içeriyor.".into());
     }
     let client = reqwest::Client::builder()

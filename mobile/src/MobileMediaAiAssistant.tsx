@@ -227,7 +227,7 @@ export function MobileMediaAiAssistant({
         {/* MODE 2: Zevkime Göre Öner & MODE 3: Özel İstek */}
         {(activeMode === "recommend" || activeMode === "custom") && (
           <div>
-            {activeMode === "recommend" && (
+            {activeMode === "recommend" && (recs.length > 0 || !!errorMessage) && (
               <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", marginBottom: "10px", gap: "6px" }}>
                 <span className="mobile-media-muted" style={{ fontSize: "11px" }}>
                   {typeFilter === "all" ? "Tüm türlerde analiz:" : `${MEDIA_TYPE_LABELS[typeFilter]} analizi:`}
@@ -241,9 +241,7 @@ export function MobileMediaAiAssistant({
                 >
                   {loading
                     ? "..."
-                    : recs.length > 0
-                    ? `🔄 Yeniden ${typeFilter === "all" ? "Öner" : `${MEDIA_TYPE_LABELS[typeFilter]} Öner`}`
-                    : `✨ ${typeFilter === "all" ? "Zevkime Göre Öner" : `${MEDIA_TYPE_LABELS[typeFilter]} Öner`}`}
+                    : `🔄 Yeniden ${typeFilter === "all" ? "Öner" : `${MEDIA_TYPE_LABELS[typeFilter]} Öner`}`}
                 </button>
               </div>
             )}

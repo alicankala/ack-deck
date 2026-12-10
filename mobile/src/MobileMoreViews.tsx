@@ -48,6 +48,7 @@ type MobileMoreViewsProps = {
   onOpenSubscription: (sub: Subscription) => void;
   onDeleteSubscription: (row: CloudRecord) => void;
   onUpdateStudyReminder: (programId: string, leadMinutes: number | null) => void;
+  onToggleStudyBlock: (blockId: string, desiredStatus?: "attended" | "skipped") => void;
   onReorderNote: (id: string, direction: number) => Promise<void>;
   onSelectFile: (file: File | null) => void;
   onSendText: (kind: "text" | "link" | "ai_prompt", text: string) => Promise<boolean>;
@@ -92,6 +93,7 @@ export function MobileMoreViews({
   onCommit,
   onRefresh,
   onSaveMutation,
+  onToggleStudyBlock,
   onOpenForm,
   onNewTaskOnDay,
   onOpenSubscription,
@@ -215,6 +217,8 @@ export function MobileMoreViews({
           onUploadFile={onUploadFile}
           onToggleRecord={onToggleRecord}
           onCancelAudio={onCancelAudio}
+          onSaveMutation={onSaveMutation}
+          onToggleStudyBlock={onToggleStudyBlock}
           onNotice={onNotice}
           onError={onError}
         />

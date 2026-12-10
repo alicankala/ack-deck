@@ -215,26 +215,26 @@ export function MediaAiAssistant({ items, onAddItem, onUpdateItem, onClose }: Pr
           {/* MODE 2: RECOMMEND NEW BASED ON TASTE */}
           {activeMode === "recommend" && (
             <>
-              <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", marginBottom: "0.85rem", gap: "0.5rem", flexWrap: "wrap" }}>
-                <span style={{ fontSize: "0.84rem", color: "var(--app-secondary)" }}>
-                  {typeFilter === "all"
-                    ? "Tüm türlerdeki zevklerin analiz edilir:"
-                    : `${MEDIA_TYPE_LABELS[typeFilter]} türündeki zevklerin analiz edilir:`}
-                </span>
-                <button
-                  type="button"
-                  className="button button-primary"
-                  style={{ padding: "0.35rem 0.95rem", fontSize: "0.82rem", fontWeight: 650 }}
-                  onClick={() => void handleGetRecommendations()}
-                  disabled={loading}
-                >
-                  {loading
-                    ? "Analiz Ediliyor..."
-                    : recs.length > 0
-                    ? `🔄 Yeniden ${typeFilter === "all" ? "Öner" : `${MEDIA_TYPE_LABELS[typeFilter]} Öner`}`
-                    : `✨ ${typeFilter === "all" ? "Zevkime Göre Öner" : `${MEDIA_TYPE_LABELS[typeFilter]} Öner`}`}
-                </button>
-              </div>
+              {(recs.length > 0 || !!errorMessage) && (
+                <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", marginBottom: "0.85rem", gap: "0.5rem", flexWrap: "wrap" }}>
+                  <span style={{ fontSize: "0.84rem", color: "var(--app-secondary)" }}>
+                    {typeFilter === "all"
+                      ? "Tüm türlerdeki zevklerin analiz edildi:"
+                      : `${MEDIA_TYPE_LABELS[typeFilter]} türündeki zevklerin analiz edildi:`}
+                  </span>
+                  <button
+                    type="button"
+                    className="button button-primary"
+                    style={{ padding: "0.35rem 0.95rem", fontSize: "0.82rem", fontWeight: 650 }}
+                    onClick={() => void handleGetRecommendations()}
+                    disabled={loading}
+                  >
+                    {loading
+                      ? "Analiz Ediliyor..."
+                      : `🔄 Yeniden ${typeFilter === "all" ? "Öner" : `${MEDIA_TYPE_LABELS[typeFilter]} Öner`}`}
+                  </button>
+                </div>
+              )}
 
               {loading ? (
                 <div style={{ padding: "2.5rem", textAlign: "center", color: "#38bdf8" }}>

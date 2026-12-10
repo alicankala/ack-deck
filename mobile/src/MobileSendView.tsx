@@ -1,11 +1,11 @@
-import { useState, useSyncExternalStore, type Dispatch, type SetStateAction } from "react";
+import { useState, type Dispatch, type SetStateAction } from "react";
 import { MobileAiChat } from "./MobileAiChat";
 import { MobileDeckView } from "./MobileDeckView";
-import { getMobileAiSnapshot, subscribeMobileAi } from "./mobileAiClient";
 import { getMobileDevPreviewAiMessages, isDevPreviewEnabled } from "./devPreview";
 import { SendCard } from "./SendCard";
 import { api, type MobileState } from "./store";
 import { Icon } from "./Icon";
+import type { Mutation } from "../../shared/phone";
 
 export type MobileInboxItem = {
   id: string;
@@ -41,6 +41,8 @@ interface MobileSendViewProps {
   onUploadFile: (file: File | Blob, filename: string) => Promise<boolean>;
   onToggleRecord: () => void;
   onCancelAudio: () => void;
+  onSaveMutation?: (mutation: Mutation) => Promise<void>;
+  onToggleStudyBlock?: (blockId: string, desiredStatus?: "attended" | "skipped") => void;
   onNotice: (msg: string) => void;
   onError: (msg: string) => void;
 }
@@ -66,12 +68,13 @@ export function MobileSendView({
   onUploadFile,
   onToggleRecord,
   onCancelAudio,
+  onSaveMutation,
+  onToggleStudyBlock,
   onNotice,
   onError,
 }: MobileSendViewProps) {
   const [editingInboxId, setEditingInboxId] = useState<string | null>(null);
   const [editingInboxText, setEditingInboxText] = useState("");
-  const { cloudKeyConfigured } = useSyncExternalStore(subscribeMobileAi, getMobileAiSnapshot);
 
   async function internalSendText(kind: "text" | "link" | "ai_prompt", text: string): Promise<boolean> {
     if (onSendText) {
@@ -117,7 +120,7 @@ export function MobileSendView({
 
   return (
     <section
-      className="phone-send-view"
+      className={`phone-send-view${sendTab === "ai" ? " is-ai-tab" : ""}`}
       aria-label={sendTab === "deck" ? "Deck" : sendTab === "ai" ? "ACK AI" : "PC'ye Gönder"}
     >
       <div className="mobile-segmented-bar plan-toggle-bar">
@@ -144,33 +147,31 @@ export function MobileSendView({
         </button>
       </div>
 
-      <header className="notebook-heading">
-        <div>
-          <h1>{sendTab === "deck" ? "Deck" : sendTab === "ai" ? "ACK AI" : "PC'ye Gönder"}</h1>
-          <p>
-            {sendTab === "deck"
-              ? online
-                ? "PC kumandası · Medya & Güç"
-                : "PC çevrimdışı · Açılınca aktif olur"
-              : sendTab === "ai"
-              ? cloudKeyConfigured || online
-                ? "Sohbete hazır"
-                : "Masaüstünden Gemini anahtarı ekle"
-              : online
-              ? "PC bağlı · Anında iletilir"
-              : "PC çevrimdışı · Açılınca iletilir"}
-          </p>
-        </div>
-        <button
-          type="button"
-          className="settings-open-btn"
-          onClick={onOpenSettings}
-          title="Ayarlar"
-        >
-          <Icon name="settings" size={17} />
-          <span>Ayarlar</span>
-        </button>
-      </header>
+      {sendTab !== "ai" && (
+        <header className="notebook-heading">
+          <div>
+            <h1>{sendTab === "deck" ? "Deck" : "PC'ye Gönder"}</h1>
+            <p>
+              {sendTab === "deck"
+                ? online
+                  ? "PC kumandası · Medya & Güç"
+                  : "PC çevrimdışı · Açılınca aktif olur"
+                : online
+                ? "PC bağlı · Anında iletilir"
+                : "PC çevrimdışı · Açılınca iletilir"}
+            </p>
+          </div>
+          <button
+            type="button"
+            className="settings-open-btn"
+            onClick={onOpenSettings}
+            title="Ayarlar"
+          >
+            <Icon name="settings" size={17} />
+            <span>Ayarlar</span>
+          </button>
+        </header>
+      )}
 
       {sendTab === "deck" ? (
         <MobileDeckView
@@ -183,6 +184,8 @@ export function MobileSendView({
         <MobileAiChat
           state={state}
           online={online}
+          onSaveMutation={onSaveMutation}
+          onToggleStudyBlock={onToggleStudyBlock}
           onNotice={onNotice}
           onError={onError}
           previewMessages={isDevPreviewEnabled() ? getMobileDevPreviewAiMessages() : undefined}

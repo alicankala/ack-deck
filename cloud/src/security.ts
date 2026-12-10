@@ -24,9 +24,9 @@ export async function boundedBytes(request: Request, max = 65536): Promise<Uint8
   try { while (true) { const { done, value } = await reader.read(); if (done) break; length += value.byteLength; if (length > max) { await reader.cancel(); throw new ApiError(413, max === MAX_ATTACHMENT ? "Dosya en fazla 10 MB olabilir." : "İstek çok büyük."); } chunks.push(value); } } finally { reader.releaseLock(); }
   const data = new Uint8Array(length); let offset = 0; for (const chunk of chunks) { data.set(chunk, offset); offset += chunk.byteLength; } return data;
 }
-export async function jsonBody(request: Request): Promise<unknown> {
+export async function jsonBody(request: Request, max = 65536): Promise<unknown> {
   if (request.headers.get("content-type")?.split(";")[0] !== "application/json") throw new ApiError(415, "İstek biçimi desteklenmiyor.");
-  try { return JSON.parse(new TextDecoder().decode(await boundedBytes(request))); } catch (error) { if (error instanceof ApiError) throw error; throw new ApiError(400, "İstek okunamadı."); }
+  try { return JSON.parse(new TextDecoder().decode(await boundedBytes(request, max))); } catch (error) { if (error instanceof ApiError) throw error; throw new ApiError(400, "İstek okunamadı."); }
 }
 export function secure(response: Response, api = true) {
   const result = new Response(response.body, response);

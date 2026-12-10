@@ -315,7 +315,7 @@ function App() {
             try {
               await executeRelayQuery(q, {
                 hasKey,
-                collectContext: collectAckContext,
+                collectContext: (query, previousUserText) => collectAckContext(query, undefined, previousUserText),
                 sendMessage: sendGeminiMessage,
                 sendReply: (payload) => phoneRequest("ai_reply", payload),
               });
@@ -448,13 +448,13 @@ function App() {
   return (
     <>
       <div className="desktop-window-container">
-        <div className="app-shell" inert={restoring}>
+        <div className={`app-shell${page === "ai" ? " is-ai-page" : ""}`} inert={restoring}>
           <Sidebar activePage={page} onNavigate={setPage} />
           <div className="main-column">
             <TitleBar />
-            <main className={"main-content " + (page === "home" ? "dashboard-main" : "")}>
+            <main className={"main-content " + (page === "home" ? "dashboard-main" : page === "ai" ? "ai-main" : "")}>
               {(desktopInitialized.current || desktop.visible) && (
-                <div key={`${page}-${route.serial}`} style={{ height: page === "ai" ? "100%" : undefined }}>
+                <div key={`${page}-${route.serial}`}>
                   <Suspense fallback={pageFallback}>
                     {pageViews[page] ?? pageViews.home}
                   </Suspense>

@@ -238,8 +238,18 @@ export function proposeAckAction(text: string, now = new Date()): AckProposal | 
   const capture=parseSmartCapture(text,loadProjectSnapshot().entries,now);
   if(capture){const {kind,...fields}=capture;return prepareAckProposal(kind==="note"?{type:"create_note",...fields}:{type:"create_task",...fields});}
   const nextStep=text.match(/^(.+?)\s+projesinin\s+sıradaki\s+adımını\s*(?:değiştir|yap)\s*:\s*(.+)$/iu);if(nextStep){const matches=loadProjectSnapshot().entries.filter(p=>normalizeSearch(p.name)===normalizeSearch(nextStep[1]));if(matches.length===1)return prepareAckProposal({type:"update_project",projectId:matches[0].id,nextStep:nextStep[2]});}
-  const nav: [RegExp, RoutePage][] = [[/\bqr\b.*(?:ac|git)/, "qr"], [/notlara git/, "notes"], [/koleksiyon.*(?:ac|git)/, "media"], [/ayarlari ac|ayarlara git/, "settings"], [/arsivi ac|arsive git/, "archive"], [/gorevlere git/, "tasks"], [/haftalik plan.*(?:ac|git)|takvim.*(?:ac|git)/, "calendar"], [/ana sayfa.*(?:ac|git)/, "home"]];
-  for (const [pattern, page] of nav) if (pattern.test(normalized)) return prepareAckProposal({ type: "navigate", page });
+  const navText = normalized.replace(/[’'.!?]/g, "").replace(/\s+/g, " ").trim();
+  const nav: [RegExp, RoutePage][] = [
+    [/^(?:lutfen )?qr(?: aracini| sayfasini| kodunu)? (?:ac|git)(?: lutfen)?$/, "qr"],
+    [/^(?:lutfen )?notlar(?:a|i)?(?: sayfasin[ai])? (?:ac|git)(?: lutfen)?$/, "notes"],
+    [/^(?:lutfen )?koleksiyon(?:a|u)?(?: sayfasin[ai])? (?:ac|git)(?: lutfen)?$/, "media"],
+    [/^(?:lutfen )?ayarlar(?:a|i)?(?: sayfasin[ai])? (?:ac|git)(?: lutfen)?$/, "settings"],
+    [/^(?:lutfen )?arsiv(?:e|i)?(?: sayfasin[ai])? (?:ac|git)(?: lutfen)?$/, "archive"],
+    [/^(?:lutfen )?gorevler(?:e|i)?(?: sayfasin[ai])? (?:ac|git)(?: lutfen)?$/, "tasks"],
+    [/^(?:lutfen )?(?:haftalik plan(?:a|i)?|takvim(?:e|i)?)(?: sayfasin[ai])? (?:ac|git)(?: lutfen)?$/, "calendar"],
+    [/^(?:lutfen )?ana sayfa(?:ya|yi)? (?:ac|git)(?: lutfen)?$/, "home"],
+  ];
+  for (const [pattern, page] of nav) if (pattern.test(navText)) return prepareAckProposal({ type: "navigate", page });
   if (/internetimi test et|hiz testini baslat|hiz testi baslat/.test(normalized)) return prepareAckProposal({ type: "start_speed_test" });
   if (/\bac\b|acar misin/.test(normalized)) {
     if (!/\bproje/.test(normalized)) {

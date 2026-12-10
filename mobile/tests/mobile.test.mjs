@@ -221,12 +221,39 @@ function mountMobileAiChat({ apiImpl }) {
     encodeURIComponent,
   };
 
+  const aiActionsExports = {};
+  runInNewContext(transpile('../../shared/aiActions.ts'), {
+    ...sandboxGlobals,
+    exports: aiActionsExports,
+    require: (id) => {
+      throw new Error('Unexpected import in aiActions: ' + id);
+    },
+  });
+
+  const aiActionCardExports = {};
+  runInNewContext(transpile('../../shared/AiActionCard.tsx'), {
+    ...sandboxGlobals,
+    exports: aiActionCardExports,
+    require: (id) => {
+      if (id === 'react') return hooks;
+      if (id === './aiActions') return aiActionsExports;
+      if (id.endsWith('.css')) return {};
+      throw new Error('Unexpected import in AiActionCard: ' + id);
+    },
+  });
+
   const aiClientExports = {};
   runInNewContext(transpile('../src/mobileAiClient.ts'), {
     ...sandboxGlobals,
     exports: aiClientExports,
     require: (id) => {
       if (id === './store') return storeMock;
+      if (id === '../../shared/aiActions') return aiActionsExports;
+      if (id === '../../shared/aiThreads') {
+        const exp = {};
+        runInNewContext(transpile('../../shared/aiThreads.ts'), { ...sandboxGlobals, exports: exp });
+        return exp;
+      }
       throw new Error('Unexpected import in mobileAiClient: ' + id);
     },
   });
@@ -260,6 +287,9 @@ function mountMobileAiChat({ apiImpl }) {
       if (id === './store') return storeMock;
       if (id === './mobileAiClient') return aiClientExports;
       if (id === './MobileMarkdown') return mdExports;
+      if (id === './MobileAiHistoryDrawer') return { MobileAiHistoryDrawer: () => null };
+      if (id === '../../shared/AiActionCard') return aiActionCardExports;
+      if (id === './mobileAiExecutor') return { executeMobileAiAction: async () => 'Uygulandı.' };
       throw new Error('Unexpected import: ' + id);
     },
   });
@@ -1013,13 +1043,14 @@ test('Task 9 Part B: MobileAiChat removes phone-side api/ai/key forms and shows 
     apiImpl: async (_state, path) => {
       calls.push(path);
       if (path === 'ai/status') return { configured: true };
+      if (path === 'ai/threads') return { threads: [] };
       throw new Error('Unexpected call: ' + path);
     },
   });
   chat.render();
   await new Promise((r) => setImmediate(r));
   chat.render();
-  assert.deepEqual(calls, ['ai/status']);
+  assert.deepEqual(calls, ['ai/status', 'ai/threads']);
 });
 
 test('Task 9 Fix Round 1: media-ai.css drawers, dropdowns, topbar badges, and surfaces use semantic light-theme tokens', () => {
@@ -1380,7 +1411,8 @@ test('mobile ACK AI uses model-aware timeouts, shared cloud/relay client, markdo
   assert.match(chatSrc, /<MobileMarkdown text=\{m\.text\}/);
   assert.match(chatSrc, /Tekrar Dene/);
   assert.match(chatSrc, /Ayarlar › Bağlantılar › ACK AI/);
-  assert.match(sendViewSrc, /Sohbete hazır/);
+  assert.match(sendViewSrc, /is-ai-tab/);
+  assert.match(sendViewSrc, /<MobileAiChat/);
   assert.match(mediaAiSrc, /sendMobileAiPrompt\(/);
   assert.match(companionSrc, /provisionMobileAi/);
   assert.match(settingsSrc, /provisionMobileAi/);
