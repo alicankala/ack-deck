@@ -1,6 +1,7 @@
 import { useEffect, useRef, useState, type FormEvent } from "react";
 import { loadPrayerConfig, savePrayerConfig, shouldApplyRemotePrayerConfig, type PrayerTimesConfig } from "../../shared/prayerTimes";
 import { migrateLegacyMobileStorage } from "./mobileAppHelpers";
+import { runMobilePostSyncRefresh } from "./mobileRefresh";
 import type { MobileInboxItem } from "./MobileSendView";
 import { buildDevPreviewState, isDevPreviewEnabled } from "./devPreview";
 import { api, consumePrefetchedState, emptyState, isAuthRevokedError, json, peekCachedState, readState, saveState, synchronize, type MobileState } from "./store";
@@ -89,9 +90,6 @@ export function useMobileSync({ stopRecordingRef, isLocked, setIsLocked }: UseMo
     if (!silent) {
       setBusy(true);
       setError("");
-      if (typeof window !== "undefined") {
-        window.dispatchEvent(new Event("ack-dorm-menu-refresh"));
-      }
     }
     const startTime = Date.now();
     const reminderVersionAtStart = studyRemindersVersionRef.current;
@@ -138,6 +136,7 @@ export function useMobileSync({ stopRecordingRef, isLocked, setIsLocked }: UseMo
         }
       }
       if (!silent) {
+        await runMobilePostSyncRefresh(next, startTime);
         const elapsed = Date.now() - startTime;
         if (elapsed < 350) await new Promise((r) => setTimeout(r, 350 - elapsed));
         setNotice(next.conflicts.length ? "Eşitleme çakışması var; iki sürüm de korundu." : "Eşitlendi");

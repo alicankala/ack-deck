@@ -1022,11 +1022,13 @@ test('Task 9 Part B: Mobile settings, media, and SendCard remove dark-only inlin
     '\n' +
     readFileSync(new URL('../src/styles/mobile-ai.css', import.meta.url), 'utf8') +
     '\n' +
+    readFileSync(new URL('../src/styles/mobile-ai-drawer.css', import.meta.url), 'utf8') +
+    '\n' +
     readFileSync(new URL('../src/styles/mobile-media-list.css', import.meta.url), 'utf8');
   assert.doesNotMatch(mediaAiCss, /--app-text-muted/);
   assert.match(mediaAiCss, /\.mobile-media-row-title\s*\{[^}]*var\(--app-text\)/);
   assert.match(mediaAiCss, /\.mobile-ai-history-item-title\s*\{[^}]*var\(--app-text\)/);
-  assert.match(mediaAiCss, /\.mobile-ai-key-drawer\s*\{[^}]*var\(--app-(control|surface-elevated)/);
+  assert.match(mediaAiCss, /\.mobile-ai-history-drawer\s*\{[^}]*var\(--app-(control|surface-elevated)/);
 });
 
 test('Task 9 Part B: MobileAiChat removes phone-side api/ai/key forms and shows compact hint only when unconfigured and offline', async () => {
@@ -1058,6 +1060,8 @@ test('Task 9 Fix Round 1: media-ai.css drawers, dropdowns, topbar badges, and su
     readFileSync(new URL('../src/styles/mobile-media-filters.css', import.meta.url), 'utf8') +
     '\n' +
     readFileSync(new URL('../src/styles/mobile-ai.css', import.meta.url), 'utf8') +
+    '\n' +
+    readFileSync(new URL('../src/styles/mobile-ai-drawer.css', import.meta.url), 'utf8') +
     '\n' +
     readFileSync(new URL('../src/styles/mobile-media-list.css', import.meta.url), 'utf8');
 

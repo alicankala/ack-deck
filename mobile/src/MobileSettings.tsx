@@ -7,7 +7,7 @@ import {
   type PrayerTimesConfig,
 } from "../../shared/prayerTimes";
 import { api, emptyState, json, type MobileState } from "./store";
-import { enablePush } from "./push";
+import { disablePush, enablePush } from "./push";
 import {
   loadSecurityConfig,
   saveSecurityConfig,
@@ -54,6 +54,7 @@ export function MobileSettings({
   const [pinDraft2, setPinDraft2] = useState("");
   const [pinError, setPinError] = useState("");
   const [isSavingPin, setIsSavingPin] = useState(false);
+  const [pushBusy, setPushBusy] = useState(false);
   const [bioSupported, setBioSupported] = useState(false);
 
   useEffect(() => {
@@ -178,153 +179,163 @@ export function MobileSettings({
     onNotice(minutes > 0 ? `Vaktin ${minutes} dakika öncesinde hatırlatılacak.` : "Vakit öncesi hatırlatma kapatıldı.");
   }
 
+  async function handleTogglePush(nextEnabled: boolean) {
+    if (pushBusy || busy) return;
+    setPushBusy(true);
+    try {
+      if (nextEnabled) {
+        await enablePush(state);
+        setPush(true);
+        onNotice("Bildirimler açıldı.");
+      } else {
+        await disablePush(state);
+        setPush(false);
+        onNotice("Bildirimler kapatıldı.");
+      }
+    } catch (e) {
+      onError(e instanceof Error ? e.message : nextEnabled ? "Bildirim açılamadı." : "Bildirim kapatılamadı.");
+    } finally {
+      setPushBusy(false);
+    }
+  }
+
   return (
     <div className="mobile-settings-page">
       <div className="settings-header-bar">
         <h2>Ayarlar</h2>
-        <button type="button" className="back-to-send-btn" onClick={onBack} aria-label="Gönder'e Dön">
-          <Icon name="back" size={18} />
-          <span>Gönder'e Dön</span>
+        <button type="button" className="back-to-send-btn" onClick={onBack} aria-label="Geri">
+          <Icon name="back" size={16} />
+          <span>Geri</span>
         </button>
       </div>
 
-      {/* 1. Görünüm & Tema */}
-      <section className="settings-card">
-        <div className="settings-card-head">
-          <Icon name="spark" size={20} />
-          <h3>Görünüm & Tema</h3>
-        </div>
-        <div className="settings-row theme-selector-row">
-          <span>Tema Tercihi</span>
-          <div className="theme-toggle-group">
-            <button
-              type="button"
-              className={`theme-btn ${theme === "dark" ? "is-active" : ""}`}
-              onClick={() => setTheme("dark")}
-            >
-              🌙 Koyu
-            </button>
-            <button
-              type="button"
-              className={`theme-btn ${theme === "light" ? "is-active" : ""}`}
-              onClick={() => setTheme("light")}
-            >
-              ☀️ Açık
-            </button>
-          </div>
-        </div>
-      </section>
-
-      {/* 2. Hava Durumu, Namaz Vakitleri & Konum */}
-      <section className="settings-card">
-        <div className="settings-card-head">
-          <Icon name="clock" size={20} />
-          <h3>Hava Durumu & Namaz Konumu</h3>
-        </div>
-        <div className="settings-row">
-          <label htmlFor="city-select">Şehir / Konum</label>
-          <select
-            id="city-select"
-            className="settings-select"
-            value={prayerConfig.city}
-            onChange={e => handleCityChange(e.target.value)}
-          >
-            {cities.map(c => (
-              <option key={c.city} value={c.city}>
-                {c.city}
-              </option>
-            ))}
-          </select>
-        </div>
-        <div className="settings-row">
-          <span>Vaktinde Bildirim Gönder</span>
-          <label className="settings-switch">
-            <input
-              type="checkbox"
-              checked={prayerConfig.notifyAtTime}
-              onChange={e => handleNotifyAtTimeChange(e.target.checked)}
-            />
-            <span className="slider" />
-          </label>
-        </div>
-        <div className="settings-row">
-          <label htmlFor="before-min-select">Vakit Öncesi Hatırlatma</label>
-          <select
-            id="before-min-select"
-            className="settings-select"
-            value={prayerConfig.notifyBeforeMinutes}
-            onChange={e => handleBeforeMinutesChange(Number(e.target.value))}
-          >
-            <option value={0}>Kapalı</option>
-            <option value={5}>5 dakika önce</option>
-            <option value={10}>10 dakika önce</option>
-            <option value={15}>15 dakika önce</option>
-            <option value={20}>20 dakika önce</option>
-            <option value={30}>30 dakika önce</option>
-            <option value={45}>45 dakika önce</option>
-          </select>
-        </div>
-        <p className="settings-hint">
-          Vakitler Hanefi mezhebine göre Diyanet İşleri Başkanlığı takvimiyle tam uyumludur.
-        </p>
-      </section>
-
-      {/* 3. Push Bildirimleri */}
-      <section className="settings-card">
-        <div className="settings-card-head">
-          <Icon name="checkCircle" size={20} />
-          <h3>Bildirimler</h3>
-        </div>
-        <div className="settings-row">
-          <div>
-            <strong>Web Push Bildirimleri</strong>
-            <p className="settings-hint">Vakitler ve hatırlatmalar kilit ekranında gösterilir.</p>
-          </div>
-          {push ? (
-            <span className="settings-badge success">Açık</span>
-          ) : (
-            <button
-              type="button"
-              className="primary-action-sm"
-              disabled={busy}
-              onClick={() => {
-                void enablePush(state)
-                  .then(() => {
-                    setPush(true);
-                    onNotice("Bildirimler başarıyla açıldı.");
-                  })
-                  .catch(e => onError(e instanceof Error ? e.message : "Bildirim açılamadı."));
-              }}
-            >
-              Aç
-            </button>
-          )}
-        </div>
-      </section>
-
-      {/* 4. Güvenlik & Kilit (Face ID / Şifre) */}
-      <section className="settings-card">
-        <div className="settings-card-head">
-          <span style={{ fontSize: "1.2rem", lineHeight: 1 }} aria-hidden="true">🔒</span>
-          <h3>Uygulama Kilidi & Face ID</h3>
-        </div>
-
-        <div className="settings-row">
-          <div>
-            <strong>Kilit Koruması (PIN / Şifre)</strong>
-            <p className="settings-hint">
-              {securityConfig.enabled
-                ? securityConfig.biometricsEnabled
-                  ? "Aktif (Face ID + Şifre)"
-                  : "Aktif (Yalnızca Şifre)"
-                : "Kapalı (Uygulama doğrudan açılır)"}
-            </p>
-          </div>
-          {securityConfig.enabled ? (
-            <div style={{ display: "flex", gap: "6px" }}>
+      {/* 1. Görünüm */}
+      <div className="settings-group">
+        <span className="settings-group-label">Görünüm</span>
+        <section className="settings-card">
+          <div className="settings-row">
+            <div className="settings-row-text">
+              <span className="settings-row-title">Tema</span>
+            </div>
+            <div className="theme-toggle-group">
               <button
                 type="button"
-                className="secondary-action-sm"
+                className={`theme-btn ${theme === "dark" ? "is-active" : ""}`}
+                onClick={() => setTheme("dark")}
+              >
+                🌙 Koyu
+              </button>
+              <button
+                type="button"
+                className={`theme-btn ${theme === "light" ? "is-active" : ""}`}
+                onClick={() => setTheme("light")}
+              >
+                ☀️ Açık
+              </button>
+            </div>
+          </div>
+        </section>
+      </div>
+
+      {/* 2. Konum & Namaz */}
+      <div className="settings-group">
+        <span className="settings-group-label">Konum & Namaz</span>
+        <section className="settings-card">
+          <div className="settings-row">
+            <label htmlFor="city-select" className="settings-row-title">Şehir</label>
+            <select
+              id="city-select"
+              className="settings-select"
+              value={prayerConfig.city}
+              onChange={e => handleCityChange(e.target.value)}
+            >
+              {cities.map(c => (
+                <option key={c.city} value={c.city}>
+                  {c.city}
+                </option>
+              ))}
+            </select>
+          </div>
+          <div className="settings-row">
+            <div className="settings-row-text">
+              <span className="settings-row-title">Vaktinde Bildirim</span>
+            </div>
+            <label className="settings-switch">
+              <input
+                type="checkbox"
+                checked={prayerConfig.notifyAtTime}
+                onChange={e => handleNotifyAtTimeChange(e.target.checked)}
+              />
+              <span className="slider" />
+            </label>
+          </div>
+          <div className="settings-row">
+            <label htmlFor="before-min-select" className="settings-row-title">Vakit Öncesi</label>
+            <select
+              id="before-min-select"
+              className="settings-select"
+              value={prayerConfig.notifyBeforeMinutes}
+              onChange={e => handleBeforeMinutesChange(Number(e.target.value))}
+            >
+              <option value={0}>Kapalı</option>
+              <option value={5}>5 dk önce</option>
+              <option value={10}>10 dk önce</option>
+              <option value={15}>15 dk önce</option>
+              <option value={20}>20 dk önce</option>
+              <option value={30}>30 dk önce</option>
+              <option value={45}>45 dk önce</option>
+            </select>
+          </div>
+        </section>
+        <p className="settings-group-note">
+          Diyanet İşleri Başkanlığı · Hanefi takvimiyle uyumludur.
+        </p>
+      </div>
+
+      {/* 3. Bildirimler */}
+      <div className="settings-group">
+        <span className="settings-group-label">Bildirimler</span>
+        <section className="settings-card">
+          <div className="settings-row">
+            <div className="settings-row-text">
+              <span className="settings-row-title">Push Bildirimleri</span>
+              <span className="settings-row-sub">Vakitler ve hatırlatmalar kilit ekranında gösterilir.</span>
+            </div>
+            <label className="settings-switch">
+              <input
+                type="checkbox"
+                checked={push}
+                disabled={busy || pushBusy}
+                aria-label="Push Bildirimleri"
+                onChange={e => void handleTogglePush(e.target.checked)}
+              />
+              <span className="slider" />
+            </label>
+          </div>
+        </section>
+      </div>
+
+      {/* 4. Güvenlik & Kilit */}
+      <div className="settings-group">
+        <span className="settings-group-label">Güvenlik & Kilit</span>
+        <section className="settings-card">
+          <div className="settings-row">
+            <div className="settings-row-text">
+              <span className="settings-row-title">Uygulama Kilidi</span>
+              <span className="settings-row-sub">
+                {securityConfig.enabled
+                  ? securityConfig.biometricsEnabled
+                    ? "Aktif · Face ID + Şifre"
+                    : "Aktif · Yalnızca Şifre"
+                  : "Kapalı · Uygulama doğrudan açılır"}
+              </span>
+            </div>
+            {securityConfig.enabled ? (
+              <span className="settings-badge success">Aktif</span>
+            ) : (
+              <button
+                type="button"
+                className="primary-action-sm"
                 onClick={() => {
                   setPinDraft1("");
                   setPinDraft2("");
@@ -332,77 +343,82 @@ export function MobileSettings({
                   setShowPinModal(true);
                 }}
               >
-                Değiştir
+                Aç
               </button>
-              <button
-                type="button"
-                className="danger-action-sm"
-                onClick={handleDisableSecurity}
-              >
-                Kaldır
-              </button>
-            </div>
-          ) : (
-            <button
-              type="button"
-              className="primary-action-sm"
-              onClick={() => {
-                setPinDraft1("");
-                setPinDraft2("");
-                setPinError("");
-                setShowPinModal(true);
-              }}
-            >
-              Kilitle
-            </button>
-          )}
-        </div>
+            )}
+          </div>
 
-        {securityConfig.enabled && (
-          <>
-            <div className="settings-row">
-              <div>
-                <strong>Face ID / Touch ID ile Aç</strong>
-                <p className="settings-hint">
-                  {bioSupported
-                    ? "Cihazınızın biyometrik sensörüyle anında kilit açın."
-                    : "Bu cihazda Face ID / Biyometri desteği bulunmuyor."}
-                </p>
+          {securityConfig.enabled && (
+            <>
+              <div className="settings-row">
+                <div className="settings-row-text">
+                  <span className="settings-row-title">Face ID / Touch ID ile Aç</span>
+                  <span className="settings-row-sub">
+                    {bioSupported
+                      ? "Cihaz biyometrisiyle hızlı kilit aç"
+                      : "Bu cihazda biyometri desteği yok"}
+                  </span>
+                </div>
+                <label className="settings-switch">
+                  <input
+                    type="checkbox"
+                    checked={securityConfig.biometricsEnabled}
+                    disabled={!bioSupported}
+                    aria-label="Face ID / Touch ID ile Aç"
+                    onChange={() => void handleToggleFaceId()}
+                  />
+                  <span className="slider" />
+                </label>
               </div>
-              <button
-                type="button"
-                className={securityConfig.biometricsEnabled ? "primary-action-sm active-bio-btn" : "secondary-action-sm"}
-                disabled={!bioSupported}
-                onClick={() => void handleToggleFaceId()}
-              >
-                {securityConfig.biometricsEnabled ? "✓ Açık" : "Etkinleştir"}
-              </button>
-            </div>
 
-            <div className="settings-select-group">
-              <label htmlFor="autolock-select">Otomatik Kilitleme Zamanı</label>
-              <select
-                id="autolock-select"
-                value={securityConfig.autoLockTimeoutSeconds}
-                onChange={e => {
-                  const sec = Number(e.target.value);
-                  saveSecurityConfig({ ...securityConfig, autoLockTimeoutSeconds: sec });
-                  onNotice(
-                    sec === 0
-                      ? "Uygulamadan çıkıldığında hemen kilitlenecek."
-                      : `${sec / 60} dakika sonra kilitlenecek.`
-                  );
-                }}
-              >
-                <option value={0}>Hemen (Arka plana geçtiğinde)</option>
-                <option value={60}>1 dakika sonra</option>
-                <option value={300}>5 dakika sonra</option>
-                <option value={900}>15 dakika sonra</option>
-              </select>
-            </div>
-          </>
-        )}
-      </section>
+              <div className="settings-row">
+                <label htmlFor="autolock-select" className="settings-row-title">Otomatik Kilitleme</label>
+                <select
+                  id="autolock-select"
+                  className="settings-select"
+                  value={securityConfig.autoLockTimeoutSeconds}
+                  onChange={e => {
+                    const sec = Number(e.target.value);
+                    saveSecurityConfig({ ...securityConfig, autoLockTimeoutSeconds: sec });
+                    onNotice(
+                      sec === 0
+                        ? "Uygulamadan çıkıldığında hemen kilitlenecek."
+                        : `${sec / 60} dakika sonra kilitlenecek.`
+                    );
+                  }}
+                >
+                  <option value={0}>Hemen</option>
+                  <option value={60}>1 dk sonra</option>
+                  <option value={300}>5 dk sonra</option>
+                  <option value={900}>15 dk sonra</option>
+                </select>
+              </div>
+
+              <div className="settings-lock-actions">
+                <button
+                  type="button"
+                  className="settings-action-btn"
+                  onClick={() => {
+                    setPinDraft1("");
+                    setPinDraft2("");
+                    setPinError("");
+                    setShowPinModal(true);
+                  }}
+                >
+                  Şifre Değiştir
+                </button>
+                <button
+                  type="button"
+                  className="settings-action-btn is-danger"
+                  onClick={handleDisableSecurity}
+                >
+                  Kilidi Kaldır
+                </button>
+              </div>
+            </>
+          )}
+        </section>
+      </div>
 
       {/* PIN Kurulum / Değiştirme Modalı */}
       {showPinModal && (
@@ -518,42 +534,44 @@ export function MobileSettings({
       )}
 
 
-      {/* 6. Tehlikeli Alan */}
-      <section className="settings-card danger-zone">
-        <h3>Eşleşmeyi Sonlandır</h3>
-        <p className="settings-hint">
-          Bu cihazın bilgisayarınızla olan bağlantısı kesilir. Görev ve notlarınız silinmez.
-        </p>
-        <button
-          type="button"
-          className="disconnect-button"
-          disabled={busy}
-          onClick={() => {
-            const msg = state.queue.length
-              ? `Henüz eşitlenmemiş ${state.queue.length} değişiklik var. Yine de bu telefonun bağlantısı kesilsin mi?`
-              : "Bu telefonun masaüstüyle bağlantısı kesilsin mi?";
-            if (confirm(msg)) {
-              void (async () => {
-                try {
-                  const me = await api<{ id: string }>(state, "me");
-                  await api(state, "revoke", json({ deviceId: me.id }));
-                } catch {
-                  // Token zaten geçersiz (401) veya çevrimdışıysa da yerel oturum sıfırlanır.
-                }
-                try {
-                  const registration = await navigator.serviceWorker?.getRegistration?.();
-                  await (await registration?.pushManager?.getSubscription())?.unsubscribe();
-                } catch {}
-                disableSecurity();
-                resetFailedAttempts();
-                await commit(emptyState());
-              })().catch(e => onError(e instanceof Error ? e.message : "Bağlantı kesilemedi."));
-            }
-          }}
-        >
-          Cihaz Bağlantısını Kes
-        </button>
-      </section>
+      {/* 5. Bağlantı */}
+      <div className="settings-group">
+        <span className="settings-group-label">Bağlantı</span>
+        <section className="settings-card danger-zone">
+          <p className="settings-hint">
+            Bu cihazın bilgisayar bağlantısı kesilir; görev ve notların silinmez.
+          </p>
+          <button
+            type="button"
+            className="disconnect-button"
+            disabled={busy}
+            onClick={() => {
+              const msg = state.queue.length
+                ? `Henüz eşitlenmemiş ${state.queue.length} değişiklik var. Yine de bu telefonun bağlantısı kesilsin mi?`
+                : "Bu telefonun masaüstüyle bağlantısı kesilsin mi?";
+              if (confirm(msg)) {
+                void (async () => {
+                  try {
+                    const me = await api<{ id: string }>(state, "me");
+                    await api(state, "revoke", json({ deviceId: me.id }));
+                  } catch {
+                    // Token zaten geçersiz (401) veya çevrimdışıysa da yerel oturum sıfırlanır.
+                  }
+                  try {
+                    const registration = await navigator.serviceWorker?.getRegistration?.();
+                    await (await registration?.pushManager?.getSubscription())?.unsubscribe();
+                  } catch {}
+                  disableSecurity();
+                  resetFailedAttempts();
+                  await commit(emptyState());
+                })().catch(e => onError(e instanceof Error ? e.message : "Bağlantı kesilemedi."));
+              }
+            }}
+          >
+            Cihaz Bağlantısını Kes
+          </button>
+        </section>
+      </div>
     </div>
   );
 }

@@ -271,10 +271,17 @@ export default function MobileApp({
     notesCount,
   } = deriveMobileAppData(state.records);
 
+  const isAiPage = page === "send" && sendTab === "ai";
+
   return (
-    <main className={"mobile-app " + (page==="notes" && notesTab==="notes" ? "notes-page" : "")}>
+    <main className={"mobile-app " + (page==="notes" && notesTab==="notes" ? "notes-page" : "") + (isAiPage ? " ai-page" : "")}>
       <div className="mobile-content" inert={!!form || !!subscriptionDraft}>
-        <MobileAppHeader online={online} busy={busy} onRefresh={() => void refresh()} />
+        <MobileAppHeader
+          online={online}
+          busy={busy}
+          onRefresh={() => void refresh()}
+          onOpenSettings={() => changePage("settings")}
+        />
         {error && <p role="alert" className="error">{error}</p>}
 
         {(page === "today" || page === "tasks") && (

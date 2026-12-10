@@ -451,7 +451,7 @@ function App() {
         <div className={`app-shell${page === "ai" ? " is-ai-page" : ""}`} inert={restoring}>
           <Sidebar activePage={page} onNavigate={setPage} />
           <div className="main-column">
-            <TitleBar />
+            <TitleBar onNotice={setNotice} />
             <main className={"main-content " + (page === "home" ? "dashboard-main" : page === "ai" ? "ai-main" : "")}>
               {(desktopInitialized.current || desktop.visible) && (
                 <div key={`${page}-${route.serial}`}>

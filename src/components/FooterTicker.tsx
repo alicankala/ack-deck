@@ -1,4 +1,5 @@
 import { useEffect, useRef, useState } from "react";
+import { DESKTOP_WIDGETS_REFRESH_EVENT, type DesktopRefreshDetail } from "../desktopRefresh";
 import {
   MARKET_RATE_DEFS,
   formatMarketRateCompact,
@@ -186,15 +187,17 @@ export function FooterTicker({ hidePomodoro = false }: { hidePomodoro?: boolean 
 
   useEffect(() => {
     let active = true;
-    async function refresh() {
-      const memFresh = rateCache && Date.now() - rateCache.at < RATES_REFRESH_MS;
-      const stored = loadMarketRatesCache();
-      if (memFresh && isMarketRatesFresh(stored)) {
-        if (active) setRates(rateCache!.data);
-        return;
+    async function refresh(force = false) {
+      if (!force) {
+        const memFresh = rateCache && Date.now() - rateCache.at < RATES_REFRESH_MS;
+        const stored = loadMarketRatesCache();
+        if (memFresh && isMarketRatesFresh(stored)) {
+          if (active) setRates(rateCache!.data);
+          return;
+        }
       }
       try {
-        const data = await fetchRates();
+        const data = await fetchRates(force ? { force: true } : undefined);
         if (active) {
           rateCache = { data, at: Date.now() };
           setRates(data);
@@ -212,16 +215,22 @@ export function FooterTicker({ hidePomodoro = false }: { hidePomodoro?: boolean 
         void refresh();
       }
     };
+    const onForceRefresh = (event: Event) => {
+      const task = refresh(true);
+      (event as CustomEvent<DesktopRefreshDetail>).detail?.register?.(task);
+    };
     const timer = window.setInterval(() => {
       if (!document.hidden) void refresh();
     }, RATES_REFRESH_MS);
     window.addEventListener("focus", onWake);
     document.addEventListener("visibilitychange", onWake);
+    window.addEventListener(DESKTOP_WIDGETS_REFRESH_EVENT, onForceRefresh);
     return () => {
       active = false;
       window.clearInterval(timer);
       window.removeEventListener("focus", onWake);
       document.removeEventListener("visibilitychange", onWake);
+      window.removeEventListener(DESKTOP_WIDGETS_REFRESH_EVENT, onForceRefresh);
     };
   }, []);
 

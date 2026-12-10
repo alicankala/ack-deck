@@ -7,6 +7,7 @@ import {
   loadDormMenuCache,
 } from "../../shared/dormMenu";
 import { ensureDesktopDormFetcher } from "../dormMenuDesktop";
+import { DESKTOP_WIDGETS_REFRESH_EVENT, type DesktopRefreshDetail } from "../desktopRefresh";
 
 export function DormMenuCard() {
   const todayKey = turkeyDateKey();
@@ -14,13 +15,13 @@ export function DormMenuCard() {
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState("");
 
-  const refresh = async () => {
+  const refresh = async (force = false) => {
     setLoading(true);
     setError("");
     try {
       ensureDesktopDormFetcher();
-      const records = await fetchDormMenu();
-      const current = findMenuForDate(records, todayKey);
+      const records = await fetchDormMenu(force);
+      const current = findMenuForDate(records, turkeyDateKey());
       setMenu(current);
       if (!current) setError("Bugünün menüsü henüz yayınlanmadı.");
     } catch {
@@ -46,6 +47,11 @@ export function DormMenuCard() {
         void refresh();
       }
     };
+    const onForceRefresh = (event: Event) => {
+      lastFetchedAt = Date.now();
+      const task = refresh(true);
+      (event as CustomEvent<DesktopRefreshDetail>).detail?.register?.(task);
+    };
     const interval = window.setInterval(() => {
       if (document.hidden) return;
       lastFetchedAt = Date.now();
@@ -53,10 +59,12 @@ export function DormMenuCard() {
     }, 30 * 60 * 1000);
     window.addEventListener("ack-dorm-menu-updated", syncFromCache);
     window.addEventListener("focus", onFocus);
+    window.addEventListener(DESKTOP_WIDGETS_REFRESH_EVENT, onForceRefresh);
     return () => {
       window.clearInterval(interval);
       window.removeEventListener("ack-dorm-menu-updated", syncFromCache);
       window.removeEventListener("focus", onFocus);
+      window.removeEventListener(DESKTOP_WIDGETS_REFRESH_EVENT, onForceRefresh);
     };
   }, [todayKey]);
 

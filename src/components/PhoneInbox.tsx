@@ -3,6 +3,7 @@ import { openUrl } from "@tauri-apps/plugin-opener";
 import { saveInboxIndex } from "../productIntelligence";
 import { recordActivity } from "../activityStore";
 import { downloadPhoneFile, phoneRequest } from "../phoneClient";
+import { DESKTOP_WIDGETS_REFRESH_EVENT, type DesktopRefreshDetail } from "../desktopRefresh";
 import type { NoteAttachment } from "../notesStore";
 import { validUrl } from "../../shared/phone";
 import {
@@ -162,6 +163,12 @@ export function PhoneInbox({
 
   useEffect(() => {
     void refresh();
+    const onForceRefresh = (event: Event) => {
+      const task = refresh();
+      (event as CustomEvent<DesktopRefreshDetail>).detail?.register?.(task);
+    };
+    window.addEventListener(DESKTOP_WIDGETS_REFRESH_EVENT, onForceRefresh);
+    return () => window.removeEventListener(DESKTOP_WIDGETS_REFRESH_EVENT, onForceRefresh);
   }, []);
 
   useEffect(() => {

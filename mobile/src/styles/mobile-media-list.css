@@ -196,6 +196,34 @@
   gap: 5px;
 }
 
+.mobile-media-director-line {
+  display: flex;
+  align-items: center;
+  gap: 5px;
+  min-width: 0;
+  font-size: 11.5px;
+  line-height: 1.3;
+}
+
+.mobile-media-director-label {
+  font-size: 10px;
+  font-weight: 700;
+  color: var(--app-accent);
+  background: var(--app-accent-soft);
+  padding: 1px 5px;
+  border-radius: 4px;
+  flex-shrink: 0;
+}
+
+.mobile-media-director-name {
+  color: var(--app-text);
+  font-weight: 550;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  min-width: 0;
+}
+
 .mobile-media-year {
   font-size: 11.5px;
   font-weight: 400;

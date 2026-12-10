@@ -20,6 +20,9 @@ export type MediaItem = {
   status: MediaStatus;
   rating?: number; // 1-10
   seasonRatings?: SeasonRating[];
+  totalSeasons?: number; // 1..100
+  runtimeMinutes?: number; // 1..1440 (movies)
+  director?: string; // movie director or series director/creator
   review?: string;
   progress?: string;
   currentSeason?: number; // 1..100
@@ -66,6 +69,9 @@ const MEDIA_ALLOWED_KEYS = new Set([
   "status",
   "rating",
   "seasonRatings",
+  "totalSeasons",
+  "runtimeMinutes",
+  "director",
   "review",
   "progress",
   "currentSeason",
@@ -129,6 +135,25 @@ export function validMediaItem(v: unknown): v is MediaItem {
       seenSeasons.add(rec.season);
     }
   }
+  if (
+    item.totalSeasons !== undefined &&
+    (typeof item.totalSeasons !== "number" ||
+      !Number.isInteger(item.totalSeasons) ||
+      item.totalSeasons < 1 ||
+      item.totalSeasons > 100)
+  ) {
+    return false;
+  }
+  if (
+    item.runtimeMinutes !== undefined &&
+    (typeof item.runtimeMinutes !== "number" ||
+      !Number.isInteger(item.runtimeMinutes) ||
+      item.runtimeMinutes < 1 ||
+      item.runtimeMinutes > 1440)
+  ) {
+    return false;
+  }
+  if (item.director !== undefined && !safeMediaText(item.director, 160)) return false;
   if (item.review !== undefined && !safeMediaText(item.review, 5000)) return false;
   if (item.progress !== undefined && !safeMediaText(item.progress, 200)) return false;
   if (item.currentSeason !== undefined && (typeof item.currentSeason !== "number" || !Number.isInteger(item.currentSeason) || item.currentSeason < 1 || item.currentSeason > 100)) return false;
@@ -166,6 +191,26 @@ export function localMediaDate(now: Date = new Date()): string {
 }
 
 /** Average of season ratings rounded to 1 decimal place, or undefined when empty. */
+export function formatMovieRuntime(minutes?: number): string | undefined {
+  if (typeof minutes !== "number" || !Number.isFinite(minutes) || minutes < 1) return undefined;
+  const rounded = Math.round(minutes);
+  const hours = Math.floor(rounded / 60);
+  const mins = rounded % 60;
+  if (hours === 0) return `${mins}dk`;
+  if (mins === 0) return `${hours} s`;
+  return `${hours} s ${mins}dk`;
+}
+
+export function seriesDisplaySeasonCount(
+  item: Pick<MediaItem, "type" | "totalSeasons" | "seasonRatings">,
+): number | undefined {
+  if (item.type !== "series") return undefined;
+  const ratedMax = item.seasonRatings?.reduce((max, s) => Math.max(max, s.season), 0) ?? 0;
+  const total = typeof item.totalSeasons === "number" && item.totalSeasons >= 1 ? item.totalSeasons : 0;
+  const count = Math.max(total, ratedMax);
+  return count > 0 ? count : undefined;
+}
+
 export function averageSeasonRating(seasonRatings?: SeasonRating[]): number | undefined {
   if (!seasonRatings || seasonRatings.length === 0) return undefined;
   const sum = seasonRatings.reduce((acc, entry) => acc + entry.rating, 0);

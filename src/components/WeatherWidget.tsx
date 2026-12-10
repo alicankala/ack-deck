@@ -8,6 +8,7 @@ import {
   FOOTER_REFRESH_MS,
   type Weather,
 } from "../footerInfo";
+import { DESKTOP_WIDGETS_REFRESH_EVENT, type DesktopRefreshDetail } from "../desktopRefresh";
 
 let weatherCache: { data: Weather; city: string; at: number } | undefined;
 
@@ -31,8 +32,8 @@ export function WeatherWidget() {
 
   useEffect(() => {
     let active = true;
-    async function refresh() {
-      if (weatherCache?.city === city && Date.now() - weatherCache.at < FOOTER_REFRESH_MS) {
+    async function refresh(force = false, targetCity = city) {
+      if (!force && weatherCache?.city === targetCity && Date.now() - weatherCache.at < FOOTER_REFRESH_MS) {
         if (active) {
           setWeather(weatherCache.data);
           setLoading(false);
@@ -42,9 +43,9 @@ export function WeatherWidget() {
       setLoading(true);
       setError("");
       try {
-        const data = await fetchWeather(city);
+        const data = await fetchWeather(targetCity);
         if (active) {
-          weatherCache = { data, city, at: Date.now() };
+          weatherCache = { data, city: targetCity, at: Date.now() };
           setWeather(data);
           setError("");
         }
@@ -60,14 +61,22 @@ export function WeatherWidget() {
     const onVisibility = () => {
       if (!document.hidden) void refresh();
     };
+    const onForceRefresh = (event: Event) => {
+      const nextCity = loadWeatherCity();
+      if (nextCity !== city) setCity(nextCity);
+      const task = refresh(true, nextCity);
+      (event as CustomEvent<DesktopRefreshDetail>).detail?.register?.(task);
+    };
     const timer = window.setInterval(() => {
       if (!document.hidden) void refresh();
     }, FOOTER_REFRESH_MS);
     document.addEventListener("visibilitychange", onVisibility);
+    window.addEventListener(DESKTOP_WIDGETS_REFRESH_EVENT, onForceRefresh);
     return () => {
       active = false;
       window.clearInterval(timer);
       document.removeEventListener("visibilitychange", onVisibility);
+      window.removeEventListener(DESKTOP_WIDGETS_REFRESH_EVENT, onForceRefresh);
     };
   }, [city]);
 

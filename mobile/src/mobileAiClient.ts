@@ -261,7 +261,7 @@ export async function sendMobileAiPrompt(
     MOBILE_AI_TIMEOUT_MS[model],
   );
 
-  if (res.mode === "cloud" && (typeof res.reply === "string" || res.action)) {
+  if (res.mode === "cloud" && ((typeof res.reply === "string" && res.reply.trim().length > 0) || res.action)) {
     return {
       mode: "cloud",
       reply: typeof res.reply === "string" ? res.reply : "",

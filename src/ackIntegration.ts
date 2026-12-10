@@ -31,6 +31,13 @@ import { fetchDormMenu, loadDormMenuCache, findMenuForDate, turkeyDateKey } from
 import { getPomodoroSnapshot } from "./pomodoroStore";
 import { loadPomodoroLogs, buildPomodoroHistorySummary } from "../shared/pomodoroHistory";
 import { fetchWeather, fetchRates, loadWeatherCity, weatherDescription } from "./footerInfo";
+import {
+  formatIstanbulNow,
+  isDailyBriefingQuery,
+  partitionTasksForBriefing,
+  selectTodayStudyBlocks,
+  selectUpcomingSubscriptions,
+} from "../shared/dailyBriefing";
 
 export type AckSource = "tasks" | "projects" | "notes" | "archive" | "files" | "speed" | "ip" | "settings" | "workspaces" | "shortcuts" | "recent" | "pinned" | "inbox" | "subscriptions" | "activity" | "studyprograms" | "media" | "matches" | "standings" | "prayer" | "dorm_menu" | "pomodoro" | "weather" | "rates";
 export type AckContext = { source: AckSource; data: string };
@@ -152,7 +159,7 @@ export const ackReadTools = {
   search_shortcuts: (query: string) => { const loaded = loadShortcuts(); requireReadable(loaded); const terms = hubTerms(query); return loaded.entries.filter(v => !terms.length || terms.some(term => normalizeAckText(v.name + " " + v.description + " " + v.target).includes(term))).slice(0, 8).map(v => ({ id: v.id, name: v.name, type: v.type, target: v.target, description: v.description.slice(0, 500) })); },
   get_recent_items: () => resolveRecents(8).map(v => ({ source: v.source, id: v.id, name: v.title, lastUsedAt: v.usedAt })),
   get_pinned_items: () => { const loaded = loadUsage(); requireReadable(loaded); const records = [...loadWorkspaces().entries.map(v => ({ source: "workspaces", id: v.id, name: v.name })), ...loadShortcuts().entries.map(v => ({ source: "shortcuts", id: v.id, name: v.name })), ...loadProjectSnapshot().entries.map(v => ({ source: "projects", id: v.id, name: v.name })), ...loadNotes().notes.map(v => ({ source: "notes", id: v.id, name: v.title })), ...loadArchive().entries.map(v => ({ source: "archive", id: v.id, name: v.title }))]; return loaded.entries.filter(v => v.pinned || v.useCount > 0).sort((a, b) => rankMatch("", "", "", b) - rankMatch("", "", "", a)).slice(0, 8).flatMap(v => { const record = records.find(r => r.id === v.id && r.source === v.source); return record ? [{ ...record, pinned: v.pinned, useCount: v.useCount, lastUsedAt: v.lastUsedAt }] : []; }); },
-  get_tasks: (query = "") => { const value = loadTasks(); requireReadable(value); const normalized = normalizeAckText(query), today = /bugun/.test(normalized); const entries = today ? filterTasks(value.entries, "today", localDateKey()) : value.entries; return matching(entries, /\bbugun (?:ne yapmam gerekiyor|ne var)/.test(normalized) ? "" : query, (item) => item.text).slice(0, 8); },
+  get_tasks: (query = "") => { const value = loadTasks(); requireReadable(value); const normalized = normalizeAckText(query), today = /bugun/.test(normalized); const entries = today ? filterTasks(value.entries, "today", localDateKey()) : value.entries; const ordered = [...entries].sort((a, b) => Number(Boolean(a.completed)) - Number(Boolean(b.completed))); const terms = searchTerms(/\bbugun (?:ne yapmam gerekiyor|ne var)/.test(normalized) ? "" : query); const filtered = terms.length ? ordered.filter((item) => terms.some((term) => normalizeAckText(item.text).includes(term))) : ordered; return filtered.slice(0, 15); },
   get_projects: (query: string) => { const value = loadProjectSnapshot(); requireReadable(value); return matching(value.entries, query, (item) => item.name + " " + item.description).map(({id,name,description,nextStep,workspaceId})=>({id,name,description,nextStep,workspaceId})); },
   get_notes: (query: string) => { const value = loadNotes(); requireReadable(value); const id=query.match(/Not ID:\s*([a-zA-Z0-9_.-]{1,128})/i)?.[1]; const detailed = !!id || searchTerms(query).length > 0 || /ozet|\boku\b|icerik/.test(normalizeAckText(query)); const notes=id?value.notes.filter(n=>n.id===id):matching(value.notes, query, (item) => item.title + " " + item.content); return notes.map((item) => ({ id: item.id, title: item.title, updatedAt: item.updatedAt, ...(detailed ? { content: item.content.slice(0, 1200),contentTruncated:item.content.length>1200 } : {}) })); },
   get_archive_entries: (query: string) => { const value = loadArchive(); requireReadable(value); const detailed = searchTerms(query).length > 0; return matching(value.entries, query, (item) => item.title + " " + item.description + " " + item.tags.join(" ") + " " + item.category).map((item) => ({ ...item, description: detailed ? item.description.slice(0, 1200) : "" })); },
@@ -275,7 +282,76 @@ export const ackReadTools = {
 type ReadTools = typeof ackReadTools;
 function hubTerms(text: string) { return searchTerms(text).filter(term => !/^(?:calisma|alan|alanlar|alanlarim|calismalar|calismalarim|kisayol|kisayollar|kisayollarim|neler|ac|acil|sabit|sik|kullanilan)$/.test(term)); }
 
+async function collectDailyBriefingData(): Promise<Record<string, unknown>> {
+  const nowMs = Date.now();
+  const istNow = formatIstanbulNow(nowMs);
+  const today = localDateKey();
+  const tasksLoaded = loadTasks();
+  const partitioned = tasksLoaded.locked ? null : partitionTasksForBriefing(tasksLoaded.entries, today);
+  const compactTask = (t: { id: string; text: string; dueDate?: string | null; dueTime?: string | null; priority?: string }) => ({
+    id: t.id,
+    text: t.text,
+    ...(t.dueDate ? { dueDate: t.dueDate } : {}),
+    ...(t.dueTime ? { dueTime: t.dueTime } : {}),
+    ...(t.priority === "important" ? { priority: "important" } : {}),
+  });
+
+  const studyLoaded = loadStudyPrograms();
+  const attendance = loadStudyAttendanceSnapshot();
+  const blocks = studyLoaded.locked ? [] : studyBlocks(studyLoaded.entries, new Date());
+  const todayStudyBlocks = selectTodayStudyBlocks(blocks, today, attendance.map);
+
+  const subsLoaded = loadSubscriptions();
+  const upcomingSubscriptions7d = subsLoaded.locked ? [] : selectUpcomingSubscriptions(subsLoaded.entries, nowMs, 7);
+
+  const inbox = loadInboxIndex();
+  const pendingInboxCount = inbox ? inbox.filter((i) => !i.handled).length : null;
+
+  let prayer: unknown = null;
+  try { prayer = ackReadTools.get_prayer(); } catch {}
+
+  let pomodoro: unknown = null;
+  try { pomodoro = ackReadTools.get_pomodoro(); } catch {}
+
+  const [dormMenu, matchesList, weather] = await Promise.all([
+    ackReadTools.get_dorm_menu().catch(() => null),
+    ackReadTools.get_matches("").catch(() => []),
+    ackReadTools.get_weather().catch(() => null),
+  ]);
+
+  const todayMatches = Array.isArray(matchesList) ? matchesList.filter((m) => m.date === today) : [];
+  const nextMatches = Array.isArray(matchesList) ? matchesList.slice(0, 3) : [];
+
+  return {
+    briefingType: "daily_summary",
+    date: today,
+    weekday: istNow.weekday,
+    localTime: istNow.time,
+    ...(partitioned
+      ? {
+          overdueTasks: partitioned.overdue.slice(0, 10).map(compactTask),
+          todayTasks: partitioned.todayOpen.slice(0, 15).map(compactTask),
+          importantUndatedTasks: partitioned.importantUndated.slice(0, 5).map(compactTask),
+          completedTodayCount: partitioned.completedTodayCount,
+        }
+      : {}),
+    todayStudyBlocks,
+    upcomingSubscriptions7d,
+    ...(prayer ? { prayer } : {}),
+    ...(pomodoro ? { pomodoro } : {}),
+    ...(dormMenu?.today ? { dormMenu: dormMenu.today } : {}),
+    ...(todayMatches.length ? { todayMatches } : nextMatches.length ? { upcomingMatches: nextMatches } : {}),
+    ...(weather ? { weather } : {}),
+    ...(pendingInboxCount !== null && pendingInboxCount > 0 ? { pendingInboxCount } : {}),
+  };
+}
+
 export async function collectAckContext(text: string, tools: ReadTools = ackReadTools, previousUserText?: string): Promise<{ context: AckContext[]; warnings: string[] }> {
+  if (tools === ackReadTools && isDailyBriefingQuery(text)) {
+    const briefing = await collectDailyBriefingData();
+    const serialized = redactSecrets(JSON.stringify(safeAiContext(briefing)));
+    return { context: [{ source: "activity", data: serialized.slice(0, 14000) }], warnings: [] };
+  }
   if (tools === ackReadTools && /ilgili ne kaydet|hakkinda ne kaydet|ne kaydetmisim/.test(normalizeAckText(text))) {
     const query = searchTerms(text).join(" ");
     if (query) {

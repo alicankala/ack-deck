@@ -3,10 +3,12 @@ import { createPortal } from "react-dom";
 import { DeleteConfirmBar } from "../../shared/DeleteConfirmBar";
 import {
   effectiveMediaRating,
+  formatMovieRuntime,
   MEDIA_TYPE_ICONS,
   MEDIA_TYPE_LABELS,
   mediaRewatchCount,
   mediaStatusLabel,
+  seriesDisplaySeasonCount,
   type MediaItem,
 } from "../../shared/media";
 import {
@@ -135,6 +137,8 @@ export function MediaCollectionView({
 
   const renderListRow = (item: MediaItem, nested = false) => {
     const userRating = effectiveMediaRating(item);
+    const seasonCount = seriesDisplaySeasonCount(item);
+    const runtimeText = item.type === "movie" ? formatMovieRuntime(item.runtimeMinutes) : undefined;
     return (
       <article key={item.id} className={`surface media-list-row is-type-${item.type} ${nested ? "is-nested" : ""}`}>
         <div className="media-list-thumb-wrap">
@@ -149,15 +153,42 @@ export function MediaCollectionView({
 
         <div className="media-list-main-info">
           <div className="media-list-title-row">
-            <span className={`media-list-type-tag is-type-${item.type}`}>
+            <span
+              className={`media-list-type-tag is-type-${item.type}`}
+              title={
+                item.seasonRatings && item.seasonRatings.length > 0
+                  ? item.seasonRatings.map((s) => `S${s.season}: ${s.rating}`).join(" · ")
+                  : undefined
+              }
+            >
               {MEDIA_TYPE_ICONS[item.type]} {MEDIA_TYPE_LABELS[item.type]}
+              {seasonCount ? ` · ${seasonCount} sezon` : runtimeText ? ` · ${runtimeText}` : ""}
             </span>
             <h3 className="media-list-title">
               {item.title}
               {item.year && <span className="media-card-year"> ({item.year})</span>}
             </h3>
           </div>
-          {item.creator && <span className="media-list-creator">{item.creator}</span>}
+          {(item.director || item.creator) && (() => {
+            const showCast = Boolean(
+              item.creator &&
+              (!item.director || item.creator.trim().toLowerCase() !== item.director.trim().toLowerCase())
+            );
+            return (
+              <div className="media-list-credits">
+                {item.director && (
+                  <span className="media-list-director">
+                    <span className="media-director-label">Yön.</span>
+                    <span className="media-director-name">{item.director}</span>
+                  </span>
+                )}
+                {item.director && showCast && (
+                  <span className="media-credits-sep" aria-hidden="true">·</span>
+                )}
+                {showCast && <span className="media-list-creator">{item.creator}</span>}
+              </div>
+            );
+          })()}
           {item.review && <p className="media-list-review">"{item.review}"</p>}
         </div>
 
@@ -181,14 +212,6 @@ export function MediaCollectionView({
               <span className="media-rating-star" aria-hidden="true">★</span>
               <span className="media-rating-val">{userRating}</span>
               <span className="media-rating-max">/10</span>
-            </span>
-          )}
-          {item.type === "series" && item.seasonRatings && item.seasonRatings.length > 0 && (
-            <span
-              className="media-seasons-tag"
-              title={item.seasonRatings.map((s) => `S${s.season}: ${s.rating}`).join(" · ")}
-            >
-              📺 {item.seasonRatings.length} sezon
             </span>
           )}
           {sanitizeMediaProgress(item.progress) && (

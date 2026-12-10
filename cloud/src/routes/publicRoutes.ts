@@ -7,7 +7,7 @@ import { clientIpHash, corsReply, rate, type RouteContext } from "../http";
 import { getMatchesWithCache } from "../matches";
 import { getRatesWithCache } from "../rates";
 import { getMatchLineupWithCache, getStandingsWithCache } from "../matchDetails";
-import { fetchImdbRating, searchPublicMedia } from "../mediaSearch";
+import { fetchImdbRating, fetchSeriesSeasonCount, fetchWikidataMediaExtras, searchPublicMedia } from "../mediaSearch";
 import { ApiError, hash, jsonBody, normalizePairingCode, randomToken, reply } from "../security";
 
 async function handleMatches(ctx: RouteContext): Promise<Response> {
@@ -122,25 +122,94 @@ async function handleMediaSearch({ request, url, env }: RouteContext): Promise<R
 
 async function handleMediaRating({ request, url, env }: RouteContext): Promise<Response> {
   const imdbId = (url.searchParams.get("imdbId") || "").trim();
+  const typeParam = (url.searchParams.get("type") || "").trim();
+  const includeSeasons = typeParam === "series" || url.searchParams.get("seasons") === "1";
+  const includeDetails = typeParam === "movie" || typeParam === "series" || url.searchParams.get("details") === "1";
   if (!/^tt\d{5,12}$/.test(imdbId)) {
     return corsReply({ ok: false, error: "Geçersiz IMDb ID" }, 400);
   }
   try {
     await rate(env, `media-rating:${await clientIpHash(request, env)}`, 60, 60);
 
-    const cacheKey = `imdb-rating:${imdbId}`;
-    const cached = await env.ATTACHMENTS.get(cacheKey);
-    if (cached) {
-      const ratingNum = parseFloat(cached);
+    const ratingCacheKey = `imdb-rating:${imdbId}`;
+    const seasonsCacheKey = `imdb-seasons:${imdbId}`;
+    const extrasCacheKey = `imdb-extras:${imdbId}`;
+
+    const [cachedRatingRaw, cachedSeasonsRaw, cachedExtrasRaw] = await Promise.all([
+      env.ATTACHMENTS.get(ratingCacheKey),
+      includeSeasons ? env.ATTACHMENTS.get(seasonsCacheKey) : Promise.resolve(null),
+      includeDetails ? env.ATTACHMENTS.get(extrasCacheKey) : Promise.resolve(null),
+    ]);
+
+    let rating: number | null = null;
+    let ratingCached = false;
+    if (cachedRatingRaw) {
+      const ratingNum = parseFloat(cachedRatingRaw);
       if (!isNaN(ratingNum) && ratingNum > 0) {
-        return corsReply({ ok: true, imdbId, rating: ratingNum, cached: true });
+        rating = ratingNum;
+        ratingCached = true;
       }
     }
 
-    const rating = await fetchImdbRating(imdbId);
-    if (typeof rating === "number" && rating > 0) {
-      await env.ATTACHMENTS.put(cacheKey, String(rating), { expirationTtl: 14 * 86400 });
-      return corsReply({ ok: true, imdbId, rating, cached: false });
+    let totalSeasons: number | undefined;
+    if (includeSeasons && cachedSeasonsRaw) {
+      const parsed = Number.parseInt(cachedSeasonsRaw, 10);
+      if (Number.isInteger(parsed) && parsed >= 1 && parsed <= 100) {
+        totalSeasons = parsed;
+      }
+    }
+
+    let director: string | undefined;
+    let runtimeMinutes: number | undefined;
+    let extrasCached = false;
+    if (includeDetails && cachedExtrasRaw) {
+      try {
+        const parsed = JSON.parse(cachedExtrasRaw) as { director?: string; runtimeMinutes?: number };
+        if (typeof parsed.director === "string" && parsed.director.trim()) director = parsed.director.trim();
+        if (typeof parsed.runtimeMinutes === "number" && parsed.runtimeMinutes >= 1) runtimeMinutes = parsed.runtimeMinutes;
+        extrasCached = true;
+      } catch {}
+    }
+
+    const needRating = rating === null;
+    const needSeasons = includeSeasons && totalSeasons === undefined;
+    const needExtras = includeDetails && !extrasCached;
+
+    if (needRating || needSeasons || needExtras) {
+      const [fetchedRating, fetchedSeasons, fetchedExtras] = await Promise.all([
+        needRating ? fetchImdbRating(imdbId) : Promise.resolve(undefined),
+        needSeasons ? fetchSeriesSeasonCount(imdbId) : Promise.resolve(undefined),
+        needExtras ? fetchWikidataMediaExtras(imdbId, typeParam || "movie") : Promise.resolve(undefined),
+      ]);
+      if (typeof fetchedRating === "number" && fetchedRating > 0) {
+        rating = fetchedRating;
+        await env.ATTACHMENTS.put(ratingCacheKey, String(fetchedRating), { expirationTtl: 14 * 86400 });
+      }
+      if (typeof fetchedSeasons === "number" && fetchedSeasons >= 1 && fetchedSeasons <= 100) {
+        totalSeasons = fetchedSeasons;
+        await env.ATTACHMENTS.put(seasonsCacheKey, String(fetchedSeasons), { expirationTtl: 7 * 86400 });
+      }
+      if (fetchedExtras) {
+        if (fetchedExtras.director) director = fetchedExtras.director;
+        if (fetchedExtras.runtimeMinutes !== undefined) runtimeMinutes = fetchedExtras.runtimeMinutes;
+        // Cache even empty result briefly (3 days) or found result (14 days) to avoid hammering Wikidata
+        const hasAny = Boolean(fetchedExtras.director || fetchedExtras.runtimeMinutes !== undefined);
+        await env.ATTACHMENTS.put(extrasCacheKey, JSON.stringify(fetchedExtras), {
+          expirationTtl: hasAny ? 14 * 86400 : 3 * 86400,
+        });
+      }
+    }
+
+    if (rating !== null || totalSeasons !== undefined || director !== undefined || runtimeMinutes !== undefined) {
+      return corsReply({
+        ok: true,
+        imdbId,
+        rating,
+        ...(totalSeasons !== undefined ? { totalSeasons } : {}),
+        ...(director !== undefined ? { director } : {}),
+        ...(runtimeMinutes !== undefined ? { runtimeMinutes } : {}),
+        cached: ratingCached,
+      });
     }
 
     return corsReply({ ok: false, imdbId, rating: null });

@@ -2,10 +2,12 @@ import { useEffect, useMemo, useState } from "react";
 import { createPortal } from "react-dom";
 import {
   effectiveMediaRating,
+  formatMovieRuntime,
   MEDIA_TYPE_ICONS,
   MEDIA_TYPE_LABELS,
   mediaRewatchCount,
   mediaStatusLabel,
+  seriesDisplaySeasonCount,
   type MediaItem,
   type MediaType,
 } from "../../shared/media";
@@ -124,8 +126,9 @@ export function MobileMediaCards({
     const cleanProgress = sanitizeMediaProgress(item.progress);
     const rewatchCount = mediaRewatchCount(item);
     const hasImdb = (item.type === "movie" || item.type === "series") && item.imdbRating !== undefined;
-    const hasSeasons = item.type === "series" && Boolean(item.seasonRatings && item.seasonRatings.length > 0);
-    const hasMetrics = hasImdb || userRating !== undefined || hasSeasons || rewatchCount > 0;
+    const seasonCount = seriesDisplaySeasonCount(item);
+    const runtimeText = item.type === "movie" ? formatMovieRuntime(item.runtimeMinutes) : undefined;
+    const hasMetrics = hasImdb || userRating !== undefined || rewatchCount > 0;
 
     return (
       <div
@@ -151,6 +154,7 @@ export function MobileMediaCards({
           <div className="mobile-media-row-sub">
             <span className={`mobile-media-type-pill is-type-${item.type}`}>
               {MEDIA_TYPE_ICONS[item.type]} {MEDIA_TYPE_LABELS[item.type]}
+              {seasonCount ? ` · ${seasonCount} sezon` : runtimeText ? ` · ${runtimeText}` : ""}
             </span>
             {item.droppedAt && (
               <span className="status-badge is-dropped">{mediaStatusLabel(item)}</span>
@@ -159,6 +163,12 @@ export function MobileMediaCards({
               <span className="mobile-progress-tag">📌 {cleanProgress}</span>
             )}
           </div>
+          {(item.type === "movie" || item.type === "series") && item.director && (
+            <div className="mobile-media-director-line">
+              <span className="mobile-media-director-label">Yön.</span>
+              <span className="mobile-media-director-name">{item.director}</span>
+            </div>
+          )}
           {hasMetrics && (
             <div className="mobile-media-row-sub is-metrics">
               {hasImdb && (
@@ -173,9 +183,6 @@ export function MobileMediaCards({
                   <span className="rating-val">{userRating}</span>
                   <span className="rating-max">/10</span>
                 </span>
-              )}
-              {hasSeasons && (
-                <span className="mobile-seasons-chip">📺 {item.seasonRatings!.length}S</span>
               )}
               {rewatchCount > 0 && (
                 <span className="mobile-seasons-chip">🔁 {rewatchCount + 1}×</span>

@@ -15,7 +15,7 @@
 .pomodoro-cockpit {
   display: grid;
   grid-template-columns: minmax(168px, 240px) minmax(240px, 1fr) minmax(218px, 240px);
-  align-items: center;
+  align-items: stretch;
   gap: 1.5rem;
   flex: 1;
   min-width: 0;
@@ -24,7 +24,7 @@
 .pomodoro-center-col {
   display: flex;
   flex-direction: column;
-  justify-content: center;
+  justify-content: space-between;
   gap: 0.85rem;
   min-width: 0;
   width: 100%;
@@ -125,6 +125,7 @@
   display: flex;
   flex-direction: column;
   justify-content: space-between;
+  align-self: stretch;
   gap: 0.6rem;
   padding: 0.9rem 1.05rem;
   border-radius: 0.75rem;
@@ -191,6 +192,7 @@
 .pomodoro-ring-slot {
   position: relative;
   justify-self: center;
+  align-self: center;
   margin-left: 0.5rem;
   width: clamp(152px, 19cqi, 196px);
   height: clamp(152px, 19cqi, 196px);

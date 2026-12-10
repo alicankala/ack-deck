@@ -9,6 +9,7 @@ export type MediaSearchCandidate = {
   suggestedType?: MediaType;
   imdbId?: string;
   imdbRating?: number;
+  totalSeasons?: number;
 };
 
 export async function searchMediaCatalog(
@@ -115,14 +116,22 @@ export function getPosterFallbackUrls(url?: string): string[] {
   return candidates;
 }
 
-export async function fetchMediaRating(
-  imdbId: string,
-  signal?: AbortSignal,
-): Promise<number | undefined> {
-  const cleanId = (imdbId || "").trim();
-  if (!/^tt\d{5,12}$/.test(cleanId)) return undefined;
+export type MediaDetailsResult = {
+  rating?: number;
+  totalSeasons?: number;
+  director?: string;
+  runtimeMinutes?: number;
+};
 
-  const params = `imdbId=${encodeURIComponent(cleanId)}`;
+export async function fetchMediaDetails(
+  imdbId: string,
+  options?: { type?: MediaType; signal?: AbortSignal },
+): Promise<MediaDetailsResult> {
+  const cleanId = (imdbId || "").trim();
+  if (!/^tt\d{5,12}$/.test(cleanId)) return {};
+
+  const typeParam = options?.type === "series" || options?.type === "movie" ? `&type=${options.type}` : "";
+  const params = `imdbId=${encodeURIComponent(cleanId)}${typeParam}`;
   const loc = (globalThis as { location?: { hostname?: string } }).location;
   const isWorkersOrigin = Boolean(loc?.hostname?.endsWith(".workers.dev"));
   const urls = isWorkersOrigin
@@ -136,16 +145,56 @@ export async function fetchMediaRating(
     try {
       const res = await fetch(url, {
         headers: { Accept: "application/json" },
-        signal,
+        signal: options?.signal,
       });
       if (!res.ok) continue;
-      const json = (await res.json()) as { ok?: boolean; rating?: number };
-      if (json?.ok && typeof json.rating === "number" && json.rating > 0) {
-        return json.rating;
+      const json = (await res.json()) as {
+        ok?: boolean;
+        rating?: number | null;
+        totalSeasons?: number;
+        director?: string;
+        runtimeMinutes?: number;
+      };
+      if (json?.ok) {
+        const rating = typeof json.rating === "number" && json.rating > 0 ? json.rating : undefined;
+        const totalSeasons =
+          typeof json.totalSeasons === "number" &&
+          Number.isInteger(json.totalSeasons) &&
+          json.totalSeasons >= 1 &&
+          json.totalSeasons <= 100
+            ? json.totalSeasons
+            : undefined;
+        const director =
+          typeof json.director === "string" && json.director.trim()
+            ? json.director.trim().slice(0, 160)
+            : undefined;
+        const runtimeMinutes =
+          typeof json.runtimeMinutes === "number" &&
+          Number.isInteger(json.runtimeMinutes) &&
+          json.runtimeMinutes >= 1 &&
+          json.runtimeMinutes <= 1440
+            ? json.runtimeMinutes
+            : undefined;
+        if (
+          rating !== undefined ||
+          totalSeasons !== undefined ||
+          director !== undefined ||
+          runtimeMinutes !== undefined
+        ) {
+          return { rating, totalSeasons, director, runtimeMinutes };
+        }
       }
     } catch (err) {
-      if ((err as { name?: string })?.name === "AbortError") return undefined;
+      if ((err as { name?: string })?.name === "AbortError") return {};
     }
   }
-  return undefined;
+  return {};
+}
+
+export async function fetchMediaRating(
+  imdbId: string,
+  signal?: AbortSignal,
+): Promise<number | undefined> {
+  const { rating } = await fetchMediaDetails(imdbId, { signal });
+  return rating;
 }

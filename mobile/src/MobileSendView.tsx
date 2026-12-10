@@ -4,7 +4,6 @@ import { MobileDeckView } from "./MobileDeckView";
 import { getMobileDevPreviewAiMessages, isDevPreviewEnabled } from "./devPreview";
 import { SendCard } from "./SendCard";
 import { api, type MobileState } from "./store";
-import { Icon } from "./Icon";
 import type { Mutation } from "../../shared/phone";
 
 export type MobileInboxItem = {
@@ -34,7 +33,7 @@ interface MobileSendViewProps {
   inboxLoaded: boolean;
   inbox: MobileInboxItem[];
   setInbox: Dispatch<SetStateAction<MobileInboxItem[]>>;
-  onOpenSettings: () => void;
+  onOpenSettings?: () => void;
   onSelectFile: (file: File | null) => void;
   onOpenForm?: (kind: "text" | "link" | "ai_prompt") => void;
   onSendText?: (kind: "text" | "link" | "ai_prompt", text: string) => Promise<boolean>;
@@ -61,7 +60,6 @@ export function MobileSendView({
   inboxLoaded,
   inbox,
   setInbox,
-  onOpenSettings,
   onSelectFile,
   onOpenForm,
   onSendText,
@@ -161,15 +159,6 @@ export function MobileSendView({
                 : "PC çevrimdışı · Açılınca iletilir"}
             </p>
           </div>
-          <button
-            type="button"
-            className="settings-open-btn"
-            onClick={onOpenSettings}
-            title="Ayarlar"
-          >
-            <Icon name="settings" size={17} />
-            <span>Ayarlar</span>
-          </button>
         </header>
       )}
 

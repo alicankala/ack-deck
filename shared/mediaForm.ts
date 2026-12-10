@@ -7,7 +7,7 @@ import {
   type SeasonRating,
 } from "./media";
 import {
-  fetchMediaRating,
+  fetchMediaDetails,
   searchMediaCatalog,
   type MediaSearchCandidate,
 } from "./mediaSearch";
@@ -67,7 +67,65 @@ export function useMediaForm({
     initialSuppressLookup ? `${editor.type}\0${editor.title.trim()}` : null,
   );
 
+  const [extraSeasonSlots, setExtraSeasonSlots] = useState(0);
+  const fetchedSeasonsForRef = useRef<string | null>(null);
+
+  useEffect(() => {
+    setExtraSeasonSlots(0);
+    fetchedSeasonsForRef.current = null;
+  }, [editor.id]);
+
+  // Silently backfill missing metadata (totalSeasons, runtimeMinutes, director, imdbRating) for existing movie/series with imdbId
+  useEffect(() => {
+    if ((editor.type !== "series" && editor.type !== "movie") || !editor.imdbId) return;
+    const missingSeasons = editor.type === "series" && editor.totalSeasons === undefined;
+    const missingRuntime = editor.type === "movie" && editor.runtimeMinutes === undefined;
+    const missingDirector = !editor.director?.trim();
+    if (!missingSeasons && !missingRuntime && !missingDirector) return;
+    const key = `${editor.id}:${editor.type}:${editor.imdbId}`;
+    if (fetchedSeasonsForRef.current === key) return;
+    fetchedSeasonsForRef.current = key;
+    const controller = new AbortController();
+    void fetchMediaDetails(editor.imdbId, { type: editor.type, signal: controller.signal }).then((details) => {
+      if (controller.signal.aborted) return;
+      const hasUpdate =
+        (missingSeasons && details.totalSeasons !== undefined) ||
+        (missingRuntime && details.runtimeMinutes !== undefined) ||
+        (missingDirector && Boolean(details.director)) ||
+        (editor.imdbRating === undefined && details.rating !== undefined);
+      if (hasUpdate) {
+        onChangeEditor((curr) => {
+          if (!curr || curr.id !== editor.id) return curr;
+          return {
+            ...curr,
+            ...(curr.type === "series" && details.totalSeasons !== undefined && curr.totalSeasons === undefined
+              ? { totalSeasons: details.totalSeasons }
+              : {}),
+            ...(curr.type === "movie" && details.runtimeMinutes !== undefined && curr.runtimeMinutes === undefined
+              ? { runtimeMinutes: details.runtimeMinutes }
+              : {}),
+            ...(details.director && !curr.director?.trim() ? { director: details.director } : {}),
+            ...(details.rating !== undefined && curr.imdbRating === undefined
+              ? { imdbRating: details.rating, imdbUpdatedAt: Date.now() }
+              : {}),
+          };
+        });
+      }
+    });
+    return () => controller.abort();
+  }, [editor.id, editor.type, editor.imdbId, editor.totalSeasons, editor.runtimeMinutes, editor.director]);
+
   const seasonRatings = editor.seasonRatings ?? [];
+  const maxRatedSeason = seasonRatings.reduce((max, s) => Math.max(max, s.season), 0);
+  const seasonSlotCount =
+    editor.type === "series"
+      ? Math.min(100, Math.max(editor.totalSeasons ?? 0, maxRatedSeason, extraSeasonSlots))
+      : 0;
+  const seasonSlots = Array.from({ length: seasonSlotCount }, (_, idx) => {
+    const season = idx + 1;
+    const entry = seasonRatings.find((s) => s.season === season);
+    return { season, rating: entry?.rating };
+  });
   const seasonAvg = editor.type === "series" ? averageSeasonRating(seasonRatings) : undefined;
   const isFollowingSeasonAvg =
     editor.type === "series" &&
@@ -77,11 +135,13 @@ export function useMediaForm({
     editor.rating !== undefined &&
     Math.abs(editor.rating - seasonAvg) < 0.01;
 
-  const updateSeasonRatings = (nextSeasons: SeasonRating[]) => {
-    const nextAvg = averageSeasonRating(nextSeasons);
+  const updateSeasonRatings = (nextSeasons: SeasonRating[], nextTotalSeasons?: number) => {
+    const sorted = [...nextSeasons].sort((a, b) => a.season - b.season);
+    const nextAvg = averageSeasonRating(sorted);
     const updated: MediaItem = {
       ...editor,
-      seasonRatings: nextSeasons.length > 0 ? nextSeasons : undefined,
+      seasonRatings: sorted.length > 0 ? sorted : undefined,
+      ...(nextTotalSeasons !== undefined ? { totalSeasons: nextTotalSeasons > 0 ? nextTotalSeasons : undefined } : {}),
     };
     if (editor.status === "completed" && !manualRatingOverride && nextAvg !== undefined) {
       updated.rating = nextAvg;
@@ -90,21 +150,44 @@ export function useMediaForm({
   };
 
   const handleAddSeason = () => {
-    const nextSeasonNum = seasonRatings.reduce((max, s) => Math.max(max, s.season), 0) + 1;
-    if (nextSeasonNum > 100) return;
-    updateSeasonRatings([...seasonRatings, { season: nextSeasonNum, rating: 8 }]);
+    const nextCount = seasonSlotCount + 1;
+    if (nextCount > 100) return;
+    setExtraSeasonSlots(nextCount);
+    onChangeEditor({
+      ...editor,
+      totalSeasons: Math.max(editor.totalSeasons ?? 0, nextCount),
+    });
   };
 
-  const handleChangeSeasonRating = (season: number, value: number) => {
-    const clamped = clampSeasonRating(value);
+  const handleChangeSeasonRating = (season: number, value: number | string) => {
+    if (value === "" || (typeof value === "string" && !value.trim())) {
+      updateSeasonRatings(seasonRatings.filter((s) => s.season !== season));
+      return;
+    }
+    const num = typeof value === "number" ? value : Number(value);
+    const clamped = clampSeasonRating(num);
     if (clamped === null) return;
-    updateSeasonRatings(
-      seasonRatings.map((s) => (s.season === season ? { ...s, rating: clamped } : s)),
-    );
+    const exists = seasonRatings.some((s) => s.season === season);
+    const next = exists
+      ? seasonRatings.map((s) => (s.season === season ? { ...s, rating: clamped } : s))
+      : [...seasonRatings, { season, rating: clamped }];
+    updateSeasonRatings(next);
   };
 
   const handleRemoveSeason = (season: number) => {
-    updateSeasonRatings(seasonRatings.filter((s) => s.season !== season));
+    const hasRating = seasonRatings.some((s) => s.season === season);
+    if (hasRating) {
+      updateSeasonRatings(seasonRatings.filter((s) => s.season !== season));
+      return;
+    }
+    if (season === seasonSlotCount && seasonSlotCount > 0) {
+      const nextCount = seasonSlotCount - 1;
+      setExtraSeasonSlots(nextCount);
+      onChangeEditor({
+        ...editor,
+        totalSeasons: nextCount > 0 ? nextCount : undefined,
+      });
+    }
   };
 
   const handleStatusChange = (nextStatus: MediaStatus) => {
@@ -195,17 +278,40 @@ export function useMediaForm({
       progress: editor.progress?.trim() ? editor.progress : (cand.progressHint ?? ""),
       imdbId: cand.imdbId || editor.imdbId,
       imdbRating: cand.imdbRating || editor.imdbRating,
+      ...(nextType === "series" && cand.totalSeasons ? { totalSeasons: cand.totalSeasons } : {}),
     };
     onChangeEditor(nextItem);
     setSuggestions([]);
     setSearchHasQueried(false);
 
-    if ((nextType === "movie" || nextType === "series") && nextItem.imdbId && !nextItem.imdbRating) {
-      void fetchMediaRating(nextItem.imdbId).then((rating) => {
-        if (typeof rating === "number" && rating > 0) {
+    const needDetails =
+      (nextType === "movie" || nextType === "series") &&
+      Boolean(nextItem.imdbId) &&
+      (!nextItem.imdbRating ||
+        !nextItem.director ||
+        (nextType === "series" && !nextItem.totalSeasons) ||
+        (nextType === "movie" && !nextItem.runtimeMinutes));
+    if (nextItem.imdbId && needDetails) {
+      void fetchMediaDetails(nextItem.imdbId, { type: nextType }).then((details) => {
+        if (
+          details.rating !== undefined ||
+          details.totalSeasons !== undefined ||
+          details.director !== undefined ||
+          details.runtimeMinutes !== undefined
+        ) {
           onChangeEditor((curr) =>
             curr && curr.id === nextItem.id
-              ? { ...curr, imdbRating: rating, imdbUpdatedAt: Date.now() }
+              ? {
+                  ...curr,
+                  ...(details.rating !== undefined ? { imdbRating: details.rating, imdbUpdatedAt: Date.now() } : {}),
+                  ...(nextType === "series" && details.totalSeasons !== undefined
+                    ? { totalSeasons: details.totalSeasons }
+                    : {}),
+                  ...(nextType === "movie" && details.runtimeMinutes !== undefined
+                    ? { runtimeMinutes: details.runtimeMinutes }
+                    : {}),
+                  ...(details.director ? { director: details.director } : {}),
+                }
               : curr,
           );
         }
@@ -217,15 +323,23 @@ export function useMediaForm({
     if (!editor.title.trim()) return;
     const results = await searchMediaCatalog(editor.type, editor.title);
     const matched = results.find((c) => c.imdbId);
-    if (matched?.imdbId) {
-      const r = await fetchMediaRating(matched.imdbId);
+    const targetImdbId = matched?.imdbId || editor.imdbId;
+    if (targetImdbId) {
+      const details = await fetchMediaDetails(targetImdbId, { type: editor.type });
       onChangeEditor({
         ...editor,
-        imdbId: matched.imdbId,
-        imdbRating: r,
-        posterUrl: editor.posterUrl || matched.posterUrl,
-        year: editor.year || matched.year,
-        creator: editor.creator || matched.creator,
+        imdbId: targetImdbId,
+        imdbRating: details.rating ?? editor.imdbRating,
+        ...(editor.type === "series" && details.totalSeasons !== undefined
+          ? { totalSeasons: details.totalSeasons }
+          : {}),
+        ...(editor.type === "movie" && details.runtimeMinutes !== undefined
+          ? { runtimeMinutes: details.runtimeMinutes }
+          : {}),
+        ...(details.director ? { director: details.director } : {}),
+        posterUrl: editor.posterUrl || matched?.posterUrl,
+        year: editor.year || matched?.year,
+        creator: editor.creator || matched?.creator,
       });
     }
   };
@@ -236,6 +350,8 @@ export function useMediaForm({
     searchHasQueried,
     setSearchHasQueried,
     seasonRatings,
+    seasonSlots,
+    seasonSlotCount,
     seasonAvg,
     isFollowingSeasonAvg,
     handleAddSeason,

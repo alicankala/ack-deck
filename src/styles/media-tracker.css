@@ -416,9 +416,47 @@
   flex: 1 1 auto;
 }
 
+.media-list-credits {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 0.35rem;
+  min-width: 0;
+  line-height: 1.35;
+}
+
+.media-list-director {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.3rem;
+  min-width: 0;
+}
+
+.media-director-label {
+  font-size: 0.7rem;
+  font-weight: 700;
+  letter-spacing: 0.02em;
+  color: var(--app-accent);
+  background: var(--app-accent-soft);
+  padding: 0.05rem 0.35rem;
+  border-radius: 4px;
+  white-space: nowrap;
+}
+
+.media-director-name {
+  font-size: 0.84rem;
+  font-weight: 550;
+  color: var(--app-text);
+}
+
+.media-credits-sep {
+  color: var(--app-muted, #8b949e);
+  opacity: 0.6;
+}
+
 .media-list-creator {
-  display: block;
-  font-size: 0.85rem;
+  display: inline;
+  font-size: 0.82rem;
   font-weight: 400;
   color: var(--app-muted, #8b949e);
   line-height: 1.35;

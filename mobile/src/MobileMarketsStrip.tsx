@@ -54,13 +54,13 @@ export function MobileMarketsStrip() {
   const [prevIndex, setPrevIndex] = useState<number | null>(null);
   const [open, setOpen] = useState(false);
 
-  const refresh = useCallback(async () => {
+  const refresh = useCallback(async (force = false) => {
     if (isDevPreview) {
       setPayload(DEV_PREVIEW_RATES);
       return;
     }
     try {
-      const next = await fetchMarketRates();
+      const next = await fetchMarketRates(force ? { force: true } : undefined);
       if (next.rates.length > 0) setPayload(next);
     } catch {
       // Mevcut önbellek korunur.
@@ -78,6 +78,10 @@ export function MobileMarketsStrip() {
         void refresh();
       }
     };
+    const onForceRefresh = (event: Event) => {
+      const task = refresh(true);
+      (event as CustomEvent<{ register?: (p: Promise<unknown>) => void }>).detail?.register?.(task);
+    };
     const timer = window.setInterval(() => {
       if (!document.hidden && !isMarketRatesFresh(loadMarketRatesCache())) {
         void refresh();
@@ -85,10 +89,12 @@ export function MobileMarketsStrip() {
     }, MARKET_RATES_TTL_MS);
     window.addEventListener("focus", onWake);
     document.addEventListener("visibilitychange", onWake);
+    window.addEventListener("ack-mobile-force-refresh", onForceRefresh);
     return () => {
       window.clearInterval(timer);
       window.removeEventListener("focus", onWake);
       document.removeEventListener("visibilitychange", onWake);
+      window.removeEventListener("ack-mobile-force-refresh", onForceRefresh);
     };
   }, [refresh]);
 

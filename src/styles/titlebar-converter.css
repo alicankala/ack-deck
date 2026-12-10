@@ -470,8 +470,17 @@ dialog,
   color: var(--app-accent, #38bdf8);
 }
 
+@keyframes titlebar-refresh-spin {
+  from {
+    transform: rotate(0deg);
+  }
+  to {
+    transform: rotate(360deg);
+  }
+}
+
 .window-ctrl-btn.btn-refresh.spinning svg {
-  transform: rotate(360deg);
+  animation: titlebar-refresh-spin 0.75s linear infinite;
 }
 
 :root[data-theme="light"] .window-ctrl-btn.btn-refresh:hover svg {

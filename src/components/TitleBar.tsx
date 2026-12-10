@@ -1,8 +1,9 @@
 import { useState, useEffect } from "react";
 import { invoke, isTauri } from "@tauri-apps/api/core";
 import { getCurrentWindow } from "@tauri-apps/api/window";
+import { runDesktopSoftRefresh } from "../desktopRefresh";
 
-export function TitleBar() {
+export function TitleBar({ onNotice }: { onNotice?: (message: string) => void } = {}) {
   const [isMaximized, setIsMaximized] = useState(false);
   const [refreshing, setRefreshing] = useState(false);
   const inTauri = isTauri();
@@ -52,11 +53,18 @@ export function TitleBar() {
 
   const handleRefresh = (e: React.MouseEvent) => {
     e.stopPropagation();
+    if (e.shiftKey) {
+      setRefreshing(true);
+      setTimeout(() => {
+        window.location.reload();
+      }, 180);
+      return;
+    }
     if (refreshing) return;
     setRefreshing(true);
-    setTimeout(() => {
-      window.location.reload();
-    }, 180);
+    void runDesktopSoftRefresh(onNotice).finally(() => {
+      setRefreshing(false);
+    });
   };
 
   const handleMinimize = async (e: React.MouseEvent) => {
@@ -115,7 +123,8 @@ export function TitleBar() {
           type="button"
           className={`window-ctrl-btn btn-refresh ${refreshing ? "spinning" : ""}`}
           onClick={handleRefresh}
-          title="Sayfayı Yenile (F5 / Ctrl+R)"
+          disabled={refreshing}
+          title="Yenile (Sert yenileme: Shift+Tık veya F5)"
           aria-label="Yenile"
         >
           <svg width="12" height="12" viewBox="0 0 16 16" fill="none" stroke="currentColor" strokeWidth="1.6" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">

@@ -14,6 +14,7 @@ import {
 } from "../../shared/media";
 import { matchesMediaStatusFilter, type MediaFilterStatus } from "../../shared/mediaGrouping";
 import { fetchMediaRating, searchMediaCatalog } from "../../shared/mediaSearch";
+import { needsMediaMetadataRefresh, refreshMediaCollectionMetadata } from "../../shared/mediaRefresh";
 import type { CloudRecord, Mutation } from "../../shared/phone";
 import { MobileMediaAiAssistant } from "./MobileMediaAiAssistant";
 import { MobileMediaCards, sanitizeMediaProgress } from "./MobileMediaCards";
@@ -163,44 +164,39 @@ export function MobileMediaTracker({
 
   const handleRefreshImdbRatings = async () => {
     if (refreshingRatings) return;
-    const targets = items.filter((i) => (i.type === "movie" || i.type === "series") && i.imdbId);
-    if (targets.length === 0) {
-      onNotice("Yenilenecek IMDb kodlu film veya dizi yok.");
+    const allTargets = items.filter((i) => i.type === "movie" || i.type === "series");
+    if (allTargets.length === 0) {
+      onNotice("Koleksiyonunuzda film veya dizi bulunamadı.");
+      return;
+    }
+
+    const pendingCount = allTargets.filter((i) => needsMediaMetadataRefresh(i)).length;
+    if (pendingCount === 0) {
+      onNotice("Tüm film ve dizi bilgileri zaten güncel.");
       return;
     }
 
     setRefreshingRatings(true);
-    onNotice(`${targets.length} eserin puanı kontrol ediliyor...`);
+    onNotice(`${pendingCount} eserin bilgileri güncelleniyor...`);
 
-    let updatedCount = 0;
-    for (let index = 0; index < targets.length; index++) {
-      const item = targets[index];
-      try {
-        const rating = await fetchMediaRating(item.imdbId!);
-        if (typeof rating === "number" && rating > 0 && rating !== item.imdbRating) {
-          updatedCount++;
-          const existingRow = records.find((r) => r.kind === "mediaItems" && r.id === item.id);
-          await onSave({
-            mutationId: crypto.randomUUID(),
-            kind: "mediaItems",
-            id: item.id,
-            baseVersion: existingRow?.version ?? 0,
-            deleted: false,
-            data: {
-              ...item,
-              imdbRating: rating,
-              imdbUpdatedAt: Date.now(),
-            },
-          });
-        }
-      } catch {}
-      if (index < targets.length - 1) {
-        await new Promise((r) => setTimeout(r, 300));
-      }
-    }
+    const { updatedCount } = await refreshMediaCollectionMetadata(allTargets, async (updated) => {
+      const existingRow = records.find((r) => r.kind === "mediaItems" && r.id === updated.id);
+      await onSave({
+        mutationId: crypto.randomUUID(),
+        kind: "mediaItems",
+        id: updated.id,
+        baseVersion: existingRow?.version ?? 0,
+        deleted: false,
+        data: updated,
+      });
+    });
 
     setRefreshingRatings(false);
-    onNotice(updatedCount > 0 ? `✅ ${updatedCount} eserin IMDb puanı güncellendi.` : "Tüm puanlar zaten güncel.");
+    onNotice(
+      updatedCount > 0
+        ? `✅ ${updatedCount} eserin bilgileri güncellendi.`
+        : "Tüm film ve dizi bilgileri zaten güncel."
+    );
   };
 
   // Background auto-resolve for missing IMDb ratings & IDs
@@ -465,8 +461,8 @@ export function MobileMediaTracker({
             type="button"
             className="mobile-media-refresh-icon"
             onClick={() => void handleRefreshImdbRatings()}
-            title="IMDb puanlarını yenile"
-            aria-label="IMDb puanlarını yenile"
+            title="Koleksiyon bilgilerini yenile (IMDb, sezon, süre, yönetmen)"
+            aria-label="Koleksiyon bilgilerini yenile"
             disabled={refreshingRatings}
           >
             {refreshingRatings ? "⏳" : "↻"}

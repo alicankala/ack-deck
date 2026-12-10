@@ -69,8 +69,14 @@ export function MobileDormMenuCard() {
       }
     }, 60_000);
 
+    const onForceRefresh = (event: Event) => {
+      const task = refresh(true);
+      (event as CustomEvent<{ register?: (p: Promise<unknown>) => void }>).detail?.register?.(task);
+    };
+
     window.addEventListener("ack-dorm-menu-updated", syncFromCache);
     window.addEventListener("ack-dorm-menu-refresh", syncOrFetch);
+    window.addEventListener("ack-mobile-force-refresh", onForceRefresh);
     window.addEventListener("focus", onVisibilityOrFocus);
     document.addEventListener("visibilitychange", onVisibilityOrFocus);
 
@@ -78,6 +84,7 @@ export function MobileDormMenuCard() {
       window.clearInterval(interval);
       window.removeEventListener("ack-dorm-menu-updated", syncFromCache);
       window.removeEventListener("ack-dorm-menu-refresh", syncOrFetch);
+      window.removeEventListener("ack-mobile-force-refresh", onForceRefresh);
       window.removeEventListener("focus", onVisibilityOrFocus);
       document.removeEventListener("visibilitychange", onVisibilityOrFocus);
     };

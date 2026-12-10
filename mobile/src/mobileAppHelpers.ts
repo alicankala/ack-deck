@@ -191,14 +191,20 @@ export function useMobileWeather() {
     }
 
     void updateWeather();
+    const onForceRefresh = (event: Event) => {
+      const task = updateWeather();
+      (event as CustomEvent<{ register?: (p: Promise<unknown>) => void }>).detail?.register?.(task);
+    };
     const interval = setInterval(() => {
       if (!document.hidden) void updateWeather();
     }, 30 * 60 * 1000);
     window.addEventListener("ack-weather-city-changed", updateWeather);
+    window.addEventListener("ack-mobile-force-refresh", onForceRefresh);
     return () => {
       active = false;
       clearInterval(interval);
       window.removeEventListener("ack-weather-city-changed", updateWeather);
+      window.removeEventListener("ack-mobile-force-refresh", onForceRefresh);
     };
   }, []);
 

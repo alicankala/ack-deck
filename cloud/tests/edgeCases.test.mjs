@@ -451,4 +451,39 @@ test("mobileAi: merges consecutive same-role turns, redacts API key, and rejects
   );
   assert.equal(calledUrls.length, 1);
   assert.ok(calledUrls[0].includes("gemini-3.8-flash"));
+
+  // 3. Read-only query ("görevlerim neler") omits tools and includes todayBriefing
+  const readOnlyBodies = [];
+  const readRes = await runCloudMobileAiChat(env, "görevlerim neler", [], "fast", async (_url, init) => {
+    readOnlyBodies.push(JSON.parse(init.body));
+    return new Response(
+      JSON.stringify({ candidates: [{ content: { parts: [{ text: "Açık görevlerin listelendi." }] } }] }),
+      { status: 200, headers: { "Content-Type": "application/json" } },
+    );
+  });
+  assert.equal(readRes.reply, "Açık görevlerin listelendi.");
+  assert.equal(readOnlyBodies.length, 1);
+  assert.equal("tools" in readOnlyBodies[0], false);
+  assert.ok(JSON.stringify(readOnlyBodies[0].contents).includes("todayBriefing"));
+
+  // 4. Action intent sends tools first and falls back to plain request if tool call returns empty/400
+  const actionBodies = [];
+  const actionRes = await runCloudMobileAiChat(env, "Yarın saat 10:00'a ödev görevi ekle", [], "fast", async (_url, init) => {
+    const parsed = JSON.parse(init.body);
+    actionBodies.push(parsed);
+    if (parsed.tools) {
+      return new Response(JSON.stringify({ candidates: [{ content: { parts: [] } }] }), {
+        status: 200,
+        headers: { "Content-Type": "application/json" },
+      });
+    }
+    return new Response(
+      JSON.stringify({ candidates: [{ content: { parts: [{ text: "Ödev görevini eklemek için onay gerekir." }] } }] }),
+      { status: 200, headers: { "Content-Type": "application/json" } },
+    );
+  });
+  assert.equal(actionBodies.length, 2);
+  assert.equal(Array.isArray(actionBodies[0].tools), true);
+  assert.equal("tools" in actionBodies[1], false);
+  assert.equal(actionRes.reply, "Ödev görevini eklemek için onay gerekir.");
 });

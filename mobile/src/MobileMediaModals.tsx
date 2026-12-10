@@ -34,7 +34,8 @@ export function MobileMediaFormModal({
     searchingMeta,
     searchHasQueried,
     setSearchHasQueried,
-    seasonRatings,
+    seasonSlots,
+    seasonSlotCount,
     seasonAvg,
     isFollowingSeasonAvg,
     handleAddSeason,
@@ -212,7 +213,7 @@ export function MobileMediaFormModal({
             )}
           </div>
 
-          {(editor.posterUrl || editor.year || editor.creator) && (
+          {(editor.posterUrl || editor.year || editor.creator || editor.director || editor.runtimeMinutes !== undefined) && (
             <div className="mobile-media-preview-box">
               {editor.posterUrl && (
                 <img
@@ -232,15 +233,65 @@ export function MobileMediaFormModal({
                     aria-label="Yıl"
                     maxLength={24}
                   />
-                  <input
-                    type="text"
-                    value={editor.creator ?? ""}
-                    onChange={(e) => onChangeEditor({ ...editor, creator: e.target.value })}
-                    placeholder="Yönetmen / Yazar"
-                    aria-label="Yönetmen veya yazar"
-                    maxLength={160}
-                  />
+                  {editor.type === "movie" ? (
+                    <input
+                      type="number"
+                      min="1"
+                      max="1440"
+                      value={editor.runtimeMinutes ?? ""}
+                      onChange={(e) => {
+                        const raw = e.target.value.trim();
+                        const parsed = raw ? Math.max(1, Math.min(1440, Math.round(Number(raw)))) : undefined;
+                        onChangeEditor({
+                          ...editor,
+                          runtimeMinutes: parsed && Number.isFinite(parsed) ? parsed : undefined,
+                        });
+                      }}
+                      placeholder="Süre (dk)"
+                      aria-label="Süre (dakika)"
+                    />
+                  ) : editor.type === "series" ? (
+                    <input
+                      type="text"
+                      value={editor.director ?? ""}
+                      onChange={(e) => onChangeEditor({ ...editor, director: e.target.value })}
+                      placeholder="Yönetmen / Yaratıcı"
+                      aria-label="Yönetmen veya yaratıcı"
+                      maxLength={160}
+                    />
+                  ) : (
+                    <input
+                      type="text"
+                      value={editor.creator ?? ""}
+                      onChange={(e) => onChangeEditor({ ...editor, creator: e.target.value })}
+                      placeholder="Yazar / Stüdyo"
+                      aria-label="Yazar veya stüdyo"
+                      maxLength={160}
+                    />
+                  )}
                 </div>
+                {(editor.type === "movie" || editor.type === "series") && (
+                  <div className="ack-media-preview-row">
+                    {editor.type === "movie" && (
+                      <input
+                        type="text"
+                        value={editor.director ?? ""}
+                        onChange={(e) => onChangeEditor({ ...editor, director: e.target.value })}
+                        placeholder="Yönetmen"
+                        aria-label="Yönetmen"
+                        maxLength={160}
+                      />
+                    )}
+                    <input
+                      type="text"
+                      value={editor.creator ?? ""}
+                      onChange={(e) => onChangeEditor({ ...editor, creator: e.target.value })}
+                      placeholder="Başroller"
+                      aria-label="Başroller"
+                      maxLength={160}
+                    />
+                  </div>
+                )}
                 {editor.posterUrl && (
                   <button
                     type="button"
@@ -429,36 +480,42 @@ export function MobileMediaFormModal({
                   type="button"
                   className="ack-task-chip"
                   onClick={handleAddSeason}
-                  disabled={seasonRatings.length >= 100}
+                  disabled={seasonSlotCount >= 100}
                 >
                   + Sezon
                 </button>
               </div>
-              {seasonRatings.length > 0 ? (
+              {seasonSlots.length > 0 ? (
                 <div className="mobile-media-seasons-grid">
-                  {seasonRatings.map((s) => (
-                    <div key={s.season} className="mobile-media-season-row">
-                      <span className="mobile-media-season-label">S{s.season}</span>
-                      <input
-                        type="number"
-                        min="1"
-                        max="10"
-                        step="0.5"
-                        className="mobile-media-season-input"
-                        value={s.rating}
-                        onChange={(e) => handleChangeSeasonRating(s.season, Number(e.target.value))}
-                        aria-label={`${s.season}. Sezon Puanı`}
-                      />
-                      <button
-                        type="button"
-                        className="mobile-media-season-del"
-                        onClick={() => handleRemoveSeason(s.season)}
-                        aria-label={`${s.season}. sezonu kaldır`}
-                      >
-                        ×
-                      </button>
-                    </div>
-                  ))}
+                  {seasonSlots.map((s) => {
+                    const canClearOrRemove = s.rating !== undefined || s.season === seasonSlotCount;
+                    return (
+                      <div key={s.season} className="mobile-media-season-row">
+                        <span className="mobile-media-season-label">S{s.season}</span>
+                        <input
+                          type="number"
+                          min="1"
+                          max="10"
+                          step="0.5"
+                          placeholder="—"
+                          className="mobile-media-season-input"
+                          value={s.rating ?? ""}
+                          onChange={(e) => handleChangeSeasonRating(s.season, e.target.value)}
+                          aria-label={`${s.season}. Sezon Puanı`}
+                        />
+                        {canClearOrRemove && (
+                          <button
+                            type="button"
+                            className="mobile-media-season-del"
+                            onClick={() => handleRemoveSeason(s.season)}
+                            aria-label={s.rating !== undefined ? `${s.season}. sezon puanını temizle` : `${s.season}. sezonu kaldır`}
+                          >
+                            ×
+                          </button>
+                        )}
+                      </div>
+                    );
+                  })}
                 </div>
               ) : (
                 <span className="ack-reminder-sub">

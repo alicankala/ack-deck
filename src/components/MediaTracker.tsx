@@ -16,6 +16,7 @@ import {
 } from "../../shared/media";
 import { matchesMediaStatusFilter, type MediaFilterStatus } from "../../shared/mediaGrouping";
 import { fetchMediaRating, searchMediaCatalog } from "../../shared/mediaSearch";
+import { needsMediaMetadataRefresh, refreshMediaCollectionMetadata } from "../../shared/mediaRefresh";
 import { loadMedia, saveMedia } from "../mediaStore";
 import { MediaAiAssistant } from "./MediaAiAssistant";
 import { MediaCollectionView } from "./MediaCollectionView";
@@ -92,54 +93,34 @@ export function MediaTracker() {
 
   const handleRefreshImdbRatings = async () => {
     if (refreshingRatings) return;
-    const targets = items.filter((i) => i.type === "movie" || i.type === "series");
-    if (targets.length === 0) {
+    const allTargets = items.filter((i) => i.type === "movie" || i.type === "series");
+    if (allTargets.length === 0) {
       setRefreshNotice("Koleksiyonunuzda film veya dizi bulunamadı.");
       setTimeout(() => setRefreshNotice(null), 3000);
       return;
     }
 
-    setRefreshingRatings(true);
-    setRefreshNotice(`${targets.length} eserin IMDb puanı kontrol ediliyor...`);
-
-    let updatedCount = 0;
-    let currentList = [...items];
-
-    for (let index = 0; index < targets.length; index++) {
-      const item = targets[index];
-      try {
-        let activeImdbId = item.imdbId;
-        if (!activeImdbId) {
-          const candidates = await searchMediaCatalog(item.type, item.title);
-          const matched = candidates.find((c) => c.imdbId);
-          if (matched?.imdbId) activeImdbId = matched.imdbId;
-        }
-
-        if (activeImdbId) {
-          const rating = await fetchMediaRating(activeImdbId);
-          if (typeof rating === "number" && rating > 0 && (rating !== item.imdbRating || !item.imdbId)) {
-            updatedCount++;
-            const updated: MediaItem = {
-              ...item,
-              imdbId: activeImdbId,
-              imdbRating: rating,
-              imdbUpdatedAt: Date.now(),
-            };
-            currentList = currentList.map((x) => (x.id === item.id ? updated : x));
-            commit(currentList);
-          }
-        }
-      } catch {}
-      if (index < targets.length - 1) {
-        await new Promise((r) => setTimeout(r, 300));
-      }
+    const pendingCount = allTargets.filter((i) => needsMediaMetadataRefresh(i)).length;
+    if (pendingCount === 0) {
+      setRefreshNotice("Tüm film ve dizi bilgileri zaten güncel.");
+      setTimeout(() => setRefreshNotice(null), 3000);
+      return;
     }
+
+    setRefreshingRatings(true);
+    setRefreshNotice(`${pendingCount} eserin bilgileri (IMDb, sezon, süre, yönetmen) kontrol ediliyor...`);
+
+    let currentList = [...items];
+    const { updatedCount } = await refreshMediaCollectionMetadata(allTargets, (updated) => {
+      currentList = currentList.map((x) => (x.id === updated.id ? updated : x));
+      commit(currentList);
+    });
 
     setRefreshingRatings(false);
     setRefreshNotice(
       updatedCount > 0
-        ? `✅ ${updatedCount} eserin IMDb puanı güncellendi.`
-        : "Tüm IMDb puanları zaten güncel."
+        ? `✅ ${updatedCount} eserin bilgileri güncellendi.`
+        : "Tüm film ve dizi bilgileri zaten güncel."
     );
     setTimeout(() => setRefreshNotice(null), 4000);
   };
@@ -432,8 +413,8 @@ export function MediaTracker() {
             type="button"
             className={`media-refresh-icon-btn ${refreshingRatings ? "is-loading" : ""}`}
             onClick={() => void handleRefreshImdbRatings()}
-            title={refreshingRatings ? "IMDb puanları güncelleniyor..." : "IMDb puanlarını yenile"}
-            aria-label="IMDb puanlarını yenile"
+            title={refreshingRatings ? "Koleksiyon bilgileri güncelleniyor..." : "Koleksiyon bilgilerini yenile (IMDb, sezon, süre, yönetmen)"}
+            aria-label="Koleksiyon bilgilerini yenile"
             disabled={refreshingRatings}
           >
             <span aria-hidden="true">{refreshingRatings ? "⏳" : "↻"}</span>

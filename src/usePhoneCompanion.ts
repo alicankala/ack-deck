@@ -14,6 +14,7 @@ import { loadStudyReminders } from "./studyReminderStore";
 import { loadNotificationPreferences } from "./notificationStore";
 import { syncCloudAiUsage } from "./aiQuotaStore";
 import { pollAndProcessDeck, resetDeckPushCache } from "./deckClient";
+import { DESKTOP_SYNC_REFRESH_EVENT, type DesktopRefreshDetail } from "./desktopRefresh";
 
 const PAUSE_MESSAGE=/güvenli biçimde duraklatıldı/;
 
@@ -99,8 +100,8 @@ export function usePhoneCompanion(paused:boolean,onError:(message:string)=>void,
       }
     }
 
-    async function run(){
-      if(!active||!enabled||paused||inFlight)return;
+    async function run(manual = false): Promise<string | null> {
+      if(!active||!enabled||paused||inFlight)return null;
       inFlight=true;
       try{
         await synchronizePhone();
@@ -112,21 +113,27 @@ export function usePhoneCompanion(paused:boolean,onError:(message:string)=>void,
           window.dispatchEvent(new Event("ack-inbox-updated"));
         }
         consecutiveFailures=0;
+        return null;
       }catch(err){
         const reason=err instanceof Error?err.message:typeof err==="string"?err:"";
         // A visibility/restore change intentionally interrupts an in-flight sync via the pause guard.
         // That is not a failure: the next run (≤30 s) continues from the durable queue.
-        if(PAUSE_MESSAGE.test(reason))return;
+        if(PAUSE_MESSAGE.test(reason))return null;
         console.warn("[ACKDeck Phone Sync]", err);
         consecutiveFailures++;
         const now = Date.now();
+        const detail=/[çğıöşüÇĞİÖŞÜ]/.test(reason)&&reason.length<=120?` (${reason.replace(/[.\s]+$/,"")})`:"";
+        const message = !navigator.onLine
+          ? "Çevrimdışı — bağlantı gelince eşitlenecek."
+          : `Telefon eşitlemesi tamamlanamadı${detail}. Yerel kayıtlar korunuyor.`;
+        if (manual) return message;
         // Transient network drops (sleep/wake, Wi-Fi switch) recover on the next interval.
         // Only alert after 3 consecutive failures (~1.5 min) and at most once per 5 minutes.
         if(active && consecutiveFailures>=3 && now - lastErrorAlert > 300000){
           lastErrorAlert = now;
-          const detail=/[çğıöşüÇĞİÖŞÜ]/.test(reason)&&reason.length<=120?` (${reason.replace(/[.\s]+$/,"")})`:"";
-          onError(`Telefon eşitlemesi tamamlanamadı${detail}. Yerel kayıtlar korunuyor.`);
+          onError(message);
         }
+        return message;
       }finally{
         inFlight=false;
       }
@@ -181,6 +188,16 @@ export function usePhoneCompanion(paused:boolean,onError:(message:string)=>void,
       }
     };
     const onWindowFocus=()=>{if(active&&enabled&&!paused){void sendHeartbeat();void run();}};
+    const onOnline=()=>{void run();};
+    const onManualSyncRefresh=(event:Event)=>{
+      if(!active||!enabled||paused)return;
+      const detail=(event as CustomEvent<DesktopRefreshDetail>).detail;
+      const task=(async()=>{
+        const [,syncErr]=await Promise.all([sendHeartbeat(false,true),run(true)]);
+        if(syncErr)detail?.reportError?.(syncErr);
+      })();
+      detail?.register?.(task);
+    };
 
     const onBeforeUnload = () => {
       if (enabled) {
@@ -196,7 +213,8 @@ export function usePhoneCompanion(paused:boolean,onError:(message:string)=>void,
     window.addEventListener("ack-prayer-logs-changed",onPrayerLogsChanged);
     window.addEventListener("ack-data-changed",onDataChanged);
     window.addEventListener("focus",onWindowFocus);
-    window.addEventListener("online",run);
+    window.addEventListener("online",onOnline);
+    window.addEventListener(DESKTOP_SYNC_REFRESH_EVENT,onManualSyncRefresh);
     window.addEventListener("beforeunload",onBeforeUnload);
     void configure();
 
@@ -215,7 +233,8 @@ export function usePhoneCompanion(paused:boolean,onError:(message:string)=>void,
       window.removeEventListener("ack-prayer-logs-changed",onPrayerLogsChanged);
       window.removeEventListener("ack-data-changed",onDataChanged);
       window.removeEventListener("focus",onWindowFocus);
-      window.removeEventListener("online",run);
+      window.removeEventListener("online",onOnline);
+      window.removeEventListener(DESKTOP_SYNC_REFRESH_EVENT,onManualSyncRefresh);
       window.removeEventListener("beforeunload",onBeforeUnload);
     };
   },[paused,onError]);

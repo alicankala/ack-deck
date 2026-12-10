@@ -151,6 +151,12 @@ export async function handleSyncRoutes(ctx: RouteContext, actor: Actor): Promise
     return reply({ ok: true });
   }
 
+  if (path === "/api/push" && request.method === "DELETE") {
+    if (actor.owner) throw new ApiError(403, "Bildirimler telefondan kapatılır.");
+    await env.DB.prepare("DELETE FROM push_subscriptions WHERE device_id=?").bind(actor.id).run();
+    return reply({ ok: true });
+  }
+
   if (["/api/push/test", "/api/push/test-device"].includes(path) && request.method === "POST") {
     let target = actor.id;
     if (path.endsWith("test-device")) {

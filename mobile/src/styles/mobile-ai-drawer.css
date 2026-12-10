@@ -1,0 +1,248 @@
+/* Mobil ACK AI — Soldan Kayan Sohbet Geçmişi Çekmecesi */
+
+.mobile-ai-drawer-backdrop {
+  position: fixed;
+  inset: 0;
+  z-index: 120;
+  background: rgba(2, 6, 23, 0.62);
+  backdrop-filter: blur(4px);
+  display: flex;
+  justify-content: flex-start;
+  animation: ai-drawer-fade 0.16s ease-out;
+}
+
+.mobile-ai-history-drawer {
+  width: min(312px, 84vw);
+  height: 100%;
+  padding: calc(14px + env(safe-area-inset-top, 0px)) 14px calc(18px + env(safe-area-inset-bottom, 0px));
+  border-radius: 0 18px 18px 0;
+  background: var(--app-surface-elevated);
+  border-right: 1px solid var(--app-border-strong);
+  box-shadow: 12px 0 36px rgba(0, 0, 0, 0.45);
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  box-sizing: border-box;
+  animation: ai-drawer-slide 0.2s cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+@keyframes ai-drawer-fade {
+  from { opacity: 0; }
+  to { opacity: 1; }
+}
+
+@keyframes ai-drawer-slide {
+  from { transform: translateX(-100%); }
+  to { transform: translateX(0); }
+}
+
+.mobile-ai-history-header {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  padding-bottom: 4px;
+}
+
+.mobile-ai-history-title-wrap {
+  display: inline-flex;
+  align-items: center;
+  gap: 7px;
+}
+
+.mobile-ai-history-header strong {
+  font-size: 16px;
+  font-weight: 700;
+  color: var(--app-text);
+}
+
+.mobile-ai-history-count {
+  font-size: 11px;
+  font-weight: 700;
+  padding: 2px 7px;
+  border-radius: 999px;
+  background: var(--app-control);
+  border: 1px solid var(--app-border);
+  color: var(--app-muted);
+}
+
+.mobile-ai-drawer-close {
+  width: 32px;
+  height: 32px;
+  border-radius: 10px;
+  border: 1px solid var(--app-border);
+  background: var(--app-control);
+  color: var(--app-text);
+  font-size: 14px;
+  display: inline-grid;
+  place-items: center;
+  cursor: pointer;
+}
+
+.mobile-ai-new-thread-btn {
+  width: 100%;
+  min-height: 40px;
+  padding: 8px 12px;
+  border-radius: 12px;
+  font-size: 13.5px;
+  font-weight: 650;
+  background: var(--app-accent);
+  color: var(--app-on-accent, #0b1120);
+  border: none;
+  cursor: pointer;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 7px;
+  flex-shrink: 0;
+}
+
+.mobile-ai-history-search-wrap {
+  flex-shrink: 0;
+}
+
+.mobile-ai-history-search {
+  width: 100%;
+  min-height: 38px;
+  padding: 7px 12px;
+  border-radius: 11px;
+  border: 1px solid var(--app-border);
+  background: var(--app-field);
+  color: var(--app-text);
+  font-size: 16px !important;
+  box-sizing: border-box;
+  outline: none;
+}
+
+.mobile-ai-history-search:focus {
+  border-color: var(--app-accent-border);
+}
+
+.mobile-ai-history-empty {
+  font-size: 12.5px;
+  line-height: 1.5;
+  color: var(--app-muted);
+  text-align: center;
+  padding: 20px 10px;
+  margin: 0;
+}
+
+.mobile-ai-history-list {
+  flex: 1 1 0%;
+  min-height: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  overflow-y: auto;
+  padding-right: 2px;
+}
+
+.mobile-ai-history-item {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+  background: var(--app-control);
+  border: 1px solid var(--app-border);
+  border-radius: 12px;
+  padding: 4px 6px 4px 11px;
+}
+
+.mobile-ai-history-item.is-active {
+  border-color: var(--app-accent-border);
+  background: var(--app-accent-soft);
+}
+
+.mobile-ai-history-item-main {
+  flex: 1;
+  min-width: 0;
+  text-align: left;
+  background: none;
+  border: none;
+  padding: 6px 0;
+  display: flex;
+  flex-direction: column;
+  gap: 3px;
+  cursor: pointer;
+  color: inherit;
+}
+
+.mobile-ai-history-item-title {
+  font-size: 13.5px;
+  font-weight: 600;
+  color: var(--app-text);
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.mobile-ai-history-item-meta {
+  font-size: 11px;
+  color: var(--app-muted);
+}
+
+.mobile-ai-history-item-edit,
+.mobile-ai-history-item-del {
+  background: none;
+  border: none;
+  font-size: 13px;
+  width: 30px;
+  height: 30px;
+  padding: 0;
+  display: inline-grid;
+  place-items: center;
+  cursor: pointer;
+  opacity: 0.68;
+  border-radius: 8px;
+  flex-shrink: 0;
+  color: var(--app-text);
+}
+
+.mobile-ai-history-item-edit:active {
+  opacity: 1;
+  background: var(--app-hover);
+}
+
+.mobile-ai-history-item-del:active {
+  opacity: 1;
+  background: rgba(239, 68, 68, 0.2);
+}
+
+.mobile-ai-history-rename-form {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+  width: 100%;
+  padding: 3px 0;
+}
+
+.mobile-ai-history-rename-input {
+  flex: 1;
+  min-width: 0;
+  height: 32px;
+  padding: 0 8px;
+  border-radius: 8px;
+  border: 1px solid var(--app-accent-border);
+  background: var(--app-field);
+  color: var(--app-text);
+  font-size: 16px !important;
+  box-sizing: border-box;
+}
+
+.mobile-ai-history-rename-ok,
+.mobile-ai-history-rename-cancel {
+  width: 28px;
+  height: 28px;
+  border-radius: 8px;
+  border: 1px solid var(--app-border);
+  background: var(--app-control);
+  color: var(--app-text);
+  font-size: 12px;
+  font-weight: 700;
+  flex-shrink: 0;
+  cursor: pointer;
+}
+
+.mobile-ai-history-rename-ok {
+  background: var(--app-accent);
+  border-color: transparent;
+  color: var(--app-on-accent, #0b1120);
+}

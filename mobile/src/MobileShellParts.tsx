@@ -170,8 +170,9 @@ export function MobileAppHeader(props: {
   online: boolean;
   busy: boolean;
   onRefresh: () => void;
+  onOpenSettings: () => void;
 }) {
-  const { online, busy, onRefresh } = props;
+  const { online, busy, onRefresh, onOpenSettings } = props;
   return (
     <header className="mobile-header">
       <div className="mobile-brand">
@@ -182,10 +183,16 @@ export function MobileAppHeader(props: {
         </div>
       </div>
       <div className="mobile-header-tools">
-        <div className={`mobile-connection-pill ${online ? "online" : ""}`}>
+        <button
+          type="button"
+          className={`mobile-connection-pill ${online ? "online" : ""}`}
+          onClick={onOpenSettings}
+          aria-label="Ayarlar"
+          title="Ayarlar"
+        >
           <span className="pill-dot" />
           <span>{online ? "PC Açık" : "Çevrimdışı"}</span>
-        </div>
+        </button>
         <button
           type="button"
           className={`refresh-button ${busy ? "is-busy" : ""}`}

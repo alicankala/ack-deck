@@ -309,3 +309,112 @@ export async function fetchImdbRating(imdbId: string, fetcher: typeof fetch = fe
 
   return undefined;
 }
+
+export type WikidataMediaExtras = {
+  director?: string;
+  runtimeMinutes?: number;
+};
+
+export async function fetchWikidataMediaExtras(
+  imdbId: string,
+  type: "movie" | "series" | string = "movie",
+  fetcher: typeof fetch = fetch,
+): Promise<WikidataMediaExtras> {
+  const cleanId = (imdbId || "").trim();
+  if (!/^tt\d{5,12}$/.test(cleanId)) return {};
+  const isSeries = type === "series";
+  const sparql = [
+    "SELECT",
+    "(GROUP_CONCAT(DISTINCT ?dirLabel; separator=\", \") AS ?directors)",
+    "(GROUP_CONCAT(DISTINCT ?creatorLabel; separator=\", \") AS ?creators)",
+    "(SAMPLE(?duration) AS ?dur)",
+    "WHERE {",
+    `  ?item wdt:P345 "${cleanId}".`,
+    "  OPTIONAL { ?item wdt:P57 ?dir. ?dir rdfs:label ?dirLabel. FILTER(LANG(?dirLabel) = \"en\" || LANG(?dirLabel) = \"tr\") }",
+    "  OPTIONAL { ?item wdt:P170 ?cr. ?cr rdfs:label ?creatorLabel. FILTER(LANG(?creatorLabel) = \"en\" || LANG(?creatorLabel) = \"tr\") }",
+    "  OPTIONAL { ?item wdt:P2047 ?duration. }",
+    "}",
+  ].join(" ");
+  try {
+    const url = `https://query.wikidata.org/sparql?format=json&query=${encodeURIComponent(sparql)}`;
+    const res = await fetcher(url, {
+      signal: AbortSignal.timeout(4500),
+      headers: {
+        Accept: "application/sparql-results+json",
+        "User-Agent": "ACKDeck/2.8 (personal media tracker)",
+      },
+    });
+    if (!res.ok) return {};
+    const data = (await res.json()) as {
+      results?: { bindings?: Array<Record<string, { value?: string }>> };
+    };
+    const row = data?.results?.bindings?.[0];
+    if (!row) return {};
+
+    const cleanNames = (raw?: string): string | undefined => {
+      if (!raw) return undefined;
+      const unique = Array.from(
+        new Set(
+          raw
+            .split(",")
+            .map((s) => s.trim())
+            .filter((s) => s.length > 0 && !/^Q\d+$/.test(s)),
+        ),
+      );
+      if (unique.length === 0) return undefined;
+      return unique.slice(0, 2).join(", ").slice(0, 140);
+    };
+
+    const rawDir = cleanNames(row.directors?.value);
+    const rawCreator = cleanNames(row.creators?.value);
+    const director = isSeries ? (rawDir || rawCreator) : rawDir;
+
+    let runtimeMinutes: number | undefined;
+    if (!isSeries && row.dur?.value) {
+      const parsed = Math.round(Number(row.dur.value));
+      if (Number.isFinite(parsed) && parsed >= 10 && parsed <= 1440) {
+        runtimeMinutes = parsed;
+      }
+    }
+
+    return {
+      ...(director ? { director } : {}),
+      ...(runtimeMinutes !== undefined ? { runtimeMinutes } : {}),
+    };
+  } catch {
+    return {};
+  }
+}
+
+export async function fetchSeriesSeasonCount(
+  imdbId: string,
+  fetcher: typeof fetch = fetch,
+): Promise<number | undefined> {
+  const cleanId = (imdbId || "").trim();
+  if (!/^tt\d{5,12}$/.test(cleanId)) return undefined;
+  try {
+    const showRes = await fetcher(`https://api.tvmaze.com/lookup/shows?imdb=${cleanId}`, {
+      signal: AbortSignal.timeout(4000),
+      headers: { Accept: "application/json" },
+    });
+    if (!showRes.ok) return undefined;
+    const show = (await showRes.json()) as { id?: number };
+    if (typeof show?.id !== "number" || !Number.isInteger(show.id) || show.id <= 0) return undefined;
+
+    const seasonsRes = await fetcher(`https://api.tvmaze.com/shows/${show.id}/seasons`, {
+      signal: AbortSignal.timeout(4000),
+      headers: { Accept: "application/json" },
+    });
+    if (!seasonsRes.ok) return undefined;
+    const seasons = (await seasonsRes.json()) as Array<{ number?: number; episodeOrder?: number | null; premiereDate?: string | null }>;
+    if (!Array.isArray(seasons) || seasons.length === 0) return undefined;
+
+    const validNums = seasons
+      .map((s) => s.number)
+      .filter((n): n is number => typeof n === "number" && Number.isInteger(n) && n >= 1 && n <= 100);
+    const count = validNums.length > 0 ? Math.max(...validNums) : seasons.length;
+    return count >= 1 && count <= 100 ? count : undefined;
+  } catch {
+    return undefined;
+  }
+}

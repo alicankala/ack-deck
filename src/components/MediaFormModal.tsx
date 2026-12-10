@@ -32,7 +32,8 @@ export function MediaFormModal({
     searchingMeta,
     searchHasQueried,
     setSearchHasQueried,
-    seasonRatings,
+    seasonSlots,
+    seasonSlotCount,
     seasonAvg,
     isFollowingSeasonAvg,
     handleAddSeason,
@@ -163,7 +164,7 @@ export function MediaFormModal({
             )}
           </div>
 
-          {(editor.posterUrl || editor.year || editor.creator) && (
+          {(editor.posterUrl || editor.year || editor.creator || editor.director || editor.runtimeMinutes !== undefined) && (
             <div className="media-selected-meta-preview">
               <MediaPoster
                 url={editor.posterUrl}
@@ -184,17 +185,76 @@ export function MediaFormModal({
                       maxLength={24}
                     />
                   </label>
-                  <label className="editor-field">
-                    <span>Yönetmen / Yazar / Stüdyo</span>
-                    <input
-                      type="text"
-                      value={editor.creator ?? ""}
-                      onChange={(e) => onChangeEditor({ ...editor, creator: e.target.value })}
-                      placeholder="örn. Christopher Nolan"
-                      maxLength={160}
-                    />
-                  </label>
+                  {editor.type === "movie" ? (
+                    <label className="editor-field">
+                      <span>Süre (dk)</span>
+                      <input
+                        type="number"
+                        min="1"
+                        max="1440"
+                        value={editor.runtimeMinutes ?? ""}
+                        onChange={(e) => {
+                          const raw = e.target.value.trim();
+                          const parsed = raw ? Math.max(1, Math.min(1440, Math.round(Number(raw)))) : undefined;
+                          onChangeEditor({
+                            ...editor,
+                            runtimeMinutes: parsed && Number.isFinite(parsed) ? parsed : undefined,
+                          });
+                        }}
+                        placeholder="örn. 148"
+                      />
+                    </label>
+                  ) : editor.type === "series" ? (
+                    <label className="editor-field">
+                      <span>Yönetmen / Yaratıcı</span>
+                      <input
+                        type="text"
+                        value={editor.director ?? ""}
+                        onChange={(e) => onChangeEditor({ ...editor, director: e.target.value })}
+                        placeholder="örn. Vince Gilligan"
+                        maxLength={160}
+                      />
+                    </label>
+                  ) : (
+                    <label className="editor-field">
+                      <span>Yazar / Stüdyo</span>
+                      <input
+                        type="text"
+                        value={editor.creator ?? ""}
+                        onChange={(e) => onChangeEditor({ ...editor, creator: e.target.value })}
+                        placeholder="örn. Fyodor Dostoyevski"
+                        maxLength={160}
+                      />
+                    </label>
+                  )}
                 </div>
+
+                {(editor.type === "movie" || editor.type === "series") && (
+                  <div className="editor-row">
+                    {editor.type === "movie" && (
+                      <label className="editor-field">
+                        <span>Yönetmen</span>
+                        <input
+                          type="text"
+                          value={editor.director ?? ""}
+                          onChange={(e) => onChangeEditor({ ...editor, director: e.target.value })}
+                          placeholder="örn. Christopher Nolan"
+                          maxLength={160}
+                        />
+                      </label>
+                    )}
+                    <label className="editor-field">
+                      <span>Başroller</span>
+                      <input
+                        type="text"
+                        value={editor.creator ?? ""}
+                        onChange={(e) => onChangeEditor({ ...editor, creator: e.target.value })}
+                        placeholder="örn. Leonardo DiCaprio, Joseph Gordon-Levitt"
+                        maxLength={160}
+                      />
+                    </label>
+                  </div>
+                )}
 
                 {editor.posterUrl && (
                   <button
@@ -403,37 +463,43 @@ export function MediaFormModal({
                   type="button"
                   className="media-seasons-add-btn"
                   onClick={handleAddSeason}
-                  disabled={seasonRatings.length >= 100}
+                  disabled={seasonSlotCount >= 100}
                 >
                   + Sezon Ekle
                 </button>
               </div>
-              {seasonRatings.length > 0 ? (
+              {seasonSlots.length > 0 ? (
                 <div className="media-seasons-grid">
-                  {seasonRatings.map((s) => (
-                    <div key={s.season} className="media-season-row">
-                      <span className="media-season-label">{s.season}. Sezon</span>
-                      <input
-                        type="number"
-                        min="1"
-                        max="10"
-                        step="0.5"
-                        className="media-season-input"
-                        value={s.rating}
-                        onChange={(e) => handleChangeSeasonRating(s.season, Number(e.target.value))}
-                        aria-label={`${s.season}. Sezon Puanı`}
-                      />
-                      <button
-                        type="button"
-                        className="media-season-remove-btn"
-                        onClick={() => handleRemoveSeason(s.season)}
-                        title={`${s.season}. sezonu kaldır`}
-                        aria-label={`${s.season}. sezonu kaldır`}
-                      >
-                        ✕
-                      </button>
-                    </div>
-                  ))}
+                  {seasonSlots.map((s) => {
+                    const canClearOrRemove = s.rating !== undefined || s.season === seasonSlotCount;
+                    return (
+                      <div key={s.season} className="media-season-row">
+                        <span className="media-season-label">{s.season}. Sezon</span>
+                        <input
+                          type="number"
+                          min="1"
+                          max="10"
+                          step="0.5"
+                          placeholder="—"
+                          className="media-season-input"
+                          value={s.rating ?? ""}
+                          onChange={(e) => handleChangeSeasonRating(s.season, e.target.value)}
+                          aria-label={`${s.season}. Sezon Puanı`}
+                        />
+                        {canClearOrRemove && (
+                          <button
+                            type="button"
+                            className="media-season-remove-btn"
+                            onClick={() => handleRemoveSeason(s.season)}
+                            title={s.rating !== undefined ? `${s.season}. sezon puanını temizle` : `${s.season}. sezonu kaldır`}
+                            aria-label={s.rating !== undefined ? `${s.season}. sezon puanını temizle` : `${s.season}. sezonu kaldır`}
+                          >
+                            ✕
+                          </button>
+                        )}
+                      </div>
+                    );
+                  })}
                 </div>
               ) : (
                 <p className="media-seasons-hint">

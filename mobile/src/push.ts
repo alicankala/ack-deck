@@ -20,3 +20,14 @@ export async function enablePush(state: MobileState) {
   await api(state,"push",json(subscription.toJSON()));
   } catch { throw new Error("Bildirim aboneliği oluşturulamadı. İzni ve bağlantıyı kontrol edip tekrar deneyin."); }
 }
+
+export async function disablePush(state: MobileState) {
+  try {
+    if ("serviceWorker" in navigator) {
+      const registration = await navigator.serviceWorker.getRegistration?.();
+      const sub = await registration?.pushManager?.getSubscription?.();
+      await sub?.unsubscribe?.();
+    }
+  } catch {}
+  await api(state, "push", { method: "DELETE" });
+}

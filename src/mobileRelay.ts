@@ -1,5 +1,6 @@
 import type { AckContext } from "./ackIntegration";
 import { encodeRelayEnvelope, formatSharedActionQuestion, parseSharedAiToolCall } from "../shared/aiActions";
+import { isAiActionIntent } from "../shared/dailyBriefing";
 import type { AiMessage, AiModel, AiReply } from "./geminiClient";
 import { redactSecrets } from "./privacy";
 
@@ -114,7 +115,8 @@ export async function executeRelayQuery(
     const lastText = messages[messages.length - 1]?.text ?? "";
     const prevUserText = [...messages.slice(0, -1)].reverse().find((m) => m.role === "user")?.text;
     const { context } = await deps.collectContext(lastText, prevUserText);
-    const reply = await deps.sendMessage(messages, modelChoice, context, true, []);
+    const allowActions = isAiActionIntent(lastText);
+    const reply = await deps.sendMessage(messages, modelChoice, context, allowActions, []);
     const cleanReply = redactSecrets((reply?.text ?? "").trim());
     const sharedAction =
       reply?.action && typeof reply.action === "object"

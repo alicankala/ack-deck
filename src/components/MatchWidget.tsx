@@ -1,4 +1,5 @@
 import { useEffect, useRef, useState } from "react";
+import { DESKTOP_WIDGETS_REFRESH_EVENT, type DesktopRefreshDetail } from "../desktopRefresh";
 import {
   fetchMatches,
   formatMatchChannels,
@@ -154,17 +155,27 @@ export function MatchWidget() {
         void refreshStandings(false);
       }
     };
+    const onForceRefresh = (event: Event) => {
+      setNow(Date.now());
+      const tasks: Promise<unknown>[] = [refresh(true)];
+      if (tabRef.current === "standings") {
+        tasks.push(refreshStandings(true));
+      }
+      (event as CustomEvent<DesktopRefreshDetail>).detail?.register?.(Promise.allSettled(tasks));
+    };
     const timer = window.setInterval(() => {
       if (!document.hidden) setNow(Date.now());
     }, 60_000);
     window.addEventListener("ack-matches-changed", onUpdated);
     window.addEventListener("focus", onWake);
     document.addEventListener("visibilitychange", onWake);
+    window.addEventListener(DESKTOP_WIDGETS_REFRESH_EVENT, onForceRefresh);
     return () => {
       window.clearInterval(timer);
       window.removeEventListener("ack-matches-changed", onUpdated);
       window.removeEventListener("focus", onWake);
       document.removeEventListener("visibilitychange", onWake);
+      window.removeEventListener(DESKTOP_WIDGETS_REFRESH_EVENT, onForceRefresh);
     };
   }, []);
 
