@@ -433,7 +433,7 @@ export async function runReminders(env: Env, send = sendNotification, now = Date
   // Daily 10:00–10:20 Istanbul TV episode release push alerts (deduplicated via reminder_deliveries)
   try {
     const minsOfDay = istanbulMinutesOfDay(now);
-    if (minsOfDay >= 10 * 60 && minsOfDay <= 10 * 60 + 20) {
+    if (mobileMaster && minsOfDay >= 10 * 60 && minsOfDay <= 10 * 60 + 20) {
       const todayKey = turkeyDateKey(new Date(now));
       const releases = await collectUpcomingMediaReleases(env, 8, menuFetch, now);
       const todaysReleases = releases.filter((r) => r.airDate === todayKey);

@@ -2,7 +2,7 @@ import { ActionMenu } from "./ActionMenu";
 import { DeleteConfirmBar } from "../../shared/DeleteConfirmBar";
 import { TaskEditorDialog } from "./TaskEditorDialog";
 import { ExamDialog } from "../../shared/ExamDialog";
-import { formatReminderSummary } from "../../shared/taskReminders";
+import { formatShortTaskDate, formatTaskReminderBadge } from "../../shared/taskReminders";
 import { StudyProgramsModal } from "../../shared/StudyProgramPanel";
 import { recurrenceLabel, scheduleDate, isOccurrenceCompleted, formatCompletedTime } from "../../shared/recurrence";
 import { studyBlocks } from "../../shared/studyPrograms";
@@ -338,16 +338,13 @@ export function Tasks({
                           {formatCompletedTime(task.lastCompletedAt) ? `✓ ${formatCompletedTime(task.lastCompletedAt)} · ` : "✓ Tamamlandı · "}
                         </span>
                       )}
-                      {task.recurrence
-                        ? recurrenceLabel(task.recurrence)
-                        : task.dueDate
-                        ? task.dueDate.split("-").reverse().join(".")
-                        : "Tarihsiz"}
-                      {task.dueTime && " · " + task.dueTime}
+                      {(() => {
+                        const effectiveDate = task.recurrence ? scheduleDate(task) : task.dueDate;
+                        return effectiveDate ? formatShortTaskDate(effectiveDate, todayStr) : "Tarihsiz";
+                      })()}
+                      {task.dueTime && ` · ${task.dueTime}`}
+                      {task.recurrence && ` · ↻ ${recurrenceLabel(task.recurrence)}`}
                       {!isOccurrenceCompleted(task) && !task.recurrence && task.dueDate && task.dueDate < todayStr && " · Tarihi geçti"}
-                      {task.recurrence && " · " + (scheduleDate(task)?.split("-").reverse().join(".") ?? "")}
-                      {task.reminder && " · 🔔"}
-                      {formatReminderSummary(task) && ` · ${formatReminderSummary(task)}`}
                       {task.snoozedUntil && " · Ertelendi"}
                     </small>
                   </div>
@@ -368,6 +365,15 @@ export function Tasks({
                     />
                   )}
                 </div>
+                {task.reminder && (() => {
+                  const reminderBadge = formatTaskReminderBadge(task);
+                  return (
+                    <span className="task-reminder-slot" title={reminderBadge ? `Hatırlatma: ${reminderBadge}` : "Hatırlatma açık"}>
+                      {reminderBadge && <span className="task-reminder-label">{reminderBadge}</span>}
+                      <span className="task-reminder-bell" aria-hidden="true">🔔</span>
+                    </span>
+                  );
+                })()}
                 <ActionMenu label={task.text + " işlemleri"}>
                   {Boolean(task.recurrence && !task.completed) && (
                     <button

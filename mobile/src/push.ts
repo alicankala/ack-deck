@@ -16,7 +16,11 @@ export async function enablePush(state: MobileState) {
   const key = Uint8Array.from(raw,char => char.charCodeAt(0));
   if(key.length!==65||key[0]!==4)throw new Error("Bildirim sunucusu anahtarı geçersiz.");
   const registration = await navigator.serviceWorker.ready;
-  const subscription = await registration.pushManager.getSubscription() ?? await registration.pushManager.subscribe({userVisibleOnly:true,applicationServerKey:key});
+  const existing = await registration.pushManager.getSubscription();
+  if (existing) {
+    try { await existing.unsubscribe(); } catch {}
+  }
+  const subscription = await registration.pushManager.subscribe({userVisibleOnly:true,applicationServerKey:key});
   await api(state,"push",json(subscription.toJSON()));
   } catch { throw new Error("Bildirim aboneliği oluşturulamadı. İzni ve bağlantıyı kontrol edip tekrar deneyin."); }
 }

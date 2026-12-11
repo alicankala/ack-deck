@@ -22,7 +22,7 @@ export type { PomodoroMode, PomodoroState, PomodoroTarget };
 function notifyPomodoro(title: string, body: string) {
   try {
     const prefs = loadNotificationPreferences();
-    if (prefs.desktopPomodoro && isTauri()) {
+    if (prefs.desktopMaster && prefs.desktopPomodoro && isTauri()) {
       void invoke("notify_desktop", { title, body }).catch(() => {});
     }
   } catch {

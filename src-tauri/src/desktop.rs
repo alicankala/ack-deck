@@ -96,19 +96,25 @@ pub fn notify_desktop(
     {
         let handle = app.clone();
         let target_clone = target.clone();
-        let _ = tauri_winrt_notification::Toast::new(&app.config().identifier)
+        tauri_winrt_notification::Toast::new(&app.config().identifier)
             .title(&title)
             .text1(&body)
             .on_activated(move |_| {
                 show_window(&handle, target_clone.as_deref());
                 Ok(())
             })
-            .show();
+            .show()
+            .map_err(|err| format!("Windows bildirimi gösterilemedi: {err}"))?;
     }
     #[cfg(not(windows))]
     {
         use tauri_plugin_notification::NotificationExt;
-        let _ = app.notification().builder().title(&title).body(&body).show();
+        app.notification()
+            .builder()
+            .title(&title)
+            .body(&body)
+            .show()
+            .map_err(|err| format!("Bildirim gösterilemedi: {err}"))?;
     }
     Ok(())
 }

@@ -130,3 +130,50 @@ export function formatReminderSummary(
   }
   return includeExact ? "Tam saatinde" : "";
 }
+
+const SHORT_MONTHS_TR = ["Oca", "Şub", "Mar", "Nis", "May", "Haz", "Tem", "Ağu", "Eyl", "Eki", "Kas", "Ara"];
+const SHORT_DAYS_TR = ["Paz", "Pzt", "Sal", "Çar", "Per", "Cum", "Cmt"];
+
+export function formatShortTaskDate(dateStr: string, todayStr: string): string {
+  const m = /^(\d{4})-(\d{2})-(\d{2})$/.exec(dateStr);
+  const tm = /^(\d{4})-(\d{2})-(\d{2})$/.exec(todayStr);
+  if (!m) return dateStr;
+  if (dateStr === todayStr) return "Bugün";
+  if (tm) {
+    const d = new Date(Number(m[1]), Number(m[2]) - 1, Number(m[3]));
+    const t = new Date(Number(tm[1]), Number(tm[2]) - 1, Number(tm[3]));
+    const diffDays = Math.round((d.getTime() - t.getTime()) / 86_400_000);
+    if (diffDays === 1) return "Yarın";
+    if (diffDays === -1) return "Dün";
+    const day = Number(m[3]);
+    const month = SHORT_MONTHS_TR[Number(m[2]) - 1] ?? m[2];
+    const weekday = SHORT_DAYS_TR[d.getDay()] ?? "";
+    if (m[1] === tm[1]) return `${day} ${month} ${weekday}`.trim();
+    return `${day} ${month} ${m[1]}`;
+  }
+  return dateStr.split("-").reverse().join(".");
+}
+
+export function formatTaskReminderBadge(task: {
+  reminder?: boolean;
+  reminderLeadMinutes?: number;
+  reminderDaily?: boolean;
+  reminderTime?: string | null;
+}): string {
+  if (!task.reminder) return "";
+  if (task.reminderDaily) {
+    const days = Math.max(1, Math.min(7, Math.round((task.reminderLeadMinutes ?? 4320) / 1440)));
+    const scope = days === 7 ? "son 1 hafta" : days === 1 ? "son gün" : `son ${days} gün`;
+    return validReminderTime(task.reminderTime) ? `${task.reminderTime} (${scope})` : scope;
+  }
+  const lead = task.reminderLeadMinutes ?? 0;
+  if (lead > 0) {
+    if (lead >= 1440 && validReminderTime(task.reminderTime)) {
+      const days = Math.round(lead / 1440);
+      const scope = days === 7 ? "1 hafta önce" : `${days} gün önce`;
+      return `${task.reminderTime} (${scope})`;
+    }
+    return formatReminderLead(lead);
+  }
+  return "";
+}

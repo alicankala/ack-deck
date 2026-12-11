@@ -66,9 +66,10 @@ export function useReminders(onError: (message: string) => void) {
     }
     const refresh = () => { void sync(); }; window.addEventListener("ack-data-changed", refresh);
     window.addEventListener("ack-notification-preferences-changed", refresh);
+    window.addEventListener("ack-prayer-config-changed", refresh);
     const restoreActive = (event: Event) => { paused = (event as CustomEvent).detail === true; if (!paused) refresh(); }; window.addEventListener("ack-restore-active", restoreActive);
     const subscriptions = [listen<{ id: string; key: string }>("ack-reminder-delivered", () => { if (active) refresh(); }), listen<string>("ack-reminder-error", () => { if (active) onError("Windows hatırlatması hazırlanamadı."); })];
     void Promise.all(subscriptions.map(async (promise) => { try { const cleanup = await promise; if (active) cleanups.push(cleanup); else cleanup(); } catch {} })).then(() => { if (active) refresh(); });
-    return () => { active = false; window.removeEventListener("ack-data-changed", refresh); window.removeEventListener("ack-notification-preferences-changed", refresh); window.removeEventListener("ack-restore-active", restoreActive); cleanups.forEach((cleanup) => cleanup()); };
+    return () => { active = false; window.removeEventListener("ack-data-changed", refresh); window.removeEventListener("ack-notification-preferences-changed", refresh); window.removeEventListener("ack-prayer-config-changed", refresh); window.removeEventListener("ack-restore-active", restoreActive); cleanups.forEach((cleanup) => cleanup()); };
   }, [onError]);
 }

@@ -1,7 +1,7 @@
 import { useState } from "react";
 import { ActionMenu } from "./ActionMenu";
 import { DeleteConfirmBar } from "../../shared/DeleteConfirmBar";
-import { formatReminderSummary } from "../../shared/taskReminders";
+import { formatShortTaskDate, formatTaskReminderBadge } from "../../shared/taskReminders";
 import { Icon } from "./Icon";
 import { TaskEditorDialog } from "./TaskEditorDialog";
 import {
@@ -205,7 +205,8 @@ export function DashboardTasksCard({
             {sortedTasks.map(task => {
               const isTaskDone = isOccurrenceCompleted(task);
               const isOverdue = !isTaskDone && !task.recurrence && !!task.dueDate && task.dueDate < todayDateStr;
-              const reminderSummary = formatReminderSummary(task);
+              const reminderBadge = formatTaskReminderBadge(task);
+              const effectiveDate = task.recurrence ? scheduleDate(task) : task.dueDate;
               return (
                 <article
                   className={`dashboard-tasks-item ${isTaskDone ? "completed" : ""} ${isOverdue ? "overdue" : ""}`}
@@ -233,18 +234,10 @@ export function DashboardTasksCard({
                               : "✓ Tamamlandı · "}
                           </span>
                         )}
-                        {task.recurrence
-                          ? recurrenceLabel(task.recurrence)
-                          : task.dueDate
-                          ? task.dueDate === todayDateStr
-                            ? "Bugün"
-                            : task.dueDate.split("-").reverse().join(".")
-                          : "Tarihsiz"}
-                        {task.dueTime && " · " + task.dueTime}
+                        {effectiveDate ? formatShortTaskDate(effectiveDate, todayDateStr) : "Tarihsiz"}
+                        {task.dueTime && ` · ${task.dueTime}`}
+                        {task.recurrence && ` · ↻ ${recurrenceLabel(task.recurrence)}`}
                         {isOverdue && <span className="dashboard-task-overdue-inline"> · Tarihi geçti</span>}
-                        {task.recurrence && " · " + (scheduleDate(task)?.split("-").reverse().join(".") ?? "")}
-                        {task.reminder && " · 🔔"}
-                        {reminderSummary && ` · ${reminderSummary}`}
                         {task.snoozedUntil && " · Ertelendi"}
                       </small>
                     </div>
@@ -257,6 +250,13 @@ export function DashboardTasksCard({
                       />
                     )}
                   </div>
+
+                  {task.reminder && (
+                    <span className="task-reminder-slot" title={reminderBadge ? `Hatırlatma: ${reminderBadge}` : "Hatırlatma açık"}>
+                      {reminderBadge && <span className="task-reminder-label">{reminderBadge}</span>}
+                      <span className="task-reminder-bell" aria-hidden="true">🔔</span>
+                    </span>
+                  )}
 
                   <ActionMenu label={task.text + " işlemleri"}>
                     {Boolean(task.recurrence && !task.completed) && (

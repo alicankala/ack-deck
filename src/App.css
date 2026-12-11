@@ -295,6 +295,9 @@ h1, h2, h3 { font-family: "Segoe UI Variable", "Segoe UI", sans-serif; }
 .task-editor > .archive-field { margin-bottom: calc(var(--ui-unit) * 12); }
 .task-meta { display: block; font-size: calc(var(--ui-unit) * 11); line-height: 1.6; color: #b1c6d7; margin-top: calc(var(--ui-unit) * 5); text-decoration: none; }
 .task-meta strong { color: #f2d28c; }
+.task-reminder-slot { display: inline-flex; align-items: center; gap: 0.35rem; flex: 0 0 auto; font-size: 0.76rem; color: var(--app-secondary, #94a3b8); white-space: nowrap; }
+.task-reminder-label { opacity: 0.9; }
+.task-reminder-bell { font-size: 0.85rem; line-height: 1; }
 .task-hint { margin: calc(var(--ui-unit) * 12) 0; }
 .task-delete-confirm { display: flex; flex-wrap: wrap; gap: calc(var(--ui-unit) * 9); margin-top: calc(var(--ui-unit) * 8); }
 .task-delete-confirm button { color: #d8e9f8; background: #2d3c49; border: 1px solid #657d91; border-radius: calc(var(--ui-unit) * 5); }
