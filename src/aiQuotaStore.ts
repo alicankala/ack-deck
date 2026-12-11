@@ -9,8 +9,8 @@ export type QuotaInfo = {
 };
 
 const STORAGE_KEY = "ack-ai-daily-quota";
-export const FAST_LIMIT = 1500;
-export const POWERFUL_LIMIT = 50;
+export const FAST_LIMIT = 500;
+export const POWERFUL_LIMIT = 20;
 
 export function todayDateKey(): string {
   try {

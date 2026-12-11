@@ -13,18 +13,18 @@ export function AiQuotaMeter() {
   return (
     <div
       className="ai-quota-meter"
-      title={`Google Gemini ücretsiz günlük kullanım kotası (Google sunucularıyla senkron: Her gün 10:00'da yenilenir)\n⚡ Hızlı Model: ${quota.fastUsed} kullanıldı · ${quota.fastRemaining} kaldı (Limit: ${quota.fastLimit})\n🧠 Güçlü Model: ${quota.powerfulUsed} kullanıldı · ${quota.powerfulRemaining} kaldı (Limit: ${quota.powerfulLimit})`}
+      title={`Google Gemini tahmini ücretsiz günlük kullanım kotası (Her gün ~10:00/11:00'de yenilenir)\n⚡ Hızlı Model: ${quota.fastUsed} kullanıldı · ${quota.fastRemaining} kaldı (Limit: ${quota.fastLimit}/gün, 15/dk)\n🧠 Güçlü Model: ${quota.powerfulUsed} kullanıldı · ${quota.powerfulRemaining} kaldı (Limit: ${quota.powerfulLimit}/gün, 5/dk)`}
     >
       <span
-        className={`ai-quota-pill ${quota.fastRemaining <= 100 ? "is-low" : ""}`}
-        title={`Hızlı Model: ${quota.fastUsed} istek gönderildi, ${quota.fastRemaining} kaldı (Limit: ${quota.fastLimit})`}
+        className={`ai-quota-pill ${quota.fastRemaining <= 50 ? "is-low" : ""}`}
+        title={`Hızlı Model: ${quota.fastUsed} istek gönderildi, ${quota.fastRemaining} kaldı (Limit: ${quota.fastLimit}/gün, 15/dk)`}
       >
         ⚡ Hızlı: <strong>{quota.fastRemaining}</strong>/{quota.fastLimit}
         {quota.fastUsed > 0 && <small className="ai-quota-used-tag">({quota.fastUsed} gitti)</small>}
       </span>
       <span
         className={`ai-quota-pill ${quota.powerfulRemaining <= 5 ? "is-low" : ""}`}
-        title={`Güçlü Model: ${quota.powerfulUsed} istek gönderildi, ${quota.powerfulRemaining} kaldı (Limit: ${quota.powerfulLimit})`}
+        title={`Güçlü Model: ${quota.powerfulUsed} istek gönderildi, ${quota.powerfulRemaining} kaldı (Limit: ${quota.powerfulLimit}/gün, 5/dk)`}
       >
         🧠 Güçlü: <strong>{quota.powerfulRemaining}</strong>/{quota.powerfulLimit}
         {quota.powerfulUsed > 0 && <small className="ai-quota-used-tag">({quota.powerfulUsed} gitti)</small>}

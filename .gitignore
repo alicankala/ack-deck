@@ -41,3 +41,6 @@ secrets.json
 *.p12
 *.dump
 *.bak
+
+# Local agent plugins
+.agents/plugins/agy-fast/
