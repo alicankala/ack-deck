@@ -123,6 +123,7 @@ async function handleMediaSearch({ request, url, env }: RouteContext): Promise<R
 async function handleMediaRating({ request, url, env }: RouteContext): Promise<Response> {
   const imdbId = (url.searchParams.get("imdbId") || "").trim();
   const typeParam = (url.searchParams.get("type") || "").trim();
+  const force = url.searchParams.get("force") === "1";
   const includeSeasons = typeParam === "series" || url.searchParams.get("seasons") === "1";
   const includeDetails = typeParam === "movie" || typeParam === "series" || url.searchParams.get("details") === "1";
   if (!/^tt\d{5,12}$/.test(imdbId)) {
@@ -133,13 +134,15 @@ async function handleMediaRating({ request, url, env }: RouteContext): Promise<R
 
     const ratingCacheKey = `imdb-rating:${imdbId}`;
     const seasonsCacheKey = `imdb-seasons:${imdbId}`;
-    const extrasCacheKey = `imdb-extras:${imdbId}`;
+    const extrasCacheKey = `imdb-extras-v2:${imdbId}`;
 
-    const [cachedRatingRaw, cachedSeasonsRaw, cachedExtrasRaw] = await Promise.all([
-      env.ATTACHMENTS.get(ratingCacheKey),
-      includeSeasons ? env.ATTACHMENTS.get(seasonsCacheKey) : Promise.resolve(null),
-      includeDetails ? env.ATTACHMENTS.get(extrasCacheKey) : Promise.resolve(null),
-    ]);
+    const [cachedRatingRaw, cachedSeasonsRaw, cachedExtrasRaw] = force
+      ? [null, null, null]
+      : await Promise.all([
+          env.ATTACHMENTS.get(ratingCacheKey),
+          includeSeasons ? env.ATTACHMENTS.get(seasonsCacheKey) : Promise.resolve(null),
+          includeDetails ? env.ATTACHMENTS.get(extrasCacheKey) : Promise.resolve(null),
+        ]);
 
     let rating: number | null = null;
     let ratingCached = false;
@@ -192,10 +195,10 @@ async function handleMediaRating({ request, url, env }: RouteContext): Promise<R
       if (fetchedExtras) {
         if (fetchedExtras.director) director = fetchedExtras.director;
         if (fetchedExtras.runtimeMinutes !== undefined) runtimeMinutes = fetchedExtras.runtimeMinutes;
-        // Cache even empty result briefly (3 days) or found result (14 days) to avoid hammering Wikidata
+        // Cache found result for 14 days, empty result briefly (6 hours) to avoid hiding newly added metadata
         const hasAny = Boolean(fetchedExtras.director || fetchedExtras.runtimeMinutes !== undefined);
         await env.ATTACHMENTS.put(extrasCacheKey, JSON.stringify(fetchedExtras), {
-          expirationTtl: hasAny ? 14 * 86400 : 3 * 86400,
+          expirationTtl: hasAny ? 14 * 86400 : 6 * 3600,
         });
       }
     }

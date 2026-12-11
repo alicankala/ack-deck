@@ -125,13 +125,14 @@ export type MediaDetailsResult = {
 
 export async function fetchMediaDetails(
   imdbId: string,
-  options?: { type?: MediaType; signal?: AbortSignal },
+  options?: { type?: MediaType; signal?: AbortSignal; force?: boolean },
 ): Promise<MediaDetailsResult> {
   const cleanId = (imdbId || "").trim();
   if (!/^tt\d{5,12}$/.test(cleanId)) return {};
 
   const typeParam = options?.type === "series" || options?.type === "movie" ? `&type=${options.type}` : "";
-  const params = `imdbId=${encodeURIComponent(cleanId)}${typeParam}`;
+  const forceParam = options?.force ? "&force=1" : "";
+  const params = `imdbId=${encodeURIComponent(cleanId)}${typeParam}${forceParam}`;
   const loc = (globalThis as { location?: { hostname?: string } }).location;
   const isWorkersOrigin = Boolean(loc?.hostname?.endsWith(".workers.dev"));
   const urls = isWorkersOrigin

@@ -579,6 +579,23 @@
   grid-template-columns: 84px minmax(0, 1fr);
   gap: 0.45rem;
 }
+.ack-media-preview-row.is-single {
+  grid-template-columns: minmax(0, 1fr);
+}
+.ack-media-preview-row.is-even {
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+}
+.ack-media-preview-field {
+  display: flex;
+  flex-direction: column;
+  gap: 3px;
+  min-width: 0;
+}
+.ack-media-preview-field > span {
+  font-size: 0.72rem;
+  font-weight: 600;
+  color: var(--app-muted);
+}
 
 .editor.is-media-modal .mobile-media-preview-box {
   margin-top: 0;
@@ -611,48 +628,94 @@
   padding: 0;
 }
 
-.ack-media-details-toggle {
+.mobile-editor-imdb-block {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 0.65rem;
+  flex-wrap: wrap;
+  padding: 0.65rem 0.8rem;
+  background: rgba(245, 158, 11, 0.06);
+  border: 1px solid rgba(245, 158, 11, 0.22);
+  border-radius: 12px;
+}
+.mobile-editor-imdb-left {
   display: flex;
   align-items: center;
-  justify-content: space-between;
-  gap: 0.75rem;
-  width: 100%;
-  min-height: 0;
-  padding: 0;
-  margin: 0;
-  border: none;
-  border-radius: 0;
-  background: transparent;
-  text-align: left;
-  cursor: pointer;
+  gap: 0.45rem;
+  min-width: 0;
+  flex: 1;
+  flex-wrap: wrap;
 }
-
-.ack-media-details-toggle:active {
-  background: transparent;
-  transform: none;
-}
-
-.ack-media-details-chevron {
-  width: 26px;
-  height: 26px;
-  border-radius: 50%;
-  background: var(--app-field);
-  border: 1px solid var(--app-border);
-  color: var(--app-muted);
-  display: inline-grid;
-  place-items: center;
-  font-size: 15px;
+.mobile-editor-imdb-title {
+  font-size: 0.82rem;
   font-weight: 600;
-  line-height: 1;
-  flex-shrink: 0;
+  color: var(--app-text);
+  white-space: nowrap;
 }
-
-.ack-media-details-body {
-  display: flex;
-  flex-direction: column;
-  gap: 0.75rem;
-  padding-top: 0.7rem;
-  border-top: 1px solid var(--app-border);
+.mobile-editor-imdb-connected {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.4rem;
+  flex-wrap: wrap;
+}
+.mobile-imdb-pill {
+  font-size: 0.78rem;
+  font-weight: 600;
+  padding: 2px 7px;
+  border-radius: 7px;
+  background: rgba(245, 158, 11, 0.14);
+  border: 1px solid rgba(245, 158, 11, 0.3);
+  white-space: nowrap;
+}
+.mobile-editor-imdb-connected code {
+  font-size: 0.74rem;
+  color: var(--app-muted);
+  background: var(--app-field);
+  padding: 2px 6px;
+  border-radius: 5px;
+  white-space: nowrap;
+}
+.mobile-editor-imdb-unlinked {
+  font-size: 0.78rem;
+  color: var(--app-muted);
+}
+.mobile-editor-imdb-status {
+  font-size: 0.75rem;
+  font-weight: 600;
+  white-space: nowrap;
+}
+.mobile-editor-imdb-status.is-ok {
+  color: #34d399;
+}
+.mobile-editor-imdb-status.is-muted {
+  color: var(--app-muted);
+}
+.mobile-editor-imdb-status.is-error {
+  color: #f87171;
+}
+.mobile-editor-imdb-btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 0.35rem;
+  min-height: 36px;
+  padding: 0.4rem 0.75rem;
+  border-radius: 10px;
+  border: 1px solid var(--app-border);
+  background: var(--app-field);
+  color: var(--app-text);
+  font-size: 0.82rem;
+  font-weight: 600;
+  white-space: nowrap;
+  flex-shrink: 0;
+  transition: transform 0.1s ease, opacity 0.15s ease;
+}
+.mobile-editor-imdb-btn:active:not(:disabled) {
+  transform: scale(0.96);
+}
+.mobile-editor-imdb-btn:disabled {
+  opacity: 0.6;
 }
 
 .ack-media-delete-confirm {

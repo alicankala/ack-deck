@@ -32,6 +32,8 @@ export function MediaFormModal({
     searchingMeta,
     searchHasQueried,
     setSearchHasQueried,
+    matchingImdb,
+    imdbFeedback,
     seasonSlots,
     seasonSlotCount,
     seasonAvg,
@@ -282,14 +284,29 @@ export function MediaFormModal({
                 ) : (
                   <span className="editor-imdb-unlinked">Henüz IMDb kodu bağlanmadı</span>
                 )}
+                {imdbFeedback && (
+                  <span className={`editor-imdb-status is-${imdbFeedback.tone}`} role="status">
+                    {imdbFeedback.tone === "ok" ? "✓ " : ""}
+                    {imdbFeedback.text}
+                  </span>
+                )}
               </div>
               <button
                 type="button"
-                className="button button-secondary editor-imdb-btn"
+                className={`button button-secondary editor-imdb-btn${matchingImdb ? " is-loading" : ""}`}
+                disabled={matchingImdb || !editor.title.trim()}
                 onClick={() => void handleMatchImdb()}
-                title="Başlığa göre otomatik IMDb eşleştir"
+                title="IMDb puanı, sezon, süre ve yönetmen bilgisini yenile"
               >
-                {editor.imdbId ? "🔍 Güncelle" : "🔍 IMDb Eşle"}
+                {matchingImdb ? (
+                  <>
+                    <span className="media-mini-spinner" /> Güncelleniyor…
+                  </>
+                ) : editor.imdbId ? (
+                  "🔍 Güncelle"
+                ) : (
+                  "🔍 IMDb Eşle"
+                )}
               </button>
             </div>
           )}

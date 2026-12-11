@@ -177,3 +177,8 @@ export function formatTaskReminderBadge(task: {
   }
   return "";
 }
+
+/** Strip legacy leading graduation-cap emoji from exam/homework task titles (already tagged like [Quiz], [Ödev]). */
+export function cleanTaskTitle(text: string): string {
+  return text.replace(/^🎓\s+/, "");
+}

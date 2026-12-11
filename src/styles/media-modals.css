@@ -414,8 +414,33 @@
 .editor-imdb-connected .editor-imdb-btn,
 .media-modal-body .editor-imdb-btn,
 .editor-imdb-btn {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.4rem;
   padding: 0.4rem 0.8rem;
   font-size: 0.78rem;
   white-space: nowrap;
   flex-shrink: 0;
+  transition: transform 0.1s ease, opacity 0.15s ease, border-color 0.15s ease;
+}
+.editor-imdb-btn:active:not(:disabled) {
+  transform: scale(0.96);
+}
+.editor-imdb-btn:disabled {
+  opacity: 0.65;
+  cursor: wait;
+}
+.editor-imdb-status {
+  font-size: 0.74rem;
+  font-weight: 500;
+  white-space: nowrap;
+}
+.editor-imdb-status.is-ok {
+  color: #34d399;
+}
+.editor-imdb-status.is-muted {
+  color: #94a3b8;
+}
+.editor-imdb-status.is-error {
+  color: #f87171;
 }

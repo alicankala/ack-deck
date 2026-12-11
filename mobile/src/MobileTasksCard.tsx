@@ -20,7 +20,7 @@ import {
 import type { CloudRecord, Mutation, PhoneTask } from "../../shared/phone";
 import type { StudyBlock, StudyProgram } from "../../shared/studyPrograms";
 import type { AttendanceEntry } from "../../shared/studyAttendance";
-import { formatShortTaskDate, formatTaskReminderBadge } from "../../shared/taskReminders";
+import { cleanTaskTitle, formatShortTaskDate, formatTaskReminderBadge } from "../../shared/taskReminders";
 import { Icon } from "./Icon";
 import { CollapseChevron } from "./MobileShellParts";
 
@@ -248,72 +248,72 @@ export function MobileTasksCard({
               const reminderBadge = formatTaskReminderBadge(task);
               const effectiveDate = task.recurrence ? scheduleDate(task) : task.dueDate;
               return (
-                <article className={`mobile-task-item is-task-row ${isTaskDone ? "completed" : ""}`} key={row.id}>
-                  <div className="mobile-task-top">
-                    <button
-                      type="button"
-                      className="mobile-task-toggle"
-                      disabled={busy}
-                      onClick={() => { if (!isTaskDone) hapticSuccess(); else hapticLight(); onCompleteTask(row); }}
-                      aria-label={isTaskDone ? "Görevi yeniden aç" : "Tamamlandı olarak işaretle"}
-                    >
-                      {isTaskDone && <Icon name="check" size={12} />}
-                    </button>
-                    <strong className="mobile-task-title">{task.text}</strong>
-                    <ActionMenu label={task.text + " işlemleri"}>
-                      {Boolean(task.recurrence && !task.completed) && (
-                        <button disabled={busy} onClick={() => { hapticSuccess(); onCompleteTask(row, true); }}>
-                          Tamamen bitir
-                        </button>
-                      )}
-                      {isTaskDone && (
-                        <button disabled={busy} onClick={() => { if (!isTaskDone) hapticSuccess(); else hapticLight(); onCompleteTask(row); }}>Yeniden Aç</button>
-                      )}
-                      <button disabled={busy} onClick={() => onOpenTask(row)}>
-                        Düzenle
-                      </button>
-                      <button
-                        disabled={busy}
-                        className="danger-action"
-                        onClick={() => setDeleteId(row.id)}
-                      >
-                        Görevi sil
-                      </button>
-                    </ActionMenu>
-                  </div>
-                  <div className="mobile-task-bottom">
-                    <small className="mobile-task-date">
-                      {isTaskDone && (
-                        <span style={{ color: "var(--app-accent, #38bdf8)", fontWeight: 600 }}>
-                          {formatCompletedTime(task.lastCompletedAt) ? `✓ ${formatCompletedTime(task.lastCompletedAt)} · ` : "✓ Tamamlandı · "}
+                <article className={`mobile-task-item ${isTaskDone ? "completed" : ""}`} key={row.id}>
+                  <button
+                    type="button"
+                    className="mobile-task-toggle"
+                    disabled={busy}
+                    onClick={() => { if (!isTaskDone) hapticSuccess(); else hapticLight(); onCompleteTask(row); }}
+                    aria-label={isTaskDone ? "Görevi yeniden aç" : "Tamamlandı olarak işaretle"}
+                  >
+                    {isTaskDone && <Icon name="check" size={12} />}
+                  </button>
+                  <div className="mobile-task-content">
+                    <strong>{cleanTaskTitle(task.text)}</strong>
+                    <div className="mobile-task-meta">
+                      <small className="mobile-task-date">
+                        {isTaskDone && (
+                          <span style={{ color: "var(--app-accent, #38bdf8)", fontWeight: 600 }}>
+                            {formatCompletedTime(task.lastCompletedAt) ? `✓ ${formatCompletedTime(task.lastCompletedAt)} · ` : "✓ Tamamlandı · "}
+                          </span>
+                        )}
+                        {effectiveDate ? formatShortTaskDate(effectiveDate, today) : "Tarihsiz"}
+                        {task.dueTime && ` · ${task.dueTime}`}
+                        {task.recurrence && ` · ↻ ${recurrenceLabel(task.recurrence)}`}
+                        {!isTaskDone && !task.recurrence && task.dueDate && task.dueDate < today && (
+                          <span style={{ color: "#f87171", fontWeight: 600 }}> · Tarihi geçti</span>
+                        )}
+                        {task.snoozedUntil && " · Ertelendi"}
+                      </small>
+                      {task.reminder && (
+                        <span className="mobile-task-reminder" title={reminderBadge ? `Hatırlatma: ${reminderBadge}` : "Hatırlatma açık"}>
+                          {reminderBadge && <span>{reminderBadge}</span>}
+                          <span className="mobile-task-bell" aria-hidden="true">🔔</span>
                         </span>
                       )}
-                      {effectiveDate ? formatShortTaskDate(effectiveDate, today) : "Tarihsiz"}
-                      {task.dueTime && ` · ${task.dueTime}`}
-                      {task.recurrence && ` · ↻ ${recurrenceLabel(task.recurrence)}`}
-                      {!isTaskDone && !task.recurrence && task.dueDate && task.dueDate < today && (
-                        <span style={{ color: "#f87171", fontWeight: 600 }}> · Tarihi geçti</span>
-                      )}
-                      {task.snoozedUntil && " · Ertelendi"}
-                    </small>
-                    {task.reminder && (
-                      <span className="mobile-task-reminder" title={reminderBadge ? `Hatırlatma: ${reminderBadge}` : "Hatırlatma açık"}>
-                        {reminderBadge && <span>{reminderBadge}</span>}
-                        <span className="mobile-task-bell" aria-hidden="true">🔔</span>
-                      </span>
+                    </div>
+                    {deleteId === row.id && (
+                      <DeleteConfirmBar
+                        label="Bu görev silinsin mi?"
+                        busy={busy}
+                        onConfirm={() => {
+                          setDeleteId(null);
+                          onDeleteTask(row);
+                        }}
+                        onCancel={() => setDeleteId(null)}
+                      />
                     )}
                   </div>
-                  {deleteId === row.id && (
-                    <DeleteConfirmBar
-                      label="Bu görev silinsin mi?"
-                      busy={busy}
-                      onConfirm={() => {
-                        setDeleteId(null);
-                        onDeleteTask(row);
-                      }}
-                      onCancel={() => setDeleteId(null)}
-                    />
-                  )}
+                  <ActionMenu label={task.text + " işlemleri"}>
+                    {Boolean(task.recurrence && !task.completed) && (
+                      <button disabled={busy} onClick={() => { hapticSuccess(); onCompleteTask(row, true); }}>
+                        Tamamen bitir
+                      </button>
+                    )}
+                    {isTaskDone && (
+                      <button disabled={busy} onClick={() => { if (!isTaskDone) hapticSuccess(); else hapticLight(); onCompleteTask(row); }}>Yeniden Aç</button>
+                    )}
+                    <button disabled={busy} onClick={() => onOpenTask(row)}>
+                      Düzenle
+                    </button>
+                    <button
+                      disabled={busy}
+                      className="danger-action"
+                      onClick={() => setDeleteId(row.id)}
+                    >
+                      Görevi sil
+                    </button>
+                  </ActionMenu>
                 </article>
               );
             })}

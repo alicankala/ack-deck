@@ -18,7 +18,7 @@ export type ExamDraft = {
 };
 
 export function formatExamTaskText(exam: Pick<ExamDraft, "type" | "course" | "room" | "notes">): string {
-  return `🎓 [${exam.type}] ${exam.course}${exam.room ? ` (${exam.room})` : ""}${exam.notes ? ` - ${exam.notes}` : ""}`;
+  return `[${exam.type}] ${exam.course}${exam.room ? ` (${exam.room})` : ""}${exam.notes ? ` - ${exam.notes}` : ""}`;
 }
 
 export function parseExamTask(task: {
@@ -31,7 +31,7 @@ export function parseExamTask(task: {
   reminderTime?: string | null;
 }): ExamDraft | null {
   const raw = (task.text ?? "").trim();
-  const match = raw.match(/^🎓\s*\[(Vize|Final|Büt|Quiz|Ödev|Sınav)\]\s*(.+)$/);
+  const match = raw.match(/^(?:🎓\s*)?\[(Vize|Final|Büt|Quiz|Ödev|Sınav)\]\s*(.+)$/);
   if (!match) return null;
   const rawType = match[1];
   const type: ExamType = rawType === "Sınav" ? "Vize" : (rawType as ExamType);

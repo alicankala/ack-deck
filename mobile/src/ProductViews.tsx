@@ -69,7 +69,7 @@ export function MobileWeek({ records, onOpen, onNew, onSave, disabled = false, g
     onNew={onNew}
     onSaveExam={async exam => {
       const draftId = crypto.randomUUID();
-      const text = `🎓 [${exam.type}] ${exam.course}${exam.room ? ` (${exam.room})` : ""}${exam.notes ? ` - ${exam.notes}` : ""}`;
+      const text = `[${exam.type}] ${exam.course}${exam.room ? ` (${exam.room})` : ""}${exam.notes ? ` - ${exam.notes}` : ""}`;
       const timezone = Intl.DateTimeFormat().resolvedOptions().timeZone || "Europe/Istanbul";
       const dueTime = exam.time || "10:00";
       await onSave({

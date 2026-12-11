@@ -185,7 +185,7 @@ async function runDesktopFlows(cdp, port) {
       await clickButtonText(cdp, "Her gün hatırlat", ".ack-reminder-modes");
       await clickSelector(cdp, '.exam-dialog-modal button[type="submit"]', "Quiz kaydet");
       await waitFor(cdp, `!document.querySelector(".exam-dialog-modal")`, "Sınav Ekle modalı kapanması");
-      await waitFor(cdp, `document.body.innerText.includes("E2E Quiz Dersi") && document.body.innerText.includes("Son 1 hafta her gün")`, "yeni quiz ve günlük hatırlatma görünürlüğü");
+      await waitFor(cdp, `document.body.innerText.includes("[Quiz] E2E Quiz Dersi") && !document.body.innerText.includes("🎓 [Quiz] E2E Quiz Dersi") && document.body.innerText.includes("son 1 hafta")`, "yeni quiz ve günlük hatırlatma görünürlüğü");
     }),
   );
 

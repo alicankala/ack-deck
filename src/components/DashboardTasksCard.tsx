@@ -1,7 +1,7 @@
 import { useState } from "react";
 import { ActionMenu } from "./ActionMenu";
 import { DeleteConfirmBar } from "../../shared/DeleteConfirmBar";
-import { formatShortTaskDate, formatTaskReminderBadge } from "../../shared/taskReminders";
+import { cleanTaskTitle, formatShortTaskDate, formatTaskReminderBadge } from "../../shared/taskReminders";
 import { Icon } from "./Icon";
 import { TaskEditorDialog } from "./TaskEditorDialog";
 import {
@@ -225,7 +225,7 @@ export function DashboardTasksCard({
 
                   <div className="dashboard-tasks-main">
                     <div className="dashboard-tasks-content">
-                      <strong>{task.text}</strong>
+                      <strong>{cleanTaskTitle(task.text)}</strong>
                       <small>
                         {isTaskDone && (
                           <span className="dashboard-task-done-inline">

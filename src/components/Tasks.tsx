@@ -2,7 +2,7 @@ import { ActionMenu } from "./ActionMenu";
 import { DeleteConfirmBar } from "../../shared/DeleteConfirmBar";
 import { TaskEditorDialog } from "./TaskEditorDialog";
 import { ExamDialog } from "../../shared/ExamDialog";
-import { formatShortTaskDate, formatTaskReminderBadge } from "../../shared/taskReminders";
+import { cleanTaskTitle, formatShortTaskDate, formatTaskReminderBadge } from "../../shared/taskReminders";
 import { StudyProgramsModal } from "../../shared/StudyProgramPanel";
 import { recurrenceLabel, scheduleDate, isOccurrenceCompleted, formatCompletedTime } from "../../shared/recurrence";
 import { studyBlocks } from "../../shared/studyPrograms";
@@ -331,7 +331,7 @@ export function Tasks({
                 </button>
                 <div className="task-text">
                   <div className="task-open">
-                    <span>{task.text}</span>
+                    <span>{cleanTaskTitle(task.text)}</span>
                     <small className="task-meta">
                       {isOccurrenceCompleted(task) && (
                         <span style={{ color: "var(--app-accent, #38bdf8)", fontWeight: 600 }}>
@@ -457,7 +457,7 @@ export function Tasks({
           onClose={() => setShowExamModal(false)}
           onSave={async (exam) => {
             const currentLoaded = loadTasks();
-            const text = `🎓 [${exam.type}] ${exam.course}${exam.room ? ` (${exam.room})` : ""}${exam.notes ? ` - ${exam.notes}` : ""}`;
+            const text = `[${exam.type}] ${exam.course}${exam.room ? ` (${exam.room})` : ""}${exam.notes ? ` - ${exam.notes}` : ""}`;
             const newTaskItem: Task = {
               id: crypto.randomUUID(),
               text,

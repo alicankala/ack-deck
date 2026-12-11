@@ -3,6 +3,7 @@ import { DormMenuCard } from "./DormMenuCard";
 import { DashboardTasksCard } from "./DashboardTasksCard";
 import { loadSubscriptions } from "../subscriptionStore";
 import { scheduleDate } from "../../shared/recurrence";
+import { cleanTaskTitle } from "../../shared/taskReminders";
 import { loadStudyAttendance, setStudyBlockStatus, cycleAttendanceStatus } from "../../shared/studyAttendance";
 import { useEffect, useRef, useState, type FormEvent } from "react";
 import { Header } from "./Header";
@@ -355,7 +356,7 @@ export function Dashboard({ onNavigate, onAskAi, targetId }: Props) {
                           {item.kind === "study" ? `${item.time} – ${item.endTime}` : item.time || "Tüm gün"}
                         </span>
                         <div className="timeline-content">
-                          <strong>{item.kind === "study" ? item.label : item.text}</strong>
+                          <strong>{item.kind === "study" ? item.label : cleanTaskTitle(item.text)}</strong>
                           {item.kind === "study" && item.topic ? <small>{item.topic}</small> : null}
                         </div>
                         <div className="timeline-tags">

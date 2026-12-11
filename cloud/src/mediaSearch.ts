@@ -315,6 +315,48 @@ export type WikidataMediaExtras = {
   runtimeMinutes?: number;
 };
 
+export async function fetchTvMazeSeriesCreator(
+  imdbId: string,
+  fetcher: typeof fetch = fetch,
+): Promise<string | undefined> {
+  const cleanId = (imdbId || "").trim();
+  if (!/^tt\d{5,12}$/.test(cleanId)) return undefined;
+  try {
+    const showRes = await fetcher(`https://api.tvmaze.com/lookup/shows?imdb=${cleanId}`, {
+      signal: AbortSignal.timeout(4000),
+      headers: { Accept: "application/json" },
+    });
+    if (!showRes.ok) return undefined;
+    const show = (await showRes.json()) as { id?: number };
+    if (typeof show?.id !== "number" || !Number.isInteger(show.id) || show.id <= 0) return undefined;
+
+    const crewRes = await fetcher(`https://api.tvmaze.com/shows/${show.id}/crew`, {
+      signal: AbortSignal.timeout(4000),
+      headers: { Accept: "application/json" },
+    });
+    if (!crewRes.ok) return undefined;
+    const crew = (await crewRes.json()) as Array<{ type?: string; person?: { name?: string } }>;
+    if (!Array.isArray(crew) || crew.length === 0) return undefined;
+
+    const pickByType = (role: string): string[] =>
+      Array.from(
+        new Set(
+          crew
+            .filter((c) => typeof c.type === "string" && c.type.toLowerCase() === role)
+            .map((c) => (typeof c.person?.name === "string" ? c.person.name.trim() : ""))
+            .filter(Boolean),
+        ),
+      );
+
+    const creators = pickByType("creator");
+    const chosen = creators.length > 0 ? creators : pickByType("showrunner");
+    if (chosen.length === 0) return undefined;
+    return chosen.slice(0, 2).join(", ").slice(0, 140);
+  } catch {
+    return undefined;
+  }
+}
+
 export async function fetchWikidataMediaExtras(
   imdbId: string,
   type: "movie" | "series" | string = "movie",
@@ -335,55 +377,71 @@ export async function fetchWikidataMediaExtras(
     "  OPTIONAL { ?item wdt:P2047 ?duration. }",
     "}",
   ].join(" ");
-  try {
-    const url = `https://query.wikidata.org/sparql?format=json&query=${encodeURIComponent(sparql)}`;
-    const res = await fetcher(url, {
-      signal: AbortSignal.timeout(4500),
-      headers: {
-        Accept: "application/sparql-results+json",
-        "User-Agent": "ACKDeck/2.8 (personal media tracker)",
-      },
-    });
-    if (!res.ok) return {};
-    const data = (await res.json()) as {
-      results?: { bindings?: Array<Record<string, { value?: string }>> };
-    };
-    const row = data?.results?.bindings?.[0];
-    if (!row) return {};
 
-    const cleanNames = (raw?: string): string | undefined => {
-      if (!raw) return undefined;
-      const unique = Array.from(
-        new Set(
-          raw
-            .split(",")
-            .map((s) => s.trim())
-            .filter((s) => s.length > 0 && !/^Q\d+$/.test(s)),
-        ),
-      );
-      if (unique.length === 0) return undefined;
-      return unique.slice(0, 2).join(", ").slice(0, 140);
-    };
+  const fetchWd = async (): Promise<WikidataMediaExtras> => {
+    try {
+      const url = `https://query.wikidata.org/sparql?format=json&query=${encodeURIComponent(sparql)}`;
+      const res = await fetcher(url, {
+        signal: AbortSignal.timeout(6000),
+        headers: {
+          Accept: "application/sparql-results+json",
+          "User-Agent": "ACKDeck/2.8 (personal media tracker)",
+        },
+      });
+      if (!res.ok) return {};
+      const data = (await res.json()) as {
+        results?: { bindings?: Array<Record<string, { value?: string }>> };
+      };
+      const row = data?.results?.bindings?.[0];
+      if (!row) return {};
 
-    const rawDir = cleanNames(row.directors?.value);
-    const rawCreator = cleanNames(row.creators?.value);
-    const director = isSeries ? (rawDir || rawCreator) : rawDir;
+      const cleanNames = (raw?: string): string | undefined => {
+        if (!raw) return undefined;
+        const unique = Array.from(
+          new Set(
+            raw
+              .split(",")
+              .map((s) => s.trim())
+              .filter((s) => s.length > 0 && !/^Q\d+$/.test(s)),
+          ),
+        );
+        if (unique.length === 0) return undefined;
+        return unique.slice(0, 2).join(", ").slice(0, 140);
+      };
 
-    let runtimeMinutes: number | undefined;
-    if (!isSeries && row.dur?.value) {
-      const parsed = Math.round(Number(row.dur.value));
-      if (Number.isFinite(parsed) && parsed >= 10 && parsed <= 1440) {
-        runtimeMinutes = parsed;
+      const rawDir = cleanNames(row.directors?.value);
+      const rawCreator = cleanNames(row.creators?.value);
+      const director = isSeries ? (rawDir || rawCreator) : rawDir;
+
+      let runtimeMinutes: number | undefined;
+      if (!isSeries && row.dur?.value) {
+        const parsed = Math.round(Number(row.dur.value));
+        if (Number.isFinite(parsed) && parsed >= 10 && parsed <= 1440) {
+          runtimeMinutes = parsed;
+        }
       }
-    }
 
-    return {
-      ...(director ? { director } : {}),
-      ...(runtimeMinutes !== undefined ? { runtimeMinutes } : {}),
-    };
-  } catch {
-    return {};
+      return {
+        ...(director ? { director } : {}),
+        ...(runtimeMinutes !== undefined ? { runtimeMinutes } : {}),
+      };
+    } catch {
+      return {};
+    }
+  };
+
+  if (!isSeries) {
+    return fetchWd();
   }
+
+  const [wd, tvMazeCreator] = await Promise.all([
+    fetchWd(),
+    fetchTvMazeSeriesCreator(cleanId, fetcher),
+  ]);
+  const director = wd.director || tvMazeCreator;
+  return {
+    ...(director ? { director } : {}),
+  };
 }
 
 export async function fetchSeriesSeasonCount(
