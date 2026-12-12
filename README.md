@@ -1,84 +1,90 @@
 # ACKDeck
 
-Uygulama kimliği: `com.alican.ackdeck` · Görsel marka işareti: **ACK**
+Application ID: `com.alican.ackdeck` · Brand mark: **ACK**
 
-**ACKDeck**, Windows masaüstü (**Tauri 2 + Rust + React + TypeScript**) ve mobil **PWA** (**Cloudflare Workers + D1 + Web Push**) olarak çalışan, yerel öncelikli kişisel çalışma ve yaşam merkezidir. Güncellemeler mevcut yerel kayıtları sıfırlamaz ve imzalı paketlerle (`latest.json` + `.sig`) doğrulanır.
-
----
-
-## Öne Çıkan Özellikler
-
-### Masaüstü Çalışma Merkezi
-- **Ana Sayfa (Bugün):** Günün görevleri ve dersleri, **Pomodoro Odak Sayacı & Geçmişi**, **Maç Takvimi**, il/ilçe bazlı **Namaz Vakitleri** (ve Aylık Namaz Çetelesi), otomatik yenilenen **Yurt Yemek Listesi** ve canlı özet kartları.
-- **Görevler & 3 Durumlu Ders Takibi:** Tarih, saat, öncelik ve hatırlatma destekli görevler; planlanan derslerin doğrudan **Görevler** listesinde yuvarlak durum butonuyla takibi (**1. tık:** *Çalışıldı ✓*, **2. tık:** *Çalışılmadı ✕*, **3. tık:** *Bekliyor ○*).
-- **Aylık & Haftalık Plan:** Tekrarlanan ders programları, görevler ve hatırlatmalar için birleşik takvim görünümü.
-- **Notlar & Satır Bazlı Otomatik Birleştirme:** Zengin içerikli yerel notlar, sabitleme, ek dosyalar, anlık arama ve çevrimdışı düzenlemelerde farklı satırlardaki değişiklikleri veri kaybı olmadan birleştiren **3 yönlü satır birleştirme (3-way line merge)** motoru.
-- **Koleksiyon (Otomatik Afiş & Bilgi Çekmeli Medya Takibi):** Film, dizi, kitap ve oyun eklerken başlık yazıldığında afiş görseli, yıl, yönetmen/yazar/geliştirici ve bölüm/süre bilgisini otomatik getiren katalog araması — masaüstü ve mobil arasında **iki yönlü bulut eşitlemeli**.
-- **Sınırsız Yerel Depolama Motoru:** Tarayıcı `localStorage` kotasını (~5–10 MB) aşan **IndexedDB + yerel atomik disk deposu (`unlimited-storage.v1.json`)** hibrit mimarisiyle yıllar boyu biriken binlerce uzun not ve koleksiyon kaydını senkron hızda taşır.
-- **Abonelikler:** Aylık/yıllık aboneliklerin ödeme günü ve tutar takibi, yaklaşan ödeme bildirimleri ve isteğe bağlı açılıp kapanabilen özet görünümü.
-- **Projeler, Çalışma Alanları & Araçlar:**
-  - Kayıtlı proje klasörlerini doğrudan **File Explorer** veya **VS Code** içinde açma.
-  - **Çalışma Alanları & Kısayollar:** Projeleri, yerel dosya/uygulamaları (`.exe`) ve web adreslerini tek tıkla birlikte başlatma.
-  - **Dahili Araçlar:** Dosya Dönüştürücü, QR Kod Oluşturucu, IP Bilgisi ve Cloudflare Hız Testi.
-- **Özel Pencere Deneyimi & Alt Bilgi Bandı (Footer Ticker):**
-  - Çoklu ekran sürükleme ve çift tık büyütme/küçültme destekli çerçevesiz özel üst bar.
-  - Alt bantta canlı **TCMB döviz kurları** (`USD`, `EUR`, `GBP`), **Gram Altın** (`GRA`), **BIST 100** (`XU100`), **Kripto** (`BTC`, `ETH`) ve saatlik **Open-Meteo hava durumu**.
-  - Sistem tepsisine (tray) küçültme, Windows başlangıcında çalışma ve 10 saniyelik **Geri Al** koruması.
+**ACKDeck** is a local-first personal workspace and productivity hub built for Windows desktop (**Tauri 2 + Rust + React + TypeScript**) with an optional companion mobile **PWA** (**Cloudflare Workers + D1 + Web Push**). Updates preserve existing local data and are verified via signed release manifests (`latest.json` + `.sig`).
 
 ---
 
-## ACK AI ve Gizlilik
+## Key Features
 
-- **Google Gemini Developer API:** Doğrudan resmi `https://generativelanguage.googleapis.com/v1beta` uç noktası kullanılır:
-  - **Hızlı Model (`fast`):** Varsayılan `gemini-3.5-flash-lite`
-  - **Güçlü Model (`powerful`):** Varsayılan `gemini-3.8-flash` *(zaman aşımı veya geçici sunucu hatasında otomatik olarak Hızlı modele yedeklenir)*
-  - Model adları **Ayarlar → ACK AI → Model adlarını düzenle** bölümünden canlı yanıt testi yapılarak değiştirilebilir.
-- **Tam Modül Farkındalığı:** ACK AI; görevler, notlar, projeler, abonelikler ve ders programlarının yanı sıra **haftalık ders çalışma durumlarını (`attended` / `skipped` / `pending`)** ve **Koleksiyon (`mediaItems`)** kayıtlarını okuyabilir; film/dizi/kitap/oyun önerisi yapabilir ve koleksiyona kayıt taslağı hazırlayabilir.
-- **Anahtar Güvenliği:** Masaüstünde Gemini API anahtarı **Windows Credential Manager** üzerinde saklanır; kod deposuna, `.env` dosyasına, `localStorage`'a, yedeklere veya model bağlamına asla yazılmaz. İsteğe bağlı 7/24 Mobil ACK AI açıldığında ise bulutta yalnızca `PUSH_PRIVATE_KEY` ile türetilmiş **AES-GCM** şifreli kasada (`ai_secrets`) tutulur.
-- **Onaylı İşlem Taslakları (`Function Calling`):** Görev, not, arşiv, koleksiyon ve haftalık ders programı oluşturma/düzenleme/silme, proje veya çalışma alanı açma ve hız testi işlemleri yalnızca sohbet içindeki tek kullanımlık **Onayla** kartıyla kullanıcı onayından sonra uygulanır.
-- **Daraltılmış Bağlam & Ekler:** Yalnızca sorulan mesajla ilgili yerel kayıtlar daraltılarak modele veri olarak aktarılır. PNG, JPEG, WebP, PDF (8 MB'a kadar) ve UTF-8 TXT (128 KB'a kadar) dosyaları yalnızca gönderilen mesaja eklenir. Sohbet geçmişi yerel **IndexedDB** içinde tutulur.
-
----
-
-## ACKDeck Mobile (PWA) ve Bulut Eşitleme
-
-İsteğe bağlı **ACKDeck Mobile**, iOS ve Android ana ekranına eklenebilen gerçek mobil uygulama düzeninde bir **PWA** eşlikçisidir (**Cloudflare Worker + D1 + Web Push**):
-
-- **Çift Yönlü Eşitleme (`Schema v6`) & Otomatik Birleştirme:** Görevler, Notlar, Ders Programları, Ders Tamamlama Durumları (`studyAttendance`), Namaz Kayıtları (`prayerLogs`), Pomodoro Odak Geçmişi (`pomodoroLogs`) ve Koleksiyon (`mediaItems`) kayıtları masaüstü ile mobil arasında iki yönlü eşitlenir; çevrimdışı not düzenlemeleri satır bazında otomatik birleştirilir.
-- **Doğrudan Mobil ACK AI Sohbeti:** Telefondan soru sorup cevabı doğrudan telefonda okuyabileceğiniz tam teşekküllü mobil AI sohbeti — ister PC açıkken canlı köprü üzerinden sıfır kurulumla, ister şifreli bulut kasasıyla **PC kapalıyken 7/24** kesintisiz çalışır.
-- **PC Kapalıyken Tam Web Push Bildirimleri:** Bilgisayar tamamen kapalıyken bile **Görev alarmları**, **Ders Programı hatırlatmaları**, **12:30 Yurt Yemek Menüsü**, **Abonelik ödeme günleri** ve **Namaz vakitleri** doğrudan telefona Web Push olarak düşer.
-- **Gelenler (`Inbox`) & Komutlar:** Telefondan bilgisayara metin, bağlantı, sesli not, dosya/görsel veya AI taslağı gönderme; kayıtlı çalışma alanlarını uzaktan tetikleme.
-- Kurulum ayrıntıları: [PHONE_SETUP.md](PHONE_SETUP.md).
+### Desktop Workspace
+- **Home (Today):** Daily tasks and study schedule, **Pomodoro Focus Timer & History**, **Match Schedule**, city/district-based **Prayer Times** (with monthly prayer tracking), auto-refreshing **Dormitory Meal Menu**, and live summary cards.
+- **Tasks & 3-State Study Tracking:** Tasks with dates, times, priorities, and reminders; inline tracking for scheduled study sessions right in the **Tasks** list via a 3-state toggle (**1st click:** *Completed ✓*, **2nd click:** *Skipped ✕*, **3rd click:** *Pending ○*).
+- **Monthly & Weekly Planner:** Unified calendar view for recurring study schedules, tasks, and reminders.
+- **Notes & 3-Way Line Merge:** Rich local notes with pinning, file attachments, instant search, and a **3-way line merge** engine that combines non-overlapping offline edits without data loss.
+- **Collection (Media Tracker with Auto-Metadata):** Track movies, TV shows, books, and games with automatic catalog lookup for posters, release years, directors/authors/developers, and episode/runtime details — synced **bidirectionally** between desktop and mobile.
+- **Unlimited Local Storage Engine:** Hybrid **IndexedDB + atomic local disk store (`unlimited-storage.v1.json`)** architecture that bypasses browser `localStorage` quotas (~5–10 MB) to hold thousands of long notes and collection items at synchronous speed.
+- **Subscriptions:** Track monthly/annual recurring payments, due dates, upcoming payment reminders, and an optional summary view.
+- **Projects, Workspaces & Built-in Utilities:**
+  - Open saved project folders directly in **File Explorer** or **VS Code**.
+  - **Workspaces & Shortcuts:** Launch projects, local files/apps (`.exe`), and web URLs together in one click.
+  - **Built-in Tools:** File Converter, QR Code Generator, IP Lookup, and Cloudflare Speed Test.
+- **Custom Window Chrome & Live Footer Ticker:**
+  - Frameless custom title bar supporting multi-monitor dragging and double-click maximize/restore.
+  - Live footer ticker displaying **CBRT exchange rates** (`USD`, `EUR`, `GBP`), **Gram Gold** (`GRA`), **BIST 100** (`XU100`), **Crypto** (`BTC`, `ETH`), and hourly **Open-Meteo weather**.
+  - Minimize to system tray, launch on Windows startup, and 10-second **Undo** protection.
 
 ---
 
-## Yedekleme ve Kurtarma
+## ACK AI & Privacy
 
-- **Ayarlar → Veriler** üzerinden yerel JSON yedeği (100 MB'a kadar) oluşturulabilir ve doğrulamalı olarak geri yüklenebilir.
-- Geri yükleme ve sürüm güncellemesi öncesinde mevcut yerel verilerin ve IndexedDB sohbetlerinin kurtarma kopyası alınır; olası bir hata anında önceki durum otomatik olarak geri yüklenir.
+- **Google Gemini Developer API:** Connects directly to the official `https://generativelanguage.googleapis.com/v1beta` endpoint:
+  - **Fast Model (`fast`):** Defaults to `gemini-3.5-flash-lite`
+  - **Powerful Model (`powerful`):** Defaults to `gemini-3.8-flash` *(automatically falls back to the Fast model on timeout or transient server errors)*
+  - Model names can be customized and tested live under **Settings → ACK AI → Edit model names**.
+- **Full Module Awareness:** ACK AI can read tasks, notes, projects, subscriptions, study schedules, **weekly study attendance (`attended` / `skipped` / `pending`)**, and **Collection (`mediaItems`)** records; it can recommend movies/shows/books/games and draft new collection entries.
+- **Key Security:** On desktop, the Gemini API key is stored in **Windows Credential Manager** and is never written to the repository, `.env` files, `localStorage`, backups, or model prompts. When optional 24/7 Mobile ACK AI is enabled, the key is stored in the cloud solely inside an **AES-GCM** encrypted vault (`ai_secrets`) derived from `PUSH_PRIVATE_KEY`.
+- **Confirmed Action Drafts (`Function Calling`):** Creating, editing, or deleting tasks, notes, archives, collection items, and weekly schedules — as well as opening projects/workspaces or running speed tests — only executes after explicit user confirmation via a single-use **Approve** card in chat.
+- **Scoped Context & Attachments:** Only local records relevant to the current query are passed to the model. PNG, JPEG, WebP, PDF (up to 8 MB), and UTF-8 TXT (up to 128 KB) attachments are scoped strictly to the sent message. Chat history is stored locally in **IndexedDB**.
 
 ---
 
-## Geliştirme, Test ve Derleme
+## ACKDeck Mobile (PWA) & Cloud Sync
+
+The optional **ACKDeck Mobile** companion is an installable iOS/Android **PWA** powered by **Cloudflare Workers + D1 + Web Push**:
+
+- **Bidirectional Sync (`Schema v6`) & Auto-Merge:** Syncs Tasks, Notes, Study Schedules, Study Attendance (`studyAttendance`), Prayer Logs (`prayerLogs`), Pomodoro History (`pomodoroLogs`), and Collection (`mediaItems`) between desktop and mobile, automatically merging offline note edits line-by-line.
+- **Direct Mobile ACK AI Chat:** Full mobile AI chat from your phone — works zero-config through the live desktop bridge while your PC is online, or **24/7 while your PC is off** using the encrypted cloud vault.
+- **PC-Off Web Push Notifications:** Delivers **Task alarms**, **Study Schedule reminders**, **12:30 Dormitory Meal Menu**, **Subscription due alerts**, and **Prayer times** directly to your phone even when your PC is completely turned off.
+- **Inbox & Remote Commands:** Send text, links, voice notes, files/images, or AI drafts from phone to PC, and remotely trigger saved desktop workspaces.
+- Setup guide: [PHONE_SETUP.md](PHONE_SETUP.md).
+
+---
+
+## Backup & Recovery
+
+- Create and restore validated local JSON backups (up to 100 MB) from **Settings → Data**.
+- Before restoring a backup or applying an app update, a recovery snapshot of existing local data and IndexedDB chat history is captured automatically so state can be rolled back if anything fails.
+
+---
+
+## Development, Testing & Build
 
 ```powershell
-# Masaüstü geliştirme ve üretim derlemesi
+# Desktop development, build, and core tests
 npm run tauri dev
 npm run build
 node --test tests/core.test.mjs
 node scripts/release-audit.mjs
 
-# Rust birim testleri (src-tauri içinde)
+# Rust unit tests (inside src-tauri)
 cd src-tauri
 cargo test
 
-# Mobil PWA ve Cloudflare Worker testleri
-cd ../mobile && npm run build && npm test
-cd ../cloud && npm test
+# Mobile PWA and Cloudflare Worker tests
+cd ../mobile; npm run build; npm test
+cd ../cloud; npm test
 
-# Windows kurulum paketleri (NSIS .exe ve MSI)
+# Windows installers (NSIS .exe and MSI)
 cd ..
 npx tauri build
 ```
 
-Kurulum çıktıları `src-tauri/target/release/bundle/nsis/` ve `src-tauri/target/release/bundle/msi/` altında üretilir.
+Built installers are output to `src-tauri/target/release/bundle/nsis/` and `src-tauri/target/release/bundle/msi/`.
+
+---
+
+## License
+
+Licensed under the [MIT License](LICENSE).
