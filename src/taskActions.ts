@@ -7,8 +7,10 @@ import {
 } from "../shared/recurrence";
 import {
   SHARED_TASK_FILTERS,
+  buildTaskFeedItems,
   filterAndSortTaskItems,
   filterLessonsForTaskTab as sharedFilterLessonsForTaskTab,
+  type TaskFeedItem,
 } from "../shared/taskFilters";
 import type { StudyBlock } from "../shared/studyPrograms";
 import type { AttendanceEntry } from "../shared/studyAttendance";
@@ -31,6 +33,16 @@ export function filterLessonsForTaskTab(
   today = localDateKey()
 ): StudyBlock[] {
   return sharedFilterLessonsForTaskTab(filter, todayLessons, weekLessons, attendance, today);
+}
+
+/** Merges filtered desktop tasks and pending study blocks chronologically. */
+export function buildTaskFeed(
+  tasks: Task[],
+  lessons: StudyBlock[],
+  filter: TaskFilter,
+  today = localDateKey()
+): TaskFeedItem<Task>[] {
+  return buildTaskFeedItems(tasks, lessons, filter, today);
 }
 
 /** Validates and persists a task editor draft, checking for cross-device conflicts and recurrence rules. */

@@ -14,6 +14,7 @@ import type { StudyBlock } from "../../shared/studyPrograms";
 import type { AttendanceEntry } from "../../shared/studyAttendance";
 import {
   TASK_FILTERS,
+  buildTaskFeed,
   deleteTaskRecord,
   filterAndSortTasks,
   filterLessonsForTaskTab,
@@ -52,6 +53,7 @@ export function DashboardTasksCard({
   const isLessonsTab = taskFilter === "lessons";
   const pendingLessons = isLessonsTab ? shownLessons : shownLessons.filter(b => !attendance[b.id]?.status);
   const markedLessons = isLessonsTab ? [] : shownLessons.filter(b => Boolean(attendance[b.id]?.status));
+  const feedItems = buildTaskFeed(sortedTasks, pendingLessons, taskFilter, todayDateStr);
 
   const renderLessonRow = (block: StudyBlock) => {
     const att = attendance[block.id];
@@ -200,9 +202,9 @@ export function DashboardTasksCard({
           </div>
         ) : (
           <>
-            {pendingLessons.map(renderLessonRow)}
-
-            {sortedTasks.map(task => {
+            {feedItems.map(item => {
+              if (item.kind === "lesson") return renderLessonRow(item.lesson);
+              const task = item.task;
               const isTaskDone = isOccurrenceCompleted(task);
               const isOverdue = !isTaskDone && !task.recurrence && !!task.dueDate && task.dueDate < todayDateStr;
               const reminderBadge = formatTaskReminderBadge(task);

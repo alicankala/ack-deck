@@ -13,6 +13,7 @@ import {
 } from "../../shared/recurrence";
 import {
   SHARED_TASK_FILTERS,
+  buildTaskFeedItems,
   filterAndSortTaskItems,
   filterLessonsForTaskTab,
   type SharedTaskFilter,
@@ -71,11 +72,11 @@ export function MobileTasksCard({
     .filter(r => r.kind === "studyPrograms" && !r.deleted && r.data)
     .map(r => r.data as StudyProgram);
 
-  const sortedCardTasks = filterAndSortTaskItems(
+  const sortedCardTaskItems = filterAndSortTaskItems(
     tasks.map((row) => ({ ...(row.data as PhoneTask), __row: row })),
     mobileTaskFilter,
     today,
-  ).map((item) => item.__row);
+  );
 
   const shownCardLessons = filterLessonsForTaskTab(
     mobileTaskFilter,
@@ -87,6 +88,7 @@ export function MobileTasksCard({
   const isLessonsTab = mobileTaskFilter === "lessons";
   const pendingCardLessons = isLessonsTab ? shownCardLessons : shownCardLessons.filter(b => !attendance[b.id]?.status);
   const markedCardLessons = isLessonsTab ? [] : shownCardLessons.filter(b => Boolean(attendance[b.id]?.status));
+  const feedItems = buildTaskFeedItems(sortedCardTaskItems, pendingCardLessons, mobileTaskFilter, today);
 
   const renderMobileLessonRow = (block: StudyBlock) => {
     const att = attendance[block.id];
@@ -235,14 +237,15 @@ export function MobileTasksCard({
             </button>
           </div>
         )}
-        {shownCardLessons.length === 0 && sortedCardTasks.length === 0 ? (
+        {shownCardLessons.length === 0 && sortedCardTaskItems.length === 0 ? (
           <div className="mobile-tasks-empty">
             <p>{tasks.length === 0 ? "Henüz kayıtlı görev bulunmuyor." : "Bu filtrede görev veya ders bulunmuyor."}</p>
           </div>
         ) : (
           <>
-            {pendingCardLessons.map(renderMobileLessonRow)}
-            {sortedCardTasks.map(row => {
+            {feedItems.map(item => {
+              if (item.kind === "lesson") return renderMobileLessonRow(item.lesson);
+              const row = item.task.__row;
               const task = row.data as PhoneTask;
               const isTaskDone = isOccurrenceCompleted(task);
               const reminderBadge = formatTaskReminderBadge(task);

@@ -167,13 +167,15 @@
   text-align: left;
   display: flex;
   flex-direction: column;
-  gap: 2px;
+  gap: 3px;
   cursor: default;
   padding: 0;
 }
 
 .mobile-task-content strong {
-  font-size: 14px;
+  font-size: 15px;
+  font-weight: 600;
+  line-height: 1.35;
   color: var(--app-text);
   white-space: nowrap;
   overflow: hidden;
@@ -181,7 +183,8 @@
 }
 
 .mobile-task-content small {
-  font-size: 11px;
+  font-size: 12.5px;
+  line-height: 1.35;
   color: var(--app-secondary);
 }
 
@@ -194,7 +197,8 @@
 }
 
 .mobile-task-date {
-  font-size: 11px;
+  font-size: 12.5px;
+  line-height: 1.35;
   color: var(--app-secondary);
 }
 
@@ -203,13 +207,14 @@
   align-items: center;
   gap: 3px;
   margin-left: auto;
-  font-size: 11px;
+  font-size: 12.5px;
+  line-height: 1.35;
   color: var(--app-secondary);
   white-space: nowrap;
 }
 
 .mobile-task-bell {
-  font-size: 12px;
+  font-size: 13px;
   line-height: 1;
 }
 

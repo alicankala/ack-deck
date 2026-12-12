@@ -11,6 +11,7 @@ import { loadStudyPrograms, saveStudyPrograms } from "../studyProgramStore";
 import { loadStudyReminders, saveStudyReminder } from "../studyReminderStore";
 import {
   TASK_FILTERS,
+  buildTaskFeed,
   deleteTaskRecord,
   filterAndSortTasks,
   filterLessonsForTaskTab,
@@ -105,6 +106,7 @@ export function Tasks({
   const remainingLessons = todayLessons.filter(b => !attendance[b.id]?.status).length;
   const remaining = remainingTasks + remainingLessons;
   const shown = filterAndSortTasks(tasks, filter, todayStr);
+  const feedItems = buildTaskFeed(shown, pendingLessons, filter, todayStr);
 
   const renderLessonRow = (block: typeof shownLessons[number]) => {
     const att = attendance[block.id];
@@ -303,9 +305,11 @@ export function Tasks({
               </button>
             </div>
           )}
-          {pendingLessons.map(renderLessonRow)}
-          {shown.length ? (
-            shown.map(task => (
+          {feedItems.length ? (
+            feedItems.map(item => {
+              if (item.kind === "lesson") return renderLessonRow(item.lesson);
+              const task = item.task;
+              return (
               <div
                 id={"task-" + task.id}
                 className={`task-item ${isOccurrenceCompleted(task) ? "completed" : ""} ${!isOccurrenceCompleted(task) && !task.recurrence && task.dueDate && task.dueDate < todayStr ? "overdue" : ""} ${initialId === task.id ? "record-highlight" : ""}`}
@@ -432,8 +436,9 @@ export function Tasks({
                   </button>
                 </ActionMenu>
               </div>
-            ))
-          ) : shownLessons.length === 0 ? (
+              );
+            })
+          ) : markedLessons.length === 0 ? (
             <div className="empty-tasks">
               {tasks.length
                 ? "Bu filtrede görev yok."

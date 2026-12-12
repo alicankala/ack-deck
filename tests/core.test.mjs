@@ -499,6 +499,39 @@ test('Dashboard Görevler card lists all tasks across mobile-style filters witho
   assert.deepEqual(plain(actions.filterAndSortTasks(seed, 'completed', today).map(t => t.id)), ['t8']);
   assert.deepEqual(plain(actions.filterAndSortTasks(seed, 'lessons', today).map(t => t.id)), []);
 
+  // Unified chronological feed merges pending study lessons with tasks by date & time
+  const mixedTasks = [
+    make('a1', 'Quiz 11', today, '11:00'),
+    make('a2', 'Namaz 13', today, '13:00'),
+    make('a3', 'Arama 16:30', today, '16:30'),
+    make('a4', 'Erken 9', today, '9:00'),
+    make('a5', 'Saatsiz bugün', today, null),
+    make('a6', 'Geciken', '2026-11-10', '18:00'),
+    make('a7', 'Gelecek', '2026-11-19', '19:00'),
+    make('a8', 'Tarihsiz', null, null),
+  ];
+  const mixedLessons = [
+    { id: 'l1', programId: 'p1', programName: 'Genel', label: 'Genel Çalışma', topic: '', date: today, time: '14:00', endTime: '15:30', minutes: 90 },
+    { id: 'l2', programId: 'p1', programName: 'Sabah', label: 'Sabah Tekrar', topic: '', date: today, time: '10:00', endTime: '10:45', minutes: 45 },
+  ];
+  const mergedActive = actions.buildTaskFeed(
+    actions.filterAndSortTasks(mixedTasks, 'all', today),
+    mixedLessons,
+    'all',
+    today,
+  );
+  assert.deepEqual(
+    plain(mergedActive.map(item => (item.kind === 'lesson' ? `L:${item.lesson.id}` : `T:${item.task.id}`))),
+    ['T:a6', 'T:a4', 'L:l2', 'T:a1', 'T:a2', 'L:l1', 'T:a3', 'T:a5', 'T:a7', 'T:a8']
+  );
+
+  // Lessons tab preserves lesson-tab order without re-sorting ascending
+  const lessonsOnlyFeed = actions.buildTaskFeed([], [mixedLessons[0], mixedLessons[1]], 'lessons', today);
+  assert.deepEqual(
+    plain(lessonsOnlyFeed.map(item => item.lesson.id)),
+    ['l1', 'l2']
+  );
+
   // Complete & reopen round-trip
   const doneRes = actions.toggleTaskRecordCompletion('t2');
   assert.equal(doneRes.ok, true);
