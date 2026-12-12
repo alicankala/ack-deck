@@ -293,14 +293,82 @@ async function fetchTeamFromSporx(team: MatchTeamKey): Promise<MatchItem[]> {
   return parseSporxMatches(html, team);
 }
 
+const MATCH_DEDUPE_WINDOW_MS = 4 * 24 * 60 * 60 * 1000;
+const TEAM_TOKEN_NOISE = new Set([
+  "fk",
+  "sk",
+  "as",
+  "fc",
+  "sc",
+  "cf",
+  "ac",
+  "bk",
+  "jk",
+  "spor",
+  "futbol",
+  "kulubu",
+  "club",
+  "belediye",
+  "belediyespor",
+  "belediyesi",
+  "buyuksehir",
+  "bsb",
+]);
+
+function normalizeTeamTokens(name: string): string[] {
+  const rawTokens = foldTurkishAscii(name)
+    .split(/[^a-z0-9]+/)
+    .filter(Boolean);
+  const tokens: string[] = [];
+  for (const token of rawTokens) {
+    if (TEAM_TOKEN_NOISE.has(token) || /^\d+$/.test(token)) continue;
+    const stem = token.length >= 7 && token.endsWith("spor") ? token.slice(0, -4) : token;
+    if (stem.length >= 3 && !TEAM_TOKEN_NOISE.has(stem)) {
+      tokens.push(stem);
+    }
+  }
+  return tokens;
+}
+
+function matchOpponentName(item: MatchItem): string {
+  const homeFold = foldTurkishAscii(item.home);
+  const awayFold = foldTurkishAscii(item.away);
+  if (item.team === "galatasaray") {
+    return homeFold.includes("galatasaray") ? item.away : item.home;
+  }
+  if (item.team === "turkey") {
+    return homeFold.includes("turkiye") || homeFold.includes("turkey") ? item.away : item.home;
+  }
+  return `${item.home} ${item.away}`.trim();
+}
+
+function competitionBucket(league: string): string {
+  const folded = foldTurkishAscii(league);
+  if (!folded) return "";
+  if (/\b(?:sampiyonlar|champions|avrupa|europa|konferans|conference)\b/.test(folded)) return "europe";
+  if (/\b(?:kupa|kupasi|cup)\b/.test(folded)) return "cup";
+  if (/\b(?:lig|ligi|league)\b/.test(folded)) return "league";
+  return "";
+}
+
+function isSameFixtureNearDate(a: MatchItem, b: MatchItem): boolean {
+  if (a.team !== b.team) return false;
+  if (a.dateKey === b.dateKey) return true;
+  if (Math.abs(a.timestampMs - b.timestampMs) > MATCH_DEDUPE_WINDOW_MS) return false;
+  const bucketA = competitionBucket(a.league);
+  const bucketB = competitionBucket(b.league);
+  if (bucketA && bucketB && bucketA !== bucketB) return false;
+  const tokensA = normalizeTeamTokens(matchOpponentName(a));
+  const tokensB = new Set(normalizeTeamTokens(matchOpponentName(b)));
+  return tokensA.some(token => tokensB.has(token));
+}
+
 export function mergeMatchSources(primary: MatchItem[], fallback: MatchItem[], now = Date.now()): MatchItem[] {
   const cutoff = now - 150 * 60_000;
-  const existingKeys = new Set(primary.map(m => `${m.team}|${m.dateKey}`));
-  const merged = [...primary];
+  const merged = primary.filter(m => m.timestampMs >= cutoff);
   for (const item of fallback) {
     if (item.timestampMs < cutoff) continue;
-    if (existingKeys.has(`${item.team}|${item.dateKey}`)) continue;
-    existingKeys.add(`${item.team}|${item.dateKey}`);
+    if (merged.some(existing => isSameFixtureNearDate(existing, item))) continue;
     merged.push(item);
   }
   return merged.sort((a, b) => a.timestampMs - b.timestampMs);

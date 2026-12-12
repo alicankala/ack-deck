@@ -185,6 +185,79 @@ test("parseSporxMatches and mergeMatchSources supplement distant fixtures while 
   assert.deepEqual(merged[1].channels, []);
 });
 
+test("mergeMatchSources drops fallback duplicates shifted by a few days or carrying sponsor prefixes", () => {
+  const now = Date.parse("2026-12-12T10:00:00+03:00");
+  const primary = [
+    {
+      id: "galatasaray:gaziantep-official",
+      team: "galatasaray",
+      home: "Gaziantep FK",
+      away: "Galatasaray",
+      league: "Trendyol Süper Lig",
+      dateTime: "2027-01-15 20:00",
+      dateKey: "2027-01-15",
+      time: "20:00",
+      timestampMs: Date.parse("2027-01-15T20:00:00+03:00"),
+      channels: ["beIN Sports 1"],
+    },
+    {
+      id: "galatasaray:corum-official",
+      team: "galatasaray",
+      home: "Çorum FK",
+      away: "Galatasaray",
+      league: "Trendyol Süper Lig",
+      dateTime: "2027-01-23 16:00",
+      dateKey: "2027-01-23",
+      time: "16:00",
+      timestampMs: Date.parse("2027-01-23T16:00:00+03:00"),
+      channels: ["beIN Sports 1"],
+    },
+  ];
+  const fallback = [
+    {
+      id: "galatasaray:sporx:2027-01-17",
+      team: "galatasaray",
+      home: "Gaziantep FK",
+      away: "Galatasaray",
+      league: "Trendyol Süper Lig",
+      dateTime: "2027-01-17 21:00",
+      dateKey: "2027-01-17",
+      time: "21:00",
+      timestampMs: Date.parse("2027-01-17T21:00:00+03:00"),
+      channels: [],
+    },
+    {
+      id: "galatasaray:sporx:2027-01-19",
+      team: "galatasaray",
+      home: "Galatasaray",
+      away: "Feyenoord",
+      league: "Şampiyonlar Ligi",
+      dateTime: "2027-01-19 20:45",
+      dateKey: "2027-01-19",
+      time: "20:45",
+      timestampMs: Date.parse("2027-01-19T20:45:00+03:00"),
+      channels: [],
+    },
+    {
+      id: "galatasaray:sporx:2027-01-24",
+      team: "galatasaray",
+      home: "Arca Çorum",
+      away: "Galatasaray",
+      league: "Trendyol Süper Lig",
+      dateTime: "2027-01-24 21:00",
+      dateKey: "2027-01-24",
+      time: "21:00",
+      timestampMs: Date.parse("2027-01-24T21:00:00+03:00"),
+      channels: [],
+    },
+  ];
+  const merged = mergeMatchSources(primary, fallback, now);
+  assert.deepEqual(
+    merged.map(m => m.id),
+    ["galatasaray:gaziantep-official", "galatasaray:sporx:2027-01-19", "galatasaray:corum-official"],
+  );
+});
+
 test("parseEspnStandings parses league table and filters national group to Turkey", () => {
   const sample = {
     children: [
