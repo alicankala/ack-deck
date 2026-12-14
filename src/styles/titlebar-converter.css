@@ -55,7 +55,7 @@
 .converter-dropzone:hover,
 .converter-dropzone.is-dragover {
   border-color: var(--app-accent);
-  background: rgba(56, 189, 248, 0.05);
+  background: rgba(47, 113, 227, 0.06);
 }
 
 .converter-dropzone.has-file {
@@ -227,7 +227,7 @@ html, body, #root {
   display: flex;
   align-items: center;
   justify-content: space-between;
-  background: #0c1017;
+  background: var(--app-sidebar, #111114);
   border-bottom: 1px solid var(--app-border, rgba(255, 255, 255, 0.08));
   user-select: none;
   -webkit-user-select: none;
@@ -325,7 +325,7 @@ dialog,
   height: 100vh;
   width: 100vw;
   overflow: hidden;
-  background: var(--app-bg, #090a0f);
+  background: var(--app-bg, #070708);
   display: flex;
   flex-direction: column;
 }
@@ -432,8 +432,8 @@ dialog,
   align-items: center;
   gap: 0.5rem;
   padding: 0.55rem 0.85rem;
-  background: rgba(255, 255, 255, 0.035);
-  border: 1px solid rgba(255, 255, 255, 0.06);
+  background: var(--app-field, #0b0b0d);
+  border: 1px solid var(--app-border-subtle, rgba(255, 255, 255, 0.06));
   border-radius: 10px;
 }
 .dorm-dish-icon {
@@ -467,7 +467,7 @@ dialog,
 }
 
 .window-ctrl-btn.btn-refresh:hover svg {
-  color: var(--app-accent, #38bdf8);
+  color: var(--app-accent);
 }
 
 @keyframes titlebar-refresh-spin {

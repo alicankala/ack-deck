@@ -143,7 +143,7 @@
 
 /* Sol Sohbet Geçmişi Kenar Çubuğu */
 .main-content .ai-workspace-page .conversation-history {
-  background: rgba(11, 15, 22, 0.65);
+  background: var(--app-sidebar);
   border: 0;
   border-right: 1px solid var(--app-border);
   border-radius: 0;

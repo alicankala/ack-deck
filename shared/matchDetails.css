@@ -24,8 +24,8 @@
 }
 
 .ack-standings-tab.is-active {
-  background: rgba(56, 189, 248, 0.16);
-  border-color: rgba(56, 189, 248, 0.45);
+  background: rgba(47, 113, 227, 0.16);
+  border-color: rgba(47, 113, 227, 0.45);
   color: var(--app-text, #f1f5f9);
 }
 
@@ -90,8 +90,8 @@
 }
 
 .ack-standings-table tr.is-highlighted td {
-  background: rgba(56, 189, 248, 0.14);
-  color: #7dd3fc;
+  background: rgba(47, 113, 227, 0.14);
+  color: var(--app-accent-hover, #4281ee);
   font-weight: 650;
 }
 

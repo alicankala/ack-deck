@@ -3,7 +3,7 @@
   display: inline-flex;
   align-items: center;
   gap: 0.5rem;
-  background: linear-gradient(135deg, rgba(56, 189, 248, 0.15) 0%, rgba(168, 85, 247, 0.18) 100%);
+  background: linear-gradient(135deg, rgba(47, 113, 227, 0.15) 0%, rgba(168, 85, 247, 0.18) 100%);
   border: 1px solid rgba(168, 85, 247, 0.4);
   color: #e0e7ff;
   font-size: 0.85rem;
@@ -15,7 +15,7 @@
   backdrop-filter: blur(8px);
 }
 .media-ai-btn:hover {
-  background: linear-gradient(135deg, rgba(56, 189, 248, 0.25) 0%, rgba(168, 85, 247, 0.32) 100%);
+  background: linear-gradient(135deg, rgba(47, 113, 227, 0.25) 0%, rgba(168, 85, 247, 0.32) 100%);
   border-color: #c084fc;
   color: #ffffff;
   transform: translateY(-1px);
@@ -52,7 +52,7 @@
   margin: 0;
   font-size: 1.25rem;
   font-weight: 700;
-  background: linear-gradient(135deg, #38bdf8 0%, #c084fc 100%);
+  background: linear-gradient(135deg, #2f71e3 0%, #c084fc 100%);
   -webkit-background-clip: text;
   -webkit-text-fill-color: transparent;
 }
@@ -124,14 +124,14 @@
   color: #fff;
 }
 .ai-type-pill.is-active {
-  background: rgba(56, 189, 248, 0.15);
-  border-color: #38bdf8;
-  color: #38bdf8;
+  background: rgba(47, 113, 227, 0.15);
+  border-color: #2f71e3;
+  color: #2f71e3;
 }
 
 .ai-picked-card {
   background: rgba(255, 255, 255, 0.03);
-  border: 1px solid rgba(56, 189, 248, 0.25);
+  border: 1px solid rgba(47, 113, 227, 0.25);
   border-radius: 14px;
   padding: 1.1rem;
   display: flex;
@@ -181,10 +181,10 @@
   line-height: 1.45;
   color: var(--app-secondary, #cbd5e1);
   margin: 0.35rem 0 0;
-  background: rgba(56, 189, 248, 0.08);
+  background: rgba(47, 113, 227, 0.08);
   padding: 0.5rem 0.75rem;
   border-radius: 8px;
-  border-left: 3px solid #38bdf8;
+  border-left: 3px solid #2f71e3;
 }
 
 .ai-card-actions {

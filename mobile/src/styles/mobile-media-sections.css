@@ -171,7 +171,7 @@ input.mobile-media-season-input {
   height: 7px;
   border-radius: 50%;
 }
-.mobile-media-section-dot.is-in_progress { background: #38bdf8; }
+.mobile-media-section-dot.is-in_progress { background: var(--app-accent); }
 .mobile-media-section-dot.is-planned { background: #eab308; }
 .mobile-media-section-dot.is-completed { background: #34d399; }
 .mobile-media-section-dot.is-dropped { background: #f97316; }
@@ -200,7 +200,7 @@ input.mobile-media-season-input {
 }
 .mobile-series-card {
   background: var(--app-surface, #11141b);
-  border: 1px solid rgba(56, 189, 248, 0.24);
+  border: 1px solid rgba(47, 113, 227, 0.24);
   border-radius: 14px;
   padding: 12px 13px;
   cursor: pointer;
@@ -212,8 +212,8 @@ input.mobile-media-season-input {
   font-weight: 650;
   padding: 2px 7px;
   border-radius: 9999px;
-  background: rgba(56, 189, 248, 0.12);
-  border: 1px solid rgba(56, 189, 248, 0.32);
+  background: rgba(47, 113, 227, 0.12);
+  border: 1px solid rgba(47, 113, 227, 0.32);
   color: var(--app-accent);
 }
 .mobile-series-toggle-row {
@@ -230,8 +230,8 @@ input.mobile-media-season-input {
   color: var(--app-accent);
   padding: 10px 8px;
   border-radius: 8px;
-  background: rgba(56, 189, 248, 0.1);
-  border: 1px solid rgba(56, 189, 248, 0.25);
+  background: rgba(47, 113, 227, 0.1);
+  border: 1px solid rgba(47, 113, 227, 0.25);
 }
 .mobile-series-children {
   display: flex;

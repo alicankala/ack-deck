@@ -24,7 +24,7 @@ if (args.clean === "true") {
   process.exit(0);
 }
 
-const ALL_DESKTOP_PAGES = ["home", "tasks", "notes", "media", "ai", "subscriptions", "projects", "inbox", "settings"];
+const ALL_DESKTOP_PAGES = ["home", "notes", "media", "ai", "subscriptions", "projects", "inbox", "settings"];
 const ALL_MOBILE_PAGES = ["today", "routine", "focus", "tasks", "notes", "subscriptions", "media", "ai", "send", "settings"];
 
 const DESKTOP_PAGE_LABELS = {

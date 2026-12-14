@@ -54,7 +54,7 @@
   gap: 6px;
   font-size: 13px;
   font-weight: 600;
-  color: #38bdf8;
+  color: var(--app-accent);
   margin: 12px 0 10px;
   letter-spacing: -0.01em;
 }
@@ -77,10 +77,10 @@
   box-sizing: border-box;
 }
 .mobile-timeline-card.session-card {
-  border-left: 3.5px solid #38bdf8;
+  border-left: 3.5px solid var(--app-accent);
 }
 .mobile-timeline-card.task-card {
-  border-left: 3.5px solid #f59e0b;
+  border-left: 3.5px solid var(--app-warning);
 }
 .mobile-timeline-card.task-card.completed {
   opacity: 0.55;
@@ -95,7 +95,7 @@
 .timeline-time-col {
   font-size: 13px;
   font-weight: 700;
-  color: #38bdf8;
+  color: var(--app-accent);
   white-space: nowrap;
   letter-spacing: -0.01em;
   font-variant-numeric: tabular-nums;
@@ -104,7 +104,7 @@
   align-items: center;
 }
 .mobile-timeline-card.task-card .timeline-time-col {
-  color: #f59e0b;
+  color: var(--app-warning);
 }
 .timeline-alarm-bell {
   font-size: 11px;
@@ -189,9 +189,9 @@
   background: rgba(251, 191, 36, 0.1);
 }
 .timeline-chip.recurrence-chip {
-  color: #38bdf8;
-  border-color: rgba(56, 189, 248, 0.3);
-  background: rgba(56, 189, 248, 0.1);
+  color: var(--app-accent);
+  border-color: rgba(47, 113, 227, 0.3);
+  background: rgba(47, 113, 227, 0.1);
 }
 
 /* Right End Column: Badges & Action Menu */
@@ -211,24 +211,24 @@
   white-space: nowrap;
 }
 .timeline-badge.study-badge {
-  color: #38bdf8;
-  background: rgba(56, 189, 248, 0.12);
-  border: 1px solid rgba(56, 189, 248, 0.35);
+  color: var(--app-accent);
+  background: rgba(47, 113, 227, 0.12);
+  border: 1px solid rgba(47, 113, 227, 0.35);
 }
 .timeline-badge.attended-badge {
-  color: #34d399;
-  background: rgba(52, 211, 153, 0.14);
-  border: 1px solid rgba(52, 211, 153, 0.35);
+  color: var(--app-success);
+  background: rgba(122, 174, 102, 0.14);
+  border: 1px solid rgba(122, 174, 102, 0.35);
 }
 .timeline-badge.skipped-badge {
-  color: #f87171;
-  background: rgba(248, 113, 113, 0.14);
-  border: 1px solid rgba(248, 113, 113, 0.35);
+  color: var(--app-danger);
+  background: rgba(222, 85, 85, 0.14);
+  border: 1px solid rgba(222, 85, 85, 0.35);
 }
 .timeline-badge.task-badge {
-  color: #f59e0b;
-  background: rgba(245, 158, 11, 0.12);
-  border: 1px solid rgba(245, 158, 11, 0.35);
+  color: var(--app-warning);
+  background: rgba(243, 201, 73, 0.12);
+  border: 1px solid rgba(243, 201, 73, 0.35);
 }
 .timeline-end-col .record-action-menu {
   margin-left: 0;

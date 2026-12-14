@@ -39,9 +39,9 @@
   font-weight: 600;
   padding: 0.32rem 0.72rem;
   border-radius: 9999px;
-  border: 1px solid rgba(56, 189, 248, 0.25);
-  background: rgba(56, 189, 248, 0.1);
-  color: #38bdf8;
+  border: 1px solid rgba(47, 113, 227, 0.25);
+  background: rgba(47, 113, 227, 0.1);
+  color: var(--app-accent);
   white-space: nowrap;
 }
 
@@ -59,12 +59,12 @@
   border: 1px solid var(--app-border);
   border-radius: 1rem;
   overflow: hidden;
-  background: linear-gradient(180deg, rgba(20, 28, 38, 0.88) 0%, rgba(14, 20, 29, 0.96) 100%);
+  background: linear-gradient(180deg, rgba(22, 22, 27, 0.92) 0%, rgba(14, 14, 18, 0.98) 100%);
 }
 
 /* Sol Kenar Çubuğu */
 .main-content .notes-page .notes-sidebar {
-  background: rgba(13, 19, 28, 0.76);
+  background: var(--app-sidebar);
   border-right: 1px solid var(--app-border);
   display: flex;
   flex-direction: column;
@@ -201,18 +201,18 @@
   text-align: left;
   border-radius: 0.85rem;
   border: 1px solid var(--app-border);
-  background: linear-gradient(180deg, rgba(22, 30, 40, 0.84) 0%, rgba(16, 22, 30, 0.96) 100%);
+  background: linear-gradient(180deg, rgba(20, 20, 25, 0.9) 0%, rgba(14, 14, 17, 0.98) 100%);
   color: var(--app-text);
   transition: border-color 0.16s ease, background 0.16s ease, box-shadow 0.16s ease;
 }
 
 .main-content .notes-page .note-list-item:hover {
-  border-color: rgba(148, 163, 184, 0.36);
+  border-color: var(--app-border-strong);
 }
 
 .main-content .notes-page .note-list-item.active {
-  border-color: rgba(56, 189, 248, 0.4);
-  background: linear-gradient(180deg, rgba(24, 42, 62, 0.92) 0%, rgba(17, 29, 43, 0.98) 100%);
+  border-color: var(--app-accent-border);
+  background: linear-gradient(180deg, rgba(47, 113, 227, 0.16) 0%, var(--app-surface-elevated) 100%);
   box-shadow: inset 3px 0 0 var(--app-accent);
 }
 
@@ -258,8 +258,8 @@
 .note-card-attach-badge {
   padding: 0.1rem 0.42rem;
   border-radius: 9999px;
-  background: rgba(56, 189, 248, 0.12);
-  color: #38bdf8;
+  background: rgba(47, 113, 227, 0.12);
+  color: var(--app-accent);
   font-size: 0.7rem;
   font-weight: 600;
 }

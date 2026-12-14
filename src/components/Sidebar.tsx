@@ -14,7 +14,6 @@ export type Page =
 
 const navigationItems: { id: Page; label: string; icon: IconName }[] = [
   { id: "home", label: "Ana Sayfa", icon: "grid" },
-  { id: "tasks", label: "Görevler", icon: "check" },
   { id: "notes", label: "Notlar", icon: "note" },
   { id: "media", label: "Koleksiyon", icon: "archive" },
   { id: "ai", label: "ACK AI", icon: "spark" },
@@ -24,6 +23,7 @@ const navigationItems: { id: Page; label: string; icon: IconName }[] = [
 ];
 
 export function Sidebar({ activePage, onNavigate }: { activePage: Page; onNavigate: (page: Page) => void }) {
+  const effectiveActive: Page = activePage === "tasks" ? "home" : activePage;
   return (
     <aside className="sidebar">
       <div className="brand" aria-label="ACKDeck" data-tauri-drag-region="deep">
@@ -39,8 +39,8 @@ export function Sidebar({ activePage, onNavigate }: { activePage: Page; onNaviga
             type="button"
             aria-label={item.label}
             title={item.label}
-            className={`nav-item ${activePage === item.id ? "active" : ""}`}
-            aria-current={activePage === item.id ? "page" : undefined}
+            className={`nav-item ${effectiveActive === item.id ? "active" : ""}`}
+            aria-current={effectiveActive === item.id ? "page" : undefined}
             onClick={() => onNavigate(item.id)}
           >
             <Icon name={item.icon} size={19} />

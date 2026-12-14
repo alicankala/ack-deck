@@ -17,4 +17,4 @@ const boot = isDevPreview
 
 void boot
   .then(() => root.render(<React.StrictMode><DisplayScaleProvider><App /></DisplayScaleProvider></React.StrictMode>))
-  .catch(() => root.render(<main style={{ padding: 32, color: "#edf3f9", background: "#101317" }}><h1>ACKDeck verileri korunuyor</h1><p>Yarım kalan geri yükleme kurtarılamadı veya yerel depolamaya erişilemiyor. Normal kullanım güvenli şekilde durduruldu. Kurtarma kaydı silinmedi; uygulamayı yeniden açın.</p></main>));
+  .catch(() => root.render(<main style={{ padding: 32, color: "#ffffff", background: "#070708" }}><h1>ACKDeck verileri korunuyor</h1><p>Yarım kalan geri yükleme kurtarılamadı veya yerel depolamaya erişilemiyor. Normal kullanım güvenli şekilde durduruldu. Kurtarma kaydı silinmedi; uygulamayı yeniden açın.</p></main>));

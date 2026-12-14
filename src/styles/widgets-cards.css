@@ -27,9 +27,9 @@
 }
 
 .pomodoro-target-pill.is-active {
-  color: var(--app-accent, #38bdf8);
-  background: rgba(56, 189, 248, 0.12);
-  border-color: rgba(56, 189, 248, 0.45);
+  color: var(--app-accent);
+  background: var(--app-accent-soft);
+  border-color: var(--app-accent-border);
 }
 
 .pomodoro-target-pill:disabled {
@@ -45,8 +45,8 @@
   flex-wrap: wrap;
   padding: 0.65rem 0.9rem;
   border-radius: 0.75rem;
-  background: rgba(56, 189, 248, 0.1);
-  border: 1px solid rgba(56, 189, 248, 0.35);
+  background: var(--app-accent-soft);
+  border: 1px solid var(--app-accent-border);
   font-size: 0.84rem;
 }
 
@@ -63,8 +63,8 @@
   gap: 0.45rem;
   padding: 0.22rem 0.62rem;
   border-radius: 999px;
-  border: 1px solid rgba(56, 189, 248, 0.35);
-  background: rgba(56, 189, 248, 0.1);
+  border: 1px solid var(--app-accent-border);
+  background: var(--app-accent-soft);
   color: var(--app-text);
   font-size: 0.76rem;
   font-weight: 600;
@@ -72,14 +72,14 @@
 }
 
 .footer-pomodoro-pill.is-confirm {
-  border-color: rgba(52, 211, 153, 0.45);
-  background: rgba(52, 211, 153, 0.12);
+  border-color: rgba(122, 174, 102, 0.45);
+  background: rgba(122, 174, 102, 0.14);
 }
 
 .footer-pomodoro-time {
   font-variant-numeric: tabular-nums;
   font-weight: 700;
-  color: var(--app-accent, #38bdf8);
+  color: var(--app-accent);
 }
 
 .footer-pomodoro-label {
@@ -109,16 +109,16 @@
 }
 
 .footer-pomodoro-btn.is-confirm {
-  border-color: rgba(52, 211, 153, 0.45);
-  color: #34d399;
+  border-color: rgba(122, 174, 102, 0.45);
+  color: var(--app-success);
 }
 
 /* Maç Takvimi Kartı */
 .dashboard-matches-card {
-  padding: 1.2rem 1.4rem;
+  padding: 1.05rem 1.25rem;
   display: flex;
   flex-direction: column;
-  gap: 0.85rem;
+  gap: 0.72rem;
   min-width: 0;
   box-sizing: border-box;
 }
@@ -148,8 +148,8 @@
   gap: 0.75rem;
   padding: 0.58rem 0.75rem;
   border-radius: 0.7rem;
-  background: var(--app-control);
-  border: 1px solid var(--app-border);
+  background: var(--app-field);
+  border: 1px solid var(--app-border-subtle);
   min-width: 0;
 }
 
@@ -184,13 +184,13 @@
 }
 
 .match-team-pill.is-galatasaray {
-  background: rgba(245, 158, 11, 0.16);
-  color: #fbbf24;
+  background: rgba(243, 201, 73, 0.16);
+  color: var(--app-warning);
 }
 
 .match-team-pill.is-turkey {
-  background: rgba(239, 68, 68, 0.16);
-  color: #f87171;
+  background: rgba(222, 85, 85, 0.16);
+  color: var(--app-danger);
 }
 
 .match-team-pill.is-f1 {
@@ -250,12 +250,13 @@
 .match-list-scroll {
   display: flex;
   flex-direction: column;
-  gap: 0.45rem;
-  max-height: 13.5rem;
+  gap: 0.5rem;
+  flex: 1 1 0;
+  min-height: 0;
+  max-height: none;
   overflow-y: auto;
-  padding: 0.2rem 0.25rem 0.35rem 0;
-  mask-image: linear-gradient(to bottom, transparent 0, #000 8px, #000 calc(100% - 12px), transparent 100%);
-  -webkit-mask-image: linear-gradient(to bottom, transparent 0, #000 8px, #000 calc(100% - 12px), transparent 100%);
+  overscroll-behavior: contain;
+  padding: 0.1rem 0.25rem 0.2rem 0;
 }
 
 .match-empty-text {
@@ -279,8 +280,18 @@
 }
 
 .dashboard-matches-card .ack-standings-wrap {
-  max-height: 270px;
+  flex: 1 1 0;
+  min-height: 0;
+  max-height: none;
   overflow-y: auto;
+  overscroll-behavior: contain;
   padding-right: 4px;
+}
+
+@media (max-width: 900px) {
+  .match-list-scroll,
+  .dashboard-matches-card .ack-standings-wrap {
+    max-height: 22rem;
+  }
 }
 

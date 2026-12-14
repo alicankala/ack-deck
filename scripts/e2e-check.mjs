@@ -183,14 +183,14 @@ async function runDesktopFlows(cdp, port) {
     mobile: false,
   });
   await cdp.send("Page.navigate", { url: `http://127.0.0.1:${port}/` });
-  await waitFor(cdp, `document.querySelector('button[aria-label="Görevler"]')`, "desktop sidebar");
+  await waitFor(cdp, `document.querySelector('button[aria-label="Ana Sayfa"]')`, "desktop sidebar");
   await sleep(300);
 
   const results = [];
 
   results.push(
     await runFlow(cdp, "desktop-task-create-and-complete", async () => {
-      await clickSelector(cdp, 'button[aria-label="Görevler"]', "Görevler sekmesi");
+      await clickSelector(cdp, 'button[aria-label="Ana Sayfa"]', "Ana Sayfa sekmesi");
       await clickSelector(cdp, ".task-create-main", "Yeni görev butonu");
       await fillControl(cdp, ".task-editor input[required]", "E2E Test Görevi");
       await clickSelector(cdp, '.task-editor button[type="submit"]', "Görevi kaydet");
@@ -198,7 +198,7 @@ async function runDesktopFlows(cdp, port) {
       await waitFor(cdp, `document.body.innerText.includes("E2E Test Görevi")`, "yeni görev görünürlüğü");
 
       const toggled = await cdp.evalJson(`
-        const row = Array.from(document.querySelectorAll(".task-item")).find(
+        const row = Array.from(document.querySelectorAll(".dashboard-tasks-item")).find(
           el => (el.textContent || "").includes("E2E Test Görevi")
         );
         const toggle = row?.querySelector("button.task-toggle");
@@ -210,7 +210,7 @@ async function runDesktopFlows(cdp, port) {
       await clickButtonText(cdp, "Tamamlanan", ".dashboard-task-filters");
       await waitFor(
         cdp,
-        `Array.from(document.querySelectorAll(".task-item")).some(el => (el.textContent || "").includes("E2E Test Görevi") && el.classList.contains("completed"))`,
+        `Array.from(document.querySelectorAll(".dashboard-tasks-item")).some(el => (el.textContent || "").includes("E2E Test Görevi") && el.classList.contains("completed"))`,
         "görev tamamlandı durumu",
       );
     }),
@@ -245,9 +245,9 @@ async function runDesktopFlows(cdp, port) {
 
   results.push(
     await runFlow(cdp, "desktop-exam-modal-save", async () => {
-      await clickSelector(cdp, 'button[aria-label="Görevler"]', "Görevler sekmesi");
+      await clickSelector(cdp, 'button[aria-label="Ana Sayfa"]', "Ana Sayfa sekmesi");
       await clickSelector(cdp, 'button[title="Sınav ekle veya ders programını aç"]', "Sınav/Program menüsü");
-      await clickButtonText(cdp, "Sınav ekle");
+      await clickButtonText(cdp, "Sınav ekle", ".task-create-menu");
       await waitFor(cdp, `document.querySelector(".exam-dialog-modal")`, "Sınav Ekle modalı");
       await clickButtonText(cdp, "Quiz", ".exam-type-selector");
       await fillControl(cdp, ".exam-dialog-modal input[required]", "E2E Quiz Dersi");
@@ -260,9 +260,9 @@ async function runDesktopFlows(cdp, port) {
 
   results.push(
     await runFlow(cdp, "desktop-study-program-save", async () => {
-      await clickSelector(cdp, 'button[aria-label="Görevler"]', "Görevler sekmesi");
+      await clickSelector(cdp, 'button[aria-label="Ana Sayfa"]', "Ana Sayfa sekmesi");
       await clickSelector(cdp, 'button[title="Sınav ekle veya ders programını aç"]', "Sınav/Program menüsü");
-      await clickButtonText(cdp, "Ders programı");
+      await clickButtonText(cdp, "Ders programı", ".task-create-menu");
       await waitFor(cdp, `document.querySelector(".sp-modal-list")`, "Ders Programları modalı");
       await clickButtonText(cdp, "Yeni Program", ".sp-modal-list");
       await waitFor(cdp, `document.querySelector(".sp-modal-editor")`, "Program editörü");

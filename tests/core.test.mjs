@@ -2255,7 +2255,7 @@ test('Final Cleanup Wave: MediaCollectionView single IMDb badge + semantic delet
   const appCss = readFileSync(new URL('../src/App.css', import.meta.url), 'utf8');
   const lightCss = readFileSync(new URL('../src/styles/light-theme.css', import.meta.url), 'utf8');
   const mediaTrackerCss = readFileSync(new URL('../src/styles/media-tracker.css', import.meta.url), 'utf8');
-  assert.match(appCss, /--app-danger:\s*#f87171;/);
+  assert.match(appCss, /--app-danger:\s*#de5555;/);
   assert.match(lightCss, /--app-danger:\s*#b91c1c;/);
   assert.match(mediaTrackerCss, /\.media-delete-btn[\s\S]*var\(--app-danger/);
 

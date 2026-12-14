@@ -15,9 +15,9 @@
   height: 40px;
   flex-shrink: 0;
   border-radius: 9px;
-  border: 1px solid rgba(56, 189, 248, 0.32);
-  background: rgba(56, 189, 248, 0.1);
-  color: #38bdf8;
+  border: 1px solid rgba(47, 113, 227, 0.32);
+  background: rgba(47, 113, 227, 0.1);
+  color: #2f71e3;
   font-size: 0.76rem;
   font-weight: 600;
   cursor: pointer;
@@ -26,8 +26,8 @@
 }
 
 .media-date-quick-btn:hover {
-  background: rgba(56, 189, 248, 0.2);
-  border-color: rgba(56, 189, 248, 0.55);
+  background: rgba(47, 113, 227, 0.2);
+  border-color: rgba(47, 113, 227, 0.55);
 }
 
 .media-date-quick-btn.is-clear {
@@ -52,16 +52,16 @@
 .media-avg-sync-btn {
   padding: 1px 7px;
   border-radius: 999px;
-  border: 1px solid rgba(56, 189, 248, 0.32);
-  background: rgba(56, 189, 248, 0.1);
-  color: #38bdf8;
+  border: 1px solid rgba(47, 113, 227, 0.32);
+  background: rgba(47, 113, 227, 0.1);
+  color: #2f71e3;
   font-size: 0.7rem;
   font-weight: 600;
   cursor: pointer;
 }
 
 .media-avg-sync-btn:hover {
-  background: rgba(56, 189, 248, 0.2);
+  background: rgba(47, 113, 227, 0.2);
 }
 
 .media-avg-auto-tag {
@@ -112,16 +112,16 @@
 .media-seasons-add-btn {
   padding: 4px 10px;
   border-radius: 7px;
-  border: 1px solid rgba(56, 189, 248, 0.35);
-  background: rgba(56, 189, 248, 0.1);
-  color: #38bdf8;
+  border: 1px solid rgba(47, 113, 227, 0.35);
+  background: rgba(47, 113, 227, 0.1);
+  color: #2f71e3;
   font-size: 0.75rem;
   font-weight: 600;
   cursor: pointer;
 }
 
 .media-seasons-add-btn:hover {
-  background: rgba(56, 189, 248, 0.22);
+  background: rgba(47, 113, 227, 0.22);
 }
 
 .media-seasons-grid {
@@ -248,13 +248,13 @@
 /* Calm Neutral Active Tab Accent (no neon per-type color clashes) */
 .media-type-tab.is-selected {
   color: var(--app-text, #f1f5f9);
-  border-bottom-color: var(--app-accent, #38bdf8);
+  border-bottom-color: var(--app-accent, #2f71e3);
   opacity: 1;
 }
 
 .media-type-tab.is-selected .media-tab-count {
-  background: rgba(56, 189, 248, 0.16);
-  color: #7dd3fc;
+  background: rgba(47, 113, 227, 0.16);
+  color: var(--app-accent-hover);
 }
 
 .media-toolbar-subrow {
@@ -286,7 +286,7 @@
 
 .media-status-select:focus {
   outline: none;
-  border-color: var(--app-accent, #38bdf8);
+  border-color: var(--app-accent, #2f71e3);
 }
 
 .media-refresh-icon-btn {

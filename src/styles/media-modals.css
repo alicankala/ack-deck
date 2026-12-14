@@ -70,11 +70,11 @@
   transform: translateY(-1px);
 }
 .type-choice-btn.is-selected {
-  background: rgba(56, 189, 248, 0.16);
-  border-color: var(--app-accent, #38bdf8);
-  color: var(--app-accent, #38bdf8);
+  background: rgba(47, 113, 227, 0.16);
+  border-color: var(--app-accent, #2f71e3);
+  color: var(--app-accent, #2f71e3);
   font-weight: 700;
-  box-shadow: 0 0 14px rgba(56, 189, 248, 0.25);
+  box-shadow: 0 0 14px rgba(47, 113, 227, 0.25);
 }
 .type-choice-btn .type-icon {
   font-size: 1.45rem;
@@ -127,8 +127,8 @@
 }
 .editor-field input:focus, .editor-field select:focus, .editor-field textarea:focus {
   outline: none;
-  border-color: #38bdf8;
-  box-shadow: 0 0 0 2px rgba(56, 189, 248, 0.2);
+  border-color: #2f71e3;
+  box-shadow: 0 0 0 2px rgba(47, 113, 227, 0.2);
 }
 .editor-row {
   display: grid;
@@ -195,8 +195,8 @@
 }
 .media-lookup-input-group input:focus {
   outline: none;
-  border-color: #38bdf8;
-  box-shadow: 0 0 0 2px rgba(56, 189, 248, 0.2);
+  border-color: #2f71e3;
+  box-shadow: 0 0 0 2px rgba(47, 113, 227, 0.2);
 }
 .media-lookup-btn {
   display: inline-flex;
@@ -206,9 +206,9 @@
   padding: 0 16px;
   height: 42px;
   border-radius: 9px;
-  background: rgba(56, 189, 248, 0.12);
-  border: 1px solid rgba(56, 189, 248, 0.35);
-  color: #38bdf8;
+  background: rgba(47, 113, 227, 0.12);
+  border: 1px solid rgba(47, 113, 227, 0.35);
+  color: #2f71e3;
   font-size: 0.85rem;
   font-weight: 650;
   cursor: pointer;

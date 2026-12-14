@@ -222,7 +222,7 @@ export function PhoneSettings() {
                   2. Ana Ekrandaki ACKDeck'i açıp aşağıdaki 8 haneli kodu girin:
                 </p>
                 <div style={{ display: "flex", alignItems: "center", gap: "0.6rem", flexWrap: "wrap" }}>
-                  <div style={{ display: "inline-block", padding: "0.45rem 0.9rem", background: "rgba(255, 255, 255, 0.06)", border: "1px dashed rgba(255, 255, 255, 0.2)", borderRadius: "6px", fontFamily: "monospace", fontSize: "1.35rem", letterSpacing: "3px", fontWeight: "bold", color: "#38bdf8", userSelect: "all" }}>
+                  <div style={{ display: "inline-block", padding: "0.45rem 0.9rem", background: "rgba(255, 255, 255, 0.06)", border: "1px dashed rgba(255, 255, 255, 0.2)", borderRadius: "6px", fontFamily: "monospace", fontSize: "1.35rem", letterSpacing: "3px", fontWeight: "bold", color: "var(--app-accent)", userSelect: "all" }}>
                     {pair.code}
                   </div>
                   <button

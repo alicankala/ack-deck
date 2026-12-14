@@ -1,23 +1,28 @@
 :root {
-  --app-bg: #090c10;
-  --app-surface: #131922;
-  --app-surface-elevated: #1a2330;
-  --app-control: #1d2737;
-  --app-field: #0d121a;
+  --app-bg: #070708;
+  --app-sidebar: #111114;
+  --app-surface: #131317;
+  --app-surface-elevated: #19191f;
+  --app-surface-hover: #212128;
+  --app-control: #1a1a20;
+  --app-field: #0b0b0d;
   --app-border: rgba(255, 255, 255, 0.08);
-  --app-border-strong: rgba(255, 255, 255, 0.16);
-  --app-text: #f8fafc;
-  --app-secondary: #cbd5e1;
-  --app-muted: #8293a5;
-  --app-accent: #38bdf8;
-  --app-accent-soft: rgba(56, 189, 248, 0.12);
-  --app-accent-border: rgba(56, 189, 248, 0.28);
-  --app-on-accent: #041421;
-  --app-hover: #263345;
-  --app-nav: rgba(11, 15, 20, 0.88);
-  --app-success: #34d399;
-  --app-warning: #fbbf24;
-  --app-danger: #f87171;
+  --app-border-subtle: rgba(255, 255, 255, 0.06);
+  --app-border-strong: rgba(255, 255, 255, 0.14);
+  --app-text: #ffffff;
+  --app-secondary: #c8c9d0;
+  --app-muted: #87888f;
+  --app-text-muted: #87888f;
+  --app-accent: #2f71e3;
+  --app-accent-hover: #4281ee;
+  --app-accent-soft: rgba(47, 113, 227, 0.16);
+  --app-accent-border: rgba(47, 113, 227, 0.38);
+  --app-on-accent: #ffffff;
+  --app-hover: #22222a;
+  --app-nav: rgba(17, 17, 20, 0.92);
+  --app-success: #7aae66;
+  --app-warning: #f3c949;
+  --app-danger: #de5555;
   font-family: -apple-system, BlinkMacSystemFont, "SF Pro Text", "SF Pro Display", system-ui, "Segoe UI", Roboto, sans-serif;
   background: var(--app-bg);
   color: var(--app-text);
@@ -31,16 +36,21 @@
 
 :root[data-theme="light"] {
   --app-bg: #e6e3dc;
+  --app-sidebar: #dbd7ce;
   --app-surface: #f3f1eb;
   --app-surface-elevated: #ece9e1;
+  --app-surface-hover: #e5e1d8;
   --app-control: #e3dfd6;
   --app-field: #f7f5f0;
   --app-border: #d1ccc2;
+  --app-border-subtle: #dbd6cd;
   --app-border-strong: #bcb6aa;
   --app-text: #1f2328;
   --app-secondary: #4c535d;
   --app-muted: #69707a;
+  --app-text-muted: #69707a;
   --app-accent: #0369a1;
+  --app-accent-hover: #075985;
   --app-accent-soft: rgba(3, 105, 161, 0.11);
   --app-accent-border: rgba(3, 105, 161, 0.34);
   --app-on-accent: #f8fafc;
@@ -150,7 +160,7 @@ input, textarea, select {
 }
 input:focus, textarea:focus, select:focus {
   border-color: var(--app-accent);
-  box-shadow: 0 0 0 3px rgba(56, 189, 248, 0.15);
+  box-shadow: 0 0 0 3px var(--app-accent-soft);
 }
 textarea { min-height: 100px; resize: vertical; line-height: 1.5; font-size: 16px; }
 select {
@@ -185,9 +195,9 @@ article {
   border-color: var(--app-accent);
   min-height: 44px;
   font-weight: 650;
-  box-shadow: 0 2px 12px rgba(56, 189, 248, 0.25);
+  box-shadow: 0 2px 12px rgba(47, 113, 227, 0.28);
 }
-.primary-action:active { background: #7dd3fc; }
+.primary-action:active { background: var(--app-accent-hover); }
 
 .error {
   color: #fecdd3;
@@ -254,14 +264,14 @@ nav button:active {
 }
 nav button[aria-current],
 nav button.is-active {
-  background: rgba(56, 189, 248, 0.09);
+  background: var(--app-accent-soft);
   color: var(--app-accent);
   font-weight: 650;
 }
 nav button[aria-current] svg,
 nav button.is-active svg {
   transform: scale(1.1);
-  filter: drop-shadow(0 2px 6px rgba(56, 189, 248, 0.45));
+  filter: drop-shadow(0 2px 6px rgba(47, 113, 227, 0.45));
 }
 html:has(.editor),
 body:has(.editor) {
@@ -323,9 +333,9 @@ body.ios-keyboard-open nav { display: none; visibility: hidden; }
   cursor: pointer;
 }
 .mobile-connection-pill.online {
-  color: #6ee7b7;
-  background: rgba(16, 185, 129, 0.1);
-  border-color: rgba(16, 185, 129, 0.25);
+  color: var(--app-success);
+  background: rgba(122, 174, 102, 0.14);
+  border-color: rgba(122, 174, 102, 0.34);
 }
 .pill-dot {
   width: 6px;
@@ -334,7 +344,7 @@ body.ios-keyboard-open nav { display: none; visibility: hidden; }
   background: currentColor;
 }
 .mobile-connection-pill.online .pill-dot {
-  box-shadow: 0 0 6px #34d399;
+  box-shadow: 0 0 6px var(--app-success);
 }
 .refresh-button {
   width: 38px;
@@ -365,10 +375,10 @@ body.ios-keyboard-open nav { display: none; visibility: hidden; }
   justify-content: space-between;
   gap: 12px;
   padding: 16px 18px;
-  background: linear-gradient(135deg, #152233 0%, #0e1724 100%);
-  border: 1px solid rgba(56, 189, 248, 0.22);
+  background: linear-gradient(135deg, #16161c 0%, #0f0f13 100%);
+  border: 1px solid var(--app-accent-border);
   border-radius: 18px;
-  box-shadow: 0 8px 24px -6px rgba(0, 0, 0, 0.45);
+  box-shadow: 0 8px 24px -6px rgba(0, 0, 0, 0.5);
 }
 .daily-focus > div { display: grid; gap: 3px; min-width: 0; }
 .daily-focus small {
@@ -380,13 +390,13 @@ body.ios-keyboard-open nav { display: none; visibility: hidden; }
 .daily-focus strong {
   font-size: 17px;
   font-weight: 700;
-  color: #ffffff;
+  color: var(--app-text);
   letter-spacing: -0.02em;
 }
-.daily-focus > div > span { color: #94a9bf; font-size: 12px; }
+.daily-focus > div > span { color: var(--app-muted); font-size: 12px; }
 .daily-focus > button {
-  border: 1px solid rgba(56, 189, 248, 0.25);
-  background: rgba(56, 189, 248, 0.12);
+  border: 1px solid var(--app-accent-border);
+  background: var(--app-accent-soft);
   color: var(--app-accent);
   font-size: 12px;
   font-weight: 650;

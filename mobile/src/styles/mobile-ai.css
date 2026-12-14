@@ -353,14 +353,14 @@ body.ios-keyboard-open .mobile-app.ai-page {
   font-size: 12px;
   padding: 1px 5px;
   border-radius: 5px;
-  background: rgba(148, 163, 184, 0.16);
+  background: var(--app-control);
 }
 
 .mobile-ai-code-block {
   margin: 2px 0;
   padding: 8px 10px;
   border-radius: 8px;
-  background: rgba(15, 23, 42, 0.55);
+  background: var(--app-field);
   border: 1px solid var(--app-border);
   overflow-x: auto;
   font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;

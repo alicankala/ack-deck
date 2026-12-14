@@ -6,7 +6,7 @@ dialog.ack-confirm-dialog {
   max-width: calc(100vw - 32px);
   border-radius: 16px;
   border: 1px solid var(--app-border-strong, rgba(255, 255, 255, 0.14));
-  background: var(--app-surface, #131922);
+  background: var(--app-surface, #131317);
   color: var(--app-text, #f8fafc);
   box-shadow: 0 24px 60px -12px rgba(0, 0, 0, 0.65);
   overflow: visible;

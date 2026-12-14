@@ -61,8 +61,8 @@
 .update-status-pill.is-busy,
 .update-status-pill.is-progress {
   color: var(--app-accent, #38bdf8);
-  background: rgba(56, 189, 248, 0.12);
-  border-color: rgba(56, 189, 248, 0.32);
+  background: rgba(47, 113, 227, 0.12);
+  border-color: rgba(47, 113, 227, 0.32);
 }
 
 .update-status-pill.is-busy .update-status-dot,
@@ -71,9 +71,9 @@
 }
 
 .update-status-pill.is-ready {
-  color: #38bdf8;
-  background: rgba(56, 189, 248, 0.16);
-  border-color: rgba(56, 189, 248, 0.42);
+  color: var(--app-accent);
+  background: rgba(47, 113, 227, 0.16);
+  border-color: rgba(47, 113, 227, 0.42);
 }
 
 .update-status-pill.is-error {
@@ -95,13 +95,13 @@
 
 .update-status-strip.is-progress,
 .update-status-strip.is-busy {
-  background: rgba(56, 189, 248, 0.06);
-  border-color: rgba(56, 189, 248, 0.28);
+  background: rgba(47, 113, 227, 0.06);
+  border-color: rgba(47, 113, 227, 0.28);
 }
 
 .update-status-strip.is-ready {
-  background: rgba(56, 189, 248, 0.09);
-  border-color: rgba(56, 189, 248, 0.36);
+  background: rgba(47, 113, 227, 0.09);
+  border-color: rgba(47, 113, 227, 0.36);
 }
 
 .update-status-strip.is-error {
@@ -135,7 +135,7 @@
 .update-strip-icon.is-busy,
 .update-strip-icon.is-progress,
 .update-strip-icon.is-ready {
-  background: rgba(56, 189, 248, 0.14);
+  background: rgba(47, 113, 227, 0.14);
   color: var(--app-accent, #38bdf8);
 }
 
@@ -189,7 +189,7 @@
   padding: 0.34rem 0.7rem;
   border-radius: 8px;
   background: rgba(15, 23, 42, 0.5);
-  border: 1px solid rgba(56, 189, 248, 0.25);
+  border: 1px solid rgba(47, 113, 227, 0.25);
   font-size: 0.78rem;
   font-weight: 600;
   color: var(--app-text, #e2e8f0);
@@ -214,7 +214,7 @@
 .update-progress-fill {
   height: 100%;
   border-radius: inherit;
-  background: linear-gradient(90deg, #0284c7, #38bdf8, #7dd3fc);
+  background: linear-gradient(90deg, #2157b8, #2f71e3, #5b93f5);
   transition: width 0.2s ease;
 }
 

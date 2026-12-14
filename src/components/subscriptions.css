@@ -7,8 +7,8 @@
   width: 100%;
   padding: 1.05rem 1.4rem;
   border-radius: 1rem;
-  border: 1px solid rgba(56, 189, 248, 0.14);
-  background: linear-gradient(135deg, rgba(20, 30, 42, 0.92) 0%, rgba(13, 20, 29, 0.96) 100%);
+  border: 1px solid rgba(47, 113, 227, 0.14);
+  background: linear-gradient(135deg, #16161b 0%, #101014 100%);
   box-shadow: 0 8px 24px -8px rgba(0, 0, 0, 0.35);
 }
 .budget-bar-primary,
@@ -48,9 +48,9 @@
   font-weight: 600;
   padding: 0.12rem 0.52rem;
   border-radius: 9999px;
-  background: rgba(148, 163, 184, 0.12);
-  color: #94a3b8;
-  border: 1px solid rgba(148, 163, 184, 0.2);
+  background: var(--app-control);
+  color: var(--app-muted);
+  border: 1px solid var(--app-border);
 }
 .budget-count-pill.is-active {
   background: rgba(52, 211, 153, 0.12);
@@ -166,9 +166,9 @@
   font-weight: 650;
   padding: 0.16rem 0.55rem;
   border-radius: 9999px;
-  background: rgba(56, 189, 248, 0.13);
-  color: #38bdf8;
-  border: 1px solid rgba(56, 189, 248, 0.26);
+  background: rgba(47, 113, 227, 0.13);
+  color: var(--app-accent);
+  border: 1px solid rgba(47, 113, 227, 0.26);
   font-variant-numeric: tabular-nums;
 }
 .budget-upcoming-countdown.is-soon {
@@ -212,7 +212,7 @@
   border-bottom-right-radius: 1rem;
 }
 .subscription-ledger-row:hover {
-  background: rgba(56, 189, 248, 0.04);
+  background: rgba(47, 113, 227, 0.04);
 }
 .subscription-ledger-row.is-inactive {
   opacity: 0.62;
@@ -245,9 +245,9 @@
   border-radius: 0.65rem;
   font-size: 1rem;
   font-weight: 700;
-  background: rgba(56, 189, 248, 0.1);
-  border: 1px solid rgba(56, 189, 248, 0.24);
-  color: #38bdf8;
+  background: rgba(47, 113, 227, 0.1);
+  border: 1px solid rgba(47, 113, 227, 0.24);
+  color: var(--app-accent);
   display: flex;
   align-items: center;
   justify-content: center;
@@ -309,7 +309,7 @@
   color: var(--app-text, #e2e8f0);
 }
 .ledger-countdown.is-soon {
-  color: #38bdf8;
+  color: var(--app-accent);
 }
 .ledger-date-paren,
 .ledger-date-muted {

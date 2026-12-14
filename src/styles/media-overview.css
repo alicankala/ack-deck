@@ -63,8 +63,8 @@
   color: #f472b6;
 }
 .live-status-overview .tone-subs .overview-icon {
-  background: rgba(56, 189, 248, 0.15);
-  color: #38bdf8;
+  background: var(--app-accent-soft);
+  color: var(--app-accent);
 }
 :root[data-theme="light"] .live-status-overview .tone-live .overview-icon {
   background: rgba(5, 150, 105, 0.12);

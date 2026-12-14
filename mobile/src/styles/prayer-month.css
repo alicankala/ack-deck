@@ -20,8 +20,8 @@
 
 .mobile-date-modal-trigger:active {
   transform: scale(0.97);
-  background: rgba(56, 189, 248, 0.14);
-  border-color: rgba(56, 189, 248, 0.35);
+  background: rgba(47, 113, 227, 0.14);
+  border-color: rgba(47, 113, 227, 0.35);
 }
 
 :root[data-theme="light"] .mobile-date-modal-trigger {

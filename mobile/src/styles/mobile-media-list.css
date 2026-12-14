@@ -249,9 +249,9 @@
 .mobile-progress-tag {
   font-size: 11px;
   font-weight: 600;
-  color: #38bdf8;
-  background: rgba(56, 189, 248, 0.12);
-  border: 1px solid rgba(56, 189, 248, 0.28);
+  color: var(--app-accent);
+  background: rgba(47, 113, 227, 0.12);
+  border: 1px solid rgba(47, 113, 227, 0.28);
   padding: 1px 6px;
   border-radius: 6px;
   white-space: nowrap;
@@ -282,8 +282,8 @@
 }
 
 .mobile-row-quick-btn.is-finish {
-  background: #3b82f6;
-  color: #fff;
+  background: var(--app-accent);
+  color: var(--app-on-accent);
 }
 
 /* Mobile IMDb Badge */

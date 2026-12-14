@@ -26,9 +26,9 @@
   letter-spacing: 0.03em;
   padding: 3px 8px;
   border-radius: 999px;
-  background: var(--app-accent-soft, rgba(56, 189, 248, 0.15));
-  color: var(--app-accent, #38bdf8);
-  border: 1px solid rgba(56, 189, 248, 0.25);
+  background: var(--app-accent-soft);
+  color: var(--app-accent);
+  border: 1px solid var(--app-accent-border);
   white-space: nowrap;
 }
 
@@ -67,9 +67,9 @@
 
 .mobile-task-filter-btn.is-active,
 .mobile-task-filter-btn[aria-pressed="true"] {
-  background: var(--app-accent-soft, rgba(56, 189, 248, 0.15));
-  border-color: rgba(56, 189, 248, 0.35);
-  color: var(--app-accent, #38bdf8);
+  background: var(--app-accent-soft);
+  border-color: var(--app-accent-border);
+  color: var(--app-accent);
   font-weight: 650;
 }
 
@@ -231,13 +231,13 @@
 
 .mobile-task-item.study-task-item.is-study-attended {
   opacity: 0.94;
-  border-color: rgba(52, 211, 153, 0.35);
-  background: rgba(16, 185, 129, 0.06);
+  border-color: rgba(122, 174, 102, 0.42);
+  background: rgba(122, 174, 102, 0.08);
 }
 .mobile-task-item.study-task-item.is-study-skipped {
   opacity: 0.94;
-  border-color: rgba(248, 113, 113, 0.35);
-  background: rgba(239, 68, 68, 0.06);
+  border-color: rgba(222, 85, 85, 0.42);
+  background: rgba(222, 85, 85, 0.08);
 }
 .mobile-task-item.study-task-item.is-study-skipped strong {
   text-decoration: line-through;
@@ -250,11 +250,11 @@
   line-height: 1;
 }
 .study-att-inline.is-attended {
-  color: #34d399;
+  color: var(--app-success);
   font-weight: 600;
 }
 .study-att-inline.is-skipped {
-  color: #f87171;
+  color: var(--app-danger);
   font-weight: 600;
 }
 
@@ -285,26 +285,26 @@
   line-height: 1;
 }
 .mobile-study-att-choice.is-attended {
-  border-color: rgba(52, 211, 153, 0.5);
-  background: rgba(16, 185, 129, 0.15);
-  color: #34d399;
+  border-color: rgba(122, 174, 102, 0.5);
+  background: rgba(122, 174, 102, 0.15);
+  color: var(--app-success);
 }
 .mobile-study-att-choice.is-skipped {
-  border-color: rgba(248, 113, 113, 0.5);
-  background: rgba(239, 68, 68, 0.15);
-  color: #f87171;
+  border-color: rgba(222, 85, 85, 0.5);
+  background: rgba(222, 85, 85, 0.15);
+  color: var(--app-danger);
 }
 .mobile-study-att-choice.is-attended.is-active {
-  background: #10b981;
-  border-color: #10b981;
+  background: var(--app-success);
+  border-color: var(--app-success);
   color: #ffffff;
-  box-shadow: 0 0 8px rgba(16, 185, 129, 0.35);
+  box-shadow: 0 0 8px rgba(122, 174, 102, 0.35);
 }
 .mobile-study-att-choice.is-skipped.is-active {
-  background: #ef4444;
-  border-color: #ef4444;
+  background: var(--app-danger);
+  border-color: var(--app-danger);
   color: #ffffff;
-  box-shadow: 0 0 8px rgba(239, 68, 68, 0.35);
+  box-shadow: 0 0 8px rgba(222, 85, 85, 0.35);
 }
 :root[data-theme="light"] .mobile-study-att-choice.is-attended:not(.is-active) {
   border-color: rgba(5, 150, 105, 0.48);

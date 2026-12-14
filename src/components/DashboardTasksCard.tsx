@@ -1,6 +1,8 @@
-import { useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { ActionMenu } from "./ActionMenu";
 import { ConfirmDialog } from "../../shared/ConfirmDialog";
+import { ExamDialog } from "../../shared/ExamDialog";
+import { StudyProgramsModal } from "../../shared/StudyProgramPanel";
 import { cleanTaskTitle, formatShortTaskDate, formatTaskReminderBadge } from "../../shared/taskReminders";
 import { Icon } from "./Icon";
 import { TaskEditorDialog } from "./TaskEditorDialog";
@@ -12,6 +14,8 @@ import {
 } from "../../shared/recurrence";
 import type { StudyBlock } from "../../shared/studyPrograms";
 import type { AttendanceEntry } from "../../shared/studyAttendance";
+import { loadStudyPrograms, saveStudyPrograms } from "../studyProgramStore";
+import { loadStudyReminders, saveStudyReminder } from "../studyReminderStore";
 import {
   TASK_FILTERS,
   buildTaskFeed,
@@ -21,7 +25,7 @@ import {
   finishTaskSeriesRecord,
   toggleTaskRecordCompletion,
 } from "../taskActions";
-import type { Task, TaskFilter, TaskLoad } from "../taskStore";
+import { loadTasks, saveTasks, type Task, type TaskFilter, type TaskLoad } from "../taskStore";
 
 interface DashboardTasksCardProps {
   todayDateStr: string;
@@ -31,9 +35,24 @@ interface DashboardTasksCardProps {
   attendance: Record<string, AttendanceEntry>;
   onToggleStudyBlock: (blockId: string, desiredStatus?: "attended" | "skipped") => void;
   onError: (message: string) => void;
+  initialId?: string;
+  focusNew?: boolean;
+  initialDate?: string;
 }
 
-/** Mobile-style interactive Görevler card for the desktop home dashboard. */
+function createDraftTask(text = "", dueDate: string | null = null): Task {
+  return {
+    id: crypto.randomUUID(),
+    text,
+    completed: false,
+    dueDate,
+    dueTime: null,
+    priority: "normal",
+    reminder: false,
+  };
+}
+
+/** Full-featured Görevler card for the desktop Ana Sayfa dashboard. */
 export function DashboardTasksCard({
   todayDateStr,
   tasksLoad,
@@ -42,10 +61,52 @@ export function DashboardTasksCard({
   attendance,
   onToggleStudyBlock,
   onError,
+  initialId,
+  focusNew = false,
+  initialDate,
 }: DashboardTasksCardProps) {
-  const [taskFilter, setTaskFilter] = useState<TaskFilter>("all");
+  const [taskFilter, setTaskFilter] = useState<TaskFilter>(() =>
+    initialId && tasksLoad.entries.some(t => t.id === initialId && isOccurrenceCompleted(t))
+      ? "completed"
+      : "all"
+  );
   const [editor, setEditor] = useState<Task | null>(null);
   const [deleteId, setDeleteId] = useState<string | null>(null);
+  const [createMenuOpen, setCreateMenuOpen] = useState(false);
+  const [showExamModal, setShowExamModal] = useState(false);
+  const [showProgramsModal, setShowProgramsModal] = useState(false);
+  const [studyData, setStudyData] = useState(loadStudyPrograms);
+  const createMenuRef = useRef<HTMLDivElement>(null);
+
+  useEffect(() => {
+    const refreshPrograms = () => setStudyData(loadStudyPrograms());
+    window.addEventListener("ack-data-changed", refreshPrograms);
+    return () => window.removeEventListener("ack-data-changed", refreshPrograms);
+  }, []);
+
+  useEffect(() => {
+    if (!createMenuOpen) return;
+    const onPointerDown = (e: MouseEvent) => {
+      if (createMenuRef.current && !createMenuRef.current.contains(e.target as Node)) {
+        setCreateMenuOpen(false);
+      }
+    };
+    document.addEventListener("mousedown", onPointerDown);
+    return () => document.removeEventListener("mousedown", onPointerDown);
+  }, [createMenuOpen]);
+
+  useEffect(() => {
+    if (initialDate) setEditor(createDraftTask("", initialDate));
+    else if (focusNew) setEditor(createDraftTask(""));
+    if (initialId) {
+      if (tasksLoad.entries.some(t => t.id === initialId && isOccurrenceCompleted(t))) {
+        setTaskFilter("completed");
+      }
+      requestAnimationFrame(() => {
+        document.getElementById("task-" + initialId)?.scrollIntoView({ block: "center", behavior: "smooth" });
+      });
+    }
+  }, [focusNew, initialDate, initialId]);
 
   const tasks = tasksLoad.entries;
   const sortedTasks = filterAndSortTasks(tasks, taskFilter, todayDateStr);
@@ -121,6 +182,7 @@ export function DashboardTasksCard({
   const totalRemainingCount = remainingTasksCount + remainingLessonsCount;
   const totalCompletedTasksCount = tasks.length - remainingTasksCount;
   const todayAttendedLessonsCount = todayStudyBlocks.filter(b => attendance[b.id]?.status === "attended").length;
+  const activeProgramsCount = studyData.entries.filter(p => p.active).length;
 
   function handleToggleTask(taskId: string) {
     if (tasksLoad.locked) return;
@@ -171,6 +233,86 @@ export function DashboardTasksCard({
             ))}
           </div>
           <span className="dashboard-tasks-remaining-pill">{totalRemainingCount} KALDI</span>
+          <div className="task-create-split" ref={createMenuRef}>
+            <button
+              className="button button-primary task-create-button task-create-main"
+              type="button"
+              title="Tarih ve hatırlatma ile yeni görev oluştur"
+              onClick={() => {
+                setCreateMenuOpen(false);
+                setEditor(createDraftTask(""));
+                setDeleteId(null);
+              }}
+              disabled={tasksLoad.locked}
+            >
+              <Icon name="plus" size={15} />
+              <span>Yeni görev</span>
+            </button>
+            <button
+              className={`button button-primary task-create-caret ${createMenuOpen ? "is-open" : ""}`}
+              type="button"
+              aria-label="Diğer oluşturma seçenekleri"
+              aria-expanded={createMenuOpen}
+              title="Sınav ekle veya ders programını aç"
+              onClick={() => setCreateMenuOpen(v => !v)}
+              disabled={tasksLoad.locked}
+            >
+              <svg className="task-create-caret-icon" width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.4" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+                <path d="m6 9 6 6 6-6" />
+              </svg>
+            </button>
+            {createMenuOpen && (
+              <div className="task-create-menu surface" role="menu">
+                <button
+                  type="button"
+                  role="menuitem"
+                  onClick={() => {
+                    setCreateMenuOpen(false);
+                    setEditor(createDraftTask(""));
+                    setDeleteId(null);
+                  }}
+                >
+                  <span className="task-create-menu-icon" aria-hidden="true">
+                    <Icon name="plus" size={15} />
+                  </span>
+                  <span>Görev ekle</span>
+                </button>
+                <button
+                  type="button"
+                  role="menuitem"
+                  onClick={() => {
+                    setCreateMenuOpen(false);
+                    setShowExamModal(true);
+                  }}
+                >
+                  <span className="task-create-menu-icon" aria-hidden="true">
+                    <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round">
+                      <rect x="3" y="4" width="18" height="17" rx="2" />
+                      <path d="M16 2v4M8 2v4M3 10h18" />
+                      <path d="m9 15 2 2 4-4" />
+                    </svg>
+                  </span>
+                  <span>Sınav ekle</span>
+                </button>
+                <button
+                  type="button"
+                  role="menuitem"
+                  onClick={() => {
+                    setCreateMenuOpen(false);
+                    setShowProgramsModal(true);
+                  }}
+                >
+                  <span className="task-create-menu-icon" aria-hidden="true">
+                    <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round">
+                      <path d="M4 19.5A2.5 2.5 0 0 1 6.5 17H20" />
+                      <path d="M6.5 2H20v20H6.5A2.5 2.5 0 0 1 4 19.5v-15A2.5 2.5 0 0 1 6.5 2z" />
+                    </svg>
+                  </span>
+                  <span>Ders programı</span>
+                </button>
+              </div>
+            )}
+          </div>
         </div>
       </div>
 
@@ -192,11 +334,30 @@ export function DashboardTasksCard({
       )}
 
       <div className="dashboard-tasks-list">
+        {isLessonsTab && (
+          <div className="tasks-lessons-bar">
+            <span>
+              📚 {activeProgramsCount} aktif ders programı
+              {studyData.entries.length > activeProgramsCount
+                ? ` (${studyData.entries.length} toplam)`
+                : ""}
+            </span>
+            <button
+              type="button"
+              className="tasks-lessons-manage-btn"
+              onClick={() => setShowProgramsModal(true)}
+              disabled={studyData.locked}
+            >
+              Programları Yönet
+            </button>
+          </div>
+        )}
+
         {shownLessons.length === 0 && sortedTasks.length === 0 ? (
           <div className="dashboard-tasks-empty">
             <p>
               {tasks.length === 0
-                ? "Henüz kayıtlı görev bulunmuyor."
+                ? "Henüz kayıtlı görev bulunmuyor. Sağ üstten yeni görev ekleyebilirsin."
                 : "Bu filtrede görev veya ders bulunmuyor."}
             </p>
           </div>
@@ -211,7 +372,8 @@ export function DashboardTasksCard({
               const effectiveDate = task.recurrence ? scheduleDate(task) : task.dueDate;
               return (
                 <article
-                  className={`dashboard-tasks-item ${isTaskDone ? "completed" : ""} ${isOverdue ? "overdue" : ""}`}
+                  id={"task-" + task.id}
+                  className={`dashboard-tasks-item ${isTaskDone ? "completed" : ""} ${isOverdue ? "overdue" : ""} ${initialId === task.id ? "record-highlight" : ""}`}
                   key={task.id}
                 >
                   <button
@@ -304,6 +466,64 @@ export function DashboardTasksCard({
           {todayStudyBlocks.length > 0 && ` · Bugün ${todayAttendedLessonsCount}/${todayStudyBlocks.length} ders işlendi`}
         </span>
       </div>
+
+      {showExamModal && (
+        <ExamDialog
+          open={showExamModal}
+          initialDate={todayDateStr}
+          onClose={() => setShowExamModal(false)}
+          onSave={async (exam) => {
+            const currentLoaded = loadTasks();
+            const text = `[${exam.type}] ${exam.course}${exam.room ? ` (${exam.room})` : ""}${exam.notes ? ` - ${exam.notes}` : ""}`;
+            const newTaskItem: Task = {
+              id: crypto.randomUUID(),
+              text,
+              completed: false,
+              dueDate: exam.date,
+              dueTime: exam.time,
+              priority: "important",
+              reminder: exam.reminder,
+              reminderLeadMinutes: exam.leadMinutes,
+              ...(exam.reminderDaily ? { reminderDaily: true } : {}),
+              ...(exam.reminderTime ? { reminderTime: exam.reminderTime } : {}),
+              timezone: Intl.DateTimeFormat().resolvedOptions().timeZone,
+              dueAt: null,
+            };
+            if (!saveTasks([newTaskItem, ...currentLoaded.entries], currentLoaded)) {
+              throw Error("Sınav kaydedilemedi.");
+            }
+            onError("");
+            setShowExamModal(false);
+          }}
+        />
+      )}
+
+      {showProgramsModal && (
+        <StudyProgramsModal
+          programs={studyData.entries}
+          selectedId={null}
+          disabled={studyData.locked}
+          getReminder={id => loadStudyReminders().entries.find(r => r.id === id)?.leadMinutes ?? null}
+          onReminderChange={(id, lead) => saveStudyReminder(id, lead)}
+          onSave={async program => {
+            const currentPrograms = loadStudyPrograms();
+            const next = [...currentPrograms.entries.filter(p => p.id !== program.id), program];
+            if (!saveStudyPrograms(next, currentPrograms)) {
+              throw Error("Program kaydedilemedi; mevcut kayıtlar korunuyor.");
+            }
+            setStudyData(loadStudyPrograms());
+          }}
+          onDelete={async id => {
+            const currentPrograms = loadStudyPrograms();
+            if (!saveStudyPrograms(currentPrograms.entries.filter(p => p.id !== id), currentPrograms)) {
+              throw Error("Program silinemedi.");
+            }
+            setStudyData(loadStudyPrograms());
+          }}
+          onClose={() => setShowProgramsModal(false)}
+        />
+      )}
+
       {(() => {
         const pendingTask = deleteId ? tasks.find((t) => t.id === deleteId) : null;
         return (

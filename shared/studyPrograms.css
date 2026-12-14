@@ -132,8 +132,8 @@
 }
 
 .sp-btn-primary {
-  background: var(--app-accent, #38bdf8);
-  color: #08121e;
+  background: var(--app-accent);
+  color: var(--app-on-accent, #ffffff);
   border: 1px solid transparent;
 }
 
@@ -153,8 +153,8 @@
 }
 
 .sp-btn-ghost.is-active {
-  background: var(--app-accent-soft, rgba(56, 189, 248, 0.14));
-  border-color: var(--app-accent-border, rgba(56, 189, 248, 0.42));
+  background: var(--app-accent-soft, rgba(47, 113, 227, 0.14));
+  border-color: var(--app-accent-border, rgba(47, 113, 227, 0.42));
   color: var(--app-accent, #38bdf8);
 }
 
@@ -232,7 +232,7 @@
   display: inline-flex;
   align-items: center;
   justify-content: center;
-  background: var(--app-accent-soft, rgba(56, 189, 248, 0.12));
+  background: var(--app-accent-soft, rgba(47, 113, 227, 0.12));
   color: var(--app-accent, #38bdf8);
   font-size: 1.15rem;
   flex-shrink: 0;
@@ -415,8 +415,8 @@
 }
 
 .sp-day-pill.is-summary {
-  background: var(--app-accent-soft, rgba(56, 189, 248, 0.14));
-  border-color: var(--app-accent-border, rgba(56, 189, 248, 0.36));
+  background: var(--app-accent-soft, rgba(47, 113, 227, 0.14));
+  border-color: var(--app-accent-border, rgba(47, 113, 227, 0.36));
   color: var(--app-accent, #38bdf8);
 }
 
@@ -569,7 +569,7 @@
 .sp-fields select:focus {
   outline: none;
   border-color: var(--app-accent, #38bdf8);
-  box-shadow: 0 0 0 3px var(--app-accent-soft, rgba(56, 189, 248, 0.16));
+  box-shadow: 0 0 0 3px var(--app-accent-soft, rgba(47, 113, 227, 0.16));
 }
 
 .sp-row-2 {
@@ -628,7 +628,7 @@
 
 .sp-quick-day-chip:hover {
   color: var(--app-text, #f1f5f9);
-  border-color: var(--app-accent-border, rgba(56, 189, 248, 0.4));
+  border-color: var(--app-accent-border, rgba(47, 113, 227, 0.4));
 }
 
 .sp-weekdays {
@@ -652,8 +652,8 @@
 }
 
 .sp-weekdays button[aria-pressed="true"] {
-  background: var(--app-accent-soft, rgba(56, 189, 248, 0.16));
-  border-color: var(--app-accent-border, rgba(56, 189, 248, 0.48));
+  background: var(--app-accent-soft, rgba(47, 113, 227, 0.16));
+  border-color: var(--app-accent-border, rgba(47, 113, 227, 0.48));
   color: var(--app-accent, #38bdf8);
 }
 
@@ -673,9 +673,9 @@
 }
 
 .sp-add-session-btn:hover:not(:disabled) {
-  border-color: var(--app-accent-border, rgba(56, 189, 248, 0.45));
+  border-color: var(--app-accent-border, rgba(47, 113, 227, 0.45));
   color: var(--app-accent, #38bdf8);
-  background: var(--app-accent-soft, rgba(56, 189, 248, 0.08));
+  background: var(--app-accent-soft, rgba(47, 113, 227, 0.08));
 }
 
 .sp-dialog-footer {

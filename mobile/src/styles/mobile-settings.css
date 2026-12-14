@@ -205,8 +205,8 @@
 }
 
 .primary-action-sm {
-  background: var(--app-accent, #38bdf8);
-  color: var(--app-on-accent, #0f172a);
+  background: var(--app-accent);
+  color: var(--app-on-accent);
   font-weight: 700;
   font-size: 13px;
   min-height: 34px;

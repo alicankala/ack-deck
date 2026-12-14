@@ -1,8 +1,8 @@
 /* Flow Chip Color Themes */
 .flow-chip.chip-intro {
-  background: rgba(56, 189, 248, 0.12);
-  color: #38bdf8;
-  border-color: rgba(56, 189, 248, 0.28);
+  background: rgba(47, 113, 227, 0.12);
+  color: var(--app-accent);
+  border-color: rgba(47, 113, 227, 0.28);
 }
 
 .flow-chip.chip-fatiha {
@@ -44,9 +44,9 @@
 }
 
 .flow-chip.chip-tesbih {
-  background: rgba(14, 165, 233, 0.14);
-  color: #7dd3fc;
-  border-color: rgba(14, 165, 233, 0.3);
+  background: rgba(47, 113, 227, 0.14);
+  color: var(--app-accent-hover);
+  border-color: rgba(47, 113, 227, 0.3);
 }
 
 .flow-chip.chip-default {
@@ -157,7 +157,7 @@
 }
 
 .prayer-guide-modal .prayer-reading-tab.is-active {
-  background: var(--app-accent, #38bdf8);
+  background: var(--app-accent, var(--app-accent));
   color: #0f172a;
   font-weight: 700;
 }

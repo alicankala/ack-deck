@@ -109,14 +109,14 @@
 
 .ack-task-chip:hover {
   color: var(--app-text, #f1f5f9);
-  border-color: var(--app-accent-border, rgba(56, 189, 248, 0.4));
-  background: var(--app-accent-soft, rgba(56, 189, 248, 0.12));
+  border-color: var(--app-accent-border, rgba(47, 113, 227, 0.4));
+  background: var(--app-accent-soft, rgba(47, 113, 227, 0.12));
 }
 
 .ack-task-chip.is-active {
   color: var(--app-accent, #38bdf8);
-  border-color: var(--app-accent-border, rgba(56, 189, 248, 0.45));
-  background: var(--app-accent-soft, rgba(56, 189, 248, 0.14));
+  border-color: var(--app-accent-border, rgba(47, 113, 227, 0.45));
+  background: var(--app-accent-soft, rgba(47, 113, 227, 0.14));
 }
 
 .ack-task-form input:not([type="checkbox"]),
@@ -141,7 +141,7 @@
 .ack-task-form textarea:focus {
   outline: none;
   border-color: var(--app-accent, #38bdf8);
-  box-shadow: 0 0 0 3px var(--app-accent-soft, rgba(56, 189, 248, 0.16));
+  box-shadow: 0 0 0 3px var(--app-accent-soft, rgba(47, 113, 227, 0.16));
 }
 
 .ack-task-row-2 {
@@ -202,7 +202,7 @@
 }
 
 .ack-weekday-pills button[aria-pressed="true"] {
-  background: var(--app-accent-soft, rgba(56, 189, 248, 0.18));
+  background: var(--app-accent-soft, rgba(47, 113, 227, 0.18));
   border-color: var(--app-accent, #38bdf8);
   color: var(--app-accent, #38bdf8);
 }
@@ -226,7 +226,7 @@
 }
 
 .ack-reminder-card.is-enabled {
-  border-color: var(--app-accent-border, rgba(56, 189, 248, 0.35));
+  border-color: var(--app-accent-border, rgba(47, 113, 227, 0.35));
 }
 
 .ack-reminder-row {
@@ -313,8 +313,8 @@
 }
 
 .ack-reminder-mode-btn.is-active {
-  background: var(--app-accent-soft, rgba(56, 189, 248, 0.16));
-  border-color: var(--app-accent-border, rgba(56, 189, 248, 0.45));
+  background: var(--app-accent-soft, rgba(47, 113, 227, 0.16));
+  border-color: var(--app-accent-border, rgba(47, 113, 227, 0.45));
   color: var(--app-accent, #38bdf8);
 }
 
@@ -354,7 +354,7 @@
 .ack-reminder-controls input[type="time"]:focus {
   outline: none;
   border-color: var(--app-accent, #38bdf8);
-  box-shadow: 0 0 0 3px var(--app-accent-soft, rgba(56, 189, 248, 0.16));
+  box-shadow: 0 0 0 3px var(--app-accent-soft, rgba(47, 113, 227, 0.16));
 }
 
 .ack-reminder-hint {
@@ -415,7 +415,7 @@
 }
 
 .ack-switch input:focus-visible + .ack-switch-track {
-  box-shadow: 0 0 0 3px var(--app-accent-soft, rgba(56, 189, 248, 0.25));
+  box-shadow: 0 0 0 3px var(--app-accent-soft, rgba(47, 113, 227, 0.25));
 }
 
 .ack-reminder-lead {
@@ -464,9 +464,9 @@
 }
 
 .ack-task-btn-primary {
-  background: var(--app-accent, #38bdf8);
-  border-color: var(--app-accent, #38bdf8);
-  color: #0b1120;
+  background: var(--app-accent);
+  border-color: var(--app-accent);
+  color: var(--app-on-accent, #ffffff);
 }
 
 .ack-task-btn-primary:hover:not(:disabled) {

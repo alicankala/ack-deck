@@ -1,8 +1,8 @@
 .dashboard-prayer {
   padding: 0.95rem 1.05rem;
   border-radius: 1rem;
-  background: var(--app-surface, #151f2b);
-  border: 1px solid var(--app-border, #2a3c50);
+  background: var(--app-surface);
+  border: 1px solid var(--app-border);
   display: flex;
   flex-direction: column;
   gap: 0.65rem;
@@ -30,9 +30,9 @@
 }
 
 .dashboard-prayer .prayer-guide-btn {
-  background: rgba(245, 158, 11, 0.12);
-  border: 1px solid rgba(245, 158, 11, 0.32);
-  color: #fbbf24;
+  background: rgba(243, 201, 73, 0.12);
+  border: 1px solid rgba(243, 201, 73, 0.34);
+  color: var(--app-warning);
   font-size: 0.72rem;
   font-weight: 650;
   padding: 0.22rem 0.6rem;
@@ -48,10 +48,10 @@
 }
 
 .dashboard-prayer .prayer-guide-btn:hover {
-  background: rgba(245, 158, 11, 0.22);
-  border-color: #f59e0b;
-  color: #fef08a;
-  box-shadow: 0 0 10px rgba(245, 158, 11, 0.2);
+  background: rgba(243, 201, 73, 0.22);
+  border-color: var(--app-warning);
+  color: #fae18c;
+  box-shadow: 0 0 10px rgba(243, 201, 73, 0.18);
 }
 
 :root[data-theme="light"] .dashboard-prayer .prayer-guide-btn {
@@ -148,12 +148,12 @@
 }
 
 .prayer-time-cell.is-current {
-  border-color: #34d399;
-  background: rgba(52, 211, 153, 0.08);
+  border-color: var(--app-success);
+  background: rgba(122, 174, 102, 0.12);
 }
 
 .prayer-time-cell.is-current .prayer-cell-name {
-  color: #10b981;
+  color: var(--app-success);
 }
 
 /* Prayer Tracker & Daily Spiritual Notes */
@@ -257,13 +257,13 @@
 }
 
 .prayer-check-btn.is-prayed {
-  background: rgba(16, 185, 129, 0.14);
-  border-color: rgba(52, 211, 153, 0.45);
-  color: #10b981;
+  background: rgba(122, 174, 102, 0.14);
+  border-color: rgba(122, 174, 102, 0.45);
+  color: var(--app-success);
 }
 
 .prayer-check-btn.is-prayed .check-btn-state {
-  color: #10b981;
+  color: var(--app-success);
 }
 
 .prayer-check-btn.is-missed {

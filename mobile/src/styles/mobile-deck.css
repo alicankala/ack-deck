@@ -146,7 +146,7 @@
   background: var(--app-accent);
   border-color: transparent;
   color: var(--app-on-accent);
-  box-shadow: 0 8px 20px rgba(56, 189, 248, 0.24);
+  box-shadow: 0 8px 20px rgba(47, 113, 227, 0.24);
 }
 
 .deck-transport-btn:active:not(:disabled) {

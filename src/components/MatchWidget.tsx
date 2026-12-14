@@ -6,7 +6,6 @@ import {
   formatMatchWhen,
   loadMatchesCache,
   normalizeMatchLeague,
-  selectSummaryMatches,
   upcomingMatches,
   type MatchItem,
 } from "../../shared/matches";
@@ -109,7 +108,6 @@ export function MatchWidget() {
   const [standingsLoading, setStandingsLoading] = useState(false);
   const [error, setError] = useState("");
   const [standingsError, setStandingsError] = useState<string | null>(null);
-  const [showAll, setShowAll] = useState(false);
   const [now, setNow] = useState(() => Date.now());
 
   async function refresh(force = false) {
@@ -185,13 +183,12 @@ export function MatchWidget() {
     }
   }, [tab]);
 
-  const summaryMatches = selectSummaryMatches(matches, now);
-  const allUpcoming = upcomingMatches(matches, now, 8);
+  const allUpcoming = upcomingMatches(matches, now, 12);
 
   return (
     <section
       className="dashboard-matches-card surface"
-      data-expanded={tab === "standings" || showAll ? "true" : "false"}
+      data-expanded={tab === "standings" ? "true" : "false"}
       aria-labelledby="matches-heading"
     >
       <div className="dashboard-section-top">
@@ -227,15 +224,6 @@ export function MatchWidget() {
             Puan Durumu
           </button>
         </div>
-        {tab === "matches" && allUpcoming.length > summaryMatches.length && (
-          <button
-            type="button"
-            className={`ack-standings-tab ${showAll ? "is-active" : ""}`}
-            onClick={() => setShowAll(prev => !prev)}
-          >
-            {showAll ? "Özet" : `Tümü (${allUpcoming.length})`}
-          </button>
-        )}
       </div>
 
       {tab === "standings" ? (
@@ -252,7 +240,7 @@ export function MatchWidget() {
             Tekrar Dene
           </button>
         </div>
-      ) : showAll ? (
+      ) : allUpcoming.length > 0 ? (
         <div className="match-list-scroll">
           {allUpcoming.map(m => (
             <MatchRow key={m.id} match={m} now={now} showTeamTag />
@@ -260,15 +248,9 @@ export function MatchWidget() {
         </div>
       ) : (
         <div className="match-summary-list">
-          {summaryMatches.length > 0 ? (
-            summaryMatches.map(m => (
-              <MatchRow key={m.id} match={m} now={now} showTeamTag />
-            ))
-          ) : (
-            <p className="match-empty-text">
-              {loading ? "Yükleniyor..." : "Yaklaşan Galatasaray veya A Milli maçı bulunamadı."}
-            </p>
-          )}
+          <p className="match-empty-text">
+            {loading ? "Yükleniyor..." : "Yaklaşan Galatasaray veya A Milli maçı bulunamadı."}
+          </p>
         </div>
       )}
     </section>

@@ -26,8 +26,6 @@ const loadProjects = () => import("./components/Projects").then(module => ({ def
 const Projects = lazy(loadProjects);
 const loadWeeklyPlan = () => import("./components/WeeklyPlan").then(module => ({ default: module.WeeklyPlan }));
 const WeeklyPlan = lazy(loadWeeklyPlan);
-const loadTasks = () => import("./components/Tasks").then(module => ({ default: module.Tasks }));
-const Tasks = lazy(loadTasks);
 const loadPhoneInbox = () => import("./components/PhoneInbox").then(module => ({ default: module.PhoneInbox }));
 const PhoneInbox = lazy(loadPhoneInbox);
 import { Sidebar, type Page } from "./components/Sidebar";
@@ -377,8 +375,21 @@ function App() {
     />
   );
 
+  const isDashboardView = page === "home" || page === "tasks";
+  const dashboardView = (
+    <Dashboard
+      targetId={page === "home" ? route.target.id : undefined}
+      taskInitialId={page === "tasks" ? route.target.id : undefined}
+      taskFocusNew={page === "tasks" && route.target.intent === "new-task"}
+      taskInitialDate={page === "tasks" ? route.target.date : undefined}
+      projects={projects}
+      refreshMs={preferences.pcRefreshMs}
+      onNavigate={navigate}
+    />
+  );
+
   const pageViews: Record<Page, ReactNode> = {
-    home: <Dashboard targetId={page === "home" ? route.target.id : undefined} projects={projects} refreshMs={preferences.pcRefreshMs} onNavigate={navigate} onAskAi={askAi} />,
+    home: dashboardView,
     ai: (
       <div className="ai-workspace-page ai-minimal-workspace">
         <header className="ai-minimal-topbar">
@@ -439,7 +450,7 @@ function App() {
     inbox: <PhoneInbox initialId={route.target.id} onAiDraft={(text,attachment) => { setAiPrompt(undefined); setPhoneAiDraft({id:crypto.randomUUID(),text,attachment}); navigate({page:"ai"}); }} />,
     subscriptions: <Subscriptions initialId={page === "subscriptions" ? route.target.id : undefined} />,
     calendar: <WeeklyPlan onNavigate={navigate} onAskAi={askAi} />,
-    tasks: <Tasks fullPage initialId={page === "tasks" ? route.target.id : undefined} focusNew={page === "tasks" && route.target.intent === "new-task"} initialDate={page === "tasks" ? route.target.date : undefined} />,
+    tasks: dashboardView,
     projects: projectsView,
     notes: <Notes initialId={page === "notes" ? route.target.id : undefined} createNew={page === "notes" && route.target.intent === "new-note"} />,
     media: <MediaTracker />,
@@ -459,7 +470,7 @@ function App() {
           <Sidebar activePage={page} onNavigate={setPage} />
           <div className="main-column">
             <TitleBar onNotice={setNotice} />
-            <main className={"main-content " + (page === "home" ? "dashboard-main" : page === "ai" ? "ai-main" : "")}>
+            <main className={"main-content " + (isDashboardView ? "dashboard-main" : page === "ai" ? "ai-main" : "")}>
               {(desktopInitialized.current || desktop.visible) && (
                 <div key={`${page}-${route.serial}`}>
                   <Suspense fallback={pageFallback}>
@@ -468,7 +479,7 @@ function App() {
                 </div>
               )}
             </main>
-            {desktop.visible && !restoring && <FooterTicker hidePomodoro={page === "home"} />}
+            {desktop.visible && !restoring && <FooterTicker hidePomodoro={isDashboardView} />}
           </div>
           <PhoneCommands paused={restoring} onNotice={setNotice} />
           <UpdateNotice blocked={restoring || aiBusy} hidden={page === "settings"} />

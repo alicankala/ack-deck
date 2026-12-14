@@ -90,16 +90,16 @@
 .pomodoro-target-bar-fill {
   height: 100%;
   border-radius: 999px;
-  background: var(--app-accent, #38bdf8);
+  background: var(--app-accent);
   transition: width 0.35s ease, background 0.2s ease;
 }
 
 .pomodoro-target-bar-fill.mode-shortBreak {
-  background: #10b981;
+  background: var(--app-success);
 }
 
 .pomodoro-target-bar-fill.mode-longBreak {
-  background: #60a5fa;
+  background: var(--app-accent-hover);
 }
 
 .pomodoro-center-col .pomodoro-controls {
@@ -128,8 +128,8 @@
   gap: 0.6rem;
   padding: 0.9rem 1.05rem;
   border-radius: 0.75rem;
-  background: var(--app-control, rgba(255, 255, 255, 0.035));
-  border: 1px solid var(--app-border, rgba(255, 255, 255, 0.08));
+  background: var(--app-field);
+  border: 1px solid var(--app-border-subtle);
   min-width: 218px;
   box-sizing: border-box;
 }
@@ -165,9 +165,9 @@
   width: 100%;
   padding: 0.4rem 0.65rem;
   border-radius: 0.5rem;
-  border: 1px solid var(--app-accent-border, rgba(56, 189, 248, 0.28));
-  background: var(--app-accent-soft, rgba(56, 189, 248, 0.12));
-  color: var(--app-accent, #38bdf8);
+  border: 1px solid var(--app-accent-border);
+  background: var(--app-accent-soft);
+  color: var(--app-accent);
   font-size: 0.76rem;
   font-weight: 600;
   cursor: pointer;
@@ -211,8 +211,8 @@
   place-items: center;
   pointer-events: auto;
   border-radius: 50%;
-  background: radial-gradient(circle at 50% 42%, rgba(56, 189, 248, 0.09), rgba(10, 15, 24, 0.5) 68%, rgba(10, 15, 24, 0.72));
-  box-shadow: inset 0 0 0 1px rgba(255, 255, 255, 0.06), 0 10px 28px rgba(0, 0, 0, 0.28);
+  background: radial-gradient(circle at 50% 42%, rgba(47, 113, 227, 0.12), rgba(7, 7, 8, 0.65) 68%, rgba(7, 7, 8, 0.85));
+  box-shadow: inset 0 0 0 1px rgba(255, 255, 255, 0.06), 0 10px 28px rgba(0, 0, 0, 0.38);
 }
 
 :root[data-theme="light"] .pomodoro-ring-wrap {
@@ -249,18 +249,18 @@
 }
 
 .pomodoro-ring-arc.mode-pomodoro {
-  stroke: var(--app-accent, #38bdf8);
-  filter: drop-shadow(0 0 8px rgba(56, 189, 248, 0.46));
+  stroke: var(--app-accent);
+  filter: drop-shadow(0 0 8px rgba(47, 113, 227, 0.48));
 }
 
 .pomodoro-ring-arc.mode-shortBreak {
-  stroke: #10b981;
-  filter: drop-shadow(0 0 6px rgba(16, 185, 129, 0.32));
+  stroke: var(--app-success);
+  filter: drop-shadow(0 0 6px rgba(122, 174, 102, 0.34));
 }
 
 .pomodoro-ring-arc.mode-longBreak {
-  stroke: #60a5fa;
-  filter: drop-shadow(0 0 6px rgba(96, 165, 250, 0.32));
+  stroke: var(--app-accent-hover);
+  filter: drop-shadow(0 0 6px rgba(66, 129, 238, 0.34));
 }
 
 .pomodoro-ring-center {
@@ -325,7 +325,7 @@
   display: flex;
   align-items: center;
   gap: 0.35rem;
-  background: var(--app-control);
+  background: var(--app-field);
   padding: 0.25rem;
   border-radius: 0.65rem;
   border: 1px solid var(--app-border);
@@ -365,7 +365,7 @@
   color: var(--app-text);
   line-height: 1;
   font-variant-numeric: tabular-nums;
-  text-shadow: 0 2px 12px rgba(56, 189, 248, 0.16);
+  text-shadow: 0 2px 12px rgba(47, 113, 227, 0.22);
 }
 
 .pomodoro-mode-badge {
@@ -428,18 +428,18 @@
 }
 
 .pomodoro-mode-badge.mode-pomodoro {
-  color: var(--app-accent, #38bdf8);
-  background: var(--app-accent-soft, rgba(56, 189, 248, 0.14));
+  color: var(--app-accent);
+  background: var(--app-accent-soft);
 }
 
 .pomodoro-mode-badge.mode-shortBreak {
-  color: #10b981;
-  background: rgba(16, 185, 129, 0.12);
+  color: var(--app-success);
+  background: rgba(122, 174, 102, 0.14);
 }
 
 .pomodoro-mode-badge.mode-longBreak {
-  color: #3b82f6;
-  background: rgba(59, 130, 246, 0.12);
+  color: var(--app-accent-hover);
+  background: rgba(47, 113, 227, 0.14);
 }
 
 .pomodoro-dot {

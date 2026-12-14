@@ -36,9 +36,9 @@
   border-radius: 999px;
   font-size: 0.72rem;
   font-weight: 650;
-  background: var(--app-accent-soft, rgba(56, 189, 248, 0.14));
+  background: var(--app-accent-soft, rgba(47, 113, 227, 0.14));
   color: var(--app-accent, #38bdf8);
-  border: 1px solid var(--app-accent-border, rgba(56, 189, 248, 0.32));
+  border: 1px solid var(--app-accent-border, rgba(47, 113, 227, 0.32));
 }
 
 .ack-ai-action-card.tone-success .ack-ai-action-badge {
@@ -94,7 +94,7 @@
 
 .ack-ai-action-batch-chip:hover:not(:disabled) {
   color: var(--app-text, #f1f5f9);
-  border-color: var(--app-accent-border, rgba(56, 189, 248, 0.4));
+  border-color: var(--app-accent-border, rgba(47, 113, 227, 0.4));
 }
 
 .ack-ai-action-footer {
@@ -132,9 +132,9 @@
 }
 
 .ack-ai-action-btn.is-confirm {
-  background: var(--app-accent, #38bdf8);
+  background: var(--app-accent);
   border: 1px solid transparent;
-  color: #08121e;
+  color: var(--app-on-accent, #ffffff);
 }
 
 .ack-ai-action-btn.is-confirm:hover:not(:disabled) {

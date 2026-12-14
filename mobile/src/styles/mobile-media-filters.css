@@ -60,9 +60,9 @@
   transform: scale(0.97);
 }
 .pill-btn.is-selected {
-  background: rgba(56, 189, 248, 0.14);
-  color: #7dd3fc;
-  border-color: rgba(56, 189, 248, 0.42);
+  background: rgba(47, 113, 227, 0.14);
+  color: var(--app-accent-hover);
+  border-color: rgba(47, 113, 227, 0.42);
   font-weight: 650;
 }
 

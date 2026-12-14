@@ -237,7 +237,7 @@ export function MediaAiAssistant({ items, onAddItem, onUpdateItem, onClose }: Pr
               )}
 
               {loading ? (
-                <div style={{ padding: "2.5rem", textAlign: "center", color: "#38bdf8" }}>
+                <div style={{ padding: "2.5rem", textAlign: "center", color: "var(--app-accent)" }}>
                   <div className="media-mini-spinner" style={{ width: 24, height: 24, margin: "0 auto 0.75rem" }} />
                   <p style={{ margin: 0, fontSize: "0.9rem" }}>
                     {typeFilter === "all"
@@ -356,7 +356,7 @@ export function MediaAiAssistant({ items, onAddItem, onUpdateItem, onClose }: Pr
               </form>
 
               {loading ? (
-                <div style={{ padding: "2.5rem", textAlign: "center", color: "#38bdf8" }}>
+                <div style={{ padding: "2.5rem", textAlign: "center", color: "var(--app-accent)" }}>
                   <div className="media-mini-spinner" style={{ width: 24, height: 24, margin: "0 auto 0.75rem" }} />
                   <p style={{ margin: 0, fontSize: "0.9rem" }}>İsteğine ve koleksiyonuna en uygun yapıt aranıyor…</p>
                 </div>

@@ -1,7 +1,7 @@
 /* Mobile Prayer Card (iPhone 11 Optimized) */
 .mobile-prayer-card {
-  background: linear-gradient(135deg, #131c26 0%, #0d141e 100%);
-  border: 1px solid rgba(56, 189, 248, 0.18);
+  background: linear-gradient(135deg, #16161b 0%, #101014 100%);
+  border: 1px solid rgba(47, 113, 227, 0.18);
   border-radius: 18px;
   padding: 14px 16px;
   margin: 0 0 16px;
@@ -57,9 +57,9 @@
   border-radius: 999px;
   font-size: 11.5px;
   font-weight: 650;
-  background: rgba(245, 158, 11, 0.14);
-  border: 1px solid rgba(245, 158, 11, 0.35);
-  color: #fbbf24;
+  background: rgba(243, 201, 73, 0.14);
+  border: 1px solid rgba(243, 201, 73, 0.35);
+  color: var(--app-warning);
   cursor: pointer;
   display: inline-flex;
   align-items: center;
@@ -68,7 +68,7 @@
   -webkit-tap-highlight-color: transparent;
 }
 .mobile-prayer-guide-btn:active {
-  background: rgba(245, 158, 11, 0.25);
+  background: rgba(243, 201, 73, 0.25);
   transform: scale(0.96);
 }
 /* Full-width Status Banner for iPhone 11 */
@@ -78,8 +78,8 @@
   justify-content: center;
   gap: 6px;
   padding: 6px 12px;
-  background: rgba(56, 189, 248, 0.08);
-  border: 1px solid rgba(56, 189, 248, 0.2);
+  background: rgba(47, 113, 227, 0.08);
+  border: 1px solid rgba(47, 113, 227, 0.2);
   border-radius: 10px;
   font-size: 11.5px;
   color: var(--app-secondary, #cbd5e1);
@@ -88,14 +88,14 @@
   box-sizing: border-box;
 }
 .mobile-prayer-status-banner strong {
-  color: #38bdf8;
+  color: var(--app-accent);
   font-weight: 700;
   font-variant-numeric: tabular-nums;
 }
 .mobile-prayer-status-banner.warning {
-  background: rgba(245, 158, 11, 0.12);
-  border-color: rgba(245, 158, 11, 0.35);
-  color: #fbbf24;
+  background: rgba(243, 201, 73, 0.12);
+  border-color: rgba(243, 201, 73, 0.35);
+  color: var(--app-warning);
 }
 .mobile-prayer-status-banner.warning strong {
   color: #fde047;
@@ -129,17 +129,17 @@
 }
 .mobile-prayer-item.is-next {
   border-color: var(--app-accent);
-  background: rgba(56, 189, 248, 0.12);
+  background: rgba(47, 113, 227, 0.12);
 }
 .mobile-prayer-item.is-next small {
   color: var(--app-accent);
 }
 .mobile-prayer-item.is-current {
-  border-color: #34d399;
-  background: rgba(52, 211, 153, 0.1);
+  border-color: var(--app-success);
+  background: rgba(122, 174, 102, 0.1);
 }
 .mobile-prayer-item.is-current small {
-  color: #34d399;
+  color: var(--app-success);
 }
 
 /* Mobile Prayer Tracker & Daily Notes */
@@ -222,7 +222,7 @@
 }
 .mobile-check-pill.is-prayed {
   background: rgba(16, 185, 129, 0.16);
-  border-color: rgba(52, 211, 153, 0.45);
+  border-color: rgba(122, 174, 102, 0.45);
   color: #6ee7b7;
 }
 .mobile-check-pill.is-prayed .pill-status {

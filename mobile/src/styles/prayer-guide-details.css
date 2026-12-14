@@ -233,7 +233,7 @@
 .surah-badge {
   font-size: 10px;
   font-weight: 650;
-  background: rgba(56, 189, 248, 0.12);
+  background: rgba(47, 113, 227, 0.12);
   color: var(--app-accent, #38bdf8);
   padding: 1px 5px;
   border-radius: 4px;
@@ -318,7 +318,7 @@
 .rakat-badge {
   font-size: 10px;
   font-weight: 700;
-  background: rgba(56, 189, 248, 0.15);
+  background: rgba(47, 113, 227, 0.15);
   color: var(--app-accent, #38bdf8);
   padding: 1px 6px;
   border-radius: 4px;

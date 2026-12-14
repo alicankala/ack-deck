@@ -20,9 +20,9 @@
   max-width: 100%;
   padding: 9px 10px 9px 13px;
   border-radius: 12px;
-  background: rgba(19, 25, 34, 0.94);
-  border: 1px solid var(--app-border-strong, rgba(255, 255, 255, 0.14));
-  color: var(--app-text, #f8fafc);
+  background: rgba(19, 19, 23, 0.96);
+  border: 1px solid var(--app-border-strong);
+  color: var(--app-text);
   font-size: 0.82rem;
   font-weight: 550;
   line-height: 1.4;
@@ -32,7 +32,7 @@
 }
 
 .ack-toast.is-error {
-  border-color: rgba(248, 113, 113, 0.36);
+  border-color: rgba(222, 85, 85, 0.42);
 }
 
 .ack-toast-dot {
@@ -40,23 +40,23 @@
   height: 7px;
   border-radius: 999px;
   flex-shrink: 0;
-  background: var(--app-accent, #38bdf8);
-  box-shadow: 0 0 0 3px rgba(56, 189, 248, 0.16);
+  background: var(--app-accent);
+  box-shadow: 0 0 0 3px var(--app-accent-soft);
 }
 
 .ack-toast.is-success .ack-toast-dot {
-  background: #34d399;
-  box-shadow: 0 0 0 3px rgba(52, 211, 153, 0.16);
+  background: var(--app-success);
+  box-shadow: 0 0 0 3px rgba(122, 174, 102, 0.2);
 }
 
 .ack-toast.is-error .ack-toast-dot {
-  background: var(--app-danger, #f87171);
-  box-shadow: 0 0 0 3px rgba(248, 113, 113, 0.18);
+  background: var(--app-danger);
+  box-shadow: 0 0 0 3px rgba(222, 85, 85, 0.2);
 }
 
 .ack-toast.is-undo .ack-toast-dot {
-  background: #94a3b8;
-  box-shadow: 0 0 0 3px rgba(148, 163, 184, 0.16);
+  background: var(--app-muted);
+  box-shadow: 0 0 0 3px rgba(135, 136, 143, 0.2);
 }
 
 .ack-toast-text {
@@ -73,9 +73,9 @@
   min-height: 26px;
   padding: 0 10px;
   border-radius: 7px;
-  border: 1px solid rgba(56, 189, 248, 0.28);
-  background: rgba(56, 189, 248, 0.12);
-  color: #7dd3fc;
+  border: 1px solid var(--app-accent-border);
+  background: var(--app-accent-soft);
+  color: var(--app-accent);
   font-size: 0.76rem;
   font-weight: 650;
   line-height: 1;
@@ -85,9 +85,9 @@
 }
 
 .ack-toast-action:hover {
-  background: rgba(56, 189, 248, 0.22);
-  border-color: rgba(56, 189, 248, 0.45);
-  color: #bae6fd;
+  background: rgba(47, 113, 227, 0.26);
+  border-color: rgba(47, 113, 227, 0.55);
+  color: var(--app-text);
 }
 
 .ack-toast-close {
@@ -115,7 +115,7 @@
 
 .ack-toast-action:focus-visible,
 .ack-toast-close:focus-visible {
-  outline: 2px solid var(--app-accent, #38bdf8);
+  outline: 2px solid var(--app-accent);
   outline-offset: 2px;
 }
 
