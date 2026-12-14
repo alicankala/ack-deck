@@ -186,6 +186,18 @@ function resolveEntryStatus(entry: MediaCollectionEntry): MediaSectionStatus {
   return "in_progress";
 }
 
+function newestCompletedFirst(a: MediaItem, b: MediaItem): number {
+  return (b.completedDate || "").localeCompare(a.completedDate || "");
+}
+
+// Sort before pagination without moving items from other sections.
+function visibleMediaItems(items: MediaItem[], visibleCount?: number): MediaItem[] {
+  const isCompleted = (item: MediaItem) => matchesMediaStatusFilter(item, "completed");
+  const completed = items.filter(isCompleted).sort(newestCompletedFirst);
+  let next = 0;
+  return items.slice(0, visibleCount).map((item) => isCompleted(item) ? completed[next++] : item);
+}
+
 /**
  * Splits media items into ordered status sections
  * (Devam Ediyor -> Listemde -> Bitirildi -> Yarım Bıraktım).
@@ -194,17 +206,23 @@ function resolveEntryStatus(entry: MediaCollectionEntry): MediaSectionStatus {
  */
 export function buildMediaSections(
   items: MediaItem[],
-  options?: { groupSeries?: boolean }
+  options?: { groupSeries?: boolean; visibleCount?: number }
 ): MediaStatusSection[] {
   const groupSeries = options?.groupSeries ?? true;
+  const visible = visibleMediaItems(items, options?.visibleCount);
   const allEntries: MediaCollectionEntry[] = groupSeries
-    ? groupMediaSeries(items)
-    : items.map((item): MediaCollectionEntry => ({ kind: "single", item }));
+    ? groupMediaSeries(visible)
+    : visible.map((item): MediaCollectionEntry => ({ kind: "single", item }));
 
   const sections: MediaStatusSection[] = [];
   for (const { status, label } of SECTION_ORDER) {
     const entries = allEntries.filter((entry) => resolveEntryStatus(entry) === status);
     if (entries.length === 0) continue;
+    if (status === "completed") {
+      for (const entry of entries) {
+        if (entry.kind === "series") entry.items.sort(newestCompletedFirst);
+      }
+    }
     const totalItems = entries.reduce(
       (sum, entry) => sum + (entry.kind === "series" ? entry.items.length : 1),
       0

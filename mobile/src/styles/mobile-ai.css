@@ -15,10 +15,17 @@ body:has(.mobile-app.ai-page),
   display: flex;
   flex-direction: column;
   overflow: hidden;
-  padding-bottom: calc(57px + env(safe-area-inset-bottom, 8px) + 8px);
+  padding-bottom: 0;
+}
+
+.mobile-app.ai-page > .mobile-nav {
+  position: static;
+  flex: none;
+  margin: 8px -16px 0;
 }
 
 body.ios-keyboard-open .mobile-app.ai-page {
+  height: var(--ai-visible-height, 100dvh);
   padding-bottom: 8px;
 }
 

@@ -21,8 +21,7 @@ import { MediaPoster, sanitizeMediaProgress } from "./MediaPoster";
 
 type MediaCollectionViewProps = {
   totalCount: number;
-  filteredCount: number;
-  visibleItems: MediaItem[];
+  filtered: MediaItem[];
   visibleCount: number;
   deleteId: string | null;
   onOpenNew: () => void;
@@ -41,8 +40,7 @@ type MediaCollectionViewProps = {
 /** Desktop Media Collection: status-sectioned compact list with automatic series grouping and color-coded types. */
 export function MediaCollectionView({
   totalCount,
-  filteredCount,
-  visibleItems,
+  filtered,
   visibleCount,
   deleteId,
   onOpenNew,
@@ -101,7 +99,7 @@ export function MediaCollectionView({
     setOpenMenu({ item, top, left });
   };
 
-  if (filteredCount === 0) {
+  if (filtered.length === 0) {
     return (
       <div className="media-empty surface">
         <span className="media-empty-icon" aria-hidden="true">🎬</span>
@@ -125,7 +123,7 @@ export function MediaCollectionView({
     );
   }
 
-  const sections = buildMediaSections(visibleItems, { groupSeries: true });
+  const sections = buildMediaSections(filtered, { groupSeries: true, visibleCount });
 
   const toggleSeries = (sectionKey: string) => {
     setExpandedSeries((prev) => ({ ...prev, [sectionKey]: !prev[sectionKey] }));
@@ -387,7 +385,7 @@ export function MediaCollectionView({
         );
       })}
 
-      {visibleCount < filteredCount && (
+      {visibleCount < filtered.length && (
         <div style={{ display: "flex", justifyContent: "center", margin: "1.25rem 0", width: "100%" }}>
           <button
             type="button"
@@ -395,7 +393,7 @@ export function MediaCollectionView({
             onClick={onLoadMore}
             style={{ padding: "0.55rem 1.35rem", fontSize: "0.86rem" }}
           >
-            Daha Fazla Göster ({visibleCount} / {filteredCount})
+            Daha Fazla Göster ({visibleCount} / {filtered.length})
           </button>
         </div>
       )}

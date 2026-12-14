@@ -190,7 +190,7 @@ export function MobileMatchCard() {
           </div>
         </div>
         <div className="mobile-match-actions">
-          {tab === "matches" && allUpcoming.length > 2 ? (
+          {tab === "matches" && allUpcoming.length > summaryMatches.length ? (
             <button
               type="button"
               className="mobile-match-toggle-btn"

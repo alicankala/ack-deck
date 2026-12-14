@@ -111,7 +111,7 @@ export function MobileMediaCards({
     );
   }
 
-  const sections = buildMediaSections(filtered.slice(0, visibleCount), { groupSeries: true });
+  const sections = buildMediaSections(filtered, { groupSeries: true, visibleCount });
 
   const toggleSeries = (key: string) => {
     setExpandedSeries((prev) => ({ ...prev, [key]: !prev[key] }));

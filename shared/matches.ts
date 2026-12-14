@@ -163,8 +163,13 @@ export function nextMatchForTeam(matches: MatchItem[], team: MatchTeamKey, now =
   return list.find(m => m.team === team) ?? null;
 }
 
+function isSuperCup(match: MatchItem): boolean {
+  return match.team === "galatasaray" && /\bsuper\s*(?:kupa(?:si)?|cup)\b/.test(foldTurkishAscii(match.league));
+}
+
 export function selectSummaryMatches(matches: MatchItem[], now = Date.now()): MatchItem[] {
-  return upcomingMatches(matches, now, 2);
+  const upcoming = upcomingMatches(matches, now, 6);
+  return upcoming.filter((match, index) => index < 2 || isSuperCup(match));
 }
 
 export function formatMatchWhen(match: MatchItem, now = Date.now()): string {
@@ -184,6 +189,7 @@ export function formatMatchWhen(match: MatchItem, now = Date.now()): string {
 
 export function normalizeMatchLeague(league: string): string {
   const clean = league.trim();
+  if (/^(?:(?:tff|turkcell|turkiye|turkish)\s+)?super\s*(?:kupa(?:si)?|cup)$/.test(foldTurkishAscii(clean))) return "Turkcell Süper Kupa";
   if (/^UEFA\s+Şampiyonlar\s+Ligi$/i.test(clean)) return "Şampiyonlar Ligi";
   return clean;
 }

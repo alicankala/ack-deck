@@ -271,11 +271,6 @@ export function MediaTracker() {
     });
   }, [items, typeFilter, statusFilter, search]);
 
-  const visibleItems = useMemo(
-    () => filtered.slice(0, visibleCount),
-    [filtered, visibleCount]
-  );
-
   const handleSaveItem = (e: FormEvent) => {
     e.preventDefault();
     const editor = editorState?.item;
@@ -425,8 +420,7 @@ export function MediaTracker() {
       {/* Media Compact List */}
       <MediaCollectionView
         totalCount={items.length}
-        filteredCount={filtered.length}
-        visibleItems={visibleItems}
+        filtered={filtered}
         visibleCount={visibleCount}
         deleteId={deleteId}
         onOpenNew={() => openNewItemEditor()}

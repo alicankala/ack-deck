@@ -227,7 +227,7 @@ export function MatchWidget() {
             Puan Durumu
           </button>
         </div>
-        {tab === "matches" && allUpcoming.length > 2 && (
+        {tab === "matches" && allUpcoming.length > summaryMatches.length && (
           <button
             type="button"
             className={`ack-standings-tab ${showAll ? "is-active" : ""}`}

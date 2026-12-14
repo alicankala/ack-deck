@@ -505,13 +505,34 @@ export function useMobileHashRouting(params: {
     const isEditable = (el: EventTarget | null) =>
       el instanceof HTMLElement &&
       (el.tagName === "INPUT" || el.tagName === "TEXTAREA" || el.tagName === "SELECT" || el.isContentEditable);
+    const viewport = window.visualViewport;
+    let aiPage: HTMLElement | null = null;
+    const resizeChat = () => {
+      if (!aiPage || !viewport || viewport.scale !== 1) return;
+      aiPage.style.setProperty("--ai-visible-height", viewport.height + "px");
+      // The chat scrolls internally. Undo Safari's automatic document pan.
+      if (window.scrollY) window.scrollTo(0, 0);
+    };
+    const releaseChat = () => {
+      viewport?.removeEventListener("resize", resizeChat);
+      viewport?.removeEventListener("scroll", resizeChat);
+      aiPage?.style.removeProperty("--ai-visible-height");
+      aiPage = null;
+    };
     const onFocusIn = (e: FocusEvent) => {
       if (!isEditable(e.target)) return;
       if (blurTimer !== null) {
         window.clearTimeout(blurTimer);
         blurTimer = null;
       }
+      releaseChat();
+      aiPage = (e.target as HTMLElement).closest(".ai-page .mobile-ai-composer")?.closest(".ai-page") ?? null;
       document.body.classList.add("ios-keyboard-open");
+      if (aiPage) {
+        viewport?.addEventListener("resize", resizeChat);
+        viewport?.addEventListener("scroll", resizeChat);
+        resizeChat();
+      }
     };
     const onFocusOut = (e: FocusEvent) => {
       if (!isEditable(e.target)) return;
@@ -519,9 +540,8 @@ export function useMobileHashRouting(params: {
         blurTimer = null;
         if (!isEditable(document.activeElement)) {
           document.body.classList.remove("ios-keyboard-open");
-          if (window.visualViewport && window.visualViewport.offsetTop > 0) {
-            window.scrollTo(0, window.scrollY);
-          }
+          if (aiPage?.isConnected) window.scrollTo(0, 0);
+          releaseChat();
         }
       }, 120);
     };
@@ -529,6 +549,7 @@ export function useMobileHashRouting(params: {
     document.addEventListener("focusout", onFocusOut);
 
     return () => {
+      releaseChat();
       if (blurTimer !== null) window.clearTimeout(blurTimer);
       document.body.classList.remove("ios-keyboard-open");
       window.removeEventListener("hashchange", change);

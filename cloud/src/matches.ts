@@ -1,4 +1,5 @@
 import type { MatchItem, MatchesPayload, MatchTeamKey } from "../../shared/matches";
+import { fetchTffAnnouncements, fetchTffWeek } from "./tffFixtures.ts";
 
 const MATCHES_KV_KEY = "matches:cache";
 const MATCHES_KV_TTL_MS = 3 * 60 * 60 * 1000;
@@ -345,6 +346,7 @@ function matchOpponentName(item: MatchItem): string {
 function competitionBucket(league: string): string {
   const folded = foldTurkishAscii(league);
   if (!folded) return "";
+  if (/\bsuper\s*(?:kupa(?:si)?|cup)\b/.test(folded)) return "supercup";
   if (/\b(?:sampiyonlar|champions|avrupa|europa|konferans|conference)\b/.test(folded)) return "europe";
   if (/\b(?:kupa|kupasi|cup)\b/.test(folded)) return "cup";
   if (/\b(?:lig|ligi|league)\b/.test(folded)) return "league";
@@ -374,6 +376,31 @@ export function mergeMatchSources(primary: MatchItem[], fallback: MatchItem[], n
   return merged.sort((a, b) => a.timestampMs - b.timestampMs);
 }
 
+export function mergeTffFixtures(feeds: MatchItem[], weekly: MatchItem[], announcements: MatchItem[], now: number): MatchItem[] {
+  // The weekly programme supersedes older draw dates. Keep broadcasters and IDs from live feeds.
+  const result = feeds.filter(m => {
+    if (competitionBucket(m.league) !== "supercup" || m.team !== "galatasaray") return true;
+    const teams = [m.home, m.away].map(foldTurkishAscii);
+    return teams.some(team => /\bgalatasaray\b/.test(team)) &&
+      teams.every(team => /[a-z]/.test(team) && !/\b(?:tbd|kazanan\w*|galibi|belirlen\w*|winner\w*)\b/.test(team));
+  });
+  for (const item of weekly) {
+    if (item.timestampMs < now - 150 * 60_000) continue;
+    const index = result.findIndex(m => isSameFixtureNearDate(m, item));
+    if (index < 0) {
+      result.push(item);
+      continue;
+    }
+    const live = result[index];
+    result[index] = {
+      ...live, dateKey: item.dateKey, time: item.time, dateTime: item.dateTime,
+      timestampMs: item.timestampMs, stadium: item.stadium || live.stadium,
+      league: competitionBucket(item.league) === "supercup" ? item.league : live.league,
+    };
+  }
+  return mergeMatchSources(result, announcements, now);
+}
+
 type EspnF1Competition = {
   type?: { abbreviation?: string; text?: string };
   date?: string;
@@ -382,7 +409,6 @@ type EspnF1Competition = {
 type EspnF1Event = {
   id?: string;
   name?: string;
-  date?: string;
   circuit?: { fullName?: string };
   competitions?: EspnF1Competition[];
 };
@@ -420,8 +446,8 @@ function istanbulDateAndTime(isoDate: string): { dateKey: string; time: string }
 
 export function parseEspnF1Race(ev: EspnF1Event): MatchItem | null {
   if (!ev.id || !ev.name) return null;
-  const raceComp = ev.competitions?.find((c) => c.type?.abbreviation === "Race");
-  const iso = raceComp?.date || ev.date;
+  // The event date can point to the first practice session.
+  const iso = ev.competitions?.find((c) => c.type?.abbreviation === "Race")?.date;
   if (!iso) return null;
   const timestampMs = Date.parse(iso);
   if (!Number.isFinite(timestampMs)) return null;
@@ -493,12 +519,14 @@ export async function getMatchesWithCache(
   }
 
   try {
-    const [gsSporekrani, trSporekrani, gsSporx, trSporx, f1Races] = await Promise.allSettled([
+    const [gsSporekrani, trSporekrani, gsSporx, trSporx, f1Races, week, draw] = await Promise.allSettled([
       fetchTeamFromSporekrani("galatasaray"),
       fetchTeamFromSporekrani("turkey"),
       fetchTeamFromSporx("galatasaray"),
       fetchTeamFromSporx("turkey"),
       fetchUpcomingF1Races(now),
+      fetchTffWeek(),
+      fetchTffAnnouncements(TR_MONTH_MAP),
     ]);
     const primary = [
       ...(gsSporekrani.status === "fulfilled" ? gsSporekrani.value : []),
@@ -509,7 +537,10 @@ export async function getMatchesWithCache(
       ...(gsSporx.status === "fulfilled" ? gsSporx.value : []),
       ...(trSporx.status === "fulfilled" ? trSporx.value : []),
     ];
-    const combined = mergeMatchSources(primary, fallback, now);
+    const feeds = mergeMatchSources(primary, fallback, now);
+    const official = week.status === "fulfilled" ? week.value : [];
+    const announcements = draw.status === "fulfilled" ? draw.value : [];
+    const combined = mergeTffFixtures(feeds, official, announcements, now);
 
     if (combined.length > 0 || [gsSporekrani, trSporekrani, gsSporx, trSporx, f1Races].some(r => r.status === "fulfilled")) {
       const payload: MatchesPayload = { updatedAt: now, matches: combined };

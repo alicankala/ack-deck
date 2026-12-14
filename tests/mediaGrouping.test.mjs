@@ -125,3 +125,30 @@ test("applyMediaStatusChange clears droppedAt when switching away from YarÄ±m BÄ
     assert.equal(updated.droppedAt, undefined);
   }
 });
+
+test("completed items sort by finish date before pagination, with undated items last", () => {
+  const items = [
+    { title: "Unknown", status: "completed" },
+    { title: "Planned", status: "planned" },
+    { title: "Safe", status: "completed", completedDate: "2026-10-25" },
+    { title: "Money Trap", status: "completed", completedDate: "2026-11-08" },
+    { title: "The Hunger Games", status: "completed", completedDate: "2026-11-15" },
+  ];
+  const titles = (visibleCount) => plain(buildMediaSections(items, { visibleCount })
+    .find(section => section.status === "completed").entries.map(entry => entry.item.title));
+  assert.deepEqual(titles(3), ["The Hunger Games", "Money Trap"]);
+  assert.deepEqual(titles(), ["The Hunger Games", "Money Trap", "Safe", "Unknown"]);
+  assert.equal(items[0].title, "Unknown");
+});
+
+test("completed series use the latest finish date and preserve their release year range", () => {
+  const [section] = buildMediaSections([
+    { title: "Dune", year: "2021", completedDate: "2025-12-30" },
+    { title: "Safe", year: "2012", completedDate: "2025-12-31" },
+    { title: "Dune: Part Two", year: "2024", completedDate: "2026-01-01" },
+  ].map(item => ({ ...item, type: "movie", status: "completed" })));
+  const series = section.entries[0];
+  assert.equal(series.kind, "series");
+  assert.equal(series.yearRange, "2021\u20132024");
+  assert.deepEqual(plain(series.items.map(item => item.year)), ["2024", "2021"]);
+});

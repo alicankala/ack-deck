@@ -1,6 +1,7 @@
 import test from "node:test";
 import assert from "node:assert/strict";
-import { mergeMatchSources, parseEspnF1Race, parseSporekraniMatches, parseSporxMatches } from "../cloud/src/matches.ts";
+import { parseTffAnnouncement, parseTffWeek } from "../cloud/src/tffFixtures.ts";
+import { mergeTffFixtures, mergeMatchSources, parseEspnF1Race, parseSporekraniMatches, parseSporxMatches } from "../cloud/src/matches.ts";
 import { parseEspnLineups, parseEspnStandings } from "../cloud/src/matchDetails.ts";
 import { groupLineupRows, isLineupWindowOpen } from "../shared/matchDetails.ts";
 import {
@@ -10,11 +11,57 @@ import {
   nextMatchForTeam,
   selectSummaryMatches,
   upcomingMatches,
+  normalizeMatchLeague,
 } from "../shared/matches.ts";
 import {
   DEFAULT_NOTIFICATION_PREFERENCES,
   validNotificationPreferences,
 } from "../shared/notificationPreferences.ts";
+
+test("Galatasaray Süper Kupa yarı finali özette görünür ve canlı veriyle tekrarlanmaz", () => {
+  const now = Date.parse("2026-12-14T12:00:00+03:00");
+  const list = ["2026-12-19", "2026-12-23", "2027-01-15"].map(dateKey => ({
+    dateKey, timestampMs: Date.parse(dateKey + "T19:00:00+03:00"),
+    team: "galatasaray", home: "Galatasaray", away: "Rakip", league: "Süper Lig",
+  }));
+  const draw = parseTffAnnouncement(
+    "Kura çekimi sonucunda Galatasaray - Tümosan Konyaspor maçı 4 Ocak 2027 Pazartesi günü Yeni Adana Stadyumu'nda, " +
+    "Trabzonspor - Fenerbahçe maçı da 5 Ocak 2027 Salı günü oynanacak. Final müsabakası ise 9 Ocak 2027. Kupadaki tüm maçlar saat 20.30'da başlayacak.",
+    { ocak: "01" }
+  );
+  assert.equal(draw.length, 1);
+  const matches = mergeTffFixtures(list, [], draw, now);
+  const summary = selectSummaryMatches(matches, now);
+  assert.deepEqual(summary.map(m => m.dateKey), ["2026-12-19", "2026-12-23", "2027-01-04"]);
+  const cup = summary[2];
+  assert.equal(cup.away, "Tümosan Konyaspor");
+  assert.equal(cup.timestampMs, Date.parse("2027-01-04T17:30:00Z"));
+  const live = { ...cup, league: "TFF Süper Kupa", channels: ["Kanal"] };
+  assert.deepEqual(mergeTffFixtures([live], [], draw, now), [live]);
+  assert.equal(normalizeMatchLeague(live.league), "Turkcell Süper Kupa");
+  assert.deepEqual(mergeTffFixtures([], [], draw, Date.parse("2027-01-06")), []);
+});
+
+test("TFF finalinde sadece Galatasaray katılırsa gösterilir, güncel saat ve yayıncı birleştirilir", () => {
+  const week = (id, opponent = "FENERBAHÇE") => parseTffWeek(`
+    <span id="x_lblMacOrgAdi"><b>Turkcell Süper Kupa</b></span>
+    <div class="row haftaninMaclariMaclar">
+      09.01.2027 Cumartesi 20:30
+      <a id="x_hypEvSahibi" href="?kulupID=1">${opponent}</a>
+      <a id="x_hypMisafir" href="?kulupID=${id}">${id === 3604 ? "GALATASARAY A.Ş." : "KONYASPOR"}</a>
+    </div>`);
+  assert.deepEqual(week(2), []);
+  assert.deepEqual(week(3604, "Yarı final galibi"), []);
+  const final = week(3604);
+  assert.equal(final.length, 1);
+  assert.equal(final[0].away, "Galatasaray");
+  const live = { ...final[0], time: "19:00", channels: ["Kanal"], id: "live" };
+  assert.deepEqual(mergeTffFixtures([{ ...live, away: "Yarı final galibi" }], [], [], Date.parse("2027-01-06")), []);
+  const merged = mergeTffFixtures([live], final, [], Date.parse("2027-01-06"));
+  assert.equal(merged.length, 1);
+  assert.equal(merged[0].time, "20:30");
+  assert.deepEqual(merged[0].channels, ["Kanal"]);
+});
 
 test("parseSporekraniMatches extracts senior football matches with channels and excludes U19/women/espor", () => {
   const sampleHtml = `
@@ -387,6 +434,17 @@ test("groupLineupRows places central F ahead of CF-L/CF-R in 3-4-2-1 to match ES
       ["A. Batrakov"],
     ],
   );
+});
+
+test("F1 ana yarış saati yoksa etkinlik tarihi takvime eklenmez", () => {
+  const event = { id: "1", name: "Grand Prix", date: "2026-11-27T13:30Z" };
+  assert.equal(parseEspnF1Race(event), null);
+  for (const abbreviation of ["FP1", "FP2", "FP3", "Qual", "Qualifying", "Sprint", "Sprint Qualifying"]) {
+    const session = { type: { abbreviation }, date: event.date };
+    assert.equal(parseEspnF1Race({ ...event, competitions: [session] }), null, abbreviation);
+  }
+  const race = { type: { abbreviation: "Race" } };
+  assert.equal(parseEspnF1Race({ ...event, competitions: [race] }), null);
 });
 
 test("parseEspnF1Race extracts only main Race session and selectSummaryMatches picks next 2 chronologically", () => {
