@@ -1,11 +1,69 @@
 use serde::{Deserialize, Serialize};
-use std::{fs, sync::Mutex};
+use std::{
+    fs,
+    sync::{
+        atomic::{AtomicU8, Ordering},
+        Mutex,
+    },
+};
 use tauri::{
     menu::{Menu, MenuItem},
     tray::{MouseButton, TrayIconBuilder, TrayIconEvent},
     Emitter, Manager,
 };
 use tauri_plugin_autostart::ManagerExt;
+
+const MEMORY_LEVEL_UNSET: u8 = 0;
+const MEMORY_LEVEL_NORMAL: u8 = 1;
+const MEMORY_LEVEL_LOW: u8 = 2;
+static LAST_WEBVIEW_MEMORY_LEVEL: AtomicU8 = AtomicU8::new(MEMORY_LEVEL_UNSET);
+
+pub fn should_use_low_memory(visible: bool) -> bool {
+    !visible
+}
+
+fn set_webview_memory_usage(window: &tauri::WebviewWindow, low_memory: bool) {
+    let desired = if low_memory {
+        MEMORY_LEVEL_LOW
+    } else {
+        MEMORY_LEVEL_NORMAL
+    };
+    if LAST_WEBVIEW_MEMORY_LEVEL.load(Ordering::Relaxed) == desired {
+        return;
+    }
+
+    #[cfg(windows)]
+    {
+        use webview2_com::Microsoft::Web::WebView2::Win32::{
+            ICoreWebView2_19, COREWEBVIEW2_MEMORY_USAGE_TARGET_LEVEL_LOW,
+            COREWEBVIEW2_MEMORY_USAGE_TARGET_LEVEL_NORMAL,
+        };
+        use windows::core::Interface;
+
+        let level = if low_memory {
+            COREWEBVIEW2_MEMORY_USAGE_TARGET_LEVEL_LOW
+        } else {
+            COREWEBVIEW2_MEMORY_USAGE_TARGET_LEVEL_NORMAL
+        };
+
+        let result = window.with_webview(move |webview| unsafe {
+            if let Ok(core) = webview.controller().CoreWebView2() {
+                if let Ok(core19) = core.cast::<ICoreWebView2_19>() {
+                    let _ = core19.SetMemoryUsageTargetLevel(level);
+                }
+            }
+        });
+        if result.is_ok() {
+            LAST_WEBVIEW_MEMORY_LEVEL.store(desired, Ordering::Relaxed);
+        }
+    }
+
+    #[cfg(not(windows))]
+    {
+        let _ = window;
+        LAST_WEBVIEW_MEMORY_LEVEL.store(desired, Ordering::Relaxed);
+    }
+}
 
 #[derive(Clone, Default, Deserialize, Serialize)]
 #[serde(rename_all = "camelCase", deny_unknown_fields)]
@@ -32,6 +90,7 @@ pub struct DesktopStatus {
 }
 pub fn show_window(app: &tauri::AppHandle, page: Option<&str>) {
     if let Some(window) = app.get_webview_window("main") {
+        set_webview_memory_usage(&window, should_use_low_memory(true));
         let _ = window.show();
         let _ = window.unminimize();
         let _ = window.set_always_on_top(true);
@@ -187,6 +246,8 @@ pub fn setup(app: &mut tauri::App) -> Result<(), Box<dyn std::error::Error>> {
     crate::backup::setup_ticker(app.handle());
     if !hidden {
         show_window(app.handle(), None);
+    } else if let Some(window) = app.get_webview_window("main") {
+        set_webview_memory_usage(&window, should_use_low_memory(false));
     }
     Ok(())
 }
@@ -209,6 +270,9 @@ pub fn window_event(window: &tauri::Window, event: &tauri::WindowEvent) {
                 // Do not intercept closing if hiding fails: the window must remain reachable.
                 if window.hide().is_ok() {
                     api.prevent_close();
+                    if let Some(webview) = window.app_handle().get_webview_window("main") {
+                        set_webview_memory_usage(&webview, should_use_low_memory(false));
+                    }
                     let _ = window.emit("ack-visibility", false);
                     return;
                 }
@@ -219,6 +283,9 @@ pub fn window_event(window: &tauri::Window, event: &tauri::WindowEvent) {
         tauri::WindowEvent::Resized(_) | tauri::WindowEvent::Focused(true) => {
             let visible =
                 window.is_visible().unwrap_or(false) && !window.is_minimized().unwrap_or(false);
+            if let Some(webview) = window.app_handle().get_webview_window("main") {
+                set_webview_memory_usage(&webview, should_use_low_memory(visible));
+            }
             let _ = window.emit("ack-visibility", visible);
         }
         _ => {}
@@ -319,7 +386,9 @@ pub fn save_desktop_preferences(
 
 #[tauri::command]
 pub fn window_minimize(window: tauri::WebviewWindow) -> Result<(), String> {
-    window.minimize().map_err(|e| e.to_string())
+    window.minimize().map_err(|e| e.to_string())?;
+    set_webview_memory_usage(&window, should_use_low_memory(false));
+    Ok(())
 }
 
 #[tauri::command]
@@ -347,6 +416,7 @@ pub fn window_close(
             .unwrap_or(false)
     {
         if window.hide().is_ok() {
+            set_webview_memory_usage(&window, should_use_low_memory(false));
             let _ = window.emit("ack-visibility", false);
             return Ok(());
         }
@@ -417,5 +487,11 @@ mod tests {
     fn hidden_reopen_navigates_to_home() {
         assert_eq!(restore_page_for_hidden_reopen(true), Some("home"));
         assert_eq!(restore_page_for_hidden_reopen(false), None);
+    }
+
+    #[test]
+    fn low_memory_mode_tracks_window_visibility() {
+        assert!(should_use_low_memory(false));
+        assert!(!should_use_low_memory(true));
     }
 }

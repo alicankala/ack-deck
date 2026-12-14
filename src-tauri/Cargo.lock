@@ -4,7 +4,7 @@ version = 4
 
 [[package]]
 name = "ack-deck"
-version = "2.9.1"
+version = "2.9.2"
 dependencies = [
  "base64 0.22.1",
  "default-net",
@@ -24,6 +24,7 @@ dependencies = [
  "tauri-plugin-updater",
  "tauri-winrt-notification",
  "tokio",
+ "webview2-com",
  "windows 0.62.2",
  "windows-sys 0.60.2",
  "zip",
