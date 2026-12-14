@@ -1,5 +1,6 @@
 import { useEffect, useRef, useState, useSyncExternalStore } from "react";
 import { AiActionCard } from "../../shared/AiActionCard";
+import { ConfirmDialog } from "../../shared/ConfirmDialog";
 import type { Mutation } from "../../shared/phone";
 import type { MobileState } from "./store";
 import {
@@ -135,6 +136,7 @@ export function MobileAiChat({ state, online, onSaveMutation, onToggleStudyBlock
   const [previewModel, setPreviewModel] = useState<MobileAiModel>("fast");
 
   const [showHistory, setShowHistory] = useState(false);
+  const [deleteThreadId, setDeleteThreadId] = useState<string | null>(null);
   const [copiedIdx, setCopiedIdx] = useState<number | null>(null);
   const [actionBusy, setActionBusy] = useState(false);
   const [attachment, setAttachment] = useState<MobileAiAttachment | null>(null);
@@ -222,7 +224,12 @@ export function MobileAiChat({ state, online, onSaveMutation, onToggleStudyBlock
 
   function handleDeleteThread(id: string) {
     if (isPreview) return;
-    if (!window.confirm("Bu sohbet silinsin mi?")) return;
+    setDeleteThreadId(id);
+  }
+
+  function executeDeleteThread(id: string) {
+    setDeleteThreadId(null);
+    if (isPreview) return;
     deleteMobileAiThread(id, state);
     onNotice("Sohbet silindi.");
   }
@@ -531,6 +538,23 @@ export function MobileAiChat({ state, online, onSaveMutation, onToggleStudyBlock
           ↑
         </button>
       </form>
+      {(() => {
+        const pendingThread = deleteThreadId
+          ? session.threads.find((t) => t.id === deleteThreadId)
+          : null;
+        return (
+          <ConfirmDialog
+            open={Boolean(deleteThreadId)}
+            title="Sohbeti sil"
+            itemName={pendingThread?.title}
+            description="sohbeti kalıcı olarak silinecek."
+            onConfirm={() => {
+              if (deleteThreadId) executeDeleteThread(deleteThreadId);
+            }}
+            onCancel={() => setDeleteThreadId(null)}
+          />
+        );
+      })()}
     </section>
   );
 }

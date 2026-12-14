@@ -1,7 +1,7 @@
 import { useState, type FormEvent, type MutableRefObject, type ReactNode } from "react";
 import { ExamDialog, formatExamTaskText, parseExamTask } from "../../shared/ExamDialog";
 import { ReminderFields } from "../../shared/ReminderFields";
-import { DeleteConfirmBar } from "../../shared/DeleteConfirmBar";
+import { ConfirmDialog } from "../../shared/ConfirmDialog";
 import { zonedAt } from "../../shared/recurrence";
 import "../../shared/taskEditor.css";
 import type { CloudRecord, Mutation, PhoneTask } from "../../shared/phone";
@@ -256,26 +256,6 @@ export function MobileFormModal({
                 }}
               />
 
-              {editing && confirmDelete && (
-                <DeleteConfirmBar
-                  label="Bu görev silinsin mi?"
-                  busy={busy}
-                  onConfirm={() => {
-                    void onSaveMutation({
-                      mutationId: crypto.randomUUID(),
-                      kind: editing.kind,
-                      id: editing.id,
-                      baseVersion: editing.version,
-                      data: null,
-                      deleted: true,
-                    })
-                      .then(() => onDeleted(editing))
-                      .catch((e) => onError(e.message));
-                  }}
-                  onCancel={() => setConfirmDelete(false)}
-                />
-              )}
-
               <div className={`ack-task-actions${editing ? " has-delete" : ""}`}>
                 <button
                   type="button"
@@ -292,7 +272,7 @@ export function MobileFormModal({
                 >
                   Kaydet
                 </button>
-                {editing && !confirmDelete && (
+                {editing && (
                   <button
                     type="button"
                     className="ack-task-btn ack-task-btn-danger"
@@ -334,6 +314,28 @@ export function MobileFormModal({
           )}
         </form>
       </div>
+      <ConfirmDialog
+        open={Boolean(editing && confirmDelete)}
+        title="Görevi sil"
+        itemName={title.trim() || undefined}
+        description="silinecek."
+        busy={busy}
+        onConfirm={() => {
+          if (!editing) return;
+          setConfirmDelete(false);
+          void onSaveMutation({
+            mutationId: crypto.randomUUID(),
+            kind: editing.kind,
+            id: editing.id,
+            baseVersion: editing.version,
+            data: null,
+            deleted: true,
+          })
+            .then(() => onDeleted(editing))
+            .catch((e) => onError(e.message));
+        }}
+        onCancel={() => setConfirmDelete(false)}
+      />
     </section>
   );
 }

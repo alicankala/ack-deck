@@ -1,6 +1,6 @@
 import { useState } from "react";
 import { ActionMenu } from "./ActionMenu";
-import { DeleteConfirmBar } from "../../shared/DeleteConfirmBar";
+import { ConfirmDialog } from "../../shared/ConfirmDialog";
 import { cleanTaskTitle, formatShortTaskDate, formatTaskReminderBadge } from "../../shared/taskReminders";
 import { Icon } from "./Icon";
 import { TaskEditorDialog } from "./TaskEditorDialog";
@@ -243,14 +243,6 @@ export function DashboardTasksCard({
                         {task.snoozedUntil && " · Ertelendi"}
                       </small>
                     </div>
-
-                    {deleteId === task.id && (
-                      <DeleteConfirmBar
-                        label="Bu görev silinsin mi?"
-                        onConfirm={() => handleDelete(task)}
-                        onCancel={() => setDeleteId(null)}
-                      />
-                    )}
                   </div>
 
                   {task.reminder && (
@@ -312,6 +304,21 @@ export function DashboardTasksCard({
           {todayStudyBlocks.length > 0 && ` · Bugün ${todayAttendedLessonsCount}/${todayStudyBlocks.length} ders işlendi`}
         </span>
       </div>
+      {(() => {
+        const pendingTask = deleteId ? tasks.find((t) => t.id === deleteId) : null;
+        return (
+          <ConfirmDialog
+            open={Boolean(pendingTask)}
+            title="Görevi sil"
+            itemName={pendingTask ? cleanTaskTitle(pendingTask.text) : undefined}
+            description="silinecek. İstediğinde Son Silinenler'den geri alabilirsin."
+            onConfirm={() => {
+              if (pendingTask) handleDelete(pendingTask);
+            }}
+            onCancel={() => setDeleteId(null)}
+          />
+        );
+      })()}
     </section>
   );
 }

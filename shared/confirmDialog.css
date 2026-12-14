@@ -1,0 +1,218 @@
+/* Shared centered confirmation modal dialog */
+dialog.ack-confirm-dialog {
+  margin: auto;
+  padding: 0;
+  width: min(390px, calc(100vw - 32px));
+  max-width: calc(100vw - 32px);
+  border-radius: 16px;
+  border: 1px solid var(--app-border-strong, rgba(255, 255, 255, 0.14));
+  background: var(--app-surface, #131922);
+  color: var(--app-text, #f8fafc);
+  box-shadow: 0 24px 60px -12px rgba(0, 0, 0, 0.65);
+  overflow: visible;
+  text-decoration: none;
+  font-family: inherit;
+}
+
+dialog.ack-confirm-dialog:modal {
+  overscroll-behavior: contain;
+}
+
+dialog.ack-confirm-dialog[open] {
+  animation: ackConfirmPop 140ms cubic-bezier(0.16, 1, 0.3, 1);
+}
+
+dialog.ack-confirm-dialog::backdrop {
+  background: rgba(4, 7, 12, 0.62);
+  backdrop-filter: blur(4px);
+  overflow: hidden;
+  overscroll-behavior: contain;
+}
+
+@keyframes ackConfirmPop {
+  from {
+    opacity: 0;
+    transform: scale(0.96) translateY(4px);
+  }
+  to {
+    opacity: 1;
+    transform: scale(1) translateY(0);
+  }
+}
+
+.ack-confirm-dialog-inner {
+  padding: 1.25rem;
+  display: flex;
+  flex-direction: column;
+  gap: 1.15rem;
+  text-align: left;
+  text-decoration: none;
+}
+
+.ack-confirm-dialog-head {
+  display: flex;
+  align-items: flex-start;
+  gap: 0.85rem;
+}
+
+.ack-confirm-dialog-icon {
+  width: 36px;
+  height: 36px;
+  border-radius: 10px;
+  flex-shrink: 0;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  background: rgba(239, 68, 68, 0.12);
+  color: var(--app-danger, #f87171);
+}
+
+.ack-confirm-dialog-copy {
+  min-width: 0;
+  flex: 1;
+}
+
+dialog.ack-confirm-dialog .ack-confirm-dialog-title {
+  margin: 0;
+  font-size: 0.96rem;
+  font-weight: 650;
+  line-height: 1.35;
+  letter-spacing: -0.01em;
+  flex: none;
+  color: var(--app-text, #f8fafc);
+  text-decoration: none;
+}
+
+dialog.ack-confirm-dialog .ack-confirm-dialog-desc {
+  margin: 0.35rem 0 0;
+  font-size: 0.83rem;
+  line-height: 1.5;
+  color: var(--app-text-muted, var(--app-muted, #94a3b8));
+  overflow-wrap: anywhere;
+  text-decoration: none;
+}
+
+dialog.ack-confirm-dialog .ack-confirm-dialog-item {
+  color: var(--app-text, #f8fafc);
+  font-weight: 600;
+}
+
+.ack-confirm-dialog-actions {
+  display: flex;
+  align-items: center;
+  justify-content: flex-end;
+  gap: 0.5rem;
+}
+
+dialog.ack-confirm-dialog .ack-confirm-dialog-cancel,
+dialog.ack-confirm-dialog .ack-confirm-dialog-submit {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-height: 36px;
+  padding: 0.45rem 0.95rem;
+  border-radius: 9px;
+  font-size: 0.82rem;
+  font-weight: 600;
+  line-height: 1.1;
+  cursor: pointer;
+  white-space: nowrap;
+  transition: background 0.14s ease, border-color 0.14s ease, opacity 0.14s ease, transform 0.12s ease;
+}
+
+dialog.ack-confirm-dialog .ack-confirm-dialog-cancel {
+  background: rgba(255, 255, 255, 0.05);
+  border: 1px solid var(--app-border-strong, rgba(255, 255, 255, 0.14));
+  color: var(--app-text, #f8fafc);
+}
+
+dialog.ack-confirm-dialog .ack-confirm-dialog-cancel:hover:not(:disabled),
+dialog.ack-confirm-dialog .ack-confirm-dialog-cancel:active:not(:disabled) {
+  background: rgba(255, 255, 255, 0.1);
+}
+
+dialog.ack-confirm-dialog .ack-confirm-dialog-submit {
+  background: #dc2626;
+  border: 1px solid #dc2626;
+  color: #ffffff;
+}
+
+dialog.ack-confirm-dialog .ack-confirm-dialog-submit:hover:not(:disabled),
+dialog.ack-confirm-dialog .ack-confirm-dialog-submit:active:not(:disabled) {
+  background: #ef4444;
+  border-color: #ef4444;
+}
+
+dialog.ack-confirm-dialog .ack-confirm-dialog-cancel:focus-visible,
+dialog.ack-confirm-dialog .ack-confirm-dialog-submit:focus-visible {
+  outline: 2px solid var(--app-accent, #38bdf8);
+  outline-offset: 2px;
+}
+
+dialog.ack-confirm-dialog .ack-confirm-dialog-cancel:disabled,
+dialog.ack-confirm-dialog .ack-confirm-dialog-submit:disabled {
+  opacity: 0.5;
+  cursor: default;
+}
+
+:root[data-theme="light"] dialog.ack-confirm-dialog {
+  background: var(--app-surface, #ffffff);
+  border-color: var(--app-border-strong, rgba(15, 23, 42, 0.16));
+  color: var(--app-text, #0f172a);
+  box-shadow: 0 24px 55px -12px rgba(15, 23, 42, 0.24);
+}
+
+:root[data-theme="light"] dialog.ack-confirm-dialog::backdrop {
+  background: rgba(15, 23, 42, 0.35);
+}
+
+:root[data-theme="light"] dialog.ack-confirm-dialog .ack-confirm-dialog-icon {
+  background: rgba(220, 38, 38, 0.09);
+  color: #dc2626;
+}
+
+:root[data-theme="light"] dialog.ack-confirm-dialog .ack-confirm-dialog-title,
+:root[data-theme="light"] dialog.ack-confirm-dialog .ack-confirm-dialog-item {
+  color: var(--app-text, #0f172a);
+}
+
+:root[data-theme="light"] dialog.ack-confirm-dialog .ack-confirm-dialog-desc {
+  color: var(--app-text-muted, var(--app-muted, #64748b));
+}
+
+:root[data-theme="light"] dialog.ack-confirm-dialog .ack-confirm-dialog-cancel {
+  background: var(--app-surface-elevated, #f8fafc);
+  border-color: var(--app-border-strong, rgba(15, 23, 42, 0.16));
+  color: var(--app-text, #0f172a);
+}
+
+:root[data-theme="light"] dialog.ack-confirm-dialog .ack-confirm-dialog-cancel:hover:not(:disabled),
+:root[data-theme="light"] dialog.ack-confirm-dialog .ack-confirm-dialog-cancel:active:not(:disabled) {
+  background: var(--app-hover, #f1f5f9);
+}
+
+:root[data-theme="light"] dialog.ack-confirm-dialog .ack-confirm-dialog-submit:hover:not(:disabled),
+:root[data-theme="light"] dialog.ack-confirm-dialog .ack-confirm-dialog-submit:active:not(:disabled) {
+  background: #b91c1c;
+  border-color: #b91c1c;
+}
+
+@media (max-width: 640px) {
+  dialog.ack-confirm-dialog {
+    width: min(370px, calc(100vw - 28px));
+    max-width: calc(100vw - 28px);
+    border-radius: 18px;
+  }
+
+  .ack-confirm-dialog-inner {
+    padding: 1.15rem;
+    gap: 1.1rem;
+  }
+
+  dialog.ack-confirm-dialog .ack-confirm-dialog-cancel,
+  dialog.ack-confirm-dialog .ack-confirm-dialog-submit {
+    min-height: 42px;
+    padding: 0.55rem 1.05rem;
+    font-size: 0.88rem;
+  }
+}

@@ -1,5 +1,5 @@
 import { ActionMenu } from "./ActionMenu";
-import { DeleteConfirmBar } from "../../shared/DeleteConfirmBar";
+import { ConfirmDialog } from "../../shared/ConfirmDialog";
 import { TaskEditorDialog } from "./TaskEditorDialog";
 import { ExamDialog } from "../../shared/ExamDialog";
 import { cleanTaskTitle, formatShortTaskDate, formatTaskReminderBadge } from "../../shared/taskReminders";
@@ -352,22 +352,6 @@ export function Tasks({
                       {task.snoozedUntil && " · Ertelendi"}
                     </small>
                   </div>
-                  {deleteId === task.id && (
-                    <DeleteConfirmBar
-                      label="Bu görev silinsin mi?"
-                      onConfirm={() => {
-                        const res = deleteTaskRecord(task);
-                        if (res.ok) {
-                          setTasks(res.next);
-                          setError("");
-                          setDeleteId(null);
-                        } else {
-                          setError(res.error);
-                        }
-                      }}
-                      onCancel={() => setDeleteId(null)}
-                    />
-                  )}
                 </div>
                 {task.reminder && (() => {
                   const reminderBadge = formatTaskReminderBadge(task);
@@ -511,6 +495,29 @@ export function Tasks({
           onClose={() => setShowProgramsModal(false)}
         />
       )}
+      {(() => {
+        const pendingTask = deleteId ? tasks.find((t) => t.id === deleteId) : null;
+        return (
+          <ConfirmDialog
+            open={Boolean(pendingTask)}
+            title="Görevi sil"
+            itemName={pendingTask ? cleanTaskTitle(pendingTask.text) : undefined}
+            description="silinecek. İstediğinde Son Silinenler'den geri alabilirsin."
+            onConfirm={() => {
+              if (!pendingTask) return;
+              const res = deleteTaskRecord(pendingTask);
+              if (res.ok) {
+                setTasks(res.next);
+                setError("");
+                setDeleteId(null);
+              } else {
+                setError(res.error);
+              }
+            }}
+            onCancel={() => setDeleteId(null)}
+          />
+        );
+      })()}
     </section>
   );
 }

@@ -1,5 +1,5 @@
 import { MediaMetadata, SeasonScores } from "../../shared/MediaEditorPanels";
-import { useState, type FormEvent } from "react";
+import { type FormEvent } from "react";
 import {
   localMediaDate,
   MEDIA_TYPE_ICONS,
@@ -42,8 +42,6 @@ export function MobileMediaFormModal({
     triggerImmediateLookup,
     applyCandidate,
   } = form;
-
-  const [confirmDelete, setConfirmDelete] = useState(false);
 
   const todayKey = localMediaDate();
   const isDropped = Boolean(editor.droppedAt);
@@ -404,28 +402,6 @@ export function MobileMediaFormModal({
             />
           </label>
 
-          {isEditingExisting && confirmDelete && (
-            <div className="ack-media-delete-confirm" role="alert">
-              <span>Bu kayıt silinsin mi?</span>
-              <div className="ack-media-delete-confirm-btns">
-                <button
-                  type="button"
-                  className="ack-task-btn ack-task-btn-secondary"
-                  onClick={() => setConfirmDelete(false)}
-                >
-                  Vazgeç
-                </button>
-                <button
-                  type="button"
-                  className="ack-task-btn ack-task-btn-danger"
-                  onClick={() => onDelete(editor.id)}
-                >
-                  Sil
-                </button>
-              </div>
-            </div>
-          )}
-
           <div className={`ack-task-actions${isEditingExisting ? " has-delete" : ""}`}>
             <button type="button" className="ack-task-btn ack-task-btn-secondary" onClick={onClose}>
               Vazgeç
@@ -433,11 +409,11 @@ export function MobileMediaFormModal({
             <button type="submit" disabled={form.matchingImdb} className="ack-task-btn ack-task-btn-primary">
               Kaydet
             </button>
-            {isEditingExisting && !confirmDelete && (
+            {isEditingExisting && (
               <button
                 type="button"
                 className="ack-task-btn ack-task-btn-danger"
-                onClick={() => setConfirmDelete(true)}
+                onClick={() => onDelete(editor.id)}
               >
                 Kaydı Sil
               </button>

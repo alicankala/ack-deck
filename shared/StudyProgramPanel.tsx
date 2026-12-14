@@ -1,4 +1,5 @@
 import { useEffect, useId, useRef, useState } from "react";
+import { ConfirmDialog } from "./ConfirmDialog";
 import {
   newStudyProgram,
   newStudySession,
@@ -239,33 +240,6 @@ export function StudyPrograms({
                   </div>
                 </div>
 
-                {deleteConfirmId === p.id && (
-                  <div className="sp-delete-confirm" role="alert">
-                    <span>&ldquo;{p.name}&rdquo; silinsin mi?</span>
-                    <div className="sp-delete-confirm-actions">
-                      <button
-                        type="button"
-                        className="sp-btn-danger"
-                        disabled={disabled || busy}
-                        onClick={() => {
-                          setDeleteConfirmId(null);
-                          void action(() => onDelete(p.id));
-                        }}
-                      >
-                        Evet, Sil
-                      </button>
-                      <button
-                        type="button"
-                        className="sp-btn-ghost"
-                        disabled={disabled || busy}
-                        onClick={() => setDeleteConfirmId(null)}
-                      >
-                        Vazgeç
-                      </button>
-                    </div>
-                  </div>
-                )}
-
                 {!isGrid ? (
                   <div className="sp-session-list" aria-label={`${p.name} dersleri`}>
                     {sortedSessions.map((s) => {
@@ -360,6 +334,24 @@ export function StudyPrograms({
           }
         />
       )}
+      {(() => {
+        const pendingProgram = deleteConfirmId ? programs.find((p) => p.id === deleteConfirmId) : null;
+        return (
+          <ConfirmDialog
+            open={Boolean(pendingProgram)}
+            title="Ders programını sil"
+            itemName={pendingProgram?.name}
+            description="programı ve tüm çalışma blokları silinecek."
+            busy={busy || disabled}
+            onConfirm={() => {
+              if (!pendingProgram) return;
+              setDeleteConfirmId(null);
+              void action(() => onDelete(pendingProgram.id));
+            }}
+            onCancel={() => setDeleteConfirmId(null)}
+          />
+        );
+      })()}
     </section>
   );
 }
@@ -750,24 +742,6 @@ function StudyProgramDialog({
               {error || validation}
             </p>
           )}
-          {confirmDelete && (
-            <div className="sp-delete-confirm" role="alert">
-              <span>Bu program ve çalışma blokları silinsin mi?</span>
-              <div className="sp-delete-confirm-actions">
-                <button type="button" className="sp-btn-danger" disabled={busy} onClick={onDelete}>
-                  Evet, Sil
-                </button>
-                <button
-                  type="button"
-                  className="sp-btn-ghost"
-                  disabled={busy}
-                  onClick={() => setConfirmDelete(false)}
-                >
-                  Vazgeç
-                </button>
-              </div>
-            </div>
-          )}
         </div>
 
         <footer className="sp-dialog-footer">
@@ -789,6 +763,18 @@ function StudyProgramDialog({
           </button>
         </footer>
       </form>
+      <ConfirmDialog
+        open={confirmDelete}
+        title="Ders programını sil"
+        itemName={value.name.trim() || undefined}
+        description="programı ve tüm çalışma blokları silinecek."
+        busy={busy}
+        onConfirm={() => {
+          setConfirmDelete(false);
+          onDelete?.();
+        }}
+        onCancel={() => setConfirmDelete(false)}
+      />
     </dialog>
   );
 }

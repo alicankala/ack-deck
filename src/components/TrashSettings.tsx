@@ -1,5 +1,5 @@
 import { useEffect, useState } from "react";
-import { DeleteConfirmBar } from "../../shared/DeleteConfirmBar";
+import { ConfirmDialog } from "../../shared/ConfirmDialog";
 import {
   loadTrash,
   restoreTrash,
@@ -103,30 +103,16 @@ export function TrashSettings() {
                     Geri Getir
                   </button>
 
-                  {confirmId !== t.id && (
-                    <button
-                      type="button"
-                      className="button button-secondary"
-                      style={{ fontSize: "0.78rem", padding: "0.35rem 0.65rem", color: "#f87171" }}
-                      onClick={() => setConfirmId(t.id)}
-                    >
-                      Kalıcı Sil
-                    </button>
-                  )}
+                  <button
+                    type="button"
+                    className="button button-secondary"
+                    style={{ fontSize: "0.78rem", padding: "0.35rem 0.65rem", color: "#f87171" }}
+                    onClick={() => setConfirmId(t.id)}
+                  >
+                    Kalıcı Sil
+                  </button>
                 </div>
               </div>
-
-              {confirmId === t.id && (
-                <DeleteConfirmBar
-                  label="Bu kayıt kalıcı olarak silinsin mi?"
-                  confirmLabel="Kalıcı Sil"
-                  onConfirm={() => {
-                    if (!removeTrash(t.id)) setError("Kayıt silinemedi.");
-                    setConfirmId(null);
-                  }}
-                  onCancel={() => setConfirmId(null)}
-                />
-              )}
             </div>
           );
         })}
@@ -138,6 +124,31 @@ export function TrashSettings() {
           </p>
         )
       )}
+      {(() => {
+        const pendingItem = confirmId ? loaded.entries.find((t) => t.id === confirmId) : null;
+        const pendingTitle = pendingItem
+          ? "text" in pendingItem.record
+            ? pendingItem.record.text
+            : "title" in pendingItem.record
+              ? pendingItem.record.title
+              : pendingItem.record.name
+          : undefined;
+        return (
+          <ConfirmDialog
+            open={Boolean(pendingItem)}
+            title="Kalıcı olarak sil"
+            itemName={pendingTitle}
+            description="kalıcı olarak silinecek. Bu işlem geri alınamaz."
+            confirmLabel="Kalıcı Sil"
+            onConfirm={() => {
+              if (!pendingItem) return;
+              if (!removeTrash(pendingItem.id)) setError("Kayıt silinemedi.");
+              setConfirmId(null);
+            }}
+            onCancel={() => setConfirmId(null)}
+          />
+        );
+      })()}
     </section>
   );
 }

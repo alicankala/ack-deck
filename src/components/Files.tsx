@@ -4,6 +4,7 @@ import { invoke } from "@tauri-apps/api/core";
 import { loadFiles, saveFiles, type FileEntry, type FileKind, type FileMetadata, type FileStatus } from "../fileStore";
 import { Icon } from "./Icon";
 import { recordRecent } from "../recentStore";
+import { ConfirmDialog } from "../../shared/ConfirmDialog";
 
 const dateFormatter = new Intl.DateTimeFormat("tr-TR", { day: "numeric", month: "short", year: "numeric", hour: "2-digit", minute: "2-digit" });
 const safeErrors = new Set([
@@ -172,10 +173,26 @@ export function Files({ initialId }: { initialId?: string }) {
           <div className="file-metadata"><span>{entry.kind === "folder" ? "Klasör" : entry.extension ? entry.extension.toLocaleUpperCase("tr-TR") + " dosyası" : "Dosya"}</span>{entry.sizeBytes !== null && <span>{sizeLabel(entry.sizeBytes)}</span>}<span>Son değiştirme: {entry.modifiedAt !== null ? dateFormatter.format(entry.modifiedAt) : "Alınamadı"}</span></div>
           <div className="file-actions"><button type="button" onClick={() => access(entry, "open")} disabled={busy}>Aç</button><button type="button" onClick={() => access(entry, "reveal")} disabled={busy}>Explorer'da Göster</button><button type="button" onClick={() => copyPath(entry)}>Yolu Kopyala</button><button type="button" onClick={() => { setEditor({ id: entry.id, name: entry.name }); setRemoveId(null); }} disabled={locked || busy}>Adı Düzenle</button><button className="file-remove" type="button" onClick={() => { setRemoveId(entry.id); setEditor(null); }} disabled={locked || busy}>Listeden Kaldır</button></div>
           {editor?.id === entry.id && <form className="file-name-editor" onSubmit={rename}><label htmlFor={"file-name-" + entry.id}>ACKDeck'te görünen ad</label><input id={"file-name-" + entry.id} autoFocus value={editor.name} onChange={(event) => setEditor({ ...editor, name: event.target.value })} maxLength={160} required /><div><button className="button button-primary" type="submit" disabled={!editor.name.trim()}>Kaydet</button><button className="button button-secondary" type="button" onClick={() => setEditor(null)}>Vazgeç</button></div></form>}
-          {removeId === entry.id && <div className="file-remove-confirm" role="group" aria-label="Listeden kaldırma onayı"><span>Yalnızca ACKDeck kısayolu kaldırılsın mı?</span><button type="button" onClick={() => remove(entry.id)}>Evet, kaldır</button><button type="button" onClick={() => setRemoveId(null)}>Vazgeç</button></div>}
         </article>;
       })}
       {!visible.length && <div className="files-empty surface"><Icon name="files" size={30} /><h2>{search ? "Eşleşen öğe bulunamadı" : "Henüz dosya veya klasör eklenmedi"}</h2><p>{search ? "Farklı bir ad veya yol deneyin." : "Dosya Ekle veya Klasör Ekle ile ilk kısayolunu oluştur."}</p></div>}
     </div>
+    {(() => {
+      const pendingEntry = removeId ? entries.find((e) => e.id === removeId) : null;
+      return (
+        <ConfirmDialog
+          open={Boolean(pendingEntry)}
+          title="Kısayolu kaldır"
+          itemName={pendingEntry?.name}
+          description="yalnızca ACKDeck listesinden kaldırılacak. Bilgisayarındaki gerçek dosya veya klasör silinmez."
+          confirmLabel="Listeden Kaldır"
+          busy={busy}
+          onConfirm={() => {
+            if (pendingEntry) remove(pendingEntry.id);
+          }}
+          onCancel={() => setRemoveId(null)}
+        />
+      );
+    })()}
   </div>;
 }

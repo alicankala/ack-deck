@@ -1,7 +1,7 @@
 import { useState } from "react";
 import { hapticSuccess, hapticLight } from "./haptics";
 import { ActionMenu } from "../../src/components/ActionMenu";
-import { DeleteConfirmBar } from "../../shared/DeleteConfirmBar";
+import { ConfirmDialog } from "../../shared/ConfirmDialog";
 import { ExamDialog, formatExamTaskText } from "../../shared/ExamDialog";
 import { StudyProgramsModal } from "../../shared/StudyProgramPanel";
 import {
@@ -285,17 +285,6 @@ export function MobileTasksCard({
                         </span>
                       )}
                     </div>
-                    {deleteId === row.id && (
-                      <DeleteConfirmBar
-                        label="Bu görev silinsin mi?"
-                        busy={busy}
-                        onConfirm={() => {
-                          setDeleteId(null);
-                          onDeleteTask(row);
-                        }}
-                        onCancel={() => setDeleteId(null)}
-                      />
-                    )}
                   </div>
                   <ActionMenu label={task.text + " işlemleri"}>
                     {Boolean(task.recurrence && !task.completed) && (
@@ -401,6 +390,25 @@ export function MobileTasksCard({
           onClose={() => setShowProgramsModal(false)}
         />
       )}
+      {(() => {
+        const pendingRow = deleteId ? tasks.find((r) => r.id === deleteId) : null;
+        const pendingTask = pendingRow ? (pendingRow.data as PhoneTask) : null;
+        return (
+          <ConfirmDialog
+            open={Boolean(pendingRow)}
+            title="Görevi sil"
+            itemName={pendingTask ? cleanTaskTitle(pendingTask.text) : undefined}
+            description="silinecek."
+            busy={busy}
+            onConfirm={() => {
+              if (!pendingRow) return;
+              setDeleteId(null);
+              onDeleteTask(pendingRow);
+            }}
+            onCancel={() => setDeleteId(null)}
+          />
+        );
+      })()}
     </section>
   );
 }

@@ -1,5 +1,5 @@
 import { useState } from "react";
-import { DeleteConfirmBar } from "../../shared/DeleteConfirmBar";
+import { ConfirmDialog } from "../../shared/ConfirmDialog";
 import { SubscriptionLogo } from "../../shared/SubscriptionLogo";
 import { ActionMenu } from "../../src/components/ActionMenu";
 import { MobileWeek } from "./ProductViews";
@@ -247,18 +247,6 @@ export function MobileSubscriptionsView({
                       </span>
                     )}
                   </button>
-
-                  {deleteId === row.id && (
-                    <DeleteConfirmBar
-                      label="Bu abonelik kaydı silinsin mi?"
-                      busy={busy}
-                      onConfirm={() => {
-                        setDeleteId(null);
-                        onDeleteSubscription(row);
-                      }}
-                      onCancel={() => setDeleteId(null)}
-                    />
-                  )}
                 </article>
               );
             })}
@@ -298,6 +286,25 @@ export function MobileSubscriptionsView({
               )}
             </div>
           )}
+      {(() => {
+        const pendingRow = deleteId ? allSubRows.find((r) => r.id === deleteId) : null;
+        const pendingSub = pendingRow ? (pendingRow.data as Subscription) : null;
+        return (
+          <ConfirmDialog
+            open={Boolean(pendingRow)}
+            title="Aboneliği sil"
+            itemName={pendingSub?.name}
+            description="abonelik kaydı silinecek."
+            busy={busy}
+            onConfirm={() => {
+              if (!pendingRow) return;
+              setDeleteId(null);
+              onDeleteSubscription(pendingRow);
+            }}
+            onCancel={() => setDeleteId(null)}
+          />
+        );
+      })()}
     </section>
   );
 }

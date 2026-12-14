@@ -1,5 +1,5 @@
 import { ActionMenu } from "./ActionMenu";
-import { DeleteConfirmBar } from "../../shared/DeleteConfirmBar";
+import { ConfirmDialog } from "../../shared/ConfirmDialog";
 import { offerUndo } from "../recordUndo";
 import { useEffect, useMemo, useRef, useState } from "react";
 import { loadNotes, saveNotes, type Note } from "../notesStore";
@@ -412,14 +412,6 @@ export function Notes({ initialId, createNew = false }: { initialId?: string; cr
                         </ActionMenu>
                       </div>
                     </div>
-
-                    {confirmDeleteId === note.id && (
-                      <DeleteConfirmBar
-                        label="Bu not silinsin mi?"
-                        onConfirm={() => removeNoteById(note.id)}
-                        onCancel={() => setConfirmDeleteId(null)}
-                      />
-                    )}
                   </div>
                 );
               })
@@ -538,6 +530,21 @@ export function Notes({ initialId, createNew = false }: { initialId?: string; cr
           )}
         </section>
       </div>
+      {(() => {
+        const pendingNote = confirmDeleteId ? notes.find((n) => n.id === confirmDeleteId) : null;
+        return (
+          <ConfirmDialog
+            open={Boolean(pendingNote)}
+            title="Notu sil"
+            itemName={pendingNote ? (pendingNote.title || "Başlıksız not") : undefined}
+            description="silinecek. İstediğinde Son Silinenler'den geri alabilirsin."
+            onConfirm={() => {
+              if (pendingNote) removeNoteById(pendingNote.id);
+            }}
+            onCancel={() => setConfirmDeleteId(null)}
+          />
+        );
+      })()}
     </div>
   );
 }

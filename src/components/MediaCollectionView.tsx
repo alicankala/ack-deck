@@ -1,7 +1,7 @@
 import { MovieSeriesDialog, SeriesAction, SeriesCount, type SeriesSelection } from "../../shared/MovieSeriesDialog";
 import { useEffect, useState } from "react";
 import { createPortal } from "react-dom";
-import { DeleteConfirmBar } from "../../shared/DeleteConfirmBar";
+import { ConfirmDialog } from "../../shared/ConfirmDialog";
 import {
   effectiveMediaRating,
   formatMovieRuntime,
@@ -269,14 +269,6 @@ export function MediaCollectionView({
             ···
           </button>
         </div>
-
-        {deleteId === item.id && (
-          <DeleteConfirmBar
-            label="Bu kayıt silinsin mi?"
-            onConfirm={() => onConfirmDelete(item.id)}
-            onCancel={() => onAskDelete(null)}
-          />
-        )}
       </article>
     );
   };
@@ -478,6 +470,21 @@ export function MediaCollectionView({
         </div>,
         document.body
       )}
+      {(() => {
+        const pendingMedia = deleteId ? items.find((m) => m.id === deleteId) : null;
+        return (
+          <ConfirmDialog
+            open={Boolean(pendingMedia)}
+            title="Koleksiyon kaydını sil"
+            itemName={pendingMedia?.title}
+            description="koleksiyonundan silinecek. İstediğinde Son Silinenler'den geri alabilirsin."
+            onConfirm={() => {
+              if (pendingMedia) onConfirmDelete(pendingMedia.id);
+            }}
+            onCancel={() => onAskDelete(null)}
+          />
+        );
+      })()}
     </div>
   );
 }

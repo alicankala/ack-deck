@@ -1,5 +1,6 @@
 import { useEffect, useMemo, useRef, useState } from "react";
 import { openUrl } from "@tauri-apps/plugin-opener";
+import { ConfirmDialog } from "../../shared/ConfirmDialog";
 import { saveInboxIndex } from "../productIntelligence";
 import { recordActivity } from "../activityStore";
 import { downloadPhoneFile, phoneRequest } from "../phoneClient";
@@ -115,6 +116,11 @@ export function PhoneInbox({
   const [copiedId, setCopiedId] = useState<string | null>(null);
   const [preview, setPreview] = useState<InboxItem | null>(null);
   const [highlightedId, setHighlightedId] = useState<string | null>(null);
+  const [confirmState, setConfirmState] = useState<
+    | { kind: "single"; item: InboxItem }
+    | { kind: "clear-handled"; count: number }
+    | null
+  >(null);
 
   const operation = useRef(false);
   const hasUserSelectedTab = useRef(false);
@@ -264,16 +270,16 @@ export function PhoneInbox({
     });
   }
 
-  async function clearHandledItems() {
+  function clearHandledItems() {
     const handledList = items.filter(i => !!i.handled);
     if (!handledList.length) return;
-    if (
-      !window.confirm(
-        `${handledList.length} işlenmiş kayıt buluttan kalıcı olarak silinsin mi? Notlara veya görevlere eklenmiş veriler silinmez.`,
-      )
-    ) {
-      return;
-    }
+    setConfirmState({ kind: "clear-handled", count: handledList.length });
+  }
+
+  async function executeClearHandledItems() {
+    const handledList = items.filter(i => !!i.handled);
+    setConfirmState(null);
+    if (!handledList.length) return;
     await action(async () => {
       const deletedIds = new Set<string>();
       for (const item of handledList) {
@@ -301,8 +307,12 @@ export function PhoneInbox({
     });
   }
 
-  async function deleteInboxItem(item: InboxItem) {
-    if (!window.confirm("Bu gelen buluttan silinsin mi? Notlara veya görevlere eklenmiş kayıtlar silinmez.")) return;
+  function deleteInboxItem(item: InboxItem) {
+    setConfirmState({ kind: "single", item });
+  }
+
+  async function executeDeleteInboxItem(item: InboxItem) {
+    setConfirmState(null);
     await action(async () => {
       await phoneRequest("delete_inbox", { id: item.id });
       setItems(rows => {
@@ -573,6 +583,31 @@ export function PhoneInbox({
           })}
         </div>
       )}
+      <ConfirmDialog
+        open={Boolean(confirmState)}
+        title={confirmState?.kind === "clear-handled" ? "İşlenmiş kayıtları temizle" : "Gelen kaydı sil"}
+        itemName={
+          confirmState?.kind === "single"
+            ? (confirmState.item.title || confirmState.item.content || getInboxTypeLabel(confirmState.item)).slice(0, 80)
+            : undefined
+        }
+        description={
+          confirmState?.kind === "clear-handled"
+            ? `${confirmState.count} işlenmiş kayıt buluttan kalıcı olarak silinecek. Notlara veya görevlere eklenmiş veriler silinmez.`
+            : "buluttan silinecek. Notlara veya görevlere eklenmiş kayıtlar silinmez."
+        }
+        confirmLabel={confirmState?.kind === "clear-handled" ? "Tümünü Sil" : "Sil"}
+        busy={busy}
+        onConfirm={() => {
+          if (!confirmState) return;
+          if (confirmState.kind === "clear-handled") {
+            void executeClearHandledItems();
+          } else {
+            void executeDeleteInboxItem(confirmState.item);
+          }
+        }}
+        onCancel={() => setConfirmState(null)}
+      />
     </section>
   );
 }

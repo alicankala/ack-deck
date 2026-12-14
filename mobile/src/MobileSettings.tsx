@@ -1,5 +1,6 @@
 import { useEffect, useState, type FormEvent } from "react";
 import { Icon } from "./Icon";
+import { ConfirmDialog } from "../../shared/ConfirmDialog";
 import {
   loadPrayerConfig,
   savePrayerConfig,
@@ -56,6 +57,7 @@ export function MobileSettings({
   const [isSavingPin, setIsSavingPin] = useState(false);
   const [pushBusy, setPushBusy] = useState(false);
   const [bioSupported, setBioSupported] = useState(false);
+  const [settingsConfirm, setSettingsConfirm] = useState<"disable-lock" | "disconnect" | null>(null);
 
   useEffect(() => {
     void isBiometricsAvailable().then(setBioSupported);
@@ -125,10 +127,32 @@ export function MobileSettings({
   }
 
   function handleDisableSecurity() {
-    if (confirm("Uygulama kilidini ve şifreyi kaldırmak istediğinize emin misiniz?")) {
+    setSettingsConfirm("disable-lock");
+  }
+
+  function executeDisableSecurity() {
+    setSettingsConfirm(null);
+    disableSecurity();
+    onNotice("Uygulama kilidi kaldırıldı.");
+  }
+
+  function executeDisconnect() {
+    setSettingsConfirm(null);
+    void (async () => {
+      try {
+        const me = await api<{ id: string }>(state, "me");
+        await api(state, "revoke", json({ deviceId: me.id }));
+      } catch {
+        // Token zaten geçersiz (401) veya çevrimdışıysa da yerel oturum sıfırlanır.
+      }
+      try {
+        const registration = await navigator.serviceWorker?.getRegistration?.();
+        await (await registration?.pushManager?.getSubscription())?.unsubscribe();
+      } catch {}
       disableSecurity();
-      onNotice("Uygulama kilidi kaldırıldı.");
-    }
+      resetFailedAttempts();
+      await commit(emptyState());
+    })().catch(e => onError(e instanceof Error ? e.message : "Bağlantı kesilemedi."));
   }
 
   useEffect(() => {
@@ -545,33 +569,30 @@ export function MobileSettings({
             type="button"
             className="disconnect-button"
             disabled={busy}
-            onClick={() => {
-              const msg = state.queue.length
-                ? `Henüz eşitlenmemiş ${state.queue.length} değişiklik var. Yine de bu telefonun bağlantısı kesilsin mi?`
-                : "Bu telefonun masaüstüyle bağlantısı kesilsin mi?";
-              if (confirm(msg)) {
-                void (async () => {
-                  try {
-                    const me = await api<{ id: string }>(state, "me");
-                    await api(state, "revoke", json({ deviceId: me.id }));
-                  } catch {
-                    // Token zaten geçersiz (401) veya çevrimdışıysa da yerel oturum sıfırlanır.
-                  }
-                  try {
-                    const registration = await navigator.serviceWorker?.getRegistration?.();
-                    await (await registration?.pushManager?.getSubscription())?.unsubscribe();
-                  } catch {}
-                  disableSecurity();
-                  resetFailedAttempts();
-                  await commit(emptyState());
-                })().catch(e => onError(e instanceof Error ? e.message : "Bağlantı kesilemedi."));
-              }
-            }}
+            onClick={() => setSettingsConfirm("disconnect")}
           >
             Cihaz Bağlantısını Kes
           </button>
         </section>
       </div>
+      <ConfirmDialog
+        open={Boolean(settingsConfirm)}
+        title={settingsConfirm === "disable-lock" ? "Uygulama kilidini kaldır" : "Cihaz bağlantısını kes"}
+        description={
+          settingsConfirm === "disable-lock"
+            ? "Uygulama kilidi ve şifresi kaldırılacak."
+            : state.queue.length
+              ? `Henüz eşitlenmemiş ${state.queue.length} değişiklik var. Yine de bu telefonun masaüstüyle bağlantısı kesilsin mi?`
+              : "Bu telefonun masaüstüyle bağlantısı kesilecek. Tekrar bağlanmak için yeniden eşleştirmen gerekir."
+        }
+        confirmLabel={settingsConfirm === "disable-lock" ? "Kilidi Kaldır" : "Bağlantıyı Kes"}
+        busy={busy}
+        onConfirm={() => {
+          if (settingsConfirm === "disable-lock") executeDisableSecurity();
+          else if (settingsConfirm === "disconnect") executeDisconnect();
+        }}
+        onCancel={() => setSettingsConfirm(null)}
+      />
     </div>
   );
 }

@@ -1,5 +1,6 @@
 import { useEffect, useRef, useState } from "react";
 import { toDataURL } from "qrcode";
+import { ConfirmDialog } from "../../shared/ConfirmDialog";
 import { configurePhone, phoneRequest, phoneStatus, type PhoneStatus } from "../phoneClient";
 import { readPhoneSync, resolvePhoneConflict, synchronizePhone } from "../phoneSync";
 import "../styles/phone-settings.css";
@@ -12,6 +13,7 @@ export function PhoneSettings() {
   const [status, setStatus] = useState<PhoneStatus | null>(null);
   const [busy, setBusy] = useState(false);
   const [devices, setDevices] = useState<Device[]>([]);
+  const [revokeTarget, setRevokeTarget] = useState<Device | null>(null);
   const [pair, setPair] = useState<{ url: string; code: string; expiresAt: number } | null>(null);
   const [qr, setQr] = useState("");
   const [remaining, setRemaining] = useState(0);
@@ -150,8 +152,12 @@ export function PhoneSettings() {
     }).catch(() => {});
   }
 
-  async function handleRevoke(device: Device) {
-    if (!window.confirm(`${device.name} cihazının erişimi kaldırılsın mı? Görev ve notlar silinmez.`)) return;
+  function handleRevoke(device: Device) {
+    setRevokeTarget(device);
+  }
+
+  async function executeRevoke(device: Device) {
+    setRevokeTarget(null);
     await action(async () => {
       await phoneRequest("revoke", { deviceId: device.id });
       setDevices(devices.filter((row) => row.id !== device.id));
@@ -359,6 +365,18 @@ export function PhoneSettings() {
       </div>
 
       {/* toast handles feedback */}
+      <ConfirmDialog
+        open={Boolean(revokeTarget)}
+        title="Cihaz erişimini kaldır"
+        itemName={revokeTarget?.name}
+        description="cihazının bağlantısı kesilecek. Görev ve notların silinmez."
+        confirmLabel="Erişimi Kaldır"
+        busy={busy}
+        onConfirm={() => {
+          if (revokeTarget) void executeRevoke(revokeTarget);
+        }}
+        onCancel={() => setRevokeTarget(null)}
+      />
     </section>
   );
 }

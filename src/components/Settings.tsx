@@ -1,5 +1,6 @@
 import { TrashSettings } from "./TrashSettings";
 import { ActionMenu } from "./ActionMenu";
+import { ConfirmDialog } from "../../shared/ConfirmDialog";
 import { useEffect, useRef, useState, type FormEvent } from "react";
 import {
   savePreferences,
@@ -57,6 +58,7 @@ export function Settings({
 }) {
   const [selectedSection, setSelectedSection] = useState("general");
   const [toast, setToast] = useState<ToastMessage | null>(null);
+  const [confirmRemoveKey, setConfirmRemoveKey] = useState(false);
 
   function showToast(text: string, kind: "info" | "error" = "info") {
     setToast({ kind, text });
@@ -426,7 +428,7 @@ export function Settings({
                     {action === "test" ? "Test ediliyor..." : "Bağlantıyı Test Et"}
                   </button>
                   <ActionMenu label="İşlemler">
-                    <button className="danger-action" type="button" onClick={removeKey} disabled={action !== null || !hasKey}>
+                    <button className="danger-action" type="button" onClick={() => setConfirmRemoveKey(true)} disabled={action !== null || !hasKey}>
                       Kayıtlı Anahtarı Sil
                     </button>
                   </ActionMenu>
@@ -508,6 +510,18 @@ export function Settings({
           </section>
         </div>
       </div>
+      <ConfirmDialog
+        open={confirmRemoveKey}
+        title="Gemini API anahtarını sil"
+        description="Kayıtlı Gemini API anahtarı Windows Kimlik Bilgisi Yöneticisi'nden silinecek. Tekrar kullanmak için yeniden eklemen gerekir."
+        confirmLabel="Anahtarı Sil"
+        busy={action !== null}
+        onConfirm={() => {
+          setConfirmRemoveKey(false);
+          void removeKey();
+        }}
+        onCancel={() => setConfirmRemoveKey(false)}
+      />
     </div>
   );
 }

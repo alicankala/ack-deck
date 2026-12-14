@@ -18,6 +18,7 @@ import type { CloudRecord, Mutation } from "../../shared/phone";
 import { MobileMediaAiAssistant } from "./MobileMediaAiAssistant";
 import { MobileMediaCards, sanitizeMediaProgress } from "./MobileMediaCards";
 import { MobileMediaFormModal } from "./MobileMediaModals";
+import { ConfirmDialog } from "../../shared/ConfirmDialog";
 import { api, type MobileState } from "./store";
 
 type UpcomingRelease = {
@@ -53,6 +54,7 @@ export function MobileMediaTracker({
   const [statusFilter, setStatusFilter] = useState<MediaFilterStatus>("all");
   const [search, setSearch] = useState("");
   const [editorState, setEditorState] = useState<EditorState | null>(null);
+  const [deleteTargetId, setDeleteTargetId] = useState<string | null>(null);
   const [aiModalOpen, setAiModalOpen] = useState(false);
   const [refreshingRatings, setRefreshingRatings] = useState(false);
   const [releases, setReleases] = useState<UpcomingRelease[]>([]);
@@ -325,9 +327,14 @@ export function MobileMediaTracker({
     }
   };
 
-  const handleDelete = async (id: string) => {
+  const handleDelete = (id: string) => {
     if (disabled) return;
-    if (!window.confirm("Bu kayıt silinsin mi?")) return;
+    setDeleteTargetId(id);
+  };
+
+  const executeDelete = async (id: string) => {
+    setDeleteTargetId(null);
+    if (disabled) return;
     const existingRow = records.find((r) => r.kind === "mediaItems" && r.id === id);
     if (!existingRow) return;
     try {
@@ -515,6 +522,22 @@ export function MobileMediaTracker({
           onError={(err) => onError?.(err)}
         />
       )}
+      {(() => {
+        const pendingItem = deleteTargetId ? items.find((i) => i.id === deleteTargetId) : null;
+        return (
+          <ConfirmDialog
+            open={Boolean(deleteTargetId)}
+            title="Koleksiyon kaydını sil"
+            itemName={pendingItem?.title}
+            description="koleksiyonundan silinecek."
+            busy={Boolean(disabled)}
+            onConfirm={() => {
+              if (deleteTargetId) void executeDelete(deleteTargetId);
+            }}
+            onCancel={() => setDeleteTargetId(null)}
+          />
+        );
+      })()}
     </div>
   );
 }

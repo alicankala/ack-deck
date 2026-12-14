@@ -4,6 +4,7 @@ import { MobileDeckView } from "./MobileDeckView";
 import { getMobileDevPreviewAiMessages, isDevPreviewEnabled } from "./devPreview";
 import { SendCard } from "./SendCard";
 import { api, type MobileState } from "./store";
+import { ConfirmDialog } from "../../shared/ConfirmDialog";
 import type { Mutation } from "../../shared/phone";
 
 export type MobileInboxItem = {
@@ -73,6 +74,7 @@ export function MobileSendView({
 }: MobileSendViewProps) {
   const [editingInboxId, setEditingInboxId] = useState<string | null>(null);
   const [editingInboxText, setEditingInboxText] = useState("");
+  const [deleteInboxTarget, setDeleteInboxTarget] = useState<MobileInboxItem | null>(null);
 
   async function internalSendText(kind: "text" | "link" | "ai_prompt", text: string): Promise<boolean> {
     if (onSendText) {
@@ -292,15 +294,7 @@ export function MobileSendView({
                           type="button"
                           className="mobile-button-secondary"
                           style={{ padding: "0.3rem 0.65rem", fontSize: "0.78rem", color: "#f87171", borderColor: "rgba(248, 113, 113, 0.3)" }}
-                          onClick={() => {
-                            if (!window.confirm("Bu gönderi silinsin mi?")) return;
-                            void api(state, "inbox/" + item.id, { method: "DELETE" })
-                              .then(() => {
-                                setInbox(cur => cur.filter(row => row.id !== item.id));
-                                onNotice("Gönderi silindi.");
-                              })
-                              .catch(e => onError(e instanceof Error ? e.message : "Silinemedi."));
-                          }}
+                          onClick={() => setDeleteInboxTarget(item)}
                         >
                           Sil
                         </button>
@@ -313,6 +307,29 @@ export function MobileSendView({
           )}
         </div>
       )}
+      <ConfirmDialog
+        open={Boolean(deleteInboxTarget)}
+        title="Gönderiyi sil"
+        itemName={
+          deleteInboxTarget
+            ? (deleteInboxTarget.title || deleteInboxTarget.content || "Gönderi").slice(0, 80)
+            : undefined
+        }
+        description="buluttan kalıcı olarak silinecek."
+        busy={busy}
+        onConfirm={() => {
+          const target = deleteInboxTarget;
+          setDeleteInboxTarget(null);
+          if (!target) return;
+          void api(state, "inbox/" + target.id, { method: "DELETE" })
+            .then(() => {
+              setInbox(cur => cur.filter(row => row.id !== target.id));
+              onNotice("Gönderi silindi.");
+            })
+            .catch(e => onError(e instanceof Error ? e.message : "Silinemedi."));
+        }}
+        onCancel={() => setDeleteInboxTarget(null)}
+      />
     </section>
   );
 }

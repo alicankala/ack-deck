@@ -1,5 +1,5 @@
 import { ActionMenu } from "./ActionMenu";
-import { DeleteConfirmBar } from "../../shared/DeleteConfirmBar";
+import { ConfirmDialog } from "../../shared/ConfirmDialog";
 import { SubscriptionLogo } from "../../shared/SubscriptionLogo";
 import { useEffect, useState } from "react";
 import { loadSubscriptions, saveSubscriptions } from "../subscriptionStore";
@@ -365,21 +365,6 @@ export function Subscriptions({ compact = false, onOpen, initialId }: { compact?
                     </button>
                   </ActionMenu>
                 </div>
-                {deleteId === s.id && (
-                  <DeleteConfirmBar
-                    label="Bu abonelik kaydı silinsin mi?"
-                    onConfirm={() => {
-                      try {
-                        commit(loadSubscriptions().entries.filter(v => v.id !== s.id));
-                        offerUndo({ source: "subscriptions", record: s });
-                        setDeleteId(null);
-                      } catch {
-                        setError("Abonelik silinemedi.");
-                      }
-                    }}
-                    onCancel={() => setDeleteId(null)}
-                  />
-                )}
               </article>
             );
           })}
@@ -400,6 +385,28 @@ export function Subscriptions({ compact = false, onOpen, initialId }: { compact?
           </button>
         </div>
       )}
+      {(() => {
+        const pendingSub = deleteId ? loaded.entries.find((v) => v.id === deleteId) : null;
+        return (
+          <ConfirmDialog
+            open={Boolean(pendingSub)}
+            title="Aboneliği sil"
+            itemName={pendingSub?.name}
+            description="abonelik kaydı silinecek. İstediğinde Son Silinenler'den geri alabilirsin."
+            onConfirm={() => {
+              if (!pendingSub) return;
+              try {
+                commit(loadSubscriptions().entries.filter((v) => v.id !== pendingSub.id));
+                offerUndo({ source: "subscriptions", record: pendingSub });
+                setDeleteId(null);
+              } catch {
+                setError("Abonelik silinemedi.");
+              }
+            }}
+            onCancel={() => setDeleteId(null)}
+          />
+        );
+      })()}
     </section>
   );
 }

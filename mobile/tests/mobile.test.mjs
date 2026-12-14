@@ -343,6 +343,7 @@ function mountMobileAiChat({ apiImpl }) {
       if (id === './MobileMarkdown') return mdExports;
       if (id === './MobileAiHistoryDrawer') return { MobileAiHistoryDrawer: () => null };
       if (id === '../../shared/AiActionCard') return aiActionCardExports;
+      if (id === '../../shared/ConfirmDialog') return { ConfirmDialog: () => null };
       if (id === './mobileAiExecutor') return { executeMobileAiAction: async () => 'Uygulandı.' };
       throw new Error('Unexpected import: ' + id);
     },

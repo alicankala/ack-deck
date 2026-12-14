@@ -4,6 +4,7 @@ import { isOccurrenceCompleted } from "../../shared/recurrence";
 import { RecurrenceFields } from "../../shared/RecurrenceFields";
 import { SubscriptionForm } from "../../shared/SubscriptionForm";
 import { MobileFormModal } from "./MobileFormModal";
+import { ConfirmDialog } from "../../shared/ConfirmDialog";
 import { MobileMoreViews } from "./MobileMoreViews";
 import { MobileNav } from "./MobileNav";
 import { MobilePomodoroBar } from "./MobilePomodoroBar";
@@ -45,6 +46,7 @@ export default function MobileApp({
   };
 
   const ctrl = useMobileAppController({ audio, setAudio, stopRecording, isLocked, setIsLocked });
+  const [confirmDeleteNote, setConfirmDeleteNote] = useState(false);
   const {
     state, ready, page, pageRef, changePage, busy, error, setError, notice, setNotice,
     weather, weatherError, weatherModalOpen, setWeatherModalOpen, form, setForm, editing,
@@ -452,30 +454,17 @@ export default function MobileApp({
             content={content}
             onTitle={setTitle}
             onContent={setContent}
-            onClose={closeForm}
+            onClose={() => {
+              setConfirmDeleteNote(false);
+              closeForm();
+            }}
             onSubmit={event => void submit(event)}
             busy={busy}
             error={error}
             updatedAt={(editing?.data as PhoneNote | undefined)?.updatedAt}
             onDelete={
               editing
-                ? () => {
-                    if (confirm("Bu not silinsin mi?")) {
-                      void saveMutation({
-                        mutationId: crypto.randomUUID(),
-                        kind: "notes",
-                        id: editing.id,
-                        baseVersion: editing.version,
-                        data: null,
-                        deleted: true,
-                      })
-                        .then(() => {
-                          setUndo({ row: editing, expires: Date.now() + 10000 });
-                          setForm(null);
-                        })
-                        .catch(e => setError(e.message));
-                    }
-                  }
+                ? () => setConfirmDeleteNote(true)
                 : undefined
             }
           />
@@ -547,6 +536,31 @@ export default function MobileApp({
 
       {!(page === "routine" && routineTab === "focus") && <MobilePomodoroBar />}
       <MobileNav page={page} onChange={changePage} />
+      <ConfirmDialog
+        open={Boolean(confirmDeleteNote && editing && form === "note")}
+        title="Notu sil"
+        itemName={title.trim() || "Başlıksız not"}
+        description="silinecek."
+        busy={busy}
+        onConfirm={() => {
+          if (!editing) return;
+          setConfirmDeleteNote(false);
+          void saveMutation({
+            mutationId: crypto.randomUUID(),
+            kind: "notes",
+            id: editing.id,
+            baseVersion: editing.version,
+            data: null,
+            deleted: true,
+          })
+            .then(() => {
+              setUndo({ row: editing, expires: Date.now() + 10000 });
+              setForm(null);
+            })
+            .catch(e => setError(e.message));
+        }}
+        onCancel={() => setConfirmDeleteNote(false)}
+      />
     </main>
   );
 }
