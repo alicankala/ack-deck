@@ -1,3 +1,4 @@
+import { MovieSeriesDialog } from "../../shared/MovieSeriesDialog";
 import { useEffect, useState } from "react";
 import { createPortal } from "react-dom";
 import { DeleteConfirmBar } from "../../shared/DeleteConfirmBar";
@@ -20,6 +21,8 @@ import {
 import { MediaPoster, sanitizeMediaProgress } from "./MediaPoster";
 
 type MediaCollectionViewProps = {
+  items: MediaItem[];
+  onAddMovie: (item: MediaItem) => Promise<void>;
   totalCount: number;
   filtered: MediaItem[];
   visibleCount: number;
@@ -39,6 +42,8 @@ type MediaCollectionViewProps = {
 
 /** Desktop Media Collection: status-sectioned compact list with automatic series grouping and color-coded types. */
 export function MediaCollectionView({
+  items,
+  onAddMovie,
   totalCount,
   filtered,
   visibleCount,
@@ -55,6 +60,7 @@ export function MediaCollectionView({
   onConfirmDelete,
   onLoadMore,
 }: MediaCollectionViewProps) {
+  const [seriesSeed, setSeriesSeed] = useState<MediaItem | null>(null);
   const [expandedSeries, setExpandedSeries] = useState<Record<string, boolean>>({});
   const [collapsedSections, setCollapsedSections] = useState<Partial<Record<MediaSectionStatus, boolean>>>({});
   const [openMenu, setOpenMenu] = useState<{ item: MediaItem; top: number; left: number } | null>(null);
@@ -90,7 +96,7 @@ export function MediaCollectionView({
     }
     const rect = btn.getBoundingClientRect();
     const menuWidth = 168;
-    const estHeight = 190;
+    const estHeight = item.type === "movie" ? 232 : 190;
     const spaceBelow = window.innerHeight - rect.bottom;
     const top = spaceBelow < estHeight && rect.top > estHeight
       ? Math.max(8, rect.top - estHeight - 6)
@@ -345,6 +351,12 @@ export function MediaCollectionView({
 
         {isExpanded && (
           <div className="media-series-children-list">
+            {entry.type === "movie" && (
+              <button type="button" className="collection-action collection-open-series"
+                onClick={() => setSeriesSeed(entry.items.find(item => item.imdbId) ?? entry.items[0])}>
+                Serideki filmleri gör
+              </button>
+            )}
             {entry.items.map((child) => renderListRow(child, true))}
           </div>
         )}
@@ -385,6 +397,7 @@ export function MediaCollectionView({
         );
       })}
 
+      {seriesSeed && <MovieSeriesDialog seed={seriesSeed} items={items} onAdd={onAddMovie} onClose={() => setSeriesSeed(null)} />}
       {visibleCount < filtered.length && (
         <div style={{ display: "flex", justifyContent: "center", margin: "1.25rem 0", width: "100%" }}>
           <button
@@ -404,6 +417,12 @@ export function MediaCollectionView({
           role="menu"
           style={{ top: `${openMenu.top}px`, left: `${openMenu.left}px` }}
         >
+          {openMenu.item.type === "movie" && (
+            <button type="button" role="menuitem" className="media-row-menu-item"
+              onClick={() => { setSeriesSeed(openMenu.item); setOpenMenu(null); }}>
+              Seriyi göster
+            </button>
+          )}
           {openMenu.item.status === "in_progress" &&
             (openMenu.item.type === "series" || openMenu.item.type === "book" || Boolean(openMenu.item.droppedAt)) && (
               <button

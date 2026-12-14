@@ -18,7 +18,7 @@ import {
   validNotificationPreferences,
 } from "../shared/notificationPreferences.ts";
 
-test("Galatasaray Süper Kupa yarı finali özette görünür ve canlı veriyle tekrarlanmaz", () => {
+test("Özet iki etkinlikle sınırlı kalır, Süper Kupa sırası gelince özete girer ve tekrarlanmaz", () => {
   const now = Date.parse("2026-12-14T12:00:00+03:00");
   const list = ["2026-12-19", "2026-12-23", "2027-01-15"].map(dateKey => ({
     dateKey, timestampMs: Date.parse(dateKey + "T19:00:00+03:00"),
@@ -32,8 +32,9 @@ test("Galatasaray Süper Kupa yarı finali özette görünür ve canlı veriyle 
   assert.equal(draw.length, 1);
   const matches = mergeTffFixtures(list, [], draw, now);
   const summary = selectSummaryMatches(matches, now);
-  assert.deepEqual(summary.map(m => m.dateKey), ["2026-12-19", "2026-12-23", "2027-01-04"]);
-  const cup = summary[2];
+  assert.deepEqual(summary.map(m => m.dateKey), ["2026-12-19", "2026-12-23"]);
+  const cup = upcomingMatches(matches, now, 6)[2];
+  assert.deepEqual(selectSummaryMatches(matches, Date.parse("2026-12-20")).map(m => m.dateKey), ["2026-12-23", "2027-01-04"]);
   assert.equal(cup.away, "Tümosan Konyaspor");
   assert.equal(cup.timestampMs, Date.parse("2027-01-04T17:30:00Z"));
   const live = { ...cup, league: "TFF Süper Kupa", channels: ["Kanal"] };

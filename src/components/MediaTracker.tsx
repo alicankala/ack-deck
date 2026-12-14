@@ -110,10 +110,9 @@ export function MediaTracker() {
     setRefreshingRatings(true);
     setRefreshNotice(`${pendingCount} eserin bilgileri (IMDb, sezon, süre, yönetmen) kontrol ediliyor...`);
 
-    let currentList = [...items];
     const { updatedCount } = await refreshMediaCollectionMetadata(allTargets, (updated) => {
-      currentList = currentList.map((x) => (x.id === updated.id ? updated : x));
-      commit(currentList);
+      const original = allTargets.find(item => item.id === updated.id);
+      if (original) applyMetadata(original, updated);
     });
 
     setRefreshingRatings(false);
@@ -140,6 +139,14 @@ export function MediaTracker() {
     }
   }, []);
 
+  // A catalog response may arrive after an edit, deletion or new watchlist entry.
+  function applyMetadata(original: MediaItem, updated: MediaItem) {
+    const current = loadMedia();
+    const saved = current.entries.find(item => item.id === original.id);
+    if (!saved || JSON.stringify(saved) !== JSON.stringify(original)) return;
+    saveMedia(current.entries.map(item => item.id === original.id ? updated : item), current);
+  }
+
   useEffect(() => {
     const candidates = items
       .filter(
@@ -153,8 +160,6 @@ export function MediaTracker() {
 
     let cancelled = false;
     (async () => {
-      let currentList = [...items];
-      let hasChange = false;
       for (const item of candidates) {
         if (cancelled) break;
         try {
@@ -167,22 +172,17 @@ export function MediaTracker() {
           if (activeImdbId) {
             const rating = await fetchMediaRating(activeImdbId);
             if (!cancelled && typeof rating === "number" && rating > 0 && (rating !== item.imdbRating || !item.imdbId)) {
-              hasChange = true;
               const updated: MediaItem = {
                 ...item,
                 imdbId: activeImdbId,
                 imdbRating: rating,
                 imdbUpdatedAt: Date.now(),
               };
-              currentList = currentList.map((x) => (x.id === item.id ? updated : x));
-              commit(currentList);
+              applyMetadata(item, updated);
             }
           }
         } catch {}
         await new Promise((r) => setTimeout(r, 500));
-      }
-      if (!cancelled && hasChange) {
-        commit(currentList);
       }
     })();
 
@@ -419,6 +419,10 @@ export function MediaTracker() {
 
       {/* Media Compact List */}
       <MediaCollectionView
+        items={items}
+        onAddMovie={async item => {
+          if (!commit([item, ...items])) throw new Error("Film kaydedilemedi.");
+        }}
         totalCount={items.length}
         filtered={filtered}
         visibleCount={visibleCount}

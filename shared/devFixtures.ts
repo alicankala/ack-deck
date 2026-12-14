@@ -7,6 +7,12 @@
  * - Single source of truth for visual verification (`scripts/visual-check.mjs`) and dev previews.
  */
 import type { MediaItem } from "./media";
+
+export const previewMovieSeries = [
+  { title: "Dune", year: "2021", imdbId: "tt1160419" },
+  { title: "Dune: Part Two", year: "2024", imdbId: "tt15239678" },
+  { title: "Dune: Part Three", year: "2026", imdbId: "tt31378509" },
+];
 import type { Recurrence } from "./recurrence";
 import type { ChecklistItem } from "./productivity";
 import type { Subscription } from "./subscriptions";

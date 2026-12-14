@@ -2151,6 +2151,7 @@ test('Task 10 Fix Round 1: MediaFormModal suppresses initial lookup across Stric
           return formExports;
         }
         if (id === './MediaPoster') return { MediaPoster: () => null };
+        if (id === '../../shared/MediaEditorPanels') return { MediaMetadata: () => null, SeasonScores: () => null };
         throw new Error('Unexpected import: ' + id);
       },
     });

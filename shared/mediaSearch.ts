@@ -44,7 +44,11 @@ export async function searchMediaCatalog(
           (r): r is MediaSearchCandidate =>
             !!r && typeof r === "object" && typeof (r as MediaSearchCandidate).title === "string",
         )
-        .slice(0, 6);
+        .slice(0, 6)
+        // Older cached responses may include an episode duration as progress.
+        .map(item => (item.suggestedType ?? type) === "series"
+          ? { ...item, progressHint: undefined }
+          : item);
     } catch (err) {
       if ((err as { name?: string })?.name === "AbortError") return [];
     }

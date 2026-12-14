@@ -102,26 +102,16 @@ export async function searchPublicMedia(
               const networkObj = (show.network ?? show.webChannel) as { name?: string } | null | undefined;
               const genres = Array.isArray(show.genres) ? show.genres.slice(0, 2).join(", ") : "";
               const creator = [networkObj?.name, genres].filter(Boolean).join(" · ").slice(0, 140) || undefined;
-              const avgRuntime = typeof show.averageRuntime === "number" && show.averageRuntime > 0 ? `~${show.averageRuntime} dk/bölüm` : undefined;
               return {
                 title: String(show.name).slice(0, 160),
                 year,
                 creator,
                 posterUrl: toHttps(imgObj?.original ?? imgObj?.medium),
-                progressHint: avgRuntime,
                 suggestedType: "series" as MediaType,
               };
             });
         }
       } catch {}
-    }
-
-    // Enrich IMDb items with TVMaze runtime if available
-    for (const item of imdbItems) {
-      if (item.suggestedType === "series" && !item.progressHint) {
-        const tmMatch = tvMazeItems.find((tm) => tm.title.toLowerCase() === item.title.toLowerCase());
-        if (tmMatch?.progressHint) item.progressHint = tmMatch.progressHint;
-      }
     }
 
     const combined: MediaSearchCandidate[] = [];

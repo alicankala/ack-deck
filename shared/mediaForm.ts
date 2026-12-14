@@ -29,14 +29,11 @@ export function applyMediaStatusChange(
   editor: MediaItem,
   nextStatus: MediaStatus,
   seasonAvg: number | undefined,
-  manualRatingOverride: boolean,
 ): MediaItem {
   const updated: MediaItem = { ...editor, status: nextStatus };
   delete updated.droppedAt;
   if (nextStatus === "completed") {
-    if (editor.type === "series" && seasonAvg !== undefined && !manualRatingOverride) {
-      updated.rating = seasonAvg;
-    } else if (updated.rating === undefined) {
+    if (updated.rating === undefined) {
       updated.rating = seasonAvg ?? 8;
     }
   } else if (nextStatus === "planned") {
@@ -59,10 +56,7 @@ export function useMediaForm({
   const [searchingMeta, setSearchingMeta] = useState(false);
   const [searchHasQueried, setSearchHasQueried] = useState(false);
   const searchRequestIdRef = useRef(0);
-  const [manualRatingOverride, setManualRatingOverride] = useState<boolean>(() => {
-    const avg = averageSeasonRating(editor.seasonRatings);
-    return editor.rating !== undefined && avg !== undefined && Math.abs(editor.rating - avg) >= 0.01;
-  });
+
   const suppressedLookupKeyRef = useRef<string | null>(
     initialSuppressLookup ? `${editor.type}\0${editor.title.trim()}` : null,
   );
@@ -143,25 +137,15 @@ export function useMediaForm({
     return { season, rating: entry?.rating };
   });
   const seasonAvg = editor.type === "series" ? averageSeasonRating(seasonRatings) : undefined;
-  const isFollowingSeasonAvg =
-    editor.type === "series" &&
-    editor.status === "completed" &&
-    seasonAvg !== undefined &&
-    !manualRatingOverride &&
-    editor.rating !== undefined &&
-    Math.abs(editor.rating - seasonAvg) < 0.01;
 
-  const updateSeasonRatings = (nextSeasons: SeasonRating[], nextTotalSeasons?: number) => {
+
+  const updateSeasonRatings = (nextSeasons: SeasonRating[]) => {
     const sorted = [...nextSeasons].sort((a, b) => a.season - b.season);
-    const nextAvg = averageSeasonRating(sorted);
     const updated: MediaItem = {
       ...editor,
       seasonRatings: sorted.length > 0 ? sorted : undefined,
-      ...(nextTotalSeasons !== undefined ? { totalSeasons: nextTotalSeasons > 0 ? nextTotalSeasons : undefined } : {}),
     };
-    if (editor.status === "completed" && !manualRatingOverride && nextAvg !== undefined) {
-      updated.rating = nextAvg;
-    }
+
     onChangeEditor(updated);
   };
 
@@ -207,19 +191,15 @@ export function useMediaForm({
   };
 
   const handleStatusChange = (nextStatus: MediaStatus) => {
-    onChangeEditor(applyMediaStatusChange(editor, nextStatus, seasonAvg, manualRatingOverride));
+    onChangeEditor(applyMediaStatusChange(editor, nextStatus, seasonAvg));
   };
 
   const handleRatingChange = (value: number) => {
-    if (seasonAvg !== undefined && Math.abs(value - seasonAvg) >= 0.01) {
-      setManualRatingOverride(true);
-    }
     onChangeEditor({ ...editor, rating: value });
   };
 
   const handleUseSeasonAverage = () => {
     if (seasonAvg === undefined) return;
-    setManualRatingOverride(false);
     onChangeEditor({ ...editor, rating: seasonAvg });
   };
 
@@ -433,7 +413,6 @@ export function useMediaForm({
     seasonSlots,
     seasonSlotCount,
     seasonAvg,
-    isFollowingSeasonAvg,
     handleAddSeason,
     handleChangeSeasonRating,
     handleRemoveSeason,

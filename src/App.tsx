@@ -2,6 +2,7 @@ import { nativeNavigation } from "./nativeNavigation";
 import { TitleBar } from "./components/TitleBar";
 import { FooterTicker } from "./components/FooterTicker";
 import { UpdateNotice } from "./components/UpdateNotice";
+import { storageWarning } from "./unlimitedStorage";
 import { Subscriptions } from "./components/Subscriptions";
 import { lazy, Suspense, useCallback, useEffect, useRef, useState, type ReactNode } from "react";
 import { useDesktop } from "./useDesktop";
@@ -158,6 +159,13 @@ function App() {
   const [projectStorage, setProjectStorage] = useState(loadProjectSnapshot);
   const [projects, setProjects] = useState<Project[]>(projectStorage.entries);
   const [notice, setNotice] = useState(projectStorage.warning ?? "");
+  const [storageError, setStorageError] = useState(storageWarning);
+  useEffect(() => {
+    const update = () => setStorageError(storageWarning());
+    window.addEventListener("ack-storage-status", update);
+    update();
+    return () => window.removeEventListener("ack-storage-status", update);
+  }, []);
   useEffect(() => { const refresh = () => { const value = loadProjectSnapshot(); setProjectStorage(value); setProjects(value.entries); }; window.addEventListener("ack-data-changed", refresh); return () => window.removeEventListener("ack-data-changed", refresh); }, []);
   useReminders(setNotice);
   useDormMealReminder(setNotice);
@@ -466,7 +474,7 @@ function App() {
           <PhoneCommands paused={restoring} onNotice={setNotice} />
           <UpdateNotice blocked={restoring || aiBusy} hidden={page === "settings"} />
           <UndoToast />
-          {notice && <div className="toast" role="status"><Icon name="info" size={17} />{notice}</div>}
+          {(storageError || notice) && <div className="toast" role={storageError ? "alert" : "status"}><Icon name="info" size={17} />{storageError || notice}</div>}
         </div>
       </div>
       {restoring && <div className="restore-overlay" role={restoreBlocked ? "alert" : "status"}>{restoreBlocked ? "Geri yükleme kurtarılamadı. Kurtarma kaydı korunuyor. ACKDeck'i kapatıp yeniden açın; kurtarma tamamlanana kadar değişiklik yapamazsınız." : "Veriler güvenli biçimde geri yükleniyor. Lütfen bekleyin."}</div>}

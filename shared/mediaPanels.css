@@ -1,0 +1,176 @@
+.collection-panel,
+.collection-dialog {
+  color: var(--app-text);
+  background: var(--app-surface);
+  border: 1px solid var(--app-border);
+  border-radius: 14px;
+  padding: 14px;
+  min-width: 0;
+  font-size: .88rem;
+  overflow-wrap: anywhere;
+}
+
+.collection-panel {
+  background: color-mix(in srgb, var(--app-control) 58%, transparent);
+}
+
+.collection-summary {
+  display: grid;
+  grid-template-columns: clamp(68px, 19%, 94px) minmax(0, 1fr);
+  gap: 14px;
+  align-items: start;
+}
+
+.collection-summary img,
+.collection-cover {
+  display: grid;
+  place-content: center;
+  width: 100%;
+  aspect-ratio: 2 / 3;
+  border-radius: 9px;
+  object-fit: cover;
+  font-size: 1.8rem;
+  background: var(--app-surface);
+  border: 1px solid var(--app-border);
+}
+
+.collection-info,
+.collection-fields,
+.collection-fields label,
+.collection-chart {
+  display: grid;
+  min-width: 0;
+  gap: 6px;
+  color: color-mix(in srgb, var(--app-text) 72%, var(--app-muted));
+  font-size: .81rem;
+  line-height: 1.45;
+}
+
+.collection-info strong {
+  color: var(--app-text);
+  font-size: 1.07rem;
+  line-height: 1.25;
+}
+
+.collection-actions,
+.collection-facts,
+.collection-totals,
+.collection-heading {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 6px 10px;
+}
+
+.collection-facts b {
+  font-size: .75rem;
+  border-radius: 5px;
+  background: #f5c518;
+  color: #151515;
+  padding: 1px 6px;
+}
+
+button.collection-action {
+  background: color-mix(in srgb, var(--app-accent) 9%, transparent);
+  color: var(--app-accent);
+  font: inherit;
+  font-size: .81rem;
+  font-weight: 600;
+  cursor: pointer;
+  border: 1px solid color-mix(in srgb, var(--app-accent) 26%, transparent);
+  border-radius: 8px;
+  padding: 6px 10px;
+  min-height: 32px;
+}
+
+button.collection-action:hover {
+  background: color-mix(in srgb, var(--app-accent) 18%, transparent);
+}
+button.collection-action:disabled { opacity: .55; cursor: default; }
+button.collection-open-series { align-self: flex-start; justify-self: start; }
+.collection-fields, .collection-totals {
+  margin-top: 12px;
+  border-top: 1px solid var(--app-border);
+  padding-top: 12px;
+  gap: 10px;
+}
+
+.collection-year { display: flex; gap: 10px; }
+.collection-year > label { flex: 1; }
+.collection-panel input {
+  min-width: 0;
+  width: 100%;
+  box-sizing: border-box;
+  border: 1px solid var(--app-border);
+  border-radius: 8px;
+  padding: 8px;
+  background: var(--app-surface);
+  color: var(--app-text);
+  font: inherit;
+}
+
+.collection-scores summary {
+  cursor: pointer;
+  font-weight: 600;
+  line-height: 1.6;
+}
+.collection-scores summary span {
+  float: right;
+  font-size: .8rem;
+  color: var(--app-accent);
+}
+.collection-chart { margin: 12px 0; max-height: 17rem; overflow-y: auto; }
+.collection-score {
+  display: grid;
+  grid-template-columns: 5.2em minmax(24px, 1fr) 62px 34px;
+  gap: 9px;
+  align-items: center;
+}
+.collection-score input { text-align: center; padding: 7px 3px; }
+.collection-score button.collection-action { padding: 0; font-size: 1.05rem; }
+.collection-meter {
+  background: var(--app-border);
+  border-radius: 6px;
+  height: 7px;
+  overflow: hidden;
+}
+.collection-meter i {
+  display: block;
+  background: var(--app-accent);
+  height: 100%;
+  border-radius: inherit;
+}
+.collection-totals, .collection-heading { justify-content: space-between; }
+.collection-totals b { color: var(--app-accent); }
+.collection-dialog {
+  width: min(560px, 92vw);
+  max-height: 80dvh;
+  box-sizing: border-box;
+  margin: auto;
+  padding: clamp(15px, 4vw, 24px);
+  box-shadow: 0 16px 52px #0005;
+}
+.collection-dialog::backdrop { background: #0009; }
+.collection-heading > div { min-width: 0; flex: 1; }
+.collection-heading h2 { font-size: 1.2rem; margin: 4px 0; }
+.collection-dialog small { color: var(--app-muted); font-size: .8rem; }
+.collection-dialog p { margin: 12px 0; }
+.collection-movies { margin-top: 12px; }
+.collection-movies > div {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  gap: 10px;
+  align-items: center;
+  padding: 12px 0;
+  border-bottom: 1px solid var(--app-border);
+}
+.collection-movies > div > small { color: var(--app-accent); }
+@media (max-width: 600px) {
+  .collection-panel { padding: 11px; }
+  .collection-summary { gap: 10px; }
+  .collection-panel input { font-size: 16px !important; }
+  .collection-actions { gap: 5px; }
+  button.collection-action { min-height: 38px; padding: 6px 8px; }
+  .collection-score { gap: 6px; }
+  .collection-totals { font-size: .79rem; }
+}

@@ -1,10 +1,11 @@
+import { listenForSyncEvents } from "./mobileSyncEvents";
 import { useEffect, useRef, useState, type FormEvent } from "react";
 import { loadPrayerConfig, savePrayerConfig, shouldApplyRemotePrayerConfig, type PrayerTimesConfig } from "../../shared/prayerTimes";
 import { migrateLegacyMobileStorage } from "./mobileAppHelpers";
 import { runMobilePostSyncRefresh } from "./mobileRefresh";
 import type { MobileInboxItem } from "./MobileSendView";
 import { buildDevPreviewState, isDevPreviewEnabled } from "./devPreview";
-import { api, consumePrefetchedState, emptyState, isAuthRevokedError, json, peekCachedState, readState, saveState, synchronize, type MobileState } from "./store";
+import { api, consumePrefetchedState, emptyState, isAuthRevokedError, json, peekCachedState, readState, revokedState, saveState, synchronize, type MobileState } from "./store";
 import { createStudyReminderWriter, readPendingStudyReminders, readStudyReminders, writeStudyRemindersLocally, type StudyReminderPreference } from "./studyReminderSync";
 
 type UseMobileSyncParams = {
@@ -44,7 +45,8 @@ export function useMobileSync({ stopRecordingRef, isLocked, setIsLocked }: UseMo
   isLockedRef.current = isLocked;
 
   const lastSyncTimeRef = useRef<number>(Date.now());
-  const resumeTimerRef = useRef<number | null>(null);
+  const retryNeeded = useRef(false);
+  const syncing = useRef(false);
 
   function updateStudyReminder(programId: string, leadMinutes: number | null) {
     const next = [...studyRemindersRef.current.filter((x) => x.id !== programId), { id: programId, leadMinutes }];
@@ -66,6 +68,7 @@ export function useMobileSync({ stopRecordingRef, isLocked, setIsLocked }: UseMo
   }, [notice]);
 
   async function commit(value: MobileState) {
+    if (syncing.current) throw new Error("Eşitleme sürüyor. Biraz sonra deneyin.");
     if (import.meta.env.DEV && isDevPreviewEnabled()) {
       ref.current = value;
       setState(value);
@@ -76,17 +79,30 @@ export function useMobileSync({ stopRecordingRef, isLocked, setIsLocked }: UseMo
     setState(value);
   }
 
-  async function clearRevokedSession() {
-    try { await commit({ ...emptyState(), name: ref.current.name || "iPhone" }); } catch {}
+  async function clearRevokedSession(current: MobileState) {
+    const next = revokedState(current);
+    ref.current = next;
+    setState(next);
+    setInbox([]);
+    setInboxLoaded(false);
     setOnline(false);
     setPush(false);
-    setError("Bu cihazın erişimi kaldırılmış. Yeniden eşleştirmek için masaüstünden yeni kod oluşturun.");
+    retryNeeded.current = false;
+    try {
+      await saveState(next);
+      setError(next.queue.length || next.conflicts.length
+        ? "Cihaz erişimi kaldırıldı. Bekleyen değişiklikler telefonda korundu. Devam etmek için yeniden eşleştirin."
+        : "Cihaz erişimi kaldırıldı. Yeniden eşleştirmek için masaüstünden yeni kod oluşturun.");
+    } catch {
+      setError("Erişim kaldırıldı ancak oturum değişikliği telefona kaydedilemedi. Depolama alanını kontrol edin.");
+    }
   }
 
   async function refresh(value = ref.current, silent = false) {
     if (import.meta.env.DEV && isDevPreviewEnabled()) return;
-    if (!value.token || locked.current) return;
+    if (!value.token || value.token !== ref.current.token || locked.current) return;
     locked.current = true;
+    syncing.current = true;
     if (!silent) {
       setBusy(true);
       setError("");
@@ -94,9 +110,14 @@ export function useMobileSync({ stopRecordingRef, isLocked, setIsLocked }: UseMo
     const startTime = Date.now();
     const reminderVersionAtStart = studyRemindersVersionRef.current;
     try {
-      const next = await synchronize(value);
+      const next = await synchronize(ref.current);
       ref.current = next;
       setState(next);
+      retryNeeded.current = next.queue.length > 0;
+      if (next.queue.length) {
+        setNotice(`Bekleyen ${next.queue.length} işlem var. Eşitleme otomatik devam edecek.`);
+        return;
+      }
       lastSyncTimeRef.current = Date.now();
       const [status, list] = await Promise.all([
         api<{
@@ -144,7 +165,13 @@ export function useMobileSync({ stopRecordingRef, isLocked, setIsLocked }: UseMo
         setNotice("Eşitleme çakışması var; iki sürüm de korundu.");
       }
     } catch (e) {
-      if (isAuthRevokedError(e)) { await clearRevokedSession(); return; }
+      let saved = ref.current;
+      try {
+        const checkpoint = await readState();
+        if (checkpoint.token === value.token) saved = checkpoint;
+      } catch { /* Keep the last known local state. */ }
+      if (isAuthRevokedError(e)) { await clearRevokedSession(saved); return; }
+      retryNeeded.current = true;
       if (!silent) {
         setError(
           navigator.onLine
@@ -154,12 +181,10 @@ export function useMobileSync({ stopRecordingRef, isLocked, setIsLocked }: UseMo
             : "Çevrimdışı — bağlantı gelince eşitlenecek."
         );
       }
-      try {
-        const saved = await readState();
-        ref.current = saved;
-        setState(saved);
-      } catch {}
+      ref.current = saved;
+      setState(saved);
     } finally {
+      syncing.current = false;
       locked.current = false;
       if (!silent) setBusy(false);
     }
@@ -211,11 +236,18 @@ export function useMobileSync({ stopRecordingRef, isLocked, setIsLocked }: UseMo
   async function checkOnlineStatus() {
     if (import.meta.env.DEV && isDevPreviewEnabled()) return;
     if (isLockedRef.current || !ref.current.token || document.hidden || !navigator.onLine || locked.current) return;
+    if (retryNeeded.current || ref.current.queue.length) return refresh(ref.current, true);
+    const current = ref.current;
     try {
-      const res = await api<{ online: boolean }>(ref.current, "status");
+      const res = await api<{ online: boolean }>(current, "status");
+      if (current !== ref.current || locked.current) return;
       setOnline(res.online);
     } catch (e) {
-      if (isAuthRevokedError(e)) await clearRevokedSession();
+      if (isAuthRevokedError(e) && current === ref.current && !locked.current) {
+        locked.current = syncing.current = true;
+        try { await clearRevokedSession(current); }
+        finally { locked.current = syncing.current = false; }
+      }
     }
   }
 
@@ -236,29 +268,7 @@ export function useMobileSync({ stopRecordingRef, isLocked, setIsLocked }: UseMo
     }
   }, [isLocked]);
 
-  useEffect(() => {
-    const triggerResumeCheck = () => {
-      if (resumeTimerRef.current) clearTimeout(resumeTimerRef.current);
-      resumeTimerRef.current = window.setTimeout(() => void handleResumeSync(), 120);
-    };
-
-    const onVisibilityChange = () => {
-      if (document.hidden) {
-        stopRecordingRef.current();
-      } else {
-        triggerResumeCheck();
-      }
-    };
-    document.addEventListener("visibilitychange", onVisibilityChange);
-    window.addEventListener("focus", triggerResumeCheck);
-    const poller = setInterval(() => void checkOnlineStatus(), 60_000);
-    return () => {
-      if (resumeTimerRef.current) clearTimeout(resumeTimerRef.current);
-      document.removeEventListener("visibilitychange", onVisibilityChange);
-      window.removeEventListener("focus", triggerResumeCheck);
-      clearInterval(poller);
-    };
-  }, []);
+  useEffect(() => listenForSyncEvents(handleResumeSync, checkOnlineStatus, stopRecordingRef), []);
 
   async function pair(event: FormEvent) {
     event.preventDefault();

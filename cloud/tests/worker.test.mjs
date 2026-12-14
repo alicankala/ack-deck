@@ -15,6 +15,21 @@ async function module(path){const result=await build({entryPoints:[fileURLToPath
 async function call(path,body,token=ownerSecret,method=body===undefined?'GET':'POST',headers={}){const response=await mf.dispatchFetch('https://ack.example/api/'+path,{method,headers:{...(token?{Authorization:'Bearer '+token}:{}),'X-ACKDeck-Schema':'3',...(body!==undefined?{'Content-Type':'application/json'}:{}),...headers},...(body!==undefined?{body:JSON.stringify(body)}:{})});let data;try{data=await response.json();}catch{}return{response,data};}
 const task=(text='SD kart al',due=Date.now()+600000)=>({text,completed:false,dueDate:'2026-10-05',dueTime:'14:00',priority:'normal',reminder:true,dueAt:due,timezone:'Europe/Istanbul'});
 const mutation=(kind,id,data,baseVersion=0,deleted=false,mutationId=crypto.randomUUID())=>({mutationId,kind,id,baseVersion,data,deleted});
+test('Film serisi yalnızca seçilen filmi içeren en dar grubu yıllara göre tekilleştirir', async () => {
+  const { fetchMovieSeries } = await module('src/movieSeries.ts');
+  const row = (series, id, year) => ({
+    series: { value: series }, id: { value: id }, title: { value: id }, year: { value: year },
+  });
+  const bindings = [row('a','tt1000002','2012'), row('a','tt1000001','2008'),
+    row('a','tt1000002','2012'), row('a','invalid','2000'), row('b','tt1000001','2008'),
+    row('b','tt1000002','2012'), row('b','tt1000003','2013')];
+  const fetcher = async () => Response.json({ results: { bindings } });
+  assert.deepEqual((await fetchMovieSeries('tt1000002', fetcher)).map(row => row.imdbId), ['tt1000001','tt1000002']);
+  assert.deepEqual(await fetchMovieSeries('tt1000004', fetcher), []);
+  assert.deepEqual(await fetchMovieSeries('bad', () => assert.fail()), []);
+  await assert.rejects(fetchMovieSeries('tt1000002', async () => new Response(null, { status: 503 })));
+});
+
 test('study program versions, retry and tombstones retain a separate schedule and hide it from schema 1–3 clients',async()=>{
  const data={id:'program-1',name:'Çalışma planı',startDate:'2026-10-05',endDate:null,timezone:'Europe/Istanbul',active:true,updatedAt:1,sessions:[{id:'session-1',subject:'Matematik',topic:'Türev',weekdays:[1,3,5],time:'19:00',minutes:50}]};
  const headers={'X-ACKDeck-Schema':'4'},create=mutation('studyPrograms',data.id,data);
@@ -393,6 +408,12 @@ test('cron delivers study program push when PC is off, skips attended blocks, an
   // Public media search with IMDb suggestions and cross-type support
   const mediaMod = await module('src/mediaSearch.ts');
   const mockFetcher = async (url) => {
+    if (url.includes('api.tvmaze.com')) {
+      return Response.json([
+        { show: { name: 'Breaking Bad', averageRuntime: 60 } },
+        { show: { name: 'Breaking Bad Extras', averageRuntime: 45 } },
+      ]);
+    }
     if (url.includes('breaking%20bad')) {
       return new Response(JSON.stringify({
         d: [{ l: 'Breaking Bad', qid: 'tvSeries', yr: '2008-2013', s: 'Bryan Cranston, Aaron Paul', i: { imageUrl: 'https://m.media-amazon.com/test.jpg' } }]
@@ -409,6 +430,9 @@ test('cron delivers study program push when PC is off, skips attended blocks, an
   assert.equal(movieQueryForSeries.length, 1);
   assert.equal(movieQueryForSeries[0].title, 'Breaking Bad');
   assert.equal(movieQueryForSeries[0].suggestedType, 'series');
+  const shows = await mediaMod.searchPublicMedia('series', 'breaking bad', mockFetcher);
+  assert.ok(shows.some(item => item.title === 'Breaking Bad Extras'));
+  assert.ok(shows.every(item => item.progressHint === undefined));
 
   const movieQuery = await mediaMod.searchPublicMedia('movie', 'interstellar', mockFetcher);
   assert.equal(movieQuery.length, 1);

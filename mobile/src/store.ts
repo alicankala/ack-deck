@@ -45,6 +45,18 @@ export function enqueue(state: MobileState, mutation: Mutation): MobileState {
 export function isAuthRevokedError(err: unknown): boolean {
   return Boolean(err && typeof err === "object" && "status" in err && (err as { status?: unknown }).status === 401);
 }
+// Drop the session and synced cache. Retain only unsent work for re-pairing.
+export function revokedState(state: MobileState): MobileState {
+  const pending = [...state.queue, ...state.conflicts.map(row => row.mutation)];
+  const keys = new Set(pending.map(row => row.kind + ":" + row.id));
+  const records = state.records.filter(row => keys.has(row.kind + ":" + row.id));
+  const baseNotes = Object.fromEntries(Object.entries(state.baseNotes ?? {})
+    .filter(([id]) => keys.has("notes:" + id)));
+  return {
+    ...emptyState(), name: state.name, records, queue: state.queue, baseNotes,
+    conflicts: state.conflicts.map(({ mutation }) => ({ mutation, server: null })),
+  };
+}
 export async function api<T>(state: MobileState, path: string, options: RequestInit = {}, timeoutMs = 20000): Promise<T> {
   const headers = new Headers(options.headers); if (state.token) headers.set("Authorization",`Bearer ${state.token}`);
   headers.set("X-ACKDeck-Schema","6");
@@ -65,16 +77,20 @@ export async function synchronize(initial: MobileState, request = api, persist =
   // their versions. This does not clear or replace the paired device token.
   if(state.syncSchema!==6){state.cursor=0;state.syncSchema=6;}
   let attempts = 0;
+  const mergedKeys = new Set<string>();
   while (state.queue.length && attempts++ < 80) {
     const mutation = state.queue[0];
     const result = await request<{record:CloudRecord|null;conflict?:boolean}>(state,"mutations",json({...mutation,data:scrubSync(mutation.data)}));
-    if((result.record!==null&&!validCloudRecord(result.record))||(!result.conflict&&!result.record))throw new Error("Sunucu kayıtları doğrulanamadı.");
+    if ((result.record !== null && (!validCloudRecord(result.record) ||
+      result.record.kind !== mutation.kind || result.record.id !== mutation.id)) ||
+      (!result.conflict && !result.record)) throw new Error("Sunucu kayıtları doğrulanamadı.");
     if (result.conflict) {
+      const key = mutation.kind + ":" + mutation.id;
       const related = state.queue.filter(row => row.kind === mutation.kind && row.id === mutation.id);
       const latestLocal = related.at(-1)!;
       const baseNote = mutation.kind === "notes" ? state.baseNotes?.[mutation.id] : undefined;
       if (
-        mutation.kind === "pomodoroLogs" &&
+        !mergedKeys.has(key) && mutation.kind === "pomodoroLogs" &&
         !latestLocal.deleted &&
         latestLocal.data &&
         result.record &&
@@ -82,6 +98,7 @@ export async function synchronize(initial: MobileState, request = api, persist =
         result.record.data
       ) {
         const merged = mergePomodoroLogDay(latestLocal.data as PomodoroLogDay, result.record.data as PomodoroLogDay);
+        mergedKeys.add(key);
         const mergedMutation: Mutation = {
           mutationId: crypto.randomUUID(),
           kind: "pomodoroLogs",
@@ -99,7 +116,7 @@ export async function synchronize(initial: MobileState, request = api, persist =
         continue;
       }
       if (
-        mutation.kind === "notes" &&
+        !mergedKeys.has(key) && mutation.kind === "notes" &&
         !latestLocal.deleted &&
         latestLocal.data &&
         result.record &&
@@ -109,6 +126,7 @@ export async function synchronize(initial: MobileState, request = api, persist =
       ) {
         const merged = tryMergeNoteRecords(baseNote, latestLocal.data as PhoneNote, result.record.data as PhoneNote);
         if (merged) {
+          mergedKeys.add(key);
           const mergedMutation: Mutation = {
             mutationId: crypto.randomUUID(),
             kind: "notes",
@@ -142,6 +160,8 @@ export async function synchronize(initial: MobileState, request = api, persist =
     }
     await persist(state);
   }
+  // A pull would replace optimistic local records that have not been sent yet.
+  if (state.queue.length) return state;
   let more = true, pages = 0;
   while (more && pages++ < 50) {
     const result = await request<{records:CloudRecord[];cursor:number;more:boolean}>(state,`sync?cursor=${state.cursor}`);
@@ -154,5 +174,6 @@ export async function synchronize(initial: MobileState, request = api, persist =
     }
     state.cursor = result.cursor; more = result.more; await persist(state);
   }
+  if (more) throw new Error("Eşitleme henüz bitmedi. Kalan kayıtlar tekrar alınacak.");
   return state;
 }

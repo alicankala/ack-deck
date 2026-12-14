@@ -1,4 +1,4 @@
-import { useEffect, useState, type FormEvent } from "react";
+import { useEffect, useRef, useState, type FormEvent } from "react";
 import {
   averageSeasonRating,
   incrementMediaProgress,
@@ -57,6 +57,11 @@ export function MobileMediaTracker({
   const [aiModalOpen, setAiModalOpen] = useState(false);
   const [refreshingRatings, setRefreshingRatings] = useState(false);
   const [releases, setReleases] = useState<UpcomingRelease[]>([]);
+  const latestRecords = useRef(records);
+  latestRecords.current = records;
+  const unchanged = (row: (typeof records)[number]) => latestRecords.current.some(current =>
+    current.kind === row.kind && current.id === row.id && !current.deleted &&
+    current.version === row.version && current.updatedAt === row.updatedAt);
 
   const items = records
     .filter((r) => r.kind === "mediaItems" && !r.deleted && r.data)
@@ -181,6 +186,7 @@ export function MobileMediaTracker({
 
     const { updatedCount } = await refreshMediaCollectionMetadata(allTargets, async (updated) => {
       const existingRow = records.find((r) => r.kind === "mediaItems" && r.id === updated.id);
+      if (!existingRow || !unchanged(existingRow)) return;
       await onSave({
         mutationId: crypto.randomUUID(),
         kind: "mediaItems",
@@ -226,6 +232,7 @@ export function MobileMediaTracker({
             const rating = await fetchMediaRating(activeImdbId);
             if (!cancelled && typeof rating === "number" && rating > 0) {
               const existingRow = records.find((r) => r.kind === "mediaItems" && r.id === item.id);
+              if (!existingRow || !unchanged(existingRow)) continue;
               await onSave({
                 mutationId: crypto.randomUUID(),
                 kind: "mediaItems",
@@ -516,6 +523,8 @@ export function MobileMediaTracker({
 
       {/* Compact List */}
       <MobileMediaCards
+        items={items}
+        onAddMovie={handleAddItemFromAi}
         totalCount={items.length}
         filtered={filtered}
         visibleCount={visibleCount}

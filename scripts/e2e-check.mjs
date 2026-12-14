@@ -106,6 +106,48 @@ async function runFlow(cdp, name, fn) {
   }
 }
 
+async function checkCollection(cdp, port, mobile) {
+  await cdp.send("Page.navigate", { url: `http://127.0.0.1:${port}/?preview=1&theme=dark&page=media` });
+  if (!mobile) await clickSelector(cdp, 'button[aria-label="Koleksiyon"]');
+  const openSeries = async () => {
+    if (mobile) await clickSelector(cdp, ".mobile-media-row-item.is-type-series");
+    else {
+      // The row menu closes on scroll. Finish scrolling before opening it.
+      const selector = ".media-list-row.is-type-series .media-more-btn";
+      await waitFor(cdp, `document.querySelector("${selector}")`, "Dizi menüsü");
+      await cdp.evalJson(`document.querySelector("${selector}").scrollIntoView({ block: "center", behavior: "instant" });`);
+      await sleep(120);
+      await cdp.evalJson(`document.querySelector("${selector}").click();`);
+      await clickButtonText(cdp, "Düzenle", ".media-row-menu");
+    }
+  };
+  await openSeries();
+  await clickButtonText(cdp, "Düzenle", ".collection-summary");
+  await fillControl(cdp, ".collection-year input", "2022-2026");
+  await cdp.evalJson(`
+    const status = document.querySelector("form:has(.collection-summary) select");
+    status.value = "completed";
+    status.dispatchEvent(new Event("change", { bubbles: true }));
+  `);
+  const score = 'form:has(.collection-summary) input[type="number"][max="10"]:not(.collection-score input)';
+  await fillControl(cdp, score, "9.5");
+  await clickSelector(cdp, ".collection-scores summary");
+  await fillControl(cdp, "#season-score-1", "8");
+  await waitFor(cdp, 'document.querySelector(".collection-scores summary").innerText.includes("8.4")', "Sezon ortalaması");
+  await clickSelector(cdp, 'form:has(.collection-summary) button[type="submit"]');
+  await waitFor(cdp, '!document.querySelector(".collection-summary")', "Dizi kaydedildi");
+  await openSeries();
+  await waitFor(cdp, `document.querySelector(${JSON.stringify(score)})?.value === "9.5"`, "Kişisel puan korundu");
+  await waitFor(cdp, 'document.querySelector(".collection-facts").innerText.includes("2022-2026") && document.querySelector("#season-score-1").value === "8"', "Dizi bilgileri korundu");
+  await clickButtonText(cdp, "Vazgeç", "form:has(.collection-summary)");
+  await clickSelector(cdp, mobile ? ".mobile-series-card" : ".media-series-card");
+  await clickSelector(cdp, ".collection-open-series");
+  await waitFor(cdp, 'document.querySelectorAll(".collection-movies button").length === 1', "Tek eksik film");
+  await clickSelector(cdp, ".collection-movies button");
+  await waitFor(cdp, 'document.querySelector(".collection-dialog [role=status]")?.innerText.includes("eklendi") && !document.querySelector(".collection-movies button")', "İzleme listesine kayıt");
+  await clickSelector(cdp, ".collection-dialog .collection-heading button");
+}
+
 async function runDesktopFlows(cdp, port) {
   await cdp.send("Emulation.setDeviceMetricsOverride", {
     width: 2048,
@@ -235,6 +277,7 @@ async function runDesktopFlows(cdp, port) {
     }),
   );
 
+  results.push(await runFlow(cdp, "desktop-collection-series-save", () => checkCollection(cdp, port, false)));
   return results;
 }
 
@@ -401,6 +444,7 @@ async function runMobileFlows(cdp, port) {
     }),
   );
 
+  results.push(await runFlow(cdp, "mobile-collection-series-save", () => checkCollection(cdp, port, true)));
   return results;
 }
 

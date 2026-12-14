@@ -3,6 +3,7 @@ import { exact, object, text } from "../../../shared/phone";
 import { lookupTurkeyCity } from "../../../shared/prayerTimes";
 import { weatherDescription, weatherSymbol } from "../../../shared/weather";
 import { handleImageProxy } from "../imageProxy";
+import { fetchMovieSeries } from "../movieSeries";
 import { clientIpHash, corsReply, rate, type RouteContext } from "../http";
 import { getMatchesWithCache } from "../matches";
 import { getRatesWithCache } from "../rates";
@@ -102,6 +103,22 @@ async function handleDormMenu(ctx: RouteContext): Promise<Response> {
     } catch {}
   }
   return corsReply({ ok: false, records: [] });
+}
+
+async function handleMovieSeries({ request, url, env }: RouteContext): Promise<Response> {
+  const id = url.searchParams.get("imdbId") ?? "";
+  if (!/^tt\d{5,12}$/.test(id)) return corsReply({ ok: false }, 400);
+  try {
+    await rate(env, `movie-series:${await clientIpHash(request, env)}`, 15, 60);
+    const key = "movie-series:v1:" + id;
+    const cached = await env.ATTACHMENTS.get(key, "json").catch(() => null);
+    if (Array.isArray(cached)) return corsReply({ ok: true, movies: cached });
+    const movies = await fetchMovieSeries(id);
+    await env.ATTACHMENTS.put(key, JSON.stringify(movies), { expirationTtl: movies.length ? 86400 : 1800 }).catch(() => {});
+    return corsReply({ ok: true, movies });
+  } catch (error) {
+    return corsReply({ ok: false }, error instanceof ApiError ? error.status : 503);
+  }
 }
 
 async function handleMediaSearch({ request, url, env }: RouteContext): Promise<Response> {
@@ -287,6 +304,7 @@ export async function handleCorsPublicRoutes(ctx: RouteContext): Promise<Respons
   if (path === "/api/match-lineup" && request.method === "GET") return handleMatchLineup(ctx);
   if (path === "/api/dorm-menu" && request.method === "GET") return handleDormMenu(ctx);
   if (path === "/api/media-search" && request.method === "GET") return handleMediaSearch(ctx);
+  if (path === "/api/movie-series" && request.method === "GET") return handleMovieSeries(ctx);
   if (path === "/api/media-rating" && request.method === "GET") return handleMediaRating(ctx);
   if (path === "/api/image-proxy" && (request.method === "GET" || request.method === "HEAD")) {
     return handleImageProxy(ctx);

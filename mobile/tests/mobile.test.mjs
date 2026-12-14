@@ -10,6 +10,60 @@ function runtime(database=new IDBFactory()){
 }
 const task={text:'SD kart al',completed:false,dueDate:null,dueTime:null,priority:'normal',reminder:false,dueAt:null,timezone:'UTC'};
 const mutation=(kind,id,data,version=0)=>({mutationId:crypto.randomUUID(),kind,id,baseVersion:version,data,deleted:false});
+test('80 işlemden sonra kalan yerel değişiklik sunucu verisiyle ezilmez ve yeniden açılışta devam eder', async () => {
+  const env = runtime(), store = env.load('mobile/src/store');
+  let state = { ...store.emptyState(), token: 'paired', cursor: 7, syncSchema: 6 };
+  for (let i = 1; i <= 81; i++) {
+    state = store.enqueue(state, mutation('tasks', 't', { ...task, text: String(i) }));
+  }
+  let pulls = 0, pushes = 0;
+  const request = async (_, path, options) => {
+    if (path === 'mutations') {
+      const m = JSON.parse(options.body);
+      pushes++;
+      return { record: { kind: m.kind, id: m.id, data: m.data, version: m.baseVersion + 1, updatedAt: 1, deleted: false } };
+    }
+    pulls++;
+    return { records: [], cursor: 8, more: false };
+  };
+  const first = await store.synchronize(state, request);
+  assert.equal(pulls, 0);
+  assert.equal(first.queue.length, 1);
+  assert.equal(first.records[0].data.text, '81');
+  assert.equal(first.cursor, 7);
+  const reloaded = await runtime(env.database).load('mobile/src/store').readState();
+  const final = await store.synchronize(reloaded, request);
+  assert.equal(final.queue.length, 0);
+  assert.equal(pushes, 81);
+  assert.equal(pulls, 1);
+});
+
+test('Yetki kaybından sonra yalnızca bekleyen işlemler ve çözülmemiş değişiklikler yeniden eşleştirilir', async () => {
+  const env = runtime(), store = env.load('mobile/src/store');
+  let state = { ...store.emptyState(), token: 'old', cursor: 9, syncSchema: 6 };
+  for (const id of ['done', 'conflict', 'pending']) state = store.enqueue(state, mutation('tasks', id, task));
+  await store.saveState(state);
+  await assert.rejects(store.synchronize(state, async (_, path, options) => {
+    const { id } = JSON.parse(options.body);
+    if (id === 'pending') throw Object.assign(Error('401'), { status: 401 });
+    return { conflict: id === 'conflict', record: state.records.find(row => row.id === id) };
+  }), store.isAuthRevokedError);
+  await store.saveState(store.revokedState(await store.readState()));
+  const saved = await runtime(env.database).load('mobile/src/store').readState();
+  assert.equal(saved.token, null);
+  assert.equal(saved.cursor, 0);
+  assert.equal(saved.records.some(row => row.id === 'done'), false);
+  assert.equal(saved.conflicts[0].mutation.id, 'conflict');
+  assert.equal(saved.queue[0].mutationId, state.queue[2].mutationId);
+  const sent = [];
+  const result = await store.synchronize({ ...saved, token: 'new' }, async (_, path, options) => {
+    if (path !== 'mutations') return { records: [], cursor: 10, more: false };
+    sent.push(JSON.parse(options.body).id);
+    return { record: state.records[2] };
+  });
+  assert.deepEqual(sent, ['pending']);
+  assert.equal(result.conflicts.length, 1);
+});
 test('study programs survive offline creation, queued edits, restart and a schema-3 upgrade without creating tasks',async()=>{
  const env=runtime(),store=env.load('mobile/src/store'),program={id:'program',name:'Derslerim',startDate:'2026-10-05',endDate:null,timezone:'Europe/Istanbul',active:true,updatedAt:1,sessions:[{id:'block',subject:'Matematik',topic:'Türev',weekdays:[1,3],time:'19:00',minutes:50}]};
  let state={...store.emptyState(),token:'paired',syncSchema:3,cursor:90};state=store.enqueue(state,mutation('studyPrograms',program.id,program));state=store.enqueue(state,mutation('studyPrograms',program.id,{...program,name:'Güncel program'},1));await store.saveState(state);
@@ -1196,6 +1250,7 @@ test('Task 10 Fix Round 1: useMobileAppController splits cleanly under size limi
         if (id === 'react') return hooks;
         if (id === '../../shared/media' || id === './media') return mediaStub;
         if (id === '../../shared/mediaSearch' || id === './mediaSearch') return mediaSearchStub;
+        if (id === '../../shared/MediaEditorPanels') return { MediaMetadata: () => null, SeasonScores: () => null };
         if (id === '../../shared/mediaForm') {
           const formSrc = readFileSync(new URL('../../shared/mediaForm.ts', import.meta.url), 'utf8');
           const formCompiled = ts.transpileModule(formSrc, {

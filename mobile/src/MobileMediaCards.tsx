@@ -1,3 +1,4 @@
+import { MovieSeriesDialog } from "../../shared/MovieSeriesDialog";
 import { useEffect, useMemo, useState } from "react";
 import { createPortal } from "react-dom";
 import {
@@ -72,6 +73,8 @@ export function MobileMediaPoster({
 }
 
 type MobileMediaCardsProps = {
+  items: MediaItem[];
+  onAddMovie: (item: MediaItem) => Promise<void>;
   totalCount: number;
   filtered: MediaItem[];
   visibleCount: number;
@@ -86,6 +89,8 @@ type MobileMediaCardsProps = {
 
 /** Mobile Media empty state and status-sectioned compact list with automatic series grouping. */
 export function MobileMediaCards({
+  items,
+  onAddMovie,
   totalCount,
   filtered,
   visibleCount,
@@ -97,6 +102,7 @@ export function MobileMediaCards({
   onRewatch,
   onLoadMore,
 }: MobileMediaCardsProps) {
+  const [seriesSeed, setSeriesSeed] = useState<MediaItem | null>(null);
   const [expandedSeries, setExpandedSeries] = useState<Record<string, boolean>>({});
   const [collapsedSections, setCollapsedSections] = useState<Partial<Record<MediaSectionStatus, boolean>>>({});
   const [menuItem, setMenuItem] = useState<MediaItem | null>(null);
@@ -259,6 +265,12 @@ export function MobileMediaCards({
 
         {isExpanded && (
           <div className="mobile-series-children">
+            {entry.type === "movie" && (
+              <button type="button" className="collection-action collection-open-series"
+                onClick={() => setSeriesSeed(entry.items.find(item => item.imdbId) ?? entry.items[0])}>
+                Serideki filmleri gör
+              </button>
+            )}
             {entry.items.map((child) => renderListRow(child, true))}
           </div>
         )}
@@ -299,6 +311,7 @@ export function MobileMediaCards({
         );
       })}
 
+      {seriesSeed && <MovieSeriesDialog seed={seriesSeed} items={items} onAdd={onAddMovie} onClose={() => setSeriesSeed(null)} />}
       {visibleCount < filtered.length && (
         <button
           type="button"
@@ -319,6 +332,12 @@ export function MobileMediaCards({
         >
           <div className="mobile-media-sheet" onClick={(e) => e.stopPropagation()}>
             <div className="mobile-media-sheet-title">{menuItem.title}</div>
+          {menuItem.type === "movie" && (
+            <button type="button" className="mobile-media-sheet-btn"
+              onClick={() => { setSeriesSeed(menuItem); setMenuItem(null); }}>
+              Seriyi göster
+            </button>
+          )}
             {menuItem.status === "planned" && (
               <button
                 type="button"

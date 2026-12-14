@@ -8,6 +8,21 @@ const { extractSeriesBaseTitle, groupMediaSeries, buildMediaSections, matchesMed
 );
 const { applyMediaStatusChange } = setupModules().load("../shared/mediaForm");
 
+test("Seri eşleştirmesi IMDb kodunu esas alır, kod yoksa başlık ve yılı karşılaştırır", () => {
+  const { findSeriesMovie, plannedSeriesMovie } = setupModules().load("../shared/movieSeries");
+  const film = { title: "Dune: Part Two", year: "2024", imdbId: "tt15239678" };
+  const draft = plannedSeriesMovie(film);
+  assert.equal(draft.status, "planned");
+  assert.equal(draft.rating, undefined);
+  assert.equal(setupModules().load("../shared/media").validMediaItem(draft), true);
+  assert.equal(findSeriesMovie([{ ...draft, title: "Dune Çöl Gezegeni 2" }], film).id, draft.id);
+  assert.equal(findSeriesMovie([{ ...draft, imdbId: "tt1122222" }], film), undefined);
+  const legacy = { ...draft, imdbId: undefined, title: "Dune – Part Two" };
+  assert.equal(findSeriesMovie([legacy], film), legacy);
+  assert.equal(findSeriesMovie([{ ...legacy, year: "1984" }], film), undefined);
+  assert.equal(findSeriesMovie([{ ...legacy, type: "book" }], film), undefined);
+});
+
 test("extractSeriesBaseTitle normalizes franchise titles", () => {
   assert.equal(extractSeriesBaseTitle("The Hunger Games: Catching Fire"), "The Hunger Games");
   assert.equal(extractSeriesBaseTitle("The Hunger Games: Mockingjay - Part 2"), "The Hunger Games");
@@ -120,7 +135,7 @@ test("applyMediaStatusChange clears droppedAt when switching away from Yarım B�
   };
 
   for (const nextStatus of ["in_progress", "planned", "completed"]) {
-    const updated = applyMediaStatusChange(dropped, nextStatus, undefined, false);
+    const updated = applyMediaStatusChange(dropped, nextStatus, undefined);
     assert.equal(updated.status, nextStatus);
     assert.equal(updated.droppedAt, undefined);
   }

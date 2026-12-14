@@ -1,4 +1,5 @@
 import { validStudyReminder } from "./studyReminderStore";
+import { flushStorage } from "./unlimitedStorage";
 import { validGeminiModels, type GeminiModels } from "../shared/geminiModels";
 import { validStudyProgram } from "../shared/studyPrograms";
 import { validPrayerLog } from "../shared/prayerTimes";
@@ -171,20 +172,40 @@ function parseJournal(raw: string): Journal {
   if (!fields(value, ["formatVersion", "snapshot", "desktop", "conversations", "paletteShortcut", "paletteRegistered", "geminiModels"]) || (value.geminiModels !== undefined && !validGeminiModels(value.geminiModels)) || value.formatVersion !== 1 || !object(value.snapshot) || !keys.every((key) => key in value.snapshot) || !Object.entries(value.snapshot).every(([key, v]) => allowed.includes(key) && (v === null || typeof v === "string")) || !validDesktop(value.desktop) || (value.paletteRegistered !== undefined && typeof value.paletteRegistered !== "boolean") || (value.conversations !== undefined && typeof value.conversations !== "boolean") || (value.paletteShortcut !== undefined && value.paletteShortcut !== null && (typeof value.paletteShortcut !== "string" || value.paletteShortcut.length > 80))) throw new Error("Geri yükleme kurtarma kaydı okunamadı.");
   return value;
 }
+async function finishJournal(storage: Store) {
+  const raw = storage.getItem(JOURNAL_KEY);
+  if (raw === null) throw new Error("Kurtarma kaydı bulunamadı.");
+  await flushStorage(storage);
+  storage.removeItem(JOURNAL_KEY);
+  try {
+    await flushStorage(storage);
+    if (storage.getItem(JOURNAL_KEY) !== null) throw new Error("Kurtarma kaydı kapatılamadı.");
+  } catch (error) {
+    if (storage.getItem(JOURNAL_KEY) === null) storage.setItem(JOURNAL_KEY, raw);
+    throw error;
+  }
+}
 async function rollback(journal: Journal, storage: Store, native: typeof invoke) {
   if (journal.geminiModels) await native("save_gemini_models", { settings: journal.geminiModels });
   if (journal.conversations) await recoverConversationRestore(true);
   await native("save_desktop_preferences", { preferences: { closeToTray: journal.desktop.closeToTray, startInTray: journal.desktop.startInTray }, autoStart: journal.desktop.autoStart });
   for (const key of Object.keys(journal.snapshot)) storage.removeItem(key);
   for (const [key, value] of Object.entries(journal.snapshot)) if (value !== null) storage.setItem(key, value);
-  storage.removeItem(JOURNAL_KEY);
+  await finishJournal(storage);
   signalRestored("rollback");
 }
 export async function recoverPendingRestore(storage: Store = window.localStorage, native: typeof invoke = invoke): Promise<void> {
   const raw = storage.getItem(JOURNAL_KEY); if (raw !== null) await rollback(parseJournal(raw), storage, native);
   else if (typeof indexedDB !== "undefined") await recoverConversationRestore(false);
 }
+let restoring = false;
 export async function restoreBackup(input: Backup, confirmed: boolean, previousDesktop: BackupDesktop, storage: Store = window.localStorage, native: typeof invoke = invoke): Promise<void> {
+  if (restoring) throw new Error("Geri yükleme zaten sürüyor.");
+  restoring = true;
+  try { await applyBackup(input, confirmed, previousDesktop, storage, native); }
+  finally { restoring = false; }
+}
+async function applyBackup(input: Backup, confirmed: boolean, previousDesktop: BackupDesktop, storage: Store, native: typeof invoke) {
   if (confirmed !== true) throw new Error("Geri yükleme için açık onay gerekli.");
   const backup = parseBackup(JSON.stringify(input));
   if (!validDesktop(previousDesktop) || storage.getItem(JOURNAL_KEY) !== null) throw new Error("Önce bekleyen geri yükleme kurtarılmalı.");
@@ -193,8 +214,17 @@ export async function restoreBackup(input: Backup, confirmed: boolean, previousD
   const models = backup.data.geminiModels ? await native<GeminiModels>("get_gemini_models") : undefined;
   if (models !== undefined && !validGeminiModels(models)) throw new Error("Model kurtarma bilgisi alınamadı. Mevcut veriler değişmedi.");
   const journal: Journal = { formatVersion: 1, ...(models ? { geminiModels: models } : {}), snapshot: Object.fromEntries(restoredKeys.map((key) => [key, storage.getItem(key)])), desktop: previousDesktop, ...(backup.data.conversations ? { conversations: true } : {}) };
-  try { storage.setItem(JOURNAL_KEY, JSON.stringify(journal)); } catch { throw new Error("Güvenli geri yükleme snapshot'ı oluşturulamadı. Mevcut veriler değişmedi."); }
   signalRestoreActive(true);
+  try {
+    const raw = JSON.stringify(journal);
+    storage.setItem(JOURNAL_KEY, raw);
+    await flushStorage(storage);
+    if (storage.getItem(JOURNAL_KEY) !== raw) throw new Error();
+  } catch {
+    if (storage.getItem(JOURNAL_KEY) === null) signalRestoreActive(false);
+    else window.dispatchEvent?.(new Event("ack-restore-blocked"));
+    throw new Error("Kurtarma kaydı doğrulanamadı. Geri yükleme başlatılmadı. Uygulamayı yeniden açın.");
+  }
   let safeToUnlock = false;
   try {
     if (backup.data.geminiModels) await native("save_gemini_models", { settings: backup.data.geminiModels });
@@ -203,7 +233,8 @@ export async function restoreBackup(input: Backup, confirmed: boolean, previousD
     await native("save_desktop_preferences", { preferences: { closeToTray: backup.data.desktop.closeToTray, startInTray: backup.data.desktop.startInTray }, autoStart: backup.data.desktop.autoStart });
     for (const [name, key] of Object.entries(BACKUP_KEYS)) storage.setItem(key, name === "aiModel" ? backup.data.aiModel as string : JSON.stringify(backup.data[name as keyof typeof BACKUP_KEYS]));
     for (const [name, key] of Object.entries(HUB_BACKUP_KEYS)) if (name in backup.data) storage.setItem(key, JSON.stringify(backup.data[name as keyof typeof HUB_BACKUP_KEYS]));
-    storage.removeItem(JOURNAL_KEY); safeToUnlock = true;
+    await finishJournal(storage);
+    safeToUnlock = true;
     if (backup.data.conversations) await recoverConversationRestore(false).catch(() => {});
     signalRestored("success");
   } catch {
