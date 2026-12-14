@@ -2145,6 +2145,7 @@ test('Task 10 Fix Round 1: MediaFormModal suppresses initial lookup across Stric
               if (subId === 'react') return hooks;
               if (subId === './media') return mediaStub;
               if (subId === './mediaSearch') return mediaSearchStub;
+              if (subId === './mediaRefresh') return { lookupMetadata: async () => null };
               throw new Error('Unexpected shared/mediaForm import: ' + subId);
             },
           });

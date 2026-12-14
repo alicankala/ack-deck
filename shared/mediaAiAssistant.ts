@@ -1,3 +1,4 @@
+import { exactCandidate } from "./mediaIdentity";
 import { useEffect, useState } from "react";
 import {
   MEDIA_TYPE_LABELS,
@@ -246,13 +247,14 @@ export async function buildMediaItemFromRec(
 
   try {
     const candidates = await searchMediaCatalog(rec.type, rec.title);
-    if (candidates.length > 0) {
-      if (candidates[0].posterUrl) newItem.posterUrl = candidates[0].posterUrl;
-      if (!newItem.year && candidates[0].year) newItem.year = candidates[0].year;
-      if (!newItem.creator && candidates[0].creator) newItem.creator = candidates[0].creator;
-      if (options.fetchImdbRating && candidates[0].imdbId) {
-        newItem.imdbId = candidates[0].imdbId;
-        const r = await fetchMediaRating(candidates[0].imdbId);
+    const match = rec.type === "movie" || rec.type === "series" ? exactCandidate(newItem, candidates) : candidates[0];
+    if (match) {
+      if (match.posterUrl) newItem.posterUrl = match.posterUrl;
+      if (!newItem.year && match.year) newItem.year = match.year;
+      if (!newItem.creator && match.creator) newItem.creator = match.creator;
+      if (options.fetchImdbRating && match.imdbId) {
+        newItem.imdbId = match.imdbId;
+        const r = await fetchMediaRating(match.imdbId);
         if (typeof r === "number" && r > 0) {
           newItem.imdbRating = r;
           newItem.imdbUpdatedAt = Date.now();

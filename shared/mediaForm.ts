@@ -1,3 +1,4 @@
+import { lookupMetadata } from "./mediaRefresh";
 import { useEffect, useRef, useState } from "react";
 import {
   averageSeasonRating,
@@ -7,7 +8,6 @@ import {
   type SeasonRating,
 } from "./media";
 import {
-  fetchMediaDetails,
   searchMediaCatalog,
   type MediaSearchCandidate,
 } from "./mediaSearch";
@@ -33,8 +33,8 @@ export function applyMediaStatusChange(
   const updated: MediaItem = { ...editor, status: nextStatus };
   delete updated.droppedAt;
   if (nextStatus === "completed") {
-    if (updated.rating === undefined) {
-      updated.rating = seasonAvg ?? 8;
+    if (updated.rating === undefined && seasonAvg !== undefined) {
+      updated.rating = seasonAvg;
     }
   } else if (nextStatus === "planned") {
     delete updated.rating;
@@ -62,14 +62,14 @@ export function useMediaForm({
   );
 
   const [extraSeasonSlots, setExtraSeasonSlots] = useState(0);
-  const fetchedSeasonsForRef = useRef<string | null>(null);
+  const pending = useRef<AbortController | null>(null);
   const [matchingImdb, setMatchingImdb] = useState(false);
-  const [imdbFeedback, setImdbFeedback] = useState<{ tone: "ok" | "muted" | "error"; text: string } | null>(null);
+  const [imdbFeedback, setImdbFeedback] = useState<{ tone: "ok" | "error"; text: string } | null>(null);
   const imdbFeedbackTimerRef = useRef<number | null>(null);
 
   useEffect(() => {
     setExtraSeasonSlots(0);
-    fetchedSeasonsForRef.current = null;
+    pending.current?.abort();
     setImdbFeedback(null);
     if (imdbFeedbackTimerRef.current !== null) {
       window.clearTimeout(imdbFeedbackTimerRef.current);
@@ -85,45 +85,17 @@ export function useMediaForm({
     };
   }, []);
 
-  // Silently backfill missing metadata (totalSeasons, runtimeMinutes, director, imdbRating) for existing movie/series with imdbId
   useEffect(() => {
-    if ((editor.type !== "series" && editor.type !== "movie") || !editor.imdbId) return;
-    const missingSeasons = editor.type === "series" && editor.totalSeasons === undefined;
-    const missingRuntime = editor.type === "movie" && editor.runtimeMinutes === undefined;
-    const missingDirector = !editor.director?.trim();
-    if (!missingSeasons && !missingRuntime && !missingDirector) return;
-    const key = `${editor.id}:${editor.type}:${editor.imdbId}`;
-    if (fetchedSeasonsForRef.current === key) return;
-    fetchedSeasonsForRef.current = key;
-    const controller = new AbortController();
-    void fetchMediaDetails(editor.imdbId, { type: editor.type, signal: controller.signal }).then((details) => {
-      if (controller.signal.aborted) return;
-      const hasUpdate =
-        (missingSeasons && details.totalSeasons !== undefined) ||
-        (missingRuntime && details.runtimeMinutes !== undefined) ||
-        (missingDirector && Boolean(details.director)) ||
-        (editor.imdbRating === undefined && details.rating !== undefined);
-      if (hasUpdate) {
-        onChangeEditor((curr) => {
-          if (!curr || curr.id !== editor.id) return curr;
-          return {
-            ...curr,
-            ...(curr.type === "series" && details.totalSeasons !== undefined && curr.totalSeasons === undefined
-              ? { totalSeasons: details.totalSeasons }
-              : {}),
-            ...(curr.type === "movie" && details.runtimeMinutes !== undefined && curr.runtimeMinutes === undefined
-              ? { runtimeMinutes: details.runtimeMinutes }
-              : {}),
-            ...(details.director && !curr.director?.trim() ? { director: details.director } : {}),
-            ...(details.rating !== undefined && curr.imdbRating === undefined
-              ? { imdbRating: details.rating, imdbUpdatedAt: Date.now() }
-              : {}),
-          };
-        });
-      }
-    });
-    return () => controller.abort();
-  }, [editor.id, editor.type, editor.imdbId, editor.totalSeasons, editor.runtimeMinutes, editor.director]);
+    if (editor.imdbId && (editor.type === "series" || editor.type === "movie") &&
+        (!editor.director || !editor.imdbRating || (editor.type === "series" ? !editor.totalSeasons : !editor.runtimeMinutes))) {
+      void updateMetadata(editor, false);
+    }
+    return () => {
+      pending.current?.abort();
+      pending.current = null;
+      setMatchingImdb(false);
+    };
+  }, [editor.id, editor.type, editor.imdbId]);
 
   const seasonRatings = editor.seasonRatings ?? [];
   const maxRatedSeason = seasonRatings.reduce((max, s) => Math.max(max, s.season), 0);
@@ -194,7 +166,7 @@ export function useMediaForm({
     onChangeEditor(applyMediaStatusChange(editor, nextStatus, seasonAvg));
   };
 
-  const handleRatingChange = (value: number) => {
+  const handleRatingChange = (value: number | undefined) => {
     onChangeEditor({ ...editor, rating: value });
   };
 
@@ -264,58 +236,38 @@ export function useMediaForm({
     const nextType = (cand.suggestedType as MediaType) || editor.type;
     const nextTitle = cand.title.slice(0, 160);
     suppressedLookupKeyRef.current = `${nextType}\0${nextTitle.trim()}`;
+    searchRequestIdRef.current++;
+    setSearchingMeta(false);
+    const same = Boolean(cand.imdbId && cand.imdbId === editor.imdbId);
     const nextItem: MediaItem = {
       ...editor,
       type: nextType,
       title: nextTitle,
-      posterUrl: cand.posterUrl || editor.posterUrl || "",
-      year: cand.year || editor.year || "",
-      creator: cand.creator || editor.creator || "",
+      posterUrl: cand.posterUrl || (same ? editor.posterUrl : undefined),
+      year: cand.year,
+      creator: cand.creator,
       progress: editor.progress?.trim() ? editor.progress : (cand.progressHint ?? ""),
-      imdbId: cand.imdbId || editor.imdbId,
-      imdbRating: cand.imdbRating || editor.imdbRating,
-      ...(nextType === "series" && cand.totalSeasons ? { totalSeasons: cand.totalSeasons } : {}),
+      imdbId: cand.imdbId,
+      imdbRating: cand.imdbRating ?? (same ? editor.imdbRating : undefined),
+      imdbUpdatedAt: same ? editor.imdbUpdatedAt : undefined,
+      director: same ? editor.director : undefined,
+      runtimeMinutes: same ? editor.runtimeMinutes : undefined,
+      totalSeasons: cand.totalSeasons ?? (same ? editor.totalSeasons : undefined),
     };
     onChangeEditor(nextItem);
     setSuggestions([]);
     setSearchHasQueried(false);
-
-    const needDetails =
-      (nextType === "movie" || nextType === "series") &&
-      Boolean(nextItem.imdbId) &&
-      (!nextItem.imdbRating ||
-        !nextItem.director ||
-        (nextType === "series" && !nextItem.totalSeasons) ||
-        (nextType === "movie" && !nextItem.runtimeMinutes));
-    if (nextItem.imdbId && needDetails) {
-      void fetchMediaDetails(nextItem.imdbId, { type: nextType }).then((details) => {
-        if (
-          details.rating !== undefined ||
-          details.totalSeasons !== undefined ||
-          details.director !== undefined ||
-          details.runtimeMinutes !== undefined
-        ) {
-          onChangeEditor((curr) =>
-            curr && curr.id === nextItem.id
-              ? {
-                  ...curr,
-                  ...(details.rating !== undefined ? { imdbRating: details.rating, imdbUpdatedAt: Date.now() } : {}),
-                  ...(nextType === "series" && details.totalSeasons !== undefined
-                    ? { totalSeasons: details.totalSeasons }
-                    : {}),
-                  ...(nextType === "movie" && details.runtimeMinutes !== undefined
-                    ? { runtimeMinutes: details.runtimeMinutes }
-                    : {}),
-                  ...(details.director ? { director: details.director } : {}),
-                }
-              : curr,
-          );
-        }
-      });
-    }
+    setImdbFeedback(null);
+    if (same || (!editor.imdbId && !cand.imdbId && nextType === editor.type && (nextType === "movie" || nextType === "series"))) void updateMetadata(nextItem, false);
   };
 
-  const showImdbFeedback = (tone: "ok" | "muted" | "error", text: string) => {
+  const changeType = (type: MediaType) => {
+    if (editor.type === type) return;
+    onChangeEditor({ ...editor, type, imdbId: undefined, imdbRating: undefined, imdbUpdatedAt: undefined,
+      totalSeasons: undefined, runtimeMinutes: undefined, posterUrl: undefined, creator: undefined, director: undefined });
+  };
+
+  const showImdbFeedback = (tone: "ok" | "error", text: string) => {
     setImdbFeedback({ tone, text });
     if (imdbFeedbackTimerRef.current !== null) {
       window.clearTimeout(imdbFeedbackTimerRef.current);
@@ -326,83 +278,46 @@ export function useMediaForm({
     }, 3500);
   };
 
-  const handleMatchImdb = async () => {
-    if (matchingImdb || !editor.title.trim()) return;
-    const editorId = editor.id;
-    const editorType = editor.type;
-    const initialImdbId = editor.imdbId?.trim() || undefined;
+  async function updateMetadata(source: MediaItem, force: boolean) {
+    pending.current?.abort();
+    const controller = new AbortController();
+    pending.current = controller;
+    const timer = window.setTimeout(() => controller.abort(), 12000);
     setMatchingImdb(true);
     setImdbFeedback(null);
     try {
-      let matched: MediaSearchCandidate | undefined;
-      let targetImdbId = initialImdbId;
-      if (!targetImdbId) {
-        const results = await searchMediaCatalog(editorType, editor.title);
-        matched = results.find((c) => c.imdbId);
-        targetImdbId = matched?.imdbId;
-      }
-      if (!targetImdbId) {
-        showImdbFeedback("error", "IMDb eşleşmesi bulunamadı");
+      const result = await lookupMetadata(source, { force, verify: force, signal: controller.signal });
+      if (controller.signal.aborted) return;
+      if (!result) {
+        if (force) showImdbFeedback("error", "Güncellenemedi");
         return;
       }
-      const details = await fetchMediaDetails(targetImdbId, { type: editorType, force: true });
-      let changed = false;
-      onChangeEditor((curr) => {
-        if (!curr || curr.id !== editorId) return curr;
-        const nextImdbRating = details.rating ?? curr.imdbRating;
-        const nextTotalSeasons =
-          curr.type === "series" && details.totalSeasons !== undefined
-            ? details.totalSeasons
-            : curr.totalSeasons;
-        const nextRuntime =
-          curr.type === "movie" && details.runtimeMinutes !== undefined
-            ? details.runtimeMinutes
-            : curr.runtimeMinutes;
-        const nextDirector = details.director || curr.director;
-        const nextPoster = curr.posterUrl || matched?.posterUrl;
-        const nextYear = curr.year || matched?.year;
-        const nextCreator = curr.creator || matched?.creator;
-        changed =
-          targetImdbId !== curr.imdbId ||
-          nextImdbRating !== curr.imdbRating ||
-          nextTotalSeasons !== curr.totalSeasons ||
-          nextRuntime !== curr.runtimeMinutes ||
-          nextDirector !== curr.director ||
-          nextPoster !== curr.posterUrl ||
-          nextYear !== curr.year ||
-          nextCreator !== curr.creator;
-        return {
-          ...curr,
-          imdbId: targetImdbId,
-          ...(nextImdbRating !== undefined ? { imdbRating: nextImdbRating, imdbUpdatedAt: Date.now() } : {}),
-          ...(nextTotalSeasons !== undefined ? { totalSeasons: nextTotalSeasons } : {}),
-          ...(nextRuntime !== undefined ? { runtimeMinutes: nextRuntime } : {}),
-          ...(nextDirector ? { director: nextDirector } : {}),
-          ...(nextPoster ? { posterUrl: nextPoster } : {}),
-          ...(nextYear ? { year: nextYear } : {}),
-          ...(nextCreator ? { creator: nextCreator } : {}),
-        };
+      onChangeEditor(curr => {
+        if (!curr || curr.id !== source.id || curr.type !== source.type || curr.title !== source.title ||
+            curr.imdbId !== source.imdbId || curr.year !== source.year) return curr;
+        const next = { ...curr };
+        for (const key of ["imdbId", "imdbRating", "imdbUpdatedAt", "director", "runtimeMinutes",
+          "totalSeasons", "creator", "posterUrl", "year"] as const) {
+          if (curr[key] === source[key]) Object.assign(next, { [key]: result.item[key] });
+        }
+        return next;
       });
-      const hasAnyDetails =
-        details.rating !== undefined ||
-        details.totalSeasons !== undefined ||
-        details.director !== undefined ||
-        details.runtimeMinutes !== undefined;
-      if (changed) {
-        showImdbFeedback("ok", "Bilgiler güncellendi");
-      } else if (hasAnyDetails) {
-        showImdbFeedback("muted", "Bilgiler zaten güncel");
-      } else {
-        showImdbFeedback("error", "Yeni bilgi alınamadı");
-      }
+      if (force) showImdbFeedback("ok", result.changed ? "Güncellendi" : "Bilgiler güncel");
     } catch {
-      showImdbFeedback("error", "Güncelleme başarısız");
+      if (force && !controller.signal.aborted) showImdbFeedback("error", "Güncellenemedi");
     } finally {
-      setMatchingImdb(false);
+      window.clearTimeout(timer);
+      if (pending.current === controller) {
+        setMatchingImdb(false);
+        if (controller.signal.aborted && force) showImdbFeedback("error", "Güncellenemedi");
+      }
     }
-  };
+  }
+
+  const handleMatchImdb = () => updateMetadata(editor, true);
 
   return {
+    changeType,
     suggestions,
     searchingMeta,
     searchHasQueried,

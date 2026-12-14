@@ -109,6 +109,18 @@ async function runFlow(cdp, name, fn) {
 async function checkCollection(cdp, port, mobile) {
   await cdp.send("Page.navigate", { url: `http://127.0.0.1:${port}/?preview=1&theme=dark&page=media` });
   if (!mobile) await clickSelector(cdp, 'button[aria-label="Koleksiyon"]');
+  if (mobile) {
+    await clickSelector(cdp, ".mobile-media-add-btn");
+    await waitFor(cdp, 'document.querySelector(".ack-task-form select")?.value === "planned"', "Varsayılan Listemde");
+    await fillControl(cdp, ".ack-task-form input[required]", "E2E Mobil Film");
+    await clickSelector(cdp, '.ack-task-form button[type="submit"]');
+    await waitFor(cdp, 'document.body.innerText.includes("E2E Mobil Film") && !document.querySelector(".ack-task-form")', "Mobil film kaydı");
+  }
+  const actions = mobile ? ".mobile-media-row-item.is-type-series .collection-quick" : ".media-list-row.is-type-series .media-list-actions";
+  await clickButtonText(cdp, "+1 Bölüm", actions);
+  await clickButtonText(cdp, "Bitir", actions);
+  await waitFor(cdp, 'document.querySelector("form:has(.collection-summary) select")?.value === "completed"', "Diziyi bitirme");
+  await clickButtonText(cdp, "Vazgeç", "form:has(.collection-summary)");
   const openSeries = async () => {
     if (mobile) await clickSelector(cdp, ".mobile-media-row-item.is-type-series");
     else {
@@ -122,7 +134,20 @@ async function checkCollection(cdp, port, mobile) {
     }
   };
   await openSeries();
-  await clickButtonText(cdp, "Düzenle", ".collection-summary");
+  const height = await cdp.evalJson(`
+    const original = window.fetch;
+    window.fetch = async (url, options) => {
+      if (String(url).includes("/api/media-search")) return Response.json({ results: [] });
+      if (String(url).includes("/api/media-rating")) return Response.json({ ok: true, rating: 8.7 });
+      return original(url, options);
+    };
+    return document.querySelector(".collection-footer").parentElement.offsetHeight;
+  `);
+  await clickButtonText(cdp, "IMDb güncelle", ".collection-footer");
+  await waitFor(cdp, 'document.querySelector(".collection-footer .ok")?.innerText.includes("Bilgiler güncel")', "Güncel bilgisi");
+  await waitFor(cdp, `document.querySelector(".collection-footer").parentElement.offsetHeight === ${height} &&
+    document.querySelector(".collection-footer").scrollWidth <= document.querySelector(".collection-footer").clientWidth`, "Bildirim alanı sabit");
+  await clickButtonText(cdp, "Düzenle", ".collection-footer");
   await fillControl(cdp, ".collection-year input", "2022-2026");
   await cdp.evalJson(`
     const status = document.querySelector("form:has(.collection-summary) select");
@@ -141,11 +166,13 @@ async function checkCollection(cdp, port, mobile) {
   await waitFor(cdp, 'document.querySelector(".collection-facts").innerText.includes("2022-2026") && document.querySelector("#season-score-1").value === "8"', "Dizi bilgileri korundu");
   await clickButtonText(cdp, "Vazgeç", "form:has(.collection-summary)");
   await clickSelector(cdp, mobile ? ".mobile-series-card" : ".media-series-card");
+  await waitFor(cdp, 'document.querySelector(".mobile-series-count-badge, .media-series-count-badge")?.innerText.includes("1/3")', "Eksik film dahil seri sayısı");
   await clickSelector(cdp, ".collection-open-series");
   await waitFor(cdp, 'document.querySelectorAll(".collection-movies button").length === 1', "Tek eksik film");
   await clickSelector(cdp, ".collection-movies button");
   await waitFor(cdp, 'document.querySelector(".collection-dialog [role=status]")?.innerText.includes("eklendi") && !document.querySelector(".collection-movies button")', "İzleme listesine kayıt");
   await clickSelector(cdp, ".collection-dialog .collection-heading button");
+  await waitFor(cdp, '!document.querySelector(".collection-open-series")', "Tam seride ekleme gizli");
 }
 
 async function runDesktopFlows(cdp, port) {
@@ -256,6 +283,7 @@ async function runDesktopFlows(cdp, port) {
       await clickSelector(cdp, 'button[aria-label="Koleksiyon"]', "Koleksiyon sekmesi");
       await clickButtonText(cdp, "Yeni Kayıt Ekle");
       await waitFor(cdp, `document.querySelector(".media-editor-modal")`, "Koleksiyon modalı");
+      await waitFor(cdp, 'document.querySelector(".media-editor-modal select")?.value === "planned"', "Varsayılan Listemde");
       await fillControl(cdp, ".media-editor-modal input[required]", "E2E Film");
       await clickSelector(cdp, '.media-editor-modal button[type="submit"]', "Koleksiyon kaydet");
       await waitFor(cdp, `!document.querySelector(".media-editor-modal")`, "Koleksiyon modalı kapanması");

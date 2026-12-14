@@ -87,7 +87,29 @@ button.collection-action:hover {
   background: color-mix(in srgb, var(--app-accent) 18%, transparent);
 }
 button.collection-action:disabled { opacity: .55; cursor: default; }
-button.collection-open-series { align-self: flex-start; justify-self: start; }
+.collection-anchor { position: absolute; width: 1px; height: 1px; pointer-events: none; }
+.collection-footer {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  border-top: 1px solid var(--app-border);
+  margin-top: 12px;
+  padding-top: 10px;
+  gap: 6px;
+}
+.collection-footer .collection-actions { margin-left: auto; }
+.collection-footer small { font-size: .8rem; font-weight: 600; line-height: 20px; }
+.collection-footer .ok { color: var(--app-success, #39c997); }
+.collection-footer .error { color: var(--app-danger, #ff7575); }
+.collection-footer .pending { color: var(--app-accent); }
+.collection-footer .pending span { display: inline-block; animation: collection-spin 1s linear infinite; }
+@keyframes collection-spin { to { transform: rotate(360deg); } }
+.collection-quick { margin-top: 6px; }
+@media (max-width: 600px) {
+  .collection-footer { flex-direction: column; align-items: stretch; gap: 4px; padding-top: 5px; }
+  .collection-footer small { min-height: 20px; }
+  .collection-quick button.collection-action { flex: 1; padding-inline: 3px; }
+}
 .collection-fields, .collection-totals {
   margin-top: 12px;
   border-top: 1px solid var(--app-border);

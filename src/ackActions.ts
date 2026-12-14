@@ -1,3 +1,4 @@
+import { exactCandidate } from "../shared/mediaIdentity";
 import { offerUndo } from "./recordUndo";
 import { parseSmartCapture } from "../shared/smartCapture";
 import { validLinks, validChecklist, formatReminderLead } from "../shared/productivity";
@@ -378,7 +379,8 @@ async function enrichMediaEntryAsync(entry: MediaItem): Promise<void> {
   try {
     const candidates = await searchMediaCatalog(entry.type, entry.title);
     if (!candidates.length) return;
-    const match = (entry.year ? candidates.find((c) => c.year === entry.year) : undefined) ?? candidates[0];
+    const match = entry.type === "movie" || entry.type === "series" ? exactCandidate(entry, candidates) : candidates[0];
+    if (!match) return;
     let imdbRating = match.imdbRating;
     if ((entry.type === "movie" || entry.type === "series") && match.imdbId && imdbRating === undefined) {
       imdbRating = await fetchMediaRating(match.imdbId);

@@ -40,17 +40,22 @@ export function MediaMetadata({ editor, onChangeEditor, form }: MetadataProps) {
           </div>
           {screen && editor.director && <span>Yönetmen · {editor.director}</span>}
           {editor.creator && editor.creator !== editor.director && <span>{editor.creator}</span>}
-          <div className="collection-actions">
+        </div>
+      </div>
+      <div className="collection-footer">
+        {screen && <small role="status" className={matchingImdb ? "pending" : imdbFeedback?.tone}>
+          {matchingImdb ? <><span aria-hidden="true">↻</span> Güncelleniyor</>
+            : imdbFeedback ? (imdbFeedback.tone === "error" ? "! " : "✓ ") + imdbFeedback.text : ""}
+        </small>}
+        <div className="collection-actions">
             <button type="button" className="collection-action" aria-expanded={editing}
               onClick={() => setEditing(!editing)}>{editing ? "Bitti" : "Düzenle"}</button>
             {screen && <button type="button" className="collection-action" disabled={matchingImdb || !editor.title.trim()}
               onClick={() => void handleMatchImdb()}>
-              {matchingImdb ? "Aranıyor…" : editor.imdbId ? "IMDb güncelle" : "IMDb eşle"}
+              {editor.imdbId ? "IMDb güncelle" : "IMDb eşle"}
             </button>}
-          </div>
         </div>
       </div>
-      {screen && imdbFeedback && <small role="status">{imdbFeedback.text}</small>}
       {editing && <div className="collection-fields">
         <div className="collection-year">
           {field("year", "Yıl")}
@@ -102,7 +107,7 @@ export function SeasonScores({ editor, form }: { editor: MediaItem; form: Form }
       </div>
       {editor.status === "completed" && <div className="collection-totals">
         <span>Sezon ortalaması <b>{seasonAvg?.toFixed(1) ?? "—"}</b></span>
-        <span>Genel puanım <b>{(editor.rating ?? seasonAvg ?? 8).toFixed(1)}</b></span>
+        <span>Genel puanım <b>{(editor.rating ?? seasonAvg)?.toFixed(1) ?? "—"}</b></span>
       </div>}
     </details>
   );

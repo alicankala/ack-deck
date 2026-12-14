@@ -11,12 +11,11 @@ import {
   recordMediaRewatch,
   toggleMediaDropped,
   type MediaItem,
-  type MediaStatus,
   type MediaType,
 } from "../../shared/media";
 import { matchesMediaStatusFilter, type MediaFilterStatus } from "../../shared/mediaGrouping";
-import { fetchMediaRating, searchMediaCatalog } from "../../shared/mediaSearch";
-import { needsMediaMetadataRefresh, refreshMediaCollectionMetadata } from "../../shared/mediaRefresh";
+import { collectionItems, sameFilm } from "../../shared/mediaIdentity";
+import { backfillCollection, needsMediaMetadataRefresh, refreshMediaCollectionMetadata } from "../../shared/mediaRefresh";
 import { loadMedia, saveMedia } from "../mediaStore";
 import { MediaAiAssistant } from "./MediaAiAssistant";
 import { MediaCollectionView } from "./MediaCollectionView";
@@ -30,7 +29,8 @@ type EditorState = {
 
 export function MediaTracker() {
   const [mediaData, setMediaData] = useState(loadMedia);
-  const [items, setItems] = useState<MediaItem[]>(mediaData.entries);
+  const [rawItems, setItems] = useState<MediaItem[]>(mediaData.entries);
+  const items = useMemo(() => collectionItems(rawItems), [rawItems]);
   const [typeFilter, setTypeFilter] = useState<MediaType | "all">("all");
   const [statusFilter, setStatusFilter] = useState<MediaFilterStatus>("all");
   const [search, setSearch] = useState("");
@@ -44,8 +44,9 @@ export function MediaTracker() {
   const [visibleCount, setVisibleCount] = useState(PAGE_SIZE);
 
   const commit = (next: MediaItem[]) => {
-    if (saveMedia(next, mediaData)) {
-      setItems(next);
+    const preserved = [...next, ...rawItems.filter(i => !items.includes(i))];
+    if (saveMedia(preserved, mediaData)) {
+      setItems(preserved);
       return true;
     }
     return false;
@@ -70,7 +71,7 @@ export function MediaTracker() {
         progress: sanitizeMediaProgress(item.progress),
         status: "completed",
         droppedAt: undefined,
-        rating: item.rating ?? seasonAvg ?? 8,
+        rating: item.rating ?? seasonAvg,
         completedDate: item.completedDate || localMediaDate(),
       },
     });
@@ -148,47 +149,10 @@ export function MediaTracker() {
   }
 
   useEffect(() => {
-    const candidates = items
-      .filter(
-        (i) =>
-          (i.type === "movie" || i.type === "series") &&
-          (!i.imdbRating || !i.imdbId || !i.imdbUpdatedAt || Date.now() - i.imdbUpdatedAt > 30 * 86400 * 1000)
-      )
-      .slice(0, 5);
-
-    if (candidates.length === 0) return;
-
-    let cancelled = false;
-    (async () => {
-      for (const item of candidates) {
-        if (cancelled) break;
-        try {
-          let activeImdbId = item.imdbId;
-          if (!activeImdbId) {
-            const results = await searchMediaCatalog(item.type, item.title);
-            const matched = results.find((c) => c.imdbId);
-            if (matched?.imdbId) activeImdbId = matched.imdbId;
-          }
-          if (activeImdbId) {
-            const rating = await fetchMediaRating(activeImdbId);
-            if (!cancelled && typeof rating === "number" && rating > 0 && (rating !== item.imdbRating || !item.imdbId)) {
-              const updated: MediaItem = {
-                ...item,
-                imdbId: activeImdbId,
-                imdbRating: rating,
-                imdbUpdatedAt: Date.now(),
-              };
-              applyMetadata(item, updated);
-            }
-          }
-        } catch {}
-        await new Promise((r) => setTimeout(r, 500));
-      }
-    })();
-
-    return () => {
-      cancelled = true;
-    };
+    if (import.meta.env.DEV && new URLSearchParams(location.search).get("preview") === "1") return;
+    const controller = new AbortController();
+    void backfillCollection(items, rawItems, controller.signal, applyMetadata);
+    return () => controller.abort();
   }, []);
 
   useEffect(() => {
@@ -211,21 +175,7 @@ export function MediaTracker() {
 
   const openNewItemEditor = (type?: MediaType) => {
     const initialType: MediaType = type || (typeFilter === "all" ? "movie" : typeFilter);
-    const initialStatus: MediaStatus =
-      statusFilter === "planned"
-        ? "planned"
-        : statusFilter === "in_progress" || statusFilter === "dropped"
-        ? "in_progress"
-        : "completed";
     const item = newMediaItem(initialType);
-    item.status = initialStatus;
-    if (statusFilter === "dropped") {
-      item.droppedAt = localMediaDate();
-    }
-    if (initialStatus === "planned" || initialStatus === "in_progress") {
-      delete item.rating;
-      delete item.completedDate;
-    }
     setEditorState({ item, suppressLookup: false });
   };
 
@@ -300,6 +250,10 @@ export function MediaTracker() {
     }
     if (!cleanItem.seasonRatings) delete cleanItem.seasonRatings;
     if (!cleanItem.completedDate) delete cleanItem.completedDate;
+    if (items.some(i => i.id !== cleanItem.id && sameFilm(i, cleanItem))) {
+      window.alert("Bu film koleksiyonunda zaten var.");
+      return;
+    }
     const exists = items.some((i) => i.id === cleanItem.id);
     const next = exists
       ? items.map((i) => (i.id === cleanItem.id ? cleanItem : i))
@@ -421,7 +375,8 @@ export function MediaTracker() {
       <MediaCollectionView
         items={items}
         onAddMovie={async item => {
-          if (!commit([item, ...items])) throw new Error("Film kaydedilemedi.");
+          const current = loadMedia();
+          if (current.entries.some(i => sameFilm(i, item)) || !saveMedia([item, ...current.entries], current)) throw new Error("Film kaydedilemedi.");
         }}
         totalCount={items.length}
         filtered={filtered}

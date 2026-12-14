@@ -1,4 +1,4 @@
-import { MovieSeriesDialog } from "../../shared/MovieSeriesDialog";
+import { MovieSeriesDialog, SeriesAction, SeriesCount, type SeriesSelection } from "../../shared/MovieSeriesDialog";
 import { useEffect, useState } from "react";
 import { createPortal } from "react-dom";
 import { DeleteConfirmBar } from "../../shared/DeleteConfirmBar";
@@ -14,7 +14,6 @@ import {
 } from "../../shared/media";
 import {
   buildMediaSections,
-  seriesCountLabel,
   type MediaCollectionEntry,
   type MediaSectionStatus,
 } from "../../shared/mediaGrouping";
@@ -60,7 +59,7 @@ export function MediaCollectionView({
   onConfirmDelete,
   onLoadMore,
 }: MediaCollectionViewProps) {
-  const [seriesSeed, setSeriesSeed] = useState<MediaItem | null>(null);
+  const [seriesSeed, setSeriesSeed] = useState<SeriesSelection | null>(null);
   const [expandedSeries, setExpandedSeries] = useState<Record<string, boolean>>({});
   const [collapsedSections, setCollapsedSections] = useState<Partial<Record<MediaSectionStatus, boolean>>>({});
   const [openMenu, setOpenMenu] = useState<{ item: MediaItem; top: number; left: number } | null>(null);
@@ -229,6 +228,7 @@ export function MediaCollectionView({
         </div>
 
         <div className="media-list-actions">
+          {!nested && item.type === "movie" && <SeriesAction group={[item]} title={item.title} items={items} onOpen={setSeriesSeed} />}
           {item.status === "planned" && (
             <button
               type="button"
@@ -249,7 +249,7 @@ export function MediaCollectionView({
               {item.type === "series" ? "+1 Bölüm" : "+10 s."}
             </button>
           )}
-          {item.status === "in_progress" && !item.droppedAt && (item.type === "movie" || item.type === "game") && (
+          {item.status === "in_progress" && !item.droppedAt && (item.type === "movie" || item.type === "game" || item.type === "series") && (
             <button
               type="button"
               className="media-action-btn is-finish"
@@ -319,7 +319,7 @@ export function MediaCollectionView({
                   {MEDIA_TYPE_ICONS[entry.type]} {MEDIA_TYPE_LABELS[entry.type]} Serisi
                 </span>
                 <span className="media-series-count-badge">
-                  {seriesCountLabel(entry.items)}
+                  <SeriesCount group={entry.items} items={items} />
                 </span>
               </div>
 
@@ -327,10 +327,6 @@ export function MediaCollectionView({
                 {entry.title}
                 {entry.yearRange && <span className="media-card-year"> ({entry.yearRange})</span>}
               </h3>
-
-              <p className="media-series-preview-list">
-                {entry.items.map((i) => i.year || i.title).join(" · ")}
-              </p>
 
               <div className="media-card-actions">
                 <button
@@ -344,6 +340,7 @@ export function MediaCollectionView({
                 >
                   {isExpanded ? "Seriyi Daralt ▴" : `Seriyi Aç (${entry.items.length}) ▾`}
                 </button>
+                <SeriesAction group={entry.items} title={entry.title} items={items} onOpen={setSeriesSeed} />
               </div>
             </div>
           </div>
@@ -351,12 +348,6 @@ export function MediaCollectionView({
 
         {isExpanded && (
           <div className="media-series-children-list">
-            {entry.type === "movie" && (
-              <button type="button" className="collection-action collection-open-series"
-                onClick={() => setSeriesSeed(entry.items.find(item => item.imdbId) ?? entry.items[0])}>
-                Serideki filmleri gör
-              </button>
-            )}
             {entry.items.map((child) => renderListRow(child, true))}
           </div>
         )}
@@ -417,14 +408,8 @@ export function MediaCollectionView({
           role="menu"
           style={{ top: `${openMenu.top}px`, left: `${openMenu.left}px` }}
         >
-          {openMenu.item.type === "movie" && (
-            <button type="button" role="menuitem" className="media-row-menu-item"
-              onClick={() => { setSeriesSeed(openMenu.item); setOpenMenu(null); }}>
-              Seriyi göster
-            </button>
-          )}
           {openMenu.item.status === "in_progress" &&
-            (openMenu.item.type === "series" || openMenu.item.type === "book" || Boolean(openMenu.item.droppedAt)) && (
+            (openMenu.item.type === "book" || Boolean(openMenu.item.droppedAt)) && (
               <button
                 type="button"
                 role="menuitem"

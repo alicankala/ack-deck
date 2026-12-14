@@ -96,7 +96,7 @@ export function MobileMediaFormModal({
           </button>
         </div>
 
-        <form className="ack-task-form" onSubmit={onSave}>
+        <form className="ack-task-form" onSubmit={form.matchingImdb ? e => e.preventDefault() : onSave}>
           <div className="ack-task-field">
             <span className="ack-task-label">Tür</span>
             <div className="mobile-media-type-choice" role="radiogroup" aria-label="Medya türü">
@@ -107,7 +107,7 @@ export function MobileMediaFormModal({
                   aria-checked={editor.type === t}
                   key={t}
                   className={`mobile-type-btn ${editor.type === t ? "is-selected" : ""}`}
-                  onClick={() => onChangeEditor({ ...editor, type: t })}
+                  onClick={() => form.changeType(t)}
                 >
                   <span className="mobile-type-label">{MEDIA_TYPE_LABELS[t]}</span>
                 </button>
@@ -213,8 +213,8 @@ export function MobileMediaFormModal({
                   min="1"
                   max="10"
                   step="0.1"
-                  value={editor.rating ?? seasonAvg ?? 8}
-                  onChange={(e) => handleRatingChange(Number(e.target.value))}
+                  value={editor.rating ?? seasonAvg ?? ""}
+                  onChange={(e) => handleRatingChange(e.target.value ? Number(e.target.value) : undefined)}
                 />
               </label>
             </div>
@@ -430,7 +430,7 @@ export function MobileMediaFormModal({
             <button type="button" className="ack-task-btn ack-task-btn-secondary" onClick={onClose}>
               Vazgeç
             </button>
-            <button type="submit" className="ack-task-btn ack-task-btn-primary">
+            <button type="submit" disabled={form.matchingImdb} className="ack-task-btn ack-task-btn-primary">
               Kaydet
             </button>
             {isEditingExisting && !confirmDelete && (

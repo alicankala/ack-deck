@@ -1,4 +1,4 @@
-import { MovieSeriesDialog } from "../../shared/MovieSeriesDialog";
+import { MovieSeriesDialog, SeriesAction, SeriesCount, type SeriesSelection } from "../../shared/MovieSeriesDialog";
 import { useEffect, useMemo, useState } from "react";
 import { createPortal } from "react-dom";
 import {
@@ -14,7 +14,6 @@ import {
 } from "../../shared/media";
 import {
   buildMediaSections,
-  seriesCountLabel,
   type MediaCollectionEntry,
   type MediaSectionStatus,
 } from "../../shared/mediaGrouping";
@@ -102,7 +101,7 @@ export function MobileMediaCards({
   onRewatch,
   onLoadMore,
 }: MobileMediaCardsProps) {
-  const [seriesSeed, setSeriesSeed] = useState<MediaItem | null>(null);
+  const [seriesSeed, setSeriesSeed] = useState<SeriesSelection | null>(null);
   const [expandedSeries, setExpandedSeries] = useState<Record<string, boolean>>({});
   const [collapsedSections, setCollapsedSections] = useState<Partial<Record<MediaSectionStatus, boolean>>>({});
   const [menuItem, setMenuItem] = useState<MediaItem | null>(null);
@@ -195,6 +194,13 @@ export function MobileMediaCards({
               )}
             </div>
           )}
+          {!nested && item.type === "movie" && <SeriesAction group={[item]} title={item.title} items={items} onOpen={setSeriesSeed} />}
+          {item.status === "in_progress" && !item.droppedAt && item.type === "series" && (
+            <div className="collection-actions collection-quick" onClick={e => e.stopPropagation()}>
+              <button type="button" className="collection-action" onClick={() => onQuickStep?.(item)}>+1 Bölüm</button>
+              <button type="button" className="collection-action" onClick={() => onQuickFinish(item)}>✓ Bitir</button>
+            </div>
+          )}
           {item.review && <p className="mobile-media-review">"{item.review}"</p>}
         </div>
 
@@ -242,7 +248,7 @@ export function MobileMediaCards({
                 <span className={`mobile-media-type-pill is-type-${entry.type}`}>
                   {MEDIA_TYPE_ICONS[entry.type]} {MEDIA_TYPE_LABELS[entry.type]} Serisi
                 </span>
-                <span className="mobile-series-count-badge">{seriesCountLabel(entry.items)}</span>
+                <span className="mobile-series-count-badge"><SeriesCount group={entry.items} items={items} /></span>
               </div>
 
               <strong className="mobile-media-title">
@@ -250,27 +256,18 @@ export function MobileMediaCards({
                 {entry.yearRange && <span className="mobile-media-year"> ({entry.yearRange})</span>}
               </strong>
 
-              <span className="mobile-media-creator">
-                {entry.items.map((i) => i.year || i.title).join(" · ")}
-              </span>
-
-              <div className="mobile-series-toggle-row">
+            </div>
+          </div>
+          <div className="mobile-series-toggle-row">
                 <span className="mobile-series-toggle-hint">
                   {isExpanded ? "Kapat ▴" : `Seriyi Aç (${entry.items.length}) ▾`}
                 </span>
-              </div>
-            </div>
+                <SeriesAction group={entry.items} title={entry.title} items={items} onOpen={setSeriesSeed} />
           </div>
         </div>
 
         {isExpanded && (
           <div className="mobile-series-children">
-            {entry.type === "movie" && (
-              <button type="button" className="collection-action collection-open-series"
-                onClick={() => setSeriesSeed(entry.items.find(item => item.imdbId) ?? entry.items[0])}>
-                Serideki filmleri gör
-              </button>
-            )}
             {entry.items.map((child) => renderListRow(child, true))}
           </div>
         )}
@@ -332,12 +329,6 @@ export function MobileMediaCards({
         >
           <div className="mobile-media-sheet" onClick={(e) => e.stopPropagation()}>
             <div className="mobile-media-sheet-title">{menuItem.title}</div>
-          {menuItem.type === "movie" && (
-            <button type="button" className="mobile-media-sheet-btn"
-              onClick={() => { setSeriesSeed(menuItem); setMenuItem(null); }}>
-              Seriyi göster
-            </button>
-          )}
             {menuItem.status === "planned" && (
               <button
                 type="button"
@@ -351,7 +342,7 @@ export function MobileMediaCards({
                 ▶ Başla
               </button>
             )}
-            {menuItem.status === "in_progress" && !menuItem.droppedAt && onQuickStep && (menuItem.type === "series" || menuItem.type === "book") && (
+            {menuItem.status === "in_progress" && !menuItem.droppedAt && onQuickStep && menuItem.type === "book" && (
               <button
                 type="button"
                 className="mobile-media-sheet-btn is-primary"
@@ -361,10 +352,10 @@ export function MobileMediaCards({
                   onQuickStep(target);
                 }}
               >
-                {menuItem.type === "series" ? "+1 Bölüm İlerle" : "+10 Sayfa İlerle"}
+                +10 Sayfa İlerle
               </button>
             )}
-            {menuItem.status === "in_progress" && (
+            {menuItem.status === "in_progress" && (menuItem.type !== "series" || menuItem.droppedAt) && (
               <button
                 type="button"
                 className="mobile-media-sheet-btn"

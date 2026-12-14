@@ -51,14 +51,14 @@ export function MediaFormModal({
           </button>
         </div>
 
-        <form onSubmit={onSave} className="media-editor-form">
+        <form onSubmit={form.matchingImdb ? e => e.preventDefault() : onSave} className="media-editor-form">
           <div className="media-type-choice">
             {(["movie", "series", "book", "game"] as const).map((t) => (
               <button
                 type="button"
                 key={t}
                 className={`type-choice-btn ${editor.type === t ? "is-selected" : ""}`}
-                onClick={() => onChangeEditor({ ...editor, type: t })}
+                onClick={() => form.changeType(t)}
               >
                 <span className="type-icon">{MEDIA_TYPE_ICONS[t]}</span>
                 <span className="type-text">{MEDIA_TYPE_LABELS[t]}</span>
@@ -193,8 +193,8 @@ export function MediaFormModal({
                   min="1"
                   max="10"
                   step="0.1"
-                  value={editor.rating ?? seasonAvg ?? 8}
-                  onChange={(e) => handleRatingChange(Number(e.target.value))}
+                  value={editor.rating ?? seasonAvg ?? ""}
+                  onChange={(e) => handleRatingChange(e.target.value ? Number(e.target.value) : undefined)}
                 />
               </label>
             ) : editor.status === "in_progress" ? (
@@ -367,7 +367,7 @@ export function MediaFormModal({
             <button type="button" className="button button-secondary" onClick={onClose}>
               Vazgeç
             </button>
-            <button type="submit" className="button button-primary">
+            <button type="submit" disabled={form.matchingImdb} className="button button-primary">
               Kaydet
             </button>
           </div>

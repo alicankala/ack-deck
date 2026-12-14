@@ -167,3 +167,47 @@ test("completed series use the latest finish date and preserve their release yea
   assert.equal(series.yearRange, "2021\u20132024");
   assert.deepEqual(plain(series.items.map(item => item.year)), ["2024", "2021"]);
 });
+
+test("Yanlış IMDb kodu, bitirilen filmi başka yıla taşımaz ve boş kopya sayılmaz", async () => {
+  const { load } = setupModules();
+  const { collectionItems, exactCandidate } = load("../shared/mediaIdentity");
+  const { findSeriesMovie, plannedSeriesMovie } = load("../shared/movieSeries");
+  const { lookupMetadata } = load("../shared/mediaRefresh");
+  const search = load("../shared/mediaSearch");
+  const original = { title: "The Hunger Games", year: "2012", imdbId: "tt1392170" };
+  const sequel = { title: "The Hunger Games: Sunrise on the Reaping", year: "2026", imdbId: "tt9999999" };
+  const movies = [sequel, original];
+  const empty = plannedSeriesMovie(original);
+  const finished = { ...plannedSeriesMovie(original), imdbId: sequel.imdbId, status: "completed",
+    review: "Notum", rating: 6.5, completedDate: "2026-11-15", runs: [{ end: "2026-11-15" }] };
+  assert.equal(findSeriesMovie([empty, finished], original, movies), finished);
+  assert.equal(findSeriesMovie([finished], sequel, movies), undefined);
+  assert.deepEqual(plain(collectionItems([empty, finished])), [plain(finished)]);
+  assert.equal(collectionItems([{ ...empty, progress: "1 saat" }, finished]).length, 2);
+  assert.equal(exactCandidate(finished, movies), original);
+  assert.equal(exactCandidate({ ...finished, year: undefined }, [original, { ...sequel, title: original.title }]), undefined);
+  search.searchMediaCatalog = async () => [sequel, { ...original, creator: "Oyuncu", posterUrl: "https://example.com/a.jpg" }];
+  search.fetchMediaDetails = async id => {
+    assert.equal(id, original.imdbId);
+    return { director: "Yönetmen", runtimeMinutes: 142, rating: 7.2 };
+  };
+  for (const entry of [finished, empty]) {
+    const { item } = await lookupMetadata(entry, { verify: true });
+    assert.equal(item.imdbId, original.imdbId);
+    assert.equal(item.runtimeMinutes, 142);
+    assert.equal(item.director, "Yönetmen");
+    assert.equal(item.creator, "Oyuncu");
+    assert.equal(item.posterUrl, "https://example.com/a.jpg");
+    for (const key of ["rating", "review", "runs", "completedDate", "status"]) assert.equal(item[key], entry[key]);
+  }
+});
+
+test("Yeni film ve dizi puansız başlar", () => {
+  const { newMediaItem } = setupModules().load("../shared/media");
+  for (const type of ["movie", "series"]) {
+    const item = newMediaItem(type);
+    assert.equal(item.status, "planned");
+    assert.equal(item.rating, undefined);
+    assert.equal(applyMediaStatusChange(item, "completed").rating, undefined);
+  }
+});
