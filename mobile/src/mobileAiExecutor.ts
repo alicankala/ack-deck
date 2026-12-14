@@ -2,7 +2,8 @@ import type { SharedAiAction } from "../../shared/aiActions";
 import type { MediaItem, MediaStatus, MediaType } from "../../shared/media";
 import type { CloudRecord, Mutation, PhoneNote, PhoneTask } from "../../shared/phone";
 import { createEmptyPrayerLog, type PrayerLogDay, type PrayerStatus, type TrackedPrayerName } from "../../shared/prayerTimes";
-import { zonedAt } from "../../shared/recurrence";
+import { completeOccurrence, zonedAt } from "../../shared/recurrence";
+import { REMINDER_TIME_RE } from "../../shared/taskReminders";
 import { newStudyProgram, validStudyProgram, type StudyProgram, type StudySession } from "../../shared/studyPrograms";
 import type { Subscription } from "../../shared/subscriptions";
 
@@ -10,7 +11,11 @@ export type MobileAiExecContext = {
   records: CloudRecord[];
   saveMutation: (mutation: Mutation) => Promise<void>;
   toggleStudyBlock?: (blockId: string, desiredStatus?: "attended" | "skipped") => void;
+  /** Media items created earlier in the same batch (ctx.records is a pre-batch snapshot). */
+  createdMediaKeys?: Set<string>;
 };
+
+const mediaKey = (type: string, title: string) => `${type}|${title.trim().toLocaleLowerCase("tr-TR")}`;
 
 const todayKey = () => {
   const d = new Date();
@@ -34,8 +39,9 @@ export async function executeMobileAiAction(
   if (action.type === "batch") {
     const list = Array.isArray(action.actions) ? (action.actions as SharedAiAction[]) : [];
     let count = 0;
+    const batchCtx: MobileAiExecContext = { ...ctx, createdMediaKeys: ctx.createdMediaKeys ?? new Set() };
     for (const child of list) {
-      await executeMobileAiAction(child, ctx);
+      await executeMobileAiAction(child, batchCtx);
       count += 1;
     }
     return `${count} onaylanmış işlem uygulandı.`;
@@ -46,7 +52,7 @@ export async function executeMobileAiAction(
       const text = String(action.text ?? "").trim();
       if (!text) throw new Error("Görev başlığı boş olamaz.");
       const dueDate = typeof action.dueDate === "string" && /^\d{4}-\d{2}-\d{2}$/.test(action.dueDate) ? action.dueDate : null;
-      const dueTime = typeof action.dueTime === "string" && /^\d{2}:\d{2}$/.test(action.dueTime) ? action.dueTime : null;
+      const dueTime = typeof action.dueTime === "string" && REMINDER_TIME_RE.test(action.dueTime) ? action.dueTime : null;
       const priority = action.priority === "important" ? "important" : "normal";
       const reminder = Boolean(action.reminder && dueDate && dueTime);
       const data: PhoneTask = {
@@ -75,7 +81,9 @@ export async function executeMobileAiAction(
       const row = ctx.records.find((r) => r.kind === "tasks" && r.id === taskId && !r.deleted && r.data);
       if (!row || !row.data) throw new Error("Görev bulunamadı.");
       const current = row.data as PhoneTask;
-      const next: PhoneTask = { ...current, completed: true, lastCompletedAt: Date.now() };
+      if (current.completed) return `"${current.text}" zaten tamamlanmış.`;
+      // Recurring tasks advance to the next occurrence instead of finishing the series.
+      const next: PhoneTask = completeOccurrence(current);
       await ctx.saveMutation({
         mutationId: crypto.randomUUID(),
         kind: "tasks",
@@ -138,6 +146,9 @@ export async function executeMobileAiAction(
       if (existing && existing.data) {
         return `"${(existing.data as MediaItem).title}" zaten Koleksiyon'da mevcut.`;
       }
+      if (ctx.createdMediaKeys?.has(mediaKey(mediaType, title))) {
+        return `"${title}" zaten Koleksiyon'a eklendi.`;
+      }
       const now = Date.now();
       const status: MediaStatus = ["planned", "in_progress", "completed"].includes(String(action.mediaStatus))
         ? (action.mediaStatus as MediaStatus)
@@ -170,6 +181,7 @@ export async function executeMobileAiAction(
         deleted: false,
         data: entry,
       });
+      ctx.createdMediaKeys?.add(mediaKey(mediaType, title));
       return `"${entry.title}" Koleksiyon'a eklendi.`;
     }
 
@@ -213,7 +225,7 @@ export async function executeMobileAiAction(
           weekdays: Array.isArray(s.weekdays)
             ? [...new Set(s.weekdays.map(Number).filter((d) => Number.isInteger(d) && d >= 1 && d <= 7))].sort()
             : [1],
-          time: typeof s.time === "string" && /^\d{2}:\d{2}$/.test(s.time) ? s.time : "14:00",
+          time: typeof s.time === "string" && REMINDER_TIME_RE.test(s.time) ? s.time : "14:00",
           minutes: Math.max(10, Math.min(240, Math.round(Number(s.minutes) || 60))),
         }));
       const program: StudyProgram = {

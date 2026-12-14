@@ -8,6 +8,13 @@ const credentialPatterns = () => [
 ];
 export function hasCredentials(text:string):boolean { return credentialPatterns().some(pattern=>pattern.test(text)); }
 export function redactSecrets(text:string):string { for(const pattern of credentialPatterns())text=text.replace(pattern,"[gizli anahtar]");return text; }
+// Masks credentials inside every string value while keeping object/array structure intact.
+export function redactSecretsDeep<T>(value:T):T {
+  if(typeof value==="string")return redactSecrets(value) as T;
+  if(Array.isArray(value))return value.map(item=>redactSecretsDeep(item)) as T;
+  if(value && typeof value==="object")return Object.fromEntries(Object.entries(value).map(([key,item])=>[key,redactSecretsDeep(item)])) as T;
+  return value;
+}
 export function scrubPrivateText(text:string):string {
   return redactSecrets(text).replace(/(?:\b[A-Za-z]:[\\/]|\\\\[^\\/\s]+[\\/])[^\r\n<>"'|;,]*/g,"[yerel konum]");
 }

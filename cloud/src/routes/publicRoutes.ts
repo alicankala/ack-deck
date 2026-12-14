@@ -147,7 +147,10 @@ async function handleMediaRating({ request, url, env }: RouteContext): Promise<R
     return corsReply({ ok: false, error: "Geçersiz IMDb ID" }, 400);
   }
   try {
-    await rate(env, `media-rating:${await clientIpHash(request, env)}`, 60, 60);
+    const ratingIpHash = await clientIpHash(request, env);
+    await rate(env, `media-rating:${ratingIpHash}`, 60, 60);
+    // force=1 bypasses KV cache and hits upstream APIs; manual refresh only.
+    if (force) await rate(env, `media-rating-force:${ratingIpHash}`, 10, 300);
 
     const ratingCacheKey = `imdb-rating:${imdbId}`;
     const seasonsCacheKey = `imdb-seasons:${imdbId}`;
@@ -288,6 +291,7 @@ async function handleMatchLineup(ctx: RouteContext): Promise<Response> {
   try {
     const ipHash = await clientIpHash(request, env);
     await rate(env, `match-lineup:${ipHash}`, 40, 60);
+    if (force) await rate(env, `match-lineup-force:${ipHash}`, 4, 300);
   } catch (err) {
     if (err instanceof ApiError) return corsReply({ ok: false, error: err.message }, err.status);
     throw err;

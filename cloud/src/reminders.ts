@@ -48,7 +48,7 @@ function istanbulMinutesOfDay(ms: number): number {
     return (h === 24 ? 0 : h) * 60 + m;
   } catch {
     const d = new Date(ms);
-    return d.getUTCHours() * 60 + d.getUTCMinutes() + 180;
+    return (d.getUTCHours() * 60 + d.getUTCMinutes() + 180) % 1440;
   }
 }
 
@@ -91,6 +91,7 @@ export async function runReminders(env: Env, send = sendNotification, now = Date
     LEFT JOIN reminder_deliveries l ON l.generation=r.generation AND l.device_id=p.device_id
     WHERE r.active=1 AND r.due_at<=? AND (l.generation IS NULL OR (l.state='retry' AND l.retry_at<=? AND l.attempts<3))
     ORDER BY r.due_at LIMIT 5`).bind(now,now).all<{task_id:string;kind:string;generation:string;due_at:number;data:string;device_id:string;subscription:string}>();
+  const dailyAdvanceCandidates = new Map<string, { taskId: string; generation: string; dueAt: number; task: any }>();
   for (const row of rows.results) {
     if (!mobileMaster) continue;
     if (row.kind === "tasks" && !mobileTasks) continue;
@@ -114,15 +115,30 @@ export async function runReminders(env: Env, send = sendNotification, now = Date
       // instead of repeatedly dispatching a notification that may already have arrived.
       const state = response.ok ? "sent" : response.status === 429 || response.status >= 500 ? "retry" : "failed";
       await env.DB.prepare("UPDATE reminder_deliveries SET state=?,retry_at=? WHERE generation=? AND device_id=?").bind(state,now+120000,row.generation,row.device_id).run();
-      if (state === "sent" && row.kind === "tasks" && task.reminderDaily) {
-        const nextDaily = computeNextTaskReminder(task, row.due_at + 1000, row.due_at, 15 * 60000);
-        if (nextDaily) {
-          await env.DB.prepare("UPDATE reminders SET due_at=?,generation=?,active=1 WHERE task_id=? AND generation=?").bind(nextDaily.at, `${row.task_id}:daily:${nextDaily.at}`, row.task_id, row.generation).run();
-        } else {
-          await env.DB.prepare("UPDATE reminders SET active=0 WHERE task_id=? AND generation=?").bind(row.task_id, row.generation).run();
-        }
+      if ((state === "sent" || state === "failed") && row.kind === "tasks" && task.reminderDaily) {
+        dailyAdvanceCandidates.set(`${row.task_id}\0${row.generation}`, {
+          taskId: row.task_id,
+          generation: row.generation,
+          dueAt: row.due_at,
+          task,
+        });
       }
     } catch { await env.DB.prepare("UPDATE reminder_deliveries SET state='uncertain' WHERE generation=? AND device_id=?").bind(row.generation,row.device_id).run(); }
+  }
+  // Advance daily reminders only after all active paired devices finish this generation.
+  for (const candidate of dailyAdvanceCandidates.values()) {
+    const pendingDevice = await env.DB.prepare(`SELECT 1 FROM push_subscriptions p
+      JOIN devices d ON d.id=p.device_id AND d.revoked_at IS NULL
+      LEFT JOIN reminder_deliveries l ON l.generation=? AND l.device_id=p.device_id
+      WHERE p.active=1 AND (l.generation IS NULL OR (l.state='retry' AND l.attempts<3))
+      LIMIT 1`).bind(candidate.generation).first();
+    if (pendingDevice) continue;
+    const nextDaily = computeNextTaskReminder(candidate.task, candidate.dueAt + 1000, candidate.dueAt, 15 * 60000);
+    if (nextDaily) {
+      await env.DB.prepare("UPDATE reminders SET due_at=?,generation=?,active=1 WHERE task_id=? AND generation=?").bind(nextDaily.at, `${candidate.taskId}:daily:${nextDaily.at}`, candidate.taskId, candidate.generation).run();
+    } else {
+      await env.DB.prepare("UPDATE reminders SET active=0 WHERE task_id=? AND generation=?").bind(candidate.taskId, candidate.generation).run();
+    }
   }
 
   // Prayer push notifications for paired devices

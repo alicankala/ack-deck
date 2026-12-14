@@ -6,7 +6,7 @@ import { validPrayerLog } from "../shared/prayerTimes";
 import { validMediaItem } from "../shared/media";
 import { validAttendanceEntry } from "../shared/studyAttendance";
 import { validPomodoroLog } from "../shared/pomodoroHistory";
-import { hasCredentials } from "../shared/privacy";
+import { hasCredentials, redactSecretsDeep } from "../shared/privacy";
 import { validActivity,ACTIVITY_LIMIT } from "./activityStore";
 import { validTemplate } from "./templateStore";
 import { isProject } from "./projectStore";
@@ -149,7 +149,7 @@ function validData(data: unknown): boolean {
     ["fast", "powerful"].includes(data.aiModel as string) && validDesktop(data.desktop);
 }
 export function parseBackup(text: string): Backup {
-  if (typeof text !== "string" || text.length > 100 * 1024 * 1024 || (text.includes("AIza") || hasCredentials(text))) throw new Error("Yedek çok büyük veya gizli anahtar içeriyor.");
+  if (typeof text !== "string" || text.length > 100 * 1024 * 1024 || hasCredentials(text)) throw new Error("Yedek çok büyük veya gizli anahtar içeriyor.");
   let value: unknown; try { value = JSON.parse(text); } catch { throw new Error("Yedek dosyası geçerli JSON değil."); }
   if (!fields(value, ["formatVersion", "appVersion", "createdAt", "data"]) || !object(value) || ![1, 2].includes(value.formatVersion as number) || typeof value.appVersion !== "string" || typeof value.createdAt !== "string" || !Number.isFinite(Date.parse(value.createdAt)) || !validData(value.data)) throw new Error("Yedek biçimi veya kayıtları geçersiz. Mevcut veriler değiştirilmedi.");
   return value as Backup;
@@ -162,7 +162,8 @@ export function createBackup(desktop: BackupDesktop, appVersion: string, storage
     else data[name] = raw === null ? (name === "preferences" ? DEFAULT_PREFERENCES : name === "speedTest" ? null : []) : JSON.parse(raw);
   }
   for (const [name, key] of Object.entries(HUB_BACKUP_KEYS)) { const raw = storage.getItem(key); if (raw !== null) data[name] = JSON.parse(raw); }
-  return parseBackup(JSON.stringify({ formatVersion: 1, appVersion, createdAt: new Date().toISOString(), data }));
+  // Credentials typed into notes/chats are masked instead of failing the entire backup.
+  return parseBackup(JSON.stringify(redactSecretsDeep({ formatVersion: 1, appVersion, createdAt: new Date().toISOString(), data })));
 }
 function signalRestored(outcome: "success" | "rollback") { if (typeof Event !== "undefined") { window.dispatchEvent?.(new Event("ack-data-changed")); window.dispatchEvent?.(typeof CustomEvent !== "undefined" ? new CustomEvent("ack-data-restored", { detail: outcome }) : new Event("ack-data-restored")); } }
 function signalRestoreActive(active: boolean) { if (typeof CustomEvent !== "undefined") window.dispatchEvent?.(new CustomEvent("ack-restore-active", { detail: active })); }
@@ -243,4 +244,4 @@ async function applyBackup(input: Backup, confirmed: boolean, previousDesktop: B
   } finally { if (safeToUnlock) signalRestoreActive(false); else if (typeof Event !== "undefined") window.dispatchEvent?.(new Event("ack-restore-blocked")); }
 }
 
-export async function createFullBackup(desktop: BackupDesktop, appVersion: string): Promise<Backup> { await flushConversationWrites(); const backup = createBackup(desktop, appVersion); backup.formatVersion = 2; backup.data.conversations = await loadConversations(); backup.data.geminiModels = await invoke<GeminiModels>("get_gemini_models"); return parseBackup(JSON.stringify(backup)); }
+export async function createFullBackup(desktop: BackupDesktop, appVersion: string): Promise<Backup> { await flushConversationWrites(); const backup = createBackup(desktop, appVersion); backup.formatVersion = 2; backup.data.conversations = await loadConversations(); backup.data.geminiModels = await invoke<GeminiModels>("get_gemini_models"); return parseBackup(JSON.stringify(redactSecretsDeep(backup))); }

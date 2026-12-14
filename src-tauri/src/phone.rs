@@ -196,7 +196,7 @@ pub(crate) async fn request(
     }
     let serialized = body.to_string();
     let max_body = if path.starts_with("ai/threads/") { 262_144 } else { 65536 };
-    if serialized.len() > max_body || (serialized.contains("AIza") || crate::privacy::unsafe_sync(&body)) || serialized.contains(&secret) {
+    if serialized.len() > max_body || crate::privacy::unsafe_sync(&body) || serialized.contains(&secret) {
         return Err("Telefon isteği çok büyük veya gizli bilgi içeriyor.".into());
     }
     let client = reqwest::Client::builder()
@@ -263,7 +263,7 @@ pub async fn phone_request(
     if secret.is_empty() {
         return Err("Telefon sahibi anahtarı ayarlanmamış.".into());
     }
-    if value.contains(&secret) || value.contains("AIza") {
+    if value.contains(&secret) || crate::privacy::has_google_key(&value) {
         return Err("Telefon yanıtı güvenli biçimde işlenemedi.".into());
     }
     serde_json::from_str(&value).map_err(|_| "Telefon yanıtı okunamadı.".into())

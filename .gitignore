@@ -44,3 +44,6 @@ secrets.json
 
 # Local agent plugins
 .agents/plugins/agy-fast/
+
+.dev.vars*
+!.dev.vars.example

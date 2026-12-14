@@ -55,6 +55,22 @@ struct DeliveryState {
     failed: HashSet<String>,
     retries: HashMap<String, RetryState>,
 }
+/// Delivery history older than this is dropped; such reminders are stale (>15 min) anyway
+/// and are suppressed by the stale check without showing a toast.
+const DELIVERY_HISTORY_MS: u64 = 7 * 24 * 60 * 60 * 1000;
+impl DeliveryState {
+    fn prune(&mut self, now: u64) {
+        let cutoff = now.saturating_sub(DELIVERY_HISTORY_MS);
+        let keep = |key: &String| {
+            key.rsplit_once('|')
+                .and_then(|(_, at)| at.parse::<u64>().ok())
+                .map_or(true, |at| at >= cutoff)
+        };
+        self.delivered.retain(|key| keep(key));
+        self.failed.retain(|key| keep(key));
+        self.retries.retain(|key, _| keep(key));
+    }
+}
 #[derive(Clone, Copy, Serialize, Deserialize)]
 #[serde(rename_all = "camelCase")]
 struct RetryState {
@@ -199,7 +215,7 @@ pub fn setup(app: &tauri::AppHandle) -> Result<(), Box<dyn std::error::Error>> {
         .path()
         .app_config_dir()?
         .join("reminder-deliveries.v1.json");
-    let (delivery, readable) = match fs::read(&path) {
+    let (mut delivery, readable) = match fs::read(&path) {
         Ok(bytes) => match serde_json::from_slice::<SavedDeliveryState>(&bytes) {
             Ok(value) => (DeliveryState::from(value), true),
             Err(_) => (DeliveryState::default(), false),
@@ -209,6 +225,7 @@ pub fn setup(app: &tauri::AppHandle) -> Result<(), Box<dyn std::error::Error>> {
         }
         Err(_) => (DeliveryState::default(), false),
     };
+    delivery.prune(now_ms());
     let state = Arc::new(ReminderState {
         inner: Mutex::new(Queue {
             items: vec![],
@@ -278,8 +295,10 @@ pub fn setup(app: &tauri::AppHandle) -> Result<(), Box<dyn std::error::Error>> {
                                 "Hatırlatma kaydedilemedi; bildirim gönderilmedi.",
                             );
                         } else if show_reminder(&handle, &reminder).is_ok() {
-                            queue.delivery.retries.remove(&key);
-                            let _ = persist(&state.path, &queue.delivery);
+                            // The delivery claim is already persisted; rewrite only if retry state changed.
+                            if queue.delivery.retries.remove(&key).is_some() {
+                                let _ = persist(&state.path, &queue.delivery);
+                            }
                             let _ = handle.emit(
                                 "ack-reminder-delivered",
                                 Delivered {
@@ -347,6 +366,7 @@ fn sync_reminders_inner(
     if !queue.readable {
         return Err("Hatırlatma geçmişi okunamadı. Mevcut kayıtlar korunuyor.".into());
     }
+    queue.delivery.prune(now_ms());
     queue.replace(reminders);
     let delivered = queue.delivery.delivered.iter().cloned().collect();
     state.wake.notify_one();
@@ -362,6 +382,19 @@ pub fn sync_task_reminders(
 #[cfg(test)]
 mod tests {
     use super::*;
+    #[test]
+    fn delivery_history_prunes_only_old_keys() {
+        let now = 10 * DELIVERY_HISTORY_MS;
+        let mut state = DeliveryState::default();
+        state.delivered.insert(format!("old|{}", now - DELIVERY_HISTORY_MS - 1));
+        state.delivered.insert(format!("new|{}", now - 1000));
+        state.delivered.insert("legacy-without-time".into());
+        state.failed.insert(format!("failed-old|{}", 5));
+        state.prune(now);
+        assert_eq!(state.delivered.len(), 2);
+        assert!(state.delivered.contains(&format!("new|{}", now - 1000)));
+        assert!(state.failed.is_empty());
+    }
     #[test]
     fn notification_targets_keep_record_identity_and_distinguish_payment_from_task() {
         assert_eq!(reminder_target("task-1"), "task:task-1");

@@ -132,6 +132,24 @@ export function synchronizePhone(request=phoneRequest):Promise<SyncState> {
   next.then(clear,clear);
   running=next;runningEpoch=startEpoch;return next;
 }
+const KIND_LABELS: Record<Kind, string> = {
+  tasks: "Görevler",
+  notes: "Notlar",
+  subscriptions: "Abonelikler",
+  projects: "Projeler",
+  studyPrograms: "Ders Programları",
+  prayerLogs: "Namaz",
+  mediaItems: "Koleksiyon",
+  studyAttendance: "Ders Katılımı",
+  pomodoroLogs: "Pomodoro",
+};
+function describeSkippedMutation(row: Mutation): string {
+  const label = KIND_LABELS[row.kind] ?? row.kind;
+  const data = row.data as Record<string, unknown> | null;
+  const rawTitle = data && (data.title ?? data.text ?? data.name ?? data.date);
+  const title = typeof rawTitle === "string" && rawTitle.trim() ? rawTitle.trim().slice(0, 40) : row.id;
+  return `${label}: ${title}`;
+}
 async function sync(request:typeof phoneRequest):Promise<SyncState> {
   const initialEpoch=epoch;
   const guard=()=>{if(paused||epoch!==initialEpoch||window.localStorage.getItem("ack-deck.restore-journal.v1")!==null||window.localStorage.getItem("ack-deck.phone-restore-review.v1")!==null)throw new Error("Telefon eşitlemesi güvenli biçimde duraklatıldı.");};
@@ -140,7 +158,12 @@ async function sync(request:typeof phoneRequest):Promise<SyncState> {
   const pending=new Set([...state.queue.map(row=>key(row.kind,row.id)),...state.conflicts.map(row=>key(row.local.kind,row.local.id))]);
   for(const [reference,item] of local){if(pending.has(reference))continue;const baseline=state.base[reference];if(JSON.stringify(item.data)!==baseline?.local)state.queue.push({mutationId:crypto.randomUUID(),kind:item.kind,id:item.id,baseVersion:baseline?.version??0,data:item.data,deleted:false});}
   for(const [reference,baseline] of Object.entries(state.base)){if(local.has(reference)||pending.has(reference)||baseline.local===null)continue;const colon=reference.indexOf(":");state.queue.push({mutationId:crypto.randomUUID(),kind:reference.slice(0,colon) as Kind,id:reference.slice(colon+1),baseVersion:baseline.version,data:null,deleted:true});}
-  if(!state.queue.every(validMutation))throw new Error("Bazı kayıtlar telefon eşitlemesine uygun değil. Yerel veriler korunuyor; metin uzunluklarını kontrol edin.");
+  const skippedInvalid: Mutation[] = [];
+  state.queue = state.queue.filter(row => {
+    if (validMutation(row)) return true;
+    skippedInvalid.push(row);
+    return false;
+  });
   save(state);
   for(let count=0;state.queue.length&&count<40;count++){
     guard();const mutation=state.queue[0],response=await request<{conflict?:boolean;record:CloudRecord|null}>("mutate",mutation);guard();
@@ -223,7 +246,13 @@ async function sync(request:typeof phoneRequest):Promise<SyncState> {
   const studyRem=loadStudyReminders();
   const hb = await request("heartbeat", { prayerConfig: loadPrayerConfig(), ...(!studyRem.locked ? { studyReminders: studyRem.entries } : {}) }) as { prayerConfig?: unknown } | undefined;
   if (hb?.prayerConfig) applyRemotePrayerConfig(hb.prayerConfig);
-  guard();state.lastSync=Date.now();save(state);window.dispatchEvent(new Event("ack-phone-sync-status"));return state;
+  guard();state.lastSync=Date.now();save(state);window.dispatchEvent(new Event("ack-phone-sync-status"));
+  if (skippedInvalid.length > 0) {
+    const sample = skippedInvalid.slice(0, 3).map(describeSkippedMutation).join(", ");
+    const moreText = skippedInvalid.length > 3 ? ` (+${skippedInvalid.length - 3} kayıt daha)` : "";
+    throw new Error(`Diğer kayıtlar eşitlendi ancak telefon eşitlemesine uygun olmayan ${skippedInvalid.length} kayıt atlandı (${sample}${moreText}). Metin uzunluklarını kontrol edin.`);
+  }
+  return state;
 }
 export async function resolvePhoneConflict(index:number,useCloud:boolean){if(running)throw new Error("Eşitleme sürüyor. Biraz sonra deneyin.");const state=readPhoneSync(),conflict=state.conflicts[index];if(!conflict)throw new Error("Çakışma bulunamadı.");const reference=key(conflict.local.kind,conflict.local.id);
   if(useCloud&&conflict.server){apply(conflict.server);state.base[reference]={version:conflict.server.version,local:fingerprint(conflict.server)};}

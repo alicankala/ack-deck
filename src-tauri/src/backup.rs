@@ -1,11 +1,9 @@
 use std::io::Write;
 use tauri_plugin_dialog::DialogExt;
 const MAX_BACKUP_BYTES: usize = 100 * 1024 * 1024;
+// Local mirror of browser storage (same data IndexedDB already holds); only shape/size are checked.
 pub(crate) fn valid_unlimited_store(content: &str) -> bool {
-    if content.len() > MAX_BACKUP_BYTES
-        || content.contains("AIza")
-        || crate::privacy::has_credentials(content)
-    {
+    if content.len() > MAX_BACKUP_BYTES {
         return false;
     }
     let Ok(serde_json::Value::Object(map)) = serde_json::from_str::<serde_json::Value>(content)
@@ -20,7 +18,7 @@ pub(crate) fn valid_unlimited_store(content: &str) -> bool {
         })
 }
 pub(crate) fn valid_envelope(content: &str) -> bool {
-    if content.len() > MAX_BACKUP_BYTES || (content.contains("AIza") || crate::privacy::has_credentials(content)) {
+    if content.len() > MAX_BACKUP_BYTES || crate::privacy::has_credentials(content) {
         return false;
     }
     let Ok(value) = serde_json::from_str::<serde_json::Value>(content) else {
@@ -341,14 +339,18 @@ mod tests {
         assert!(valid_envelope(r#"{"formatVersion":1,"data":{}}"#));
         assert!(valid_envelope(r#"{"formatVersion":2,"data":{}}"#));
         assert!(!valid_envelope(r#"{"formatVersion":3,"data":{}}"#));
-        assert!(!valid_envelope(&format!(
+        assert!(valid_envelope(&format!(
             r#"{{"formatVersion":1,"data":{{"x":"{}"}}}}"#,
             ["AI", "za"].concat()
         )));
+        assert!(!valid_envelope(&format!(
+            r#"{{"formatVersion":1,"data":{{"x":"{}"}}}}"#,
+            ["AI", "zaSyTestSecretKey1234567890"].concat()
+        )));
         assert!(valid_unlimited_store(r#"{"ack-deck.notes.v1":"[]"}"#));
         assert!(!valid_unlimited_store(r#"{"other.key":"[]"}"#));
-        assert!(!valid_unlimited_store(&format!(
-            r#"{{"ack-deck.notes.v1":"{}"}}"#,
+        assert!(valid_unlimited_store(&format!(
+            r#"{{"ack-deck.notes.v1":"{} password=12345678"}}"#,
             ["AI", "za"].concat()
         )));
     }

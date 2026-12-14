@@ -116,7 +116,7 @@ pub(crate) fn safe_media(media: &Media) -> bool {
         return false;
     };
     let text = String::from_utf8_lossy(&decoded);
-    !text.contains("AIza") && !crate::privacy::has_credentials(&text)
+    !crate::privacy::has_credentials(&text)
 }
 pub(crate) fn read_cached(app: &tauri::AppHandle, id: &str) -> Result<Media, String> {
     let mut bytes = Vec::new();

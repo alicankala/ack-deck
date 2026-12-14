@@ -219,7 +219,7 @@ pub fn preview_ai_image(
             item.created.elapsed().as_secs() < 600 && item.metadata.mime.starts_with("image/")
         })
         .ok_or("Görüntü bulunamadı.")?;
-    if item.bytes.windows(4).any(|part| part == b"AIza") {
+    if crate::privacy::has_google_key(&String::from_utf8_lossy(&item.bytes)) {
         return Err("Görüntü gizli anahtar içeriyor olabilir; önizleme oluşturulmadı.".into());
     }
     Ok(format!(

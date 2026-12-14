@@ -302,7 +302,7 @@ pub(crate) fn write_zip_with_mode(
             };
             // Never suppress secret-scan failures even when tolerate_missing == true.
             let text = String::from_utf8_lossy(&bytes);
-            if text.contains("AIza") || crate::privacy::has_credentials(&text) {
+            if crate::privacy::has_credentials(&text) {
                 return Err("Ek dosya gizli anahtar içeriyor; dosyalı yedek oluşturulmadı.".into());
             }
             if source.starts_with("media:") {
