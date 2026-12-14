@@ -173,7 +173,7 @@ input.mobile-media-season-input {
 }
 .mobile-media-section-dot.is-in_progress { background: var(--app-accent); }
 .mobile-media-section-dot.is-planned { background: #eab308; }
-.mobile-media-section-dot.is-completed { background: #34d399; }
+.mobile-media-section-dot.is-completed { background: var(--app-success); }
 .mobile-media-section-dot.is-dropped { background: #f97316; }
 .mobile-media-section-title {
   font-size: 13.5px;

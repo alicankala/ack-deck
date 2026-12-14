@@ -312,8 +312,8 @@ body:has(.mobile-lock-overlay) {
 
 button.active-bio-btn,
 .active-bio-btn {
-  background: rgba(52, 211, 153, 0.15);
-  border-color: rgba(52, 211, 153, 0.4);
+  background: rgba(122, 174, 102, 0.16);
+  border-color: rgba(122, 174, 102, 0.4);
   color: var(--app-success);
 }
 

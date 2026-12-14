@@ -402,12 +402,32 @@ dialog,
   display: flex;
   align-items: center;
   justify-content: space-between;
+  gap: 0.65rem;
   margin-bottom: 0.85rem;
 }
 .dorm-menu-title-wrap {
   display: flex;
   align-items: center;
   gap: 0.65rem;
+  min-width: 0;
+}
+.dorm-calorie-total {
+  display: inline-flex;
+  align-items: center;
+  padding: 0.22rem 0.58rem;
+  border-radius: 999px;
+  font-size: 0.74rem;
+  font-weight: 650;
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+  flex-shrink: 0;
+  color: var(--app-warning);
+  background: rgba(243, 201, 73, 0.14);
+  border: 1px solid rgba(243, 201, 73, 0.32);
+}
+:root[data-theme="light"] .dorm-calorie-total {
+  background: rgba(161, 98, 7, 0.1);
+  border-color: rgba(161, 98, 7, 0.28);
 }
 .dorm-menu-badge-icon {
   font-size: 1.5rem;
@@ -437,12 +457,27 @@ dialog,
   border-radius: 10px;
 }
 .dorm-dish-icon {
-  font-size: 1.1rem;
+  font-size: 1.05rem;
+  flex-shrink: 0;
 }
 .dorm-dish-name {
-  font-size: 0.88rem;
+  flex: 1;
+  min-width: 0;
+  font-size: 0.86rem;
   font-weight: 550;
   color: var(--app-text, #f1f5f9);
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.dorm-dish-kcal {
+  margin-left: auto;
+  flex-shrink: 0;
+  font-size: 0.73rem;
+  font-weight: 600;
+  font-variant-numeric: tabular-nums;
+  color: var(--app-muted, #87888f);
+  white-space: nowrap;
 }
 .dorm-sub-heading {
   display: block;

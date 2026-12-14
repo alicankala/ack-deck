@@ -221,9 +221,9 @@
   color: var(--app-muted);
 }
 .mobile-check-pill.is-prayed {
-  background: rgba(16, 185, 129, 0.16);
+  background: rgba(122, 174, 102, 0.16);
   border-color: rgba(122, 174, 102, 0.45);
-  color: #6ee7b7;
+  color: var(--app-success);
 }
 .mobile-check-pill.is-prayed .pill-status {
   color: #6ee7b7;

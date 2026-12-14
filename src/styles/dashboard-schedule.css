@@ -14,19 +14,6 @@
   gap: 0.65rem;
 }
 
-.weekly-preview-heading-row {
-  display: flex;
-  align-items: baseline;
-  gap: 0.55rem;
-  flex-wrap: wrap;
-}
-
-.weekly-preview-hint {
-  font-size: 0.74rem;
-  color: var(--app-muted);
-  font-weight: 450;
-}
-
 .overview-icon-small {
   display: grid;
   place-items: center;

@@ -75,7 +75,7 @@ export async function hasEncryptedGeminiKey(env: Env): Promise<boolean> {
   }
 }
 
-async function readDecryptedGeminiKey(env: Env): Promise<string | null> {
+export async function readDecryptedGeminiKey(env: Env): Promise<string | null> {
   try {
     const row = await env.DB.prepare("SELECT iv, cipher FROM ai_secrets WHERE id=1").first<{ iv: string; cipher: string }>();
     if (!row) return null;

@@ -1,0 +1,56 @@
+.ack-market-icon {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  flex: 0 0 auto;
+  color: var(--app-accent);
+  line-height: 1;
+}
+
+.ack-market-icon.is-inline {
+  width: 16px;
+  height: 16px;
+}
+
+.ack-market-icon.is-inline svg {
+  width: 15px;
+  height: 15px;
+  display: block;
+}
+
+.ack-market-icon.is-badge {
+  width: 30px;
+  height: 30px;
+  border-radius: 9px;
+  background: var(--app-accent-soft);
+}
+
+.ack-market-icon.is-badge svg {
+  width: 16px;
+  height: 16px;
+  display: block;
+}
+
+.ack-market-icon.is-gold {
+  color: var(--app-warning);
+}
+
+.ack-market-icon.is-badge.is-gold {
+  background: rgba(243, 201, 73, 0.14);
+}
+
+.ack-market-icon.is-stock {
+  color: var(--app-success);
+}
+
+.ack-market-icon.is-badge.is-stock {
+  background: rgba(122, 174, 102, 0.16);
+}
+
+:root[data-theme="light"] .ack-market-icon.is-badge.is-gold {
+  background: rgba(161, 98, 7, 0.12);
+}
+
+:root[data-theme="light"] .ack-market-icon.is-badge.is-stock {
+  background: rgba(21, 128, 61, 0.12);
+}

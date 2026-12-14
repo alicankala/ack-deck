@@ -1,3 +1,5 @@
+import { extractDormCaloriesPayload, saveDormCaloriesCache } from "./mealCalories";
+
 export type DormMenuRecord = {
   id: string;
   tarih: string; // YYYY-MM-DD
@@ -231,6 +233,8 @@ export async function fetchDormMenu(force = false): Promise<DormMenuRecord[]> {
         });
         if (res.ok) {
           const json: unknown = await res.json();
+          const cal = extractDormCaloriesPayload(json);
+          if (cal) saveDormCaloriesCache(cal);
           const records = extractDormMenuRecords(json);
           if (records && records.length > 0) {
             saveDormMenuCache(records);

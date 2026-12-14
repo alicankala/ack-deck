@@ -126,7 +126,7 @@ body.ios-keyboard-open .mobile-app.ai-page {
   padding: 0 4px;
   border-radius: 999px;
   background: var(--app-accent);
-  color: var(--app-on-accent, #0b1120);
+  color: var(--app-on-accent, #ffffff);
   font-size: 10px;
   font-weight: 800;
   display: inline-flex;

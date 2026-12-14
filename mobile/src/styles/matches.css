@@ -95,13 +95,13 @@
 }
 
 .mobile-match-pill.is-galatasaray {
-  background: rgba(245, 158, 11, 0.18);
-  color: #fbbf24;
+  background: rgba(243, 201, 73, 0.16);
+  color: var(--app-warning);
 }
 
 .mobile-match-pill.is-turkey {
-  background: rgba(239, 68, 68, 0.18);
-  color: #f87171;
+  background: rgba(222, 85, 85, 0.16);
+  color: var(--app-danger);
 }
 
 .mobile-match-pill.is-f1 {

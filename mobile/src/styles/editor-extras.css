@@ -16,7 +16,7 @@
 }
 .task-check-dot.is-important {
   background: var(--app-danger);
-  box-shadow: 0 0 6px rgba(248, 113, 113, 0.4);
+  box-shadow: 0 0 6px rgba(222, 85, 85, 0.4);
 }
 
 /* Segmented Control Bar */

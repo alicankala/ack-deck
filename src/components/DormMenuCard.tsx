@@ -6,12 +6,23 @@ import {
   type DailyMenu,
   loadDormMenuCache,
 } from "../../shared/dormMenu";
+import {
+  fetchDormCaloriesForMenu,
+  resolveMealCalories,
+  type DormMealCalories,
+} from "../../shared/mealCalories";
 import { ensureDesktopDormFetcher } from "../dormMenuDesktop";
 import { DESKTOP_WIDGETS_REFRESH_EVENT, type DesktopRefreshDetail } from "../desktopRefresh";
 
 export function DormMenuCard() {
   const todayKey = turkeyDateKey();
   const [menu, setMenu] = useState<DailyMenu | null>(() => findMenuForDate(loadDormMenuCache(), todayKey));
+  const [calories, setCalories] = useState<DormMealCalories | null>(() => {
+    const initial = findMenuForDate(loadDormMenuCache(), todayKey);
+    return initial && initial.dinnerDishes.length > 0
+      ? resolveMealCalories(initial.date, initial.dinnerDishes)
+      : null;
+  });
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState("");
 
@@ -38,6 +49,11 @@ export function DormMenuCard() {
       const current = findMenuForDate(loadDormMenuCache(), turkeyDateKey());
       if (current) {
         setMenu(current);
+        setCalories(
+          current.dinnerDishes.length > 0
+            ? resolveMealCalories(current.date, current.dinnerDishes)
+            : null,
+        );
         setError("");
       }
     };
@@ -68,6 +84,23 @@ export function DormMenuCard() {
     };
   }, [todayKey]);
 
+  useEffect(() => {
+    if (!menu || menu.dinnerDishes.length === 0) {
+      setCalories(null);
+      return;
+    }
+    const resolved = resolveMealCalories(menu.date, menu.dinnerDishes);
+    setCalories(resolved);
+    if (resolved?.source === "ai") return;
+    let cancelled = false;
+    void fetchDormCaloriesForMenu(menu.date, menu.dinnerDishes).then((next) => {
+      if (!cancelled && next) setCalories(next);
+    });
+    return () => {
+      cancelled = true;
+    };
+  }, [menu?.date, menu?.rawDinner]);
+
   const dishIcons = ["🍲", "🥩", "🍚", "🥗", "🍮", "🍞", "🍎"];
 
   return (
@@ -82,19 +115,33 @@ export function DormMenuCard() {
             </small>
           </div>
         </div>
+        {calories && (
+          <span
+            className="dorm-calorie-total"
+            title={calories.source === "ai" ? "Günlük yapay zeka tahmini (1 porsiyon)" : "Yaklaşık 1 porsiyon tahmini"}
+          >
+            ~{calories.totalKcal} kcal
+          </span>
+        )}
       </div>
 
       {menu && menu.dinnerDishes.length > 0 ? (
         <div className="dorm-menu-body">
           <div className="dorm-dishes-list">
-            {menu.dinnerDishes.map((dish, idx) => (
-              <div key={idx} className="dorm-dish-item">
-                <span className="dorm-dish-icon" aria-hidden="true">
-                  {dishIcons[idx % dishIcons.length]}
-                </span>
-                <span className="dorm-dish-name">{dish}</span>
-              </div>
-            ))}
+            {menu.dinnerDishes.map((dish, idx) => {
+              const dishKcal = calories?.items[idx]?.kcal;
+              return (
+                <div key={idx} className="dorm-dish-item">
+                  <span className="dorm-dish-icon" aria-hidden="true">
+                    {dishIcons[idx % dishIcons.length]}
+                  </span>
+                  <span className="dorm-dish-name" title={dish}>{dish}</span>
+                  {typeof dishKcal === "number" && (
+                    <span className="dorm-dish-kcal">{dishKcal} kcal</span>
+                  )}
+                </div>
+              );
+            })}
           </div>
           {menu.breakfastDishes.length > 0 && (
             <div className="dorm-breakfast-section">

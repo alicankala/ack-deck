@@ -10,6 +10,7 @@ import {
   loadMarketRatesCache,
   type MarketRatesPayload,
 } from "../../shared/marketRates";
+import { MarketIcon } from "../../shared/MarketIcon";
 import "./styles/mobile-markets.css";
 
 const DEV_PREVIEW_RATES: MarketRatesPayload = {
@@ -151,7 +152,7 @@ export function MobileMarketsStrip() {
   const renderStripSlide = (entry: (typeof items)[number]) => (
     <>
       <span className="mobile-markets-strip-left">
-        <span className="mobile-markets-sym" aria-hidden="true">{entry.def.symbol}</span>
+        <MarketIcon code={entry.def.code} type={entry.def.type} variant="inline" className="mobile-markets-sym" />
         <span className="mobile-markets-label">{entry.def.shortLabel}</span>
         <strong className="mobile-markets-val">{entry.compact}</strong>
       </span>
@@ -230,8 +231,8 @@ export function MobileMarketsStrip() {
                   }}
                 >
                   <span className="mobile-markets-row-left">
-                    <span className="mobile-markets-sym" aria-hidden="true">{row.def.symbol}</span>
-                    <span>
+                    <MarketIcon code={row.def.code} type={row.def.type} variant="badge" />
+                    <span className="mobile-markets-row-copy">
                       <strong>{row.def.fullLabel}</strong>
                       <small>{row.def.sourceLabel}</small>
                     </span>

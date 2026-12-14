@@ -57,13 +57,13 @@
 }
 
 .deck-status-pill.is-live {
-  background: rgba(52, 211, 153, 0.14);
+  background: rgba(122, 174, 102, 0.16);
   color: var(--app-success);
 }
 
 .deck-status-pill.is-live .deck-status-dot {
   background: var(--app-success);
-  box-shadow: 0 0 0 3px rgba(52, 211, 153, 0.22);
+  box-shadow: 0 0 0 3px rgba(122, 174, 102, 0.24);
 }
 
 .deck-status-pill.is-waking {
@@ -211,8 +211,8 @@
 }
 
 .deck-mute-btn.is-muted {
-  background: rgba(248, 113, 113, 0.14);
-  border-color: rgba(248, 113, 113, 0.35);
+  background: rgba(222, 85, 85, 0.16);
+  border-color: rgba(222, 85, 85, 0.36);
   color: var(--app-danger);
 }
 
@@ -268,7 +268,7 @@ input.deck-volume-slider[type="range"]::-webkit-slider-thumb {
   font-variant-numeric: tabular-nums;
   padding: 4px 10px;
   border-radius: 999px;
-  background: rgba(251, 191, 36, 0.15);
+  background: rgba(243, 201, 73, 0.15);
   color: var(--app-warning);
 }
 
@@ -279,8 +279,8 @@ input.deck-volume-slider[type="range"]::-webkit-slider-thumb {
   gap: 12px;
   padding: 11px 12px;
   border-radius: 13px;
-  background: rgba(251, 191, 36, 0.1);
-  border: 1px solid rgba(251, 191, 36, 0.25);
+  background: rgba(243, 201, 73, 0.1);
+  border: 1px solid rgba(243, 201, 73, 0.26);
 }
 
 .deck-active-timer-copy {
@@ -304,8 +304,8 @@ input.deck-volume-slider[type="range"]::-webkit-slider-thumb {
   flex-shrink: 0;
   padding: 8px 12px;
   border-radius: 10px;
-  border: 1px solid rgba(248, 113, 113, 0.35);
-  background: rgba(248, 113, 113, 0.14);
+  border: 1px solid rgba(222, 85, 85, 0.36);
+  background: rgba(222, 85, 85, 0.16);
   color: var(--app-danger);
   font-size: 0.8rem;
   font-weight: 650;
@@ -378,11 +378,11 @@ input.deck-volume-slider[type="range"]::-webkit-slider-thumb {
 }
 
 .deck-power-btn.is-warning.is-holding {
-  border-color: rgba(251, 191, 36, 0.45);
+  border-color: rgba(243, 201, 73, 0.45);
 }
 
 .deck-power-btn.is-danger.is-holding {
-  border-color: rgba(248, 113, 113, 0.48);
+  border-color: rgba(222, 85, 85, 0.48);
 }
 
 .deck-power-btn:disabled {

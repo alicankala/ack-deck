@@ -140,10 +140,15 @@
 .work-dashboard .dashboard-workbench { display:grid; grid-template-columns:minmax(0,1fr) clamp(23.5rem,26vw,29.5rem); gap:1.25rem; align-items:stretch; }
 .dashboard-overview.live-status-overview { grid-column: 1 / -1; grid-template-columns: repeat(4, minmax(0, 1fr)); }
 .dashboard-main-stack { min-width:0; display:flex; flex-direction:column; gap:1.15rem; }
+.dashboard-focus-dorm-row { display:grid; grid-template-columns:minmax(0,1fr) clamp(17.5rem,30%,23rem); gap:1.15rem; align-items:stretch; min-width:0; }
+.dashboard-focus-dorm-row > .dashboard-pomodoro,
+.dashboard-focus-dorm-row > .dorm-menu-card { height:100%; min-width:0; margin:0; box-sizing:border-box; }
+.dashboard-focus-dorm-row > .dorm-menu-card { display:flex; flex-direction:column; }
+.dashboard-focus-dorm-row > .dorm-menu-card .dorm-menu-body { display:flex; flex-direction:column; flex:1 1 auto; }
+.dashboard-focus-dorm-row > .dorm-menu-card .dorm-dishes-list { grid-template-columns:minmax(0,1fr); flex:1 1 auto; align-content:stretch; }
 .dashboard-right-column { min-width:0; display:flex; flex-direction:column; gap:1.15rem; align-items:stretch; height:0; min-height:100%; }
 .dashboard-right-column .dashboard-right-rail { align-self:stretch; width:100%; }
-.dashboard-right-column .rail-dorm { flex:0 0 auto; display:flex; flex-direction:column; }
-.dashboard-right-column .rail-dorm .dorm-menu-card { width:100%; height:auto; }
+.dashboard-right-column .rail-prayer { flex:0 0 auto; }
 .dashboard-right-column .rail-matches { flex:1 1 0; min-height:0; display:flex; flex-direction:column; }
 .dashboard-right-column .rail-matches .dashboard-matches-card { flex:1 1 0; min-height:0; height:100%; }
 .dashboard-grid-row { min-width:0; display:flex; flex-direction:column; }
@@ -207,7 +212,8 @@
 .recurrence-ending>small { color:var(--app-muted); line-height:1.6; }
 .project-reorder-hint { color:var(--app-muted); font-size:.8rem; margin-bottom:1rem; }
 @container (max-width:72rem) { .dashboard-overview.live-status-overview { grid-template-columns:repeat(2,minmax(0,1fr)); } }
-@container (max-width:56rem) { .work-dashboard .dashboard-workbench { grid-template-columns:minmax(0,1fr); } .dashboard-right-column { display:grid; grid-template-columns:repeat(2,minmax(0,1fr)); height:auto; min-height:0; } .dashboard-right-column .rail-matches { grid-column:1 / -1; min-height:auto; } .dashboard-right-rail { position:static; } }
+@container (max-width:68rem) { .dashboard-focus-dorm-row { grid-template-columns:minmax(0,1fr); } .dashboard-focus-dorm-row > .dorm-menu-card .dorm-dishes-list { grid-template-columns:repeat(auto-fit,minmax(180px,1fr)); } }
+@container (max-width:56rem) { .work-dashboard .dashboard-workbench { grid-template-columns:minmax(0,1fr); } .dashboard-right-column { display:grid; grid-template-columns:minmax(0,1fr); height:auto; min-height:0; } .dashboard-right-column .rail-matches { min-height:auto; } .dashboard-right-rail { position:static; } }
 @container (max-width:45rem) { .dashboard-overview { gap:.5rem; } .dashboard-overview.live-status-overview { grid-template-columns:minmax(0,1fr); } .dashboard-overview button { padding:.8rem; flex-wrap:wrap; } .dashboard-overview button>svg { display:none; } .dashboard-right-column { grid-template-columns:minmax(0,1fr); } .task-capture-row { flex-wrap:wrap; } .task-capture-row .task-form { flex-basis:100%; } .task-create-button { width:100%; } .recurrence-ending { grid-template-columns:minmax(0,1fr); } }
 
 /* Shared desktop rhythm (specific overrides not already in app-desktop-scale.css). */

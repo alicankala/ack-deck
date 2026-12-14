@@ -486,8 +486,8 @@
 
 /* Mobile Dorm Menu Card */
 .mobile-dorm-menu-card {
-  background: var(--app-surface-elevated, #1c1c1f);
-  border: 1px solid var(--app-border-strong, rgba(255, 255, 255, 0.12));
+  background: var(--app-surface);
+  border: 1px solid var(--app-border);
   border-radius: 16px;
   padding: 14px 16px;
   margin-top: 12px;
@@ -496,52 +496,89 @@
   display: flex;
   align-items: center;
   justify-content: space-between;
-  margin-bottom: 10px;
+  gap: 8px;
+  margin-bottom: 12px;
 }
 .mobile-dorm-title-group {
   display: flex;
   align-items: center;
   gap: 10px;
+  min-width: 0;
 }
 .mobile-dorm-icon {
   font-size: 22px;
+  flex-shrink: 0;
 }
 .mobile-dorm-title-group h3 {
   margin: 0;
-  font-size: 14px;
+  font-size: 14.5px;
   font-weight: 650;
-  color: var(--app-text, #fafafa);
+  color: var(--app-text);
 }
 .mobile-dorm-sub {
-  font-size: 11px;
-  color: var(--app-text-muted, #a1a1aa);
+  display: block;
+  font-size: 11.5px;
+  color: var(--app-muted);
+}
+.mobile-dorm-calorie-total {
+  display: inline-flex;
+  align-items: center;
+  padding: 3px 9px;
+  border-radius: 999px;
+  font-size: 11.5px;
+  font-weight: 650;
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+  flex-shrink: 0;
+  color: var(--app-warning);
+  background: rgba(243, 201, 73, 0.14);
+  border: 1px solid rgba(243, 201, 73, 0.32);
+}
+:root[data-theme="light"] .mobile-dorm-calorie-total {
+  background: rgba(161, 98, 7, 0.1);
+  border-color: rgba(161, 98, 7, 0.28);
 }
 
 .mobile-dorm-dishes {
   display: flex;
   flex-direction: column;
-  gap: 6px;
+  gap: 7px;
 }
 .mobile-dorm-dish-row {
   display: flex;
   align-items: center;
   gap: 8px;
-  padding: 7px 10px;
-  background: rgba(255, 255, 255, 0.035);
-  border: 1px solid rgba(255, 255, 255, 0.05);
+  padding: 8px 11px;
+  background: var(--app-field);
+  border: 1px solid var(--app-border-subtle);
   border-radius: 10px;
 }
 .mobile-dorm-dish-row .dish-bullet {
-  font-size: 14px;
+  font-size: 15px;
+  flex-shrink: 0;
 }
 .mobile-dorm-dish-row .dish-text {
+  flex: 1;
+  min-width: 0;
   font-size: 13px;
   font-weight: 550;
-  color: var(--app-text, #f4f4f5);
+  color: var(--app-text);
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.mobile-dorm-dish-row .dish-kcal {
+  margin-left: auto;
+  flex-shrink: 0;
+  font-size: 11.5px;
+  font-weight: 600;
+  font-variant-numeric: tabular-nums;
+  color: var(--app-muted);
+  white-space: nowrap;
 }
 .mobile-dorm-empty {
   padding: 6px 0;
-  color: var(--app-text-muted, #a1a1aa);
+  color: var(--app-muted);
 }
 
 /* Mobile Tasks Exam & Study Programs Quick Add */

@@ -9,10 +9,10 @@
 }
 .send-success {
   padding: 10px 14px;
-  border: 1px solid rgba(52, 211, 153, 0.3);
+  border: 1px solid rgba(122, 174, 102, 0.34);
   border-radius: 12px;
-  background: rgba(52, 211, 153, 0.1);
-  color: #6ee7b7;
+  background: rgba(122, 174, 102, 0.14);
+  color: var(--app-success);
   font-size: 13px;
   line-height: 1.4;
   margin-bottom: 12px;
@@ -69,8 +69,8 @@
   color: #c084fc;
 }
 .send-opt-file .send-icon {
-  background: rgba(52, 211, 153, 0.16);
-  color: #34d399;
+  background: rgba(122, 174, 102, 0.16);
+  color: var(--app-success);
 }
 .send-opt-audio .send-icon {
   background: rgba(244, 63, 94, 0.16);
@@ -297,14 +297,14 @@
   border-radius: 8px;
 }
 .sent-status-chip.is-handled {
-  background: rgba(52, 211, 153, 0.15);
-  color: #6ee7b7;
-  border: 1px solid rgba(52, 211, 153, 0.3);
+  background: rgba(122, 174, 102, 0.16);
+  color: var(--app-success);
+  border: 1px solid rgba(122, 174, 102, 0.34);
 }
 .sent-status-chip.is-pending {
-  background: rgba(251, 191, 36, 0.15);
-  color: #fde68a;
-  border: 1px solid rgba(251, 191, 36, 0.3);
+  background: rgba(243, 201, 73, 0.15);
+  color: var(--app-warning);
+  border: 1px solid rgba(243, 201, 73, 0.32);
 }
 
 .mobile-inbox-actions {
@@ -566,9 +566,9 @@
   font-variant-numeric: tabular-nums;
 }
 .subscription-badge.status-active {
-  background: rgba(52, 211, 153, 0.12);
-  color: #6ee7b7;
-  border: 1px solid rgba(52, 211, 153, 0.26);
+  background: rgba(122, 174, 102, 0.14);
+  color: var(--app-success);
+  border: 1px solid rgba(122, 174, 102, 0.3);
 }
 .subscription-badge.status-active.is-soon {
   background: var(--app-accent-soft);
@@ -576,9 +576,9 @@
   border-color: var(--app-accent-border);
 }
 .subscription-badge.status-paused {
-  background: rgba(251, 191, 36, 0.15);
-  color: #fde68a;
-  border: 1px solid rgba(251, 191, 36, 0.3);
+  background: rgba(243, 201, 73, 0.15);
+  color: var(--app-warning);
+  border: 1px solid rgba(243, 201, 73, 0.32);
 }
 .subscription-badge.status-cancelled {
   background: rgba(239, 68, 68, 0.15);

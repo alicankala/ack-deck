@@ -91,12 +91,12 @@
 
 .mobile-markets-chg.is-up {
   color: var(--app-success);
-  background: rgba(52, 211, 153, 0.14);
+  background: rgba(122, 174, 102, 0.16);
 }
 
 .mobile-markets-chg.is-down {
   color: var(--app-danger);
-  background: rgba(248, 113, 113, 0.14);
+  background: rgba(222, 85, 85, 0.16);
 }
 
 .mobile-markets-chevron {
@@ -108,7 +108,7 @@
 .mobile-markets-backdrop {
   position: fixed;
   inset: 0;
-  background: rgba(4, 8, 15, 0.62);
+  background: rgba(0, 0, 0, 0.68);
   display: flex;
   align-items: flex-end;
   justify-content: center;
@@ -208,17 +208,27 @@
   min-width: 0;
 }
 
+.mobile-markets-row-copy {
+  min-width: 0;
+}
+
 .mobile-markets-row-left strong {
   display: block;
   font-size: 0.88rem;
   font-weight: 600;
   color: var(--app-text);
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
 }
 
 .mobile-markets-row-left small {
   display: block;
   font-size: 0.74rem;
   color: var(--app-muted);
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
 }
 
 .mobile-markets-row-right {

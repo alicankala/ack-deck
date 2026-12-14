@@ -10,7 +10,7 @@ import { Header } from "./Header";
 import { PomodoroTimer } from "./PomodoroTimer";
 import { MatchWidget } from "./MatchWidget";
 import { Icon } from "./Icon";
-import { loadDashboardData, todayTasks } from "../dashboardData";
+import { loadDashboardData, resolveDateOnDayChange, todayTasks } from "../dashboardData";
 import { buildNextSessionCard, buildRecentContentCard, buildSubscriptionsSummary } from "../dashboardOverview";
 import { localDateKey } from "../taskStore";
 import { loadStudyPrograms } from "../studyProgramStore";
@@ -82,17 +82,14 @@ export function Dashboard({ onNavigate, targetId, taskInitialId, taskFocusNew, t
   const daily = todayTasks(data.tasks.entries, now);
   const allBlocks = studyBlocks(studyData.entries, now);
   const todayDateStr = localDateKey(now);
-  const [peekDate, setPeekDate] = useState<string | null>(null);
+  const [selectedDate, setSelectedDate] = useState<string>(todayDateStr);
   const prevTodayRef = useRef<string>(todayDateStr);
   useEffect(() => {
     const prevToday = prevTodayRef.current;
     if (prevToday !== todayDateStr) {
       prevTodayRef.current = todayDateStr;
       const nextWeekDates = weekDates(new Date(todayDateStr + "T12:00:00"));
-      setPeekDate((current) => {
-        if (!current || current === todayDateStr || !nextWeekDates.includes(current)) return null;
-        return current;
-      });
+      setSelectedDate((current) => resolveDateOnDayChange(current, prevToday, todayDateStr, nextWeekDates));
     }
   }, [todayDateStr]);
   const [attendance, setAttendance] = useState(() => loadStudyAttendance());
@@ -140,38 +137,36 @@ export function Dashboard({ onNavigate, targetId, taskInitialId, taskFocusNew, t
     };
   });
 
-  const displayedStudyBlocks = peekDate ? allBlocks.filter(b => b.date === peekDate) : [];
-  const displayedTasks = peekDate ? getTasksForDate(peekDate) : [];
+  const isSelectedToday = selectedDate === todayDateStr;
+  const displayedStudyBlocks = allBlocks.filter(b => b.date === selectedDate);
+  const displayedTasks = getTasksForDate(selectedDate);
 
-  const peekDateLabel = (() => {
-    if (!peekDate) return "";
+  const selectedDateLabel = (() => {
     try {
-      const [y, m, d] = peekDate.split("-").map(Number);
+      const [y, m, d] = selectedDate.split("-").map(Number);
       return new Date(y, m - 1, d).toLocaleDateString("tr-TR", { day: "numeric", month: "long", weekday: "short" });
     } catch {
-      return peekDate;
+      return selectedDate;
     }
   })();
 
-  const timelineItems = peekDate
-    ? [
-        ...displayedStudyBlocks.map(b => ({
-          kind: "study" as const,
-          id: b.id,
-          time: b.time,
-          endTime: b.endTime,
-          label: b.label,
-          topic: b.topic,
-        })),
-        ...displayedTasks.map(t => ({
-          kind: "task" as const,
-          id: t.id,
-          time: t.dueTime,
-          text: t.text,
-          completed: t.completed,
-        })),
-      ].sort((a, b) => (a.time || "99:99").localeCompare(b.time || "99:99"))
-    : [];
+  const timelineItems = [
+    ...displayedStudyBlocks.map(b => ({
+      kind: "study" as const,
+      id: b.id,
+      time: b.time,
+      endTime: b.endTime,
+      label: b.label,
+      topic: b.topic,
+    })),
+    ...displayedTasks.map(t => ({
+      kind: "task" as const,
+      id: t.id,
+      time: t.dueTime,
+      text: t.text,
+      completed: t.completed,
+    })),
+  ].sort((a, b) => (a.time || "99:99").localeCompare(b.time || "99:99"));
 
   const nextSessionCard = buildNextSessionCard({
     now,
@@ -294,7 +289,7 @@ export function Dashboard({ onNavigate, targetId, taskInitialId, taskFocusNew, t
           </button>
         </div>
 
-        {/* Sol Ana Sütun: Görevler + Kompakt Haftalık Çizelge + Pomodoro */}
+        {/* Sol Ana Sütun: Görevler + Haftalık Çizelge + (Pomodoro & Günün Yemek Menüsü) */}
         <div className="dashboard-main-stack">
           {feedback && <p className="tool-feedback error" role="alert">{feedback}</p>}
 
@@ -311,15 +306,12 @@ export function Dashboard({ onNavigate, targetId, taskInitialId, taskFocusNew, t
             initialDate={taskInitialDate}
           />
 
-          {/* Kompakt 7 Günlük Çizelge Şeridi */}
+          {/* Haftalık Çizelge */}
           <section className="dashboard-weekly-preview surface" aria-labelledby="dashboard-weekly-heading">
             <div className="dashboard-section-top">
               <div className="weekly-preview-title">
                 <span className="overview-icon-small"><Icon name="grid" size={17} /></span>
-                <div className="weekly-preview-heading-row">
-                  <h2 id="dashboard-weekly-heading">Haftalık Çizelge</h2>
-                  <span className="weekly-preview-hint">Başka güne tıkla → detay açılır</span>
-                </div>
+                <h2 id="dashboard-weekly-heading">Haftalık Çizelge</h2>
               </div>
               <button type="button" className="dashboard-more" onClick={() => onNavigate({ page: "calendar" })}>
                 Tüm planı aç <Icon name="arrowRight" size={14} />
@@ -331,7 +323,7 @@ export function Dashboard({ onNavigate, targetId, taskInitialId, taskFocusNew, t
                 <div className="week-mini-strip-compact">
                   {weekDays.map(day => {
                     const isToday = day.date === todayDateStr;
-                    const isSelected = peekDate === day.date;
+                    const isSelected = selectedDate === day.date;
                     const dotKinds = [
                       ...Array.from({ length: Math.min(2, day.studyCount) }, () => "study"),
                       ...Array.from({ length: Math.min(2, day.taskCount) }, () => "task"),
@@ -342,10 +334,7 @@ export function Dashboard({ onNavigate, targetId, taskInitialId, taskFocusNew, t
                         type="button"
                         className={`week-mini-cell ${isSelected ? "is-selected" : ""} ${isToday ? "is-today" : ""}`}
                         aria-pressed={isSelected}
-                        onClick={() => {
-                          if (isToday) setPeekDate(null);
-                          else setPeekDate(current => (current === day.date ? null : day.date));
-                        }}
+                        onClick={() => setSelectedDate(day.date)}
                         title={`${day.shortLabel} ${day.dayNum}: ${day.count > 0 ? `${day.count} planlı kayıt` : "Kayıt yok"}`}
                       >
                         <span className="mini-cell-day">{day.shortLabel}</span>
@@ -365,71 +354,71 @@ export function Dashboard({ onNavigate, targetId, taskInitialId, taskFocusNew, t
                 </div>
               </div>
 
-              {peekDate && (
-                <div className="schedule-day-feed-box">
-                  <div className="schedule-column-title" style={{ display: "flex", alignItems: "center", justifyContent: "space-between" }}>
-                    <div style={{ display: "flex", alignItems: "center", gap: "0.5rem" }}>
-                      <span className="column-dot" />
-                      <strong>{peekDateLabel} Programı</strong>
-                    </div>
+              <div className="schedule-day-feed-box">
+                <div className="schedule-column-title" style={{ display: "flex", alignItems: "center", justifyContent: "space-between" }}>
+                  <div style={{ display: "flex", alignItems: "center", gap: "0.5rem" }}>
+                    <span className="column-dot" />
+                    <strong>{isSelectedToday ? "Bugünkü Oturumlar & İşler" : `${selectedDateLabel} Programı`}</strong>
+                  </div>
+                  {!isSelectedToday && (
                     <button
                       type="button"
                       className="dashboard-text-button"
                       style={{ fontSize: "0.76rem", padding: "0.2rem 0.5rem", height: "auto", minHeight: "auto" }}
-                      onClick={() => setPeekDate(null)}
+                      onClick={() => setSelectedDate(todayDateStr)}
                     >
-                      Kapat ✕
+                      Bugüne dön
                     </button>
-                  </div>
-
-                  {timelineItems.length > 0 ? (
-                    <div className="schedule-timeline-list">
-                      {timelineItems.map(item => (
-                        <div
-                          key={item.id}
-                          className={`schedule-timeline-item ${item.kind === "study" ? "session-study" : "session-task"} ${item.kind === "task" && item.completed ? "is-completed" : ""}`}
-                        >
-                          <span className="timeline-clock">
-                            {item.kind === "study" ? `${item.time} – ${item.endTime}` : item.time || "Tüm gün"}
-                          </span>
-                          <div className="timeline-content">
-                            <strong>{item.kind === "study" ? item.label : cleanTaskTitle(item.text)}</strong>
-                            {item.kind === "study" && item.topic ? <small>{item.topic}</small> : null}
-                          </div>
-                          <div className="timeline-tags">
-                            {item.kind === "study" && attendance[item.id]?.status === "attended" && (
-                              <span className="timeline-status-badge is-attended">✓ Çalışıldı</span>
-                            )}
-                            {item.kind === "study" && attendance[item.id]?.status === "skipped" && (
-                              <span className="timeline-status-badge is-skipped">✗ Çalışılmadı</span>
-                            )}
-                            <span className={`timeline-tag ${item.kind === "study" ? "" : "task-tag"}`}>
-                              {item.kind === "study" ? "Ders" : "Görev"}
-                            </span>
-                          </div>
-                        </div>
-                      ))}
-                    </div>
-                  ) : (
-                    <div className="schedule-today-empty">
-                      <p>{peekDateLabel} için planlı ders veya görev yok.</p>
-                    </div>
                   )}
                 </div>
-              )}
+
+                {timelineItems.length > 0 ? (
+                  <div className="schedule-timeline-list">
+                    {timelineItems.map(item => (
+                      <div
+                        key={item.id}
+                        className={`schedule-timeline-item ${item.kind === "study" ? "session-study" : "session-task"} ${item.kind === "task" && item.completed ? "is-completed" : ""}`}
+                      >
+                        <span className="timeline-clock">
+                          {item.kind === "study" ? `${item.time} – ${item.endTime}` : item.time || "Tüm gün"}
+                        </span>
+                        <div className="timeline-content">
+                          <strong>{item.kind === "study" ? item.label : cleanTaskTitle(item.text)}</strong>
+                          {item.kind === "study" && item.topic ? <small>{item.topic}</small> : null}
+                        </div>
+                        <div className="timeline-tags">
+                          {item.kind === "study" && attendance[item.id]?.status === "attended" && (
+                            <span className="timeline-status-badge is-attended">✓ Çalışıldı</span>
+                          )}
+                          {item.kind === "study" && attendance[item.id]?.status === "skipped" && (
+                            <span className="timeline-status-badge is-skipped">✗ Çalışılmadı</span>
+                          )}
+                          <span className={`timeline-tag ${item.kind === "study" ? "" : "task-tag"}`}>
+                            {item.kind === "study" ? "Ders" : "Görev"}
+                          </span>
+                        </div>
+                      </div>
+                    ))}
+                  </div>
+                ) : (
+                  <div className="schedule-today-empty">
+                    <p>{isSelectedToday ? "Bugün için ders veya görev bulunmuyor." : `${selectedDateLabel} için planlı ders veya görev yok.`}</p>
+                  </div>
+                )}
+              </div>
             </div>
           </section>
 
-          <PomodoroTimer />
+          <div className="dashboard-focus-dorm-row">
+            <PomodoroTimer />
+            <DormMenuCard />
+          </div>
         </div>
 
-        {/* Sağ Yardımcı Sütun: Namaz Vakitleri + Yemek Menüsü + Spor Takvimi */}
+        {/* Sağ Yardımcı Sütun: Namaz Vakitleri + Spor Takvimi */}
         <div className="dashboard-right-column">
           <aside className="dashboard-grid-rail rail-prayer dashboard-right-rail" aria-label="Namaz vakitleri">
             <PrayerWidget />
-          </aside>
-          <aside className="dashboard-grid-rail rail-dorm dashboard-right-rail" aria-label="Günün yemek menüsü">
-            <DormMenuCard />
           </aside>
           <aside className="dashboard-grid-rail rail-matches dashboard-right-rail" aria-label="Spor takvimi">
             <MatchWidget />

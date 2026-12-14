@@ -29,6 +29,11 @@ self.addEventListener('fetch', event => {
         })
         .catch(() => null);
       if (cached) {
+        const fastLive = await Promise.race([
+          networkFetch,
+          new Promise(resolve => setTimeout(() => resolve(null), 1800)),
+        ]);
+        if (fastLive) return fastLive;
         event.waitUntil(networkFetch);
         return cached;
       }

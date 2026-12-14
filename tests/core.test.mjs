@@ -2465,3 +2465,41 @@ test('daily countdown and custom-clock task reminders schedule, advance, format,
   assert.equal(actions.proposeAckAction('koleksiyonu aç')?.action.type, 'navigate');
   assert.equal(actions.proposeAckAction('koleksiyonu aç')?.action.page, 'media');
 });
+
+test('shared/mealCalories estimates Turkish dorm dishes, sanitizes AI output, and protects AI cache from estimate overwrite', () => {
+  const env = setupModules();
+  const cal = env.load('../shared/mealCalories');
+  const dishes = ['Ezogelin Çorbası', 'Tavuk Sote', 'Pirinç Pilavı', 'Cacık'];
+
+  const est = cal.estimateMealCalories('2026-12-15', dishes, 1000);
+  assert.equal(est.source, 'estimate');
+  assert.equal(est.items.length, 4);
+  assert.equal(est.totalKcal, est.items.reduce((s, i) => s + i.kcal, 0));
+  assert.ok(est.totalKcal >= 600 && est.totalKcal <= 1100);
+
+  const sanitized = cal.sanitizeMealCalories(
+    '2026-12-15',
+    dishes,
+    [
+      { dish: 'Ezogelin Çorbası', kcal: 162 },
+      { dish: 'Tavuk Sote', kcal: 338 },
+      { dish: 'Pirinç Pilavı', kcal: 281 },
+      { dish: 'Cacık', kcal: 88 },
+    ],
+    'ai',
+    2000,
+  );
+  assert.equal(sanitized.source, 'ai');
+  assert.deepEqual(
+    plain(sanitized.items.map(i => i.kcal)),
+    [160, 340, 280, 90],
+  );
+  assert.equal(sanitized.totalKcal, 870);
+
+  // Saving AI estimate then trying to save fallback estimate for same menu keeps AI estimate
+  cal.saveDormCaloriesCache(sanitized);
+  cal.saveDormCaloriesCache(est);
+  const cached = cal.getCachedMealCalories('2026-12-15', dishes);
+  assert.equal(cached?.source, 'ai');
+  assert.equal(cached?.totalKcal, 870);
+});

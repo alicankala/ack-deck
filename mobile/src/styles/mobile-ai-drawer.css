@@ -86,7 +86,7 @@
   font-size: 13.5px;
   font-weight: 650;
   background: var(--app-accent);
-  color: var(--app-on-accent, #0b1120);
+  color: var(--app-on-accent, #ffffff);
   border: none;
   cursor: pointer;
   display: inline-flex;
@@ -244,5 +244,5 @@
 .mobile-ai-history-rename-ok {
   background: var(--app-accent);
   border-color: transparent;
-  color: var(--app-on-accent, #0b1120);
+  color: var(--app-on-accent, #ffffff);
 }

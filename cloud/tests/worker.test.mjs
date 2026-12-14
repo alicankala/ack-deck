@@ -1149,3 +1149,95 @@ test('inbox PATCH records handledAt when marked handled and clears it when rever
   assert.equal(reverted.data.handled, 0);
   assert.equal(reverted.data.handledAt, null);
 });
+
+test('/api/dorm-menu caches daily AI calorie estimate in KV once per menu and falls back locally without a Gemini key', async () => {
+  const todayKey = new Intl.DateTimeFormat('en-CA', {
+    timeZone: 'Europe/Istanbul',
+    year: 'numeric',
+    month: '2-digit',
+    day: '2-digit',
+  }).format(new Date());
+  const records = [
+    {
+      id: 'cal-1',
+      tarih: todayKey,
+      kahvalti: '',
+      aksam: 'Mercimek Çorbası\nEtli Nohut\nBulgur Pilavı\nAyran',
+      yayinda: true,
+    },
+  ];
+  await kv.put('dorm-menu:cache', JSON.stringify({ fetchedAt: Date.now(), records }));
+
+  // 1. Without Gemini key: returns local estimate with 0 outbound calls
+  await call('ai/key', {}, ownerSecret, 'DELETE', { 'X-ACKDeck-Schema': '5' });
+  const beforeNoKey = outbound.length;
+  const resNoKey = await mf.dispatchFetch('https://ack.example/api/dorm-menu', {
+    headers: { 'CF-Connecting-IP': '198.51.100.41' },
+  });
+  assert.equal(resNoKey.status, 200);
+  const noKeyJson = await resNoKey.json();
+  assert.equal(outbound.length, beforeNoKey);
+  assert.equal(noKeyJson.calories?.source, 'estimate');
+  assert.equal(noKeyJson.calories?.items?.length, 4);
+  assert.ok(noKeyJson.calories?.totalKcal > 500);
+
+  // 2. With Gemini key: calls Gemini once and serves the second request from KV cache
+  const saveKey = await call(
+    'ai/key',
+    { apiKey: 'AIzaSyDormCalorieTestKey1234567890' },
+    ownerSecret,
+    'POST',
+    { 'X-ACKDeck-Schema': '5' },
+  );
+  assert.equal(saveKey.response.status, 200);
+
+  let geminiCalls = 0;
+  geminiHandler = async () => {
+    geminiCalls += 1;
+    return new Response(
+      JSON.stringify({
+        candidates: [
+          {
+            content: {
+              parts: [
+                {
+                  text: JSON.stringify({
+                    items: [
+                      { dish: 'Mercimek Çorbası', kcal: 155 },
+                      { dish: 'Etli Nohut', kcal: 345 },
+                      { dish: 'Bulgur Pilavı', kcal: 245 },
+                      { dish: 'Ayran', kcal: 75 },
+                    ],
+                  }),
+                },
+              ],
+            },
+          },
+        ],
+      }),
+      { status: 200, headers: { 'Content-Type': 'application/json' } },
+    );
+  };
+  try {
+    const first = await mf.dispatchFetch('https://ack.example/api/dorm-menu', {
+      headers: { 'CF-Connecting-IP': '198.51.100.42' },
+    });
+    assert.equal(first.status, 200);
+    const firstJson = await first.json();
+    assert.equal(geminiCalls, 1);
+    assert.equal(firstJson.calories?.source, 'ai');
+    assert.equal(firstJson.calories?.totalKcal, 820);
+
+    const second = await mf.dispatchFetch('https://ack.example/api/dorm-menu', {
+      headers: { 'CF-Connecting-IP': '198.51.100.42' },
+    });
+    assert.equal(second.status, 200);
+    const secondJson = await second.json();
+    assert.equal(geminiCalls, 1);
+    assert.equal(secondJson.calories?.source, 'ai');
+    assert.equal(secondJson.calories?.totalKcal, 820);
+  } finally {
+    geminiHandler = null;
+    await call('ai/key', {}, ownerSecret, 'DELETE', { 'X-ACKDeck-Schema': '5' });
+  }
+});

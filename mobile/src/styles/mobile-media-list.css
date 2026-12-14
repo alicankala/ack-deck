@@ -112,8 +112,8 @@
 }
 
 .mobile-media-sheet-btn.is-primary {
-  background: rgba(16, 185, 129, 0.18);
-  color: #34d399;
+  background: rgba(122, 174, 102, 0.18);
+  color: var(--app-success);
 }
 
 .mobile-media-sheet-btn.is-cancel {
@@ -277,7 +277,7 @@
 }
 
 .mobile-row-quick-btn.is-start {
-  background: #10b981;
+  background: var(--app-success);
   color: #fff;
 }
 
@@ -291,9 +291,9 @@
   display: inline-flex;
   align-items: center;
   gap: 2px;
-  background: rgba(245, 158, 11, 0.18);
-  color: #fbbf24;
-  border: 1px solid rgba(245, 158, 11, 0.35);
+  background: rgba(243, 201, 73, 0.16);
+  color: var(--app-warning);
+  border: 1px solid rgba(243, 201, 73, 0.34);
   font-size: 10.5px;
   font-weight: 700;
   padding: 1px 5px;
@@ -380,8 +380,8 @@
 .mobile-media-start-btn {
   padding: 8px 6px;
   font-size: 12px;
-  background: #10b981;
-  border-color: #10b981;
+  background: var(--app-success);
+  border-color: var(--app-success);
   color: #ffffff;
 }
 
@@ -450,7 +450,7 @@
 
 .mobile-media-rec-btn.is-added {
   border-color: var(--app-success);
-  background: rgba(16, 185, 129, 0.15);
+  background: rgba(122, 174, 102, 0.16);
   color: var(--app-success);
   cursor: default;
 }

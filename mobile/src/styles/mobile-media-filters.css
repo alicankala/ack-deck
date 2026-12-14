@@ -686,13 +686,13 @@
   white-space: nowrap;
 }
 .mobile-editor-imdb-status.is-ok {
-  color: #34d399;
+  color: var(--app-success);
 }
 .mobile-editor-imdb-status.is-muted {
   color: var(--app-muted);
 }
 .mobile-editor-imdb-status.is-error {
-  color: #f87171;
+  color: var(--app-danger);
 }
 .mobile-editor-imdb-btn {
   display: inline-flex;

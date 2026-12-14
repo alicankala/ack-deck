@@ -119,13 +119,13 @@
 }
 
 .mobile-pomodoro-badge.mode-pomodoro {
-  color: var(--app-accent, #38bdf8);
+  color: var(--app-accent, #2f71e3);
   background: rgba(47, 113, 227, 0.14);
 }
 
 .mobile-pomodoro-badge.mode-shortBreak {
   color: var(--app-success);
-  background: rgba(16, 185, 129, 0.15);
+  background: rgba(122, 174, 102, 0.16);
 }
 
 .mobile-pomodoro-badge.mode-longBreak {
@@ -177,7 +177,7 @@
 .mobile-pomodoro-target-bar-fill {
   height: 100%;
   border-radius: 999px;
-  background: var(--app-accent, #38bdf8);
+  background: var(--app-accent, #2f71e3);
   transition: width 0.35s ease, background 0.2s ease;
 }
 
@@ -281,7 +281,7 @@
 }
 
 .mobile-pomodoro-autobreak input {
-  accent-color: var(--app-accent, #38bdf8);
+  accent-color: var(--app-accent, #2f71e3);
   width: 14px;
   height: 14px;
   cursor: pointer;
@@ -297,7 +297,7 @@
   border-radius: 10px;
   border: 1px solid rgba(47, 113, 227, 0.28);
   background: rgba(47, 113, 227, 0.1);
-  color: var(--app-accent, #38bdf8);
+  color: var(--app-accent, #2f71e3);
   font-size: 12px;
   font-weight: 600;
   cursor: pointer;
@@ -353,7 +353,7 @@
 }
 
 .mobile-pomodoro-target-pill.is-active {
-  color: var(--app-accent, #38bdf8);
+  color: var(--app-accent, #2f71e3);
   background: rgba(47, 113, 227, 0.14);
   border-color: rgba(47, 113, 227, 0.45);
 }
@@ -384,8 +384,8 @@
 .mobile-pomodoro-confirm-btn {
   padding: 6px 10px;
   border-radius: 8px;
-  border: 1px solid rgba(52, 211, 153, 0.45);
-  background: rgba(52, 211, 153, 0.16);
+  border: 1px solid rgba(122, 174, 102, 0.45);
+  background: rgba(122, 174, 102, 0.16);
   color: var(--app-success);
   font-size: 12px;
   font-weight: 700;
@@ -426,8 +426,8 @@
 }
 
 .mobile-pomodoro-mini-bar.is-confirm {
-  border-color: rgba(52, 211, 153, 0.48);
-  background: rgba(12, 26, 22, 0.95);
+  border-color: rgba(122, 174, 102, 0.48);
+  background: rgba(19, 25, 19, 0.96);
 }
 
 :root[data-theme="light"] .mobile-pomodoro-mini-bar {
@@ -447,7 +447,7 @@
 .mobile-pomodoro-mini-time {
   font-variant-numeric: tabular-nums;
   font-weight: 700;
-  color: var(--app-accent, #38bdf8);
+  color: var(--app-accent, #2f71e3);
   flex-shrink: 0;
 }
 
@@ -479,6 +479,6 @@
 }
 
 .mobile-pomodoro-mini-btn.is-confirm {
-  border-color: rgba(52, 211, 153, 0.45);
+  border-color: rgba(122, 174, 102, 0.45);
   color: var(--app-success);
 }

@@ -1,4 +1,5 @@
 import { findMenuForDate, turkeyDateKey, type DormMenuRecord } from "../../../shared/dormMenu";
+import { getDormMenuCaloriesWithCache } from "../dormCalories";
 import { exact, object, text } from "../../../shared/phone";
 import { lookupTurkeyCity } from "../../../shared/prayerTimes";
 import { weatherDescription, weatherSymbol } from "../../../shared/weather";
@@ -69,7 +70,8 @@ async function handleDormMenu(ctx: RouteContext): Promise<Response> {
       cached.records.length > 0 &&
       now - cached.fetchedAt < cacheTtlMs
     ) {
-      return corsReply({ ok: true, records: cached.records, cached: true });
+      const calories = await getDormMenuCaloriesWithCache(env, cached.records as DormMenuRecord[], now);
+      return corsReply({ ok: true, records: cached.records, cached: true, ...(calories ? { calories } : {}) });
     }
 
     const res = await fetch("https://altinkalemkarabuk.com/icerik/icerik.json", {
@@ -87,9 +89,11 @@ async function handleDormMenu(ctx: RouteContext): Promise<Response> {
           );
         } catch {}
       }
-      return corsReply({ ok: true, records });
+      const calories = await getDormMenuCaloriesWithCache(env, records as DormMenuRecord[], now);
+      return corsReply({ ok: true, records, ...(calories ? { calories } : {}) });
     } else if (cached && Array.isArray(cached.records) && cached.records.length > 0) {
-      return corsReply({ ok: true, records: cached.records, cached: true });
+      const calories = await getDormMenuCaloriesWithCache(env, cached.records as DormMenuRecord[], now);
+      return corsReply({ ok: true, records: cached.records, cached: true, ...(calories ? { calories } : {}) });
     }
   } catch {
     try {
@@ -98,7 +102,8 @@ async function handleDormMenu(ctx: RouteContext): Promise<Response> {
         records: any[];
       } | null;
       if (cached && Array.isArray(cached.records) && cached.records.length > 0) {
-        return corsReply({ ok: true, records: cached.records, cached: true });
+        const calories = await getDormMenuCaloriesWithCache(env, cached.records as DormMenuRecord[], now);
+        return corsReply({ ok: true, records: cached.records, cached: true, ...(calories ? { calories } : {}) });
       }
     } catch {}
   }

@@ -266,7 +266,7 @@ export function MobileTasksCard({
                     <div className="mobile-task-meta">
                       <small className="mobile-task-date">
                         {isTaskDone && (
-                          <span style={{ color: "var(--app-accent, #38bdf8)", fontWeight: 600 }}>
+                          <span style={{ color: "var(--app-accent)", fontWeight: 600 }}>
                             {formatCompletedTime(task.lastCompletedAt) ? `✓ ${formatCompletedTime(task.lastCompletedAt)} · ` : "✓ Tamamlandı · "}
                           </span>
                         )}
@@ -274,7 +274,7 @@ export function MobileTasksCard({
                         {task.dueTime && ` · ${task.dueTime}`}
                         {task.recurrence && ` · ↻ ${recurrenceLabel(task.recurrence)}`}
                         {!isTaskDone && !task.recurrence && task.dueDate && task.dueDate < today && (
-                          <span style={{ color: "#f87171", fontWeight: 600 }}> · Tarihi geçti</span>
+                          <span style={{ color: "var(--app-danger)", fontWeight: 600 }}> · Tarihi geçti</span>
                         )}
                         {task.snoozedUntil && " · Ertelendi"}
                       </small>

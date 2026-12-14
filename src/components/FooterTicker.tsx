@@ -4,8 +4,10 @@ import {
   MARKET_RATE_DEFS,
   formatMarketRateCompact,
   formatMarketRateDetail,
+  type MarketRateCode,
   type MarketRateDef,
 } from "../../shared/marketRates";
+import { MarketIcon } from "../../shared/MarketIcon";
 import {
   RATES_REFRESH_MS,
   fetchRates,
@@ -137,7 +139,7 @@ function TickerSparkline({ values, positive }: { values: number[]; positive: boo
       return `${x.toFixed(1)},${y.toFixed(1)}`;
     })
     .join(" ");
-  const color = positive ? "#34d399" : "#f87171";
+  const color = positive ? "var(--app-success)" : "var(--app-danger)";
   return (
     <svg
       width={W}
@@ -254,6 +256,7 @@ export function FooterTicker({ hidePomodoro = false }: { hidePomodoro?: boolean 
 
     return {
       code: def.code,
+      type: def.type,
       shortLabel: def.shortLabel,
       fullLabel: def.fullLabel,
       symbol: def.symbol,
@@ -266,7 +269,8 @@ export function FooterTicker({ hidePomodoro = false }: { hidePomodoro?: boolean 
     };
   })
     .filter(Boolean) as {
-      code: string;
+      code: MarketRateCode;
+      type: MarketRateDef["type"];
       shortLabel: string;
       fullLabel: string;
       symbol: string;
@@ -308,9 +312,7 @@ export function FooterTicker({ hidePomodoro = false }: { hidePomodoro?: boolean 
     const entryPos = (entry.changePercent ?? (entry.sparkValues[entry.sparkValues.length - 1] - entry.sparkValues[0])) >= 0;
     return (
       <>
-        <span className="footer-symbol" aria-hidden="true">
-          {entry.symbol}
-        </span>
+        <MarketIcon code={entry.code} type={entry.type} variant="inline" className="footer-symbol" />
         <span className="footer-ticker-label">{entry.shortLabel}</span>
         <strong>{entry.compactValue}</strong>
         {entry.changePercent !== null && (
@@ -360,8 +362,8 @@ export function FooterTicker({ hidePomodoro = false }: { hidePomodoro?: boolean 
                       }}
                     >
                       <span className="footer-market-row-left">
-                        <span className="footer-symbol" aria-hidden="true">{row.symbol}</span>
-                        <span>
+                        <MarketIcon code={row.code} type={row.type} variant="badge" />
+                        <span className="footer-market-row-copy">
                           <strong>{row.fullLabel}</strong>
                           <small>{row.sourceLabel}</small>
                         </span>
