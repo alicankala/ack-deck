@@ -1,6 +1,7 @@
 import { TrashSettings } from "./TrashSettings";
 import { ActionMenu } from "./ActionMenu";
 import { ConfirmDialog } from "../../shared/ConfirmDialog";
+import { pushDesktopToast } from "../desktopToast";
 import { useEffect, useRef, useState, type FormEvent } from "react";
 import {
   savePreferences,
@@ -42,7 +43,6 @@ const sections: { id: string; label: string; description: string; icon: IconName
 ];
 
 type Action = "save" | "delete" | "test";
-type ToastMessage = { kind: "info" | "error"; text: string };
 const DEFAULT_PHONE_URL = "https://ack-deck-phone.ack-deck-cloud.workers.dev";
 
 export function Settings({
@@ -57,32 +57,11 @@ export function Settings({
   onDesktopChange: (status: DesktopStatus) => void;
 }) {
   const [selectedSection, setSelectedSection] = useState("general");
-  const [toast, setToast] = useState<ToastMessage | null>(null);
   const [confirmRemoveKey, setConfirmRemoveKey] = useState(false);
 
   function showToast(text: string, kind: "info" | "error" = "info") {
-    setToast({ kind, text });
+    pushDesktopToast(text, { kind: kind === "error" ? "error" : "success" });
   }
-
-  useEffect(() => {
-    const handleToast = (e: Event) => {
-      const detail = (e as CustomEvent<string | ToastMessage>).detail;
-      if (!detail) return;
-      if (typeof detail === "string") {
-        setToast({ kind: "info", text: detail });
-      } else if (typeof detail.text === "string" && detail.text) {
-        setToast({ kind: detail.kind === "error" ? "error" : "info", text: detail.text });
-      }
-    };
-    window.addEventListener("ack-settings-toast", handleToast);
-    return () => window.removeEventListener("ack-settings-toast", handleToast);
-  }, []);
-
-  useEffect(() => {
-    if (!toast) return;
-    const t = setTimeout(() => setToast(null), 3500);
-    return () => clearTimeout(t);
-  }, [toast]);
 
   function changePreference(value: Preferences) {
     if (savePreferences(value)) {
@@ -249,39 +228,6 @@ export function Settings({
         <h1>Ayarlar</h1>
         <p>Değiştirmek istediğin bölümü seç.</p>
       </header>
-
-      {/* Floating toast pop-up instead of pushing the page down */}
-      {toast && (
-        <div
-          role="status"
-          onClick={() => setToast(null)}
-          style={{
-            position: "fixed",
-            bottom: "2.5rem",
-            right: "2.5rem",
-            background: "rgba(15, 23, 42, 0.95)",
-            border: `1px solid ${toast.kind === "error" ? "rgba(248, 113, 113, 0.5)" : "rgba(56, 189, 248, 0.4)"}`,
-            color: "#f8fafc",
-            padding: "0.75rem 1.25rem",
-            borderRadius: "0.75rem",
-            boxShadow: "0 10px 25px -5px rgba(0, 0, 0, 0.5)",
-            fontSize: "0.88rem",
-            fontWeight: 500,
-            display: "flex",
-            alignItems: "center",
-            gap: "0.6rem",
-            zIndex: 9999,
-            backdropFilter: "blur(8px)",
-            cursor: "pointer",
-            animation: "livePulse 0.3s ease-out",
-          }}
-        >
-          <span style={{ color: toast.kind === "error" ? "#f87171" : "#38bdf8" }}>
-            {toast.kind === "error" ? "✕" : "✓"}
-          </span>
-          <span>{toast.text}</span>
-        </div>
-      )}
 
       <div className="settings-layout">
         <div className="settings-navigation" role="tablist" aria-label="Ayar bölümleri" aria-orientation="vertical">

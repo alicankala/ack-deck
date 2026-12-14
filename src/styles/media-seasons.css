@@ -328,41 +328,4 @@
   color: var(--app-muted);
 }
 
-/* Floating bottom-right toast for IMDb refresh (zero layout shift) */
-.media-refresh-toast {
-  position: fixed;
-  right: 1.5rem;
-  bottom: 2.75rem;
-  z-index: 95;
-  margin: 0;
-  max-width: min(400px, calc(100vw - 2rem));
-  padding: 0.7rem 1rem;
-  border-radius: 0.75rem;
-  border: 1px solid var(--app-border-strong, rgba(255, 255, 255, 0.16));
-  background: var(--app-surface-elevated, rgba(20, 26, 36, 0.96));
-  color: var(--app-text, #f1f5f9);
-  font-size: 0.84rem;
-  font-weight: 550;
-  box-shadow: 0 12px 28px rgba(0, 0, 0, 0.36);
-  backdrop-filter: blur(10px);
-  cursor: pointer;
-  animation: mediaToastIn 0.18s ease-out;
-}
 
-@keyframes mediaToastIn {
-  from {
-    opacity: 0;
-    transform: translateY(8px);
-  }
-  to {
-    opacity: 1;
-    transform: translateY(0);
-  }
-}
-
-:root[data-theme="light"] .media-refresh-toast {
-  background: var(--app-surface);
-  border-color: var(--app-border-strong);
-  color: var(--app-text);
-  box-shadow: 0 8px 24px rgba(28, 25, 23, 0.14);
-}

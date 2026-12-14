@@ -17,6 +17,7 @@ import { matchesMediaStatusFilter, type MediaFilterStatus } from "../../shared/m
 import { collectionItems, sameFilm } from "../../shared/mediaIdentity";
 import { backfillCollection, needsMediaMetadataRefresh, refreshMediaCollectionMetadata } from "../../shared/mediaRefresh";
 import { loadMedia, saveMedia } from "../mediaStore";
+import { pushDesktopToast } from "../desktopToast";
 import { MediaAiAssistant } from "./MediaAiAssistant";
 import { MediaCollectionView } from "./MediaCollectionView";
 import { MediaFormModal } from "./MediaFormModal";
@@ -37,7 +38,6 @@ export function MediaTracker() {
   const [editorState, setEditorState] = useState<EditorState | null>(null);
   const [aiModalOpen, setAiModalOpen] = useState(false);
   const [refreshingRatings, setRefreshingRatings] = useState(false);
-  const [refreshNotice, setRefreshNotice] = useState<string | null>(null);
   const [deleteId, setDeleteId] = useState<string | null>(null);
 
   const PAGE_SIZE = 36;
@@ -96,20 +96,22 @@ export function MediaTracker() {
     if (refreshingRatings) return;
     const allTargets = items.filter((i) => i.type === "movie" || i.type === "series");
     if (allTargets.length === 0) {
-      setRefreshNotice("Koleksiyonunuzda film veya dizi bulunamadı.");
-      setTimeout(() => setRefreshNotice(null), 3000);
+      pushDesktopToast("Koleksiyonunuzda film veya dizi bulunamadı.", { id: "media-refresh", durationMs: 3000 });
       return;
     }
 
     const pendingCount = allTargets.filter((i) => needsMediaMetadataRefresh(i)).length;
     if (pendingCount === 0) {
-      setRefreshNotice("Tüm film ve dizi bilgileri zaten güncel.");
-      setTimeout(() => setRefreshNotice(null), 3000);
+      pushDesktopToast("Tüm film ve dizi bilgileri zaten güncel.", { id: "media-refresh", kind: "success", durationMs: 3000 });
       return;
     }
 
     setRefreshingRatings(true);
-    setRefreshNotice(`${pendingCount} eserin bilgileri (IMDb, sezon, süre, yönetmen) kontrol ediliyor...`);
+    pushDesktopToast(`${pendingCount} eserin bilgileri (IMDb, sezon, süre, yönetmen) kontrol ediliyor...`, {
+      id: "media-refresh",
+      kind: "info",
+      durationMs: 0,
+    });
 
     const { updatedCount } = await refreshMediaCollectionMetadata(allTargets, (updated) => {
       const original = allTargets.find(item => item.id === updated.id);
@@ -117,12 +119,12 @@ export function MediaTracker() {
     });
 
     setRefreshingRatings(false);
-    setRefreshNotice(
+    pushDesktopToast(
       updatedCount > 0
-        ? `✅ ${updatedCount} eserin bilgileri güncellendi.`
-        : "Tüm film ve dizi bilgileri zaten güncel."
+        ? `${updatedCount} eserin bilgileri güncellendi.`
+        : "Tüm film ve dizi bilgileri zaten güncel.",
+      { id: "media-refresh", kind: "success", durationMs: 4000 },
     );
-    setTimeout(() => setRefreshNotice(null), 4000);
   };
 
   useEffect(() => {
@@ -251,7 +253,7 @@ export function MediaTracker() {
     if (!cleanItem.seasonRatings) delete cleanItem.seasonRatings;
     if (!cleanItem.completedDate) delete cleanItem.completedDate;
     if (items.some(i => i.id !== cleanItem.id && sameFilm(i, cleanItem))) {
-      window.alert("Bu film koleksiyonunda zaten var.");
+      pushDesktopToast("Bu film koleksiyonunda zaten var.", { kind: "error" });
       return;
     }
     const exists = items.some((i) => i.id === cleanItem.id);
@@ -292,18 +294,6 @@ export function MediaTracker() {
           </button>
         </div>
       </header>
-
-      {refreshNotice && (
-        <div
-          className="media-refresh-toast surface"
-          role="status"
-          aria-live="polite"
-          onClick={() => setRefreshNotice(null)}
-          title="Kapatmak için tıkla"
-        >
-          <span>{refreshNotice}</span>
-        </div>
-      )}
 
       {/* Filter Toolbar: Underline Type Tabs + Compact Search / Status / Refresh Row */}
       <div className="media-toolbar media-toolbar-clean">

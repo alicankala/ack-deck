@@ -15,13 +15,12 @@ import { useReminders } from "./useReminders";
 import { useNavigationHistory } from "./useNavigationHistory";
 import { Dashboard } from "./components/Dashboard";
 import type { AiPromptHandoff } from "./aiPromptHandoff";
-import { UndoToast } from "./components/UndoToast";
+import { DesktopToastStack } from "./components/DesktopToastStack";
 const loadConversationHistory = () => import("./components/ConversationHistory").then(module => ({ default: module.ConversationHistory }));
 const ConversationHistory = lazy(loadConversationHistory);
 import { useConversations } from "./useConversations";
 const loadAckAi = () => import("./components/AckAi").then(module => ({ default: module.AckAi }));
 const AckAi = lazy(loadAckAi);
-import { Icon } from "./components/Icon";
 import { AiQuotaMeter } from "./components/AiQuotaMeter";
 const loadProjects = () => import("./components/Projects").then(module => ({ default: module.Projects }));
 const Projects = lazy(loadProjects);
@@ -473,8 +472,7 @@ function App() {
           </div>
           <PhoneCommands paused={restoring} onNotice={setNotice} />
           <UpdateNotice blocked={restoring || aiBusy} hidden={page === "settings"} />
-          <UndoToast />
-          {(storageError || notice) && <div className="toast" role={storageError ? "alert" : "status"}><Icon name="info" size={17} />{storageError || notice}</div>}
+          <DesktopToastStack notice={notice} error={storageError} onDismissNotice={() => setNotice("")} />
         </div>
       </div>
       {restoring && <div className="restore-overlay" role={restoreBlocked ? "alert" : "status"}>{restoreBlocked ? "Geri yükleme kurtarılamadı. Kurtarma kaydı korunuyor. ACKDeck'i kapatıp yeniden açın; kurtarma tamamlanana kadar değişiklik yapamazsınız." : "Veriler güvenli biçimde geri yükleniyor. Lütfen bekleyin."}</div>}

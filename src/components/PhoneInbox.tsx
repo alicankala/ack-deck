@@ -1,6 +1,7 @@
 import { useEffect, useMemo, useRef, useState } from "react";
 import { openUrl } from "@tauri-apps/plugin-opener";
 import { ConfirmDialog } from "../../shared/ConfirmDialog";
+import { pushDesktopToast } from "../desktopToast";
 import { saveInboxIndex } from "../productIntelligence";
 import { recordActivity } from "../activityStore";
 import { downloadPhoneFile, phoneRequest } from "../phoneClient";
@@ -108,7 +109,6 @@ export function PhoneInbox({
   const [items, setItems] = useState<InboxItem[]>([]);
   const [error, setError] = useState("");
   const [busy, setBusy] = useState(false);
-  const [notice, setNotice] = useState("");
   const [filter, setFilter] = useState<InboxStatusTab>("pending");
   const [typeFilter, setTypeFilter] = useState<InboxTypeFilter>("all");
   const [query, setQuery] = useState("");
@@ -139,12 +139,6 @@ export function PhoneInbox({
       }
     };
   }, []);
-
-  useEffect(() => {
-    if (!notice) return;
-    const t = window.setTimeout(() => setNotice(""), 3000);
-    return () => window.clearTimeout(t);
-  }, [notice]);
 
   async function refresh() {
     if (operation.current) return;
@@ -237,7 +231,7 @@ export function PhoneInbox({
         label: item.title,
         kind: nextHandled ? "processed" : "updated",
       });
-      setNotice(nextHandled ? "İşlendi olarak işaretlendi." : "Bekliyor durumuna alındı.");
+      pushDesktopToast(nextHandled ? "İşlendi olarak işaretlendi." : "Bekliyor durumuna alındı.", { kind: "success" });
     });
   }
 
@@ -262,10 +256,11 @@ export function PhoneInbox({
         saveInboxIndex(next);
         return next;
       });
-      setNotice(
+      pushDesktopToast(
         markedTimes.size === unhandled.length
           ? `${markedTimes.size} öğe işlendi olarak işaretlendi.`
           : `${markedTimes.size}/${unhandled.length} öğe işlendi; kalanlar için tekrar deneyin.`,
+        { kind: "success" },
       );
     });
   }
@@ -299,10 +294,11 @@ export function PhoneInbox({
         return next;
       });
       if (preview && deletedIds.has(preview.id)) setPreview(null);
-      setNotice(
+      pushDesktopToast(
         deletedIds.size === handledList.length
           ? `${deletedIds.size} işlenmiş kayıt temizlendi.`
           : `${deletedIds.size}/${handledList.length} kayıt temizlendi; kalanlar için tekrar deneyin.`,
+        { kind: "success" },
       );
     });
   }
@@ -321,7 +317,7 @@ export function PhoneInbox({
         return next;
       });
       if (preview?.id === item.id) setPreview(null);
-      setNotice("Kayıt silindi.");
+      pushDesktopToast("Kayıt silindi.", { kind: "success" });
     });
   }
 
@@ -405,33 +401,6 @@ export function PhoneInbox({
       </div>
 
       {error && <p className="feedback error" role="alert">{error}</p>}
-      {notice && (
-        <div
-          role="status"
-          style={{
-            position: "fixed",
-            bottom: "2.5rem",
-            right: "2.5rem",
-            background: "rgba(15, 23, 42, 0.95)",
-            border: "1px solid rgba(56, 189, 248, 0.4)",
-            color: "#f8fafc",
-            padding: "0.75rem 1.25rem",
-            borderRadius: "0.75rem",
-            boxShadow: "0 10px 25px -5px rgba(0, 0, 0, 0.5)",
-            fontSize: "0.88rem",
-            fontWeight: 500,
-            display: "flex",
-            alignItems: "center",
-            gap: "0.6rem",
-            zIndex: 9999,
-            backdropFilter: "blur(8px)",
-            animation: "livePulse 0.3s ease-out",
-          }}
-        >
-          <span style={{ color: "#38bdf8" }}>✓</span>
-          <span>{notice}</span>
-        </div>
-      )}
 
       {!filteredItems.length && !error && (
         <PhoneInboxEmptyState
@@ -538,7 +507,7 @@ export function PhoneInbox({
                       onClick={() =>
                         void action(async () => {
                           if (await downloadPhoneFile(item.id, item.title)) {
-                            setNotice("Dosya bilgisayara indirildi.");
+                            pushDesktopToast("Dosya bilgisayara indirildi.", { kind: "success" });
                           }
                         })
                       }

@@ -490,27 +490,7 @@
   opacity: 0.55;
 }
 
-/* Delete Confirm & Alerts */
-.sp-delete-confirm {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  gap: 0.65rem;
-  flex-wrap: wrap;
-  padding: 0.65rem 0.85rem;
-  border-radius: 10px;
-  background: rgba(239, 68, 68, 0.1);
-  border: 1px solid rgba(248, 113, 113, 0.32);
-  font-size: 0.8rem;
-  color: var(--app-text, #f1f5f9);
-}
-
-.sp-delete-confirm-actions {
-  display: flex;
-  align-items: center;
-  gap: 0.4rem;
-}
-
+/* Alerts */
 .sp-alert {
   margin: 0.75rem 0 0;
   padding: 0.7rem 0.85rem;
