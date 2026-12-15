@@ -188,7 +188,80 @@ export function buildNextSessionCard(params: {
   };
 }
 
-export function buildRecentContentCard(media: MediaItem[], notes: Note[], nowMs: number): OverviewRecentCard {
+const RECENT_NOTE_WINDOW_MS = 7 * 86400000;
+const MONTH_SHORT_TR = ["Oca", "Şub", "Mar", "Nis", "May", "Haz", "Tem", "Ağu", "Eyl", "Eki", "Kas", "Ara"];
+
+function formatLocalDateKey(ms: number): string {
+  const d = new Date(ms);
+  return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, "0")}-${String(d.getDate()).padStart(2, "0")}`;
+}
+
+function calendarDayDiff(fromDate: string, toDate: string): number {
+  const [fy, fm, fd] = fromDate.split("-").map(Number);
+  const [ty, tm, td] = toDate.split("-").map(Number);
+  return Math.round((Date.UTC(ty, tm - 1, td) - Date.UTC(fy, fm - 1, fd)) / 86400000);
+}
+
+function formatShortExamDate(dateStr: string): string {
+  const [y, m, d] = dateStr.split("-").map(Number);
+  const dt = new Date(y, m - 1, d);
+  const dayIdx = (dt.getDay() + 6) % 7;
+  return `${d} ${MONTH_SHORT_TR[m - 1] ?? ""} ${WEEKDAY_SHORT[dayIdx] ?? ""}`.trim();
+}
+
+function findNextUpcomingExam(tasks: Task[], todayKey: string): {
+  task: Task;
+  type: string;
+  course: string;
+  room: string;
+  diffDays: number;
+} | null {
+  const candidates: Array<{
+    task: Task;
+    type: string;
+    course: string;
+    room: string;
+    diffDays: number;
+    sortKey: string;
+  }> = [];
+
+  for (const task of tasks) {
+    if (task.completed || !task.dueDate || task.dueDate < todayKey) continue;
+    const match = task.text.trim().match(/^(?:🎓\s*)?\[(Vize|Final|Büt|Quiz|Sınav)\]\s*(.+)$/);
+    if (!match) continue;
+    const type = match[1];
+    let rest = match[2].trim();
+    const noteIdx = rest.lastIndexOf(" - ");
+    if (noteIdx > 0) rest = rest.slice(0, noteIdx).trim();
+    let room = "";
+    const roomMatch = rest.match(/^(.*?)\s*\(([^()]+)\)\s*$/);
+    if (roomMatch && roomMatch[1].trim()) {
+      rest = roomMatch[1].trim();
+      room = roomMatch[2].trim();
+    }
+    const diffDays = calendarDayDiff(todayKey, task.dueDate);
+    if (diffDays < 0) continue;
+    candidates.push({
+      task,
+      type,
+      course: rest || task.text.trim(),
+      room,
+      diffDays,
+      sortKey: `${task.dueDate} ${task.dueTime || "23:59"}`,
+    });
+  }
+
+  candidates.sort((a, b) => a.sortKey.localeCompare(b.sortKey));
+  return candidates[0] ?? null;
+}
+
+export function buildRecentContentCard(
+  media: MediaItem[],
+  notes: Note[],
+  nowMs: number,
+  tasks: Task[] = [],
+  todayDateStr?: string,
+): OverviewRecentCard {
   const mediaSections = buildMediaSections(media, { groupSeries: true });
   const inProgressSection = mediaSections.find(s => s.status === "in_progress");
   const activeEntry = inProgressSection?.entries[0];
@@ -221,10 +294,47 @@ export function buildRecentContentCard(media: MediaItem[], notes: Note[], nowMs:
   }
 
   const latestNote = notes.slice().sort((a, b) => b.updatedAt - a.updatedAt)[0];
-  if (latestNote) {
+  const isFreshNote = Boolean(latestNote && nowMs - latestNote.updatedAt <= RECENT_NOTE_WINDOW_MS);
+  if (latestNote && isFreshNote) {
     const snippet = latestNote.content.replace(/\s+/g, " ").trim().slice(0, 68);
     return {
       eyebrow: "Son düzenlenen not",
+      badge: relativeUseTime(latestNote.updatedAt, nowMs),
+      title: latestNote.title.trim() || "Başlıksız not",
+      meta: snippet || "Notu açmak için tıkla",
+      icon: "note",
+      target: { page: "notes", id: latestNote.id },
+    };
+  }
+
+  const todayKey = todayDateStr || formatLocalDateKey(nowMs);
+  const nextExam = findNextUpcomingExam(tasks, todayKey);
+  if (nextExam) {
+    const badge =
+      nextExam.diffDays === 0
+        ? nextExam.task.dueTime
+          ? `Bugün ${nextExam.task.dueTime}`
+          : "Bugün"
+        : nextExam.diffDays === 1
+          ? "Yarın"
+          : `${nextExam.diffDays} gün kaldı`;
+    const metaParts = [formatShortExamDate(nextExam.task.dueDate!)];
+    if (nextExam.task.dueTime) metaParts.push(nextExam.task.dueTime);
+    if (nextExam.room) metaParts.push(nextExam.room);
+    return {
+      eyebrow: `Yaklaşan ${nextExam.type}`,
+      badge,
+      title: nextExam.course,
+      meta: metaParts.join(" · "),
+      icon: "bell",
+      target: { page: "tasks", id: nextExam.task.id },
+    };
+  }
+
+  if (latestNote) {
+    const snippet = latestNote.content.replace(/\s+/g, " ").trim().slice(0, 68);
+    return {
+      eyebrow: `Notlar · ${notes.length} kayıt`,
       badge: relativeUseTime(latestNote.updatedAt, nowMs),
       title: latestNote.title.trim() || "Başlıksız not",
       meta: snippet || "Notu açmak için tıkla",

@@ -17,7 +17,7 @@ type MobileRoutineViewProps = {
   onSaveMutation: (mutation: Mutation) => Promise<void>;
 };
 
-/** Mobile Routine tab: Günlük (Prayer, Dorm Menu, Sports) and Odak (Pomodoro) cards. */
+/** Mobile Routine tab: Günlük (Dorm Menu, Sports) and Odak (Prayer, Pomodoro) cards. */
 export function MobileRoutineView({
   routineTab,
   setRoutineTab,
@@ -47,10 +47,6 @@ export function MobileRoutineView({
 
       {routineTab === "daily" ? (
         <div className="routine-daily-flow">
-          <div className="routine-section routine-section-prayer">
-            <MobilePrayerCard records={records} onSave={onSaveMutation} />
-          </div>
-
           <div className="routine-section routine-section-dorm">
             <MobileDormMenuCard />
           </div>
@@ -61,12 +57,18 @@ export function MobileRoutineView({
         </div>
       ) : (
         <div className="routine-focus-view">
-          <MobilePomodoroCard
-            todayStudyBlocks={todayStudyBlocks}
-            attendance={attendance}
-            records={records}
-            onSave={onSaveMutation}
-          />
+          <div className="routine-section routine-section-prayer">
+            <MobilePrayerCard records={records} onSave={onSaveMutation} />
+          </div>
+
+          <div className="routine-section routine-section-pomodoro">
+            <MobilePomodoroCard
+              todayStudyBlocks={todayStudyBlocks}
+              attendance={attendance}
+              records={records}
+              onSave={onSaveMutation}
+            />
+          </div>
         </div>
       )}
     </section>

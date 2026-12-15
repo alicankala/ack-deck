@@ -187,7 +187,7 @@ export function Dashboard({ onNavigate, targetId, taskInitialId, taskFocusNew, t
   const weekProgressPct = totalWeekLessons > 0 ? Math.round((attendedWeekLessons / totalWeekLessons) * 100) : 0;
   const weekSkippedPct = totalWeekLessons > 0 ? Math.min(100 - weekProgressPct, Math.round((skippedWeekLessons / totalWeekLessons) * 100)) : 0;
 
-  const recentContentCard = buildRecentContentCard(data.media, data.notes, now.getTime());
+  const recentContentCard = buildRecentContentCard(data.media, data.notes, now.getTime(), data.tasks.entries, todayDateStr);
   const { subMonthlyBadge, subCardTitle, subCardMeta } = buildSubscriptionsSummary(subsData.entries);
 
   return (
@@ -313,9 +313,25 @@ export function Dashboard({ onNavigate, targetId, taskInitialId, taskFocusNew, t
                 <span className="overview-icon-small"><Icon name="grid" size={17} /></span>
                 <h2 id="dashboard-weekly-heading">Haftalık Çizelge</h2>
               </div>
-              <button type="button" className="dashboard-more" onClick={() => onNavigate({ page: "calendar" })}>
-                Tüm planı aç <Icon name="arrowRight" size={14} />
-              </button>
+              <div className="weekly-preview-actions">
+                {!isSelectedToday && (
+                  <button
+                    type="button"
+                    className="weekly-header-pill is-today-return"
+                    onClick={() => setSelectedDate(todayDateStr)}
+                  >
+                    Bugüne dön
+                  </button>
+                )}
+                <button
+                  type="button"
+                  className="weekly-header-pill"
+                  onClick={() => onNavigate({ page: "calendar" })}
+                >
+                  <span>Tüm planı aç</span>
+                  <Icon name="arrowRight" size={13} />
+                </button>
+              </div>
             </div>
 
             <div className="dashboard-schedule-vertical-layout">
@@ -355,21 +371,9 @@ export function Dashboard({ onNavigate, targetId, taskInitialId, taskFocusNew, t
               </div>
 
               <div className="schedule-day-feed-box">
-                <div className="schedule-column-title" style={{ display: "flex", alignItems: "center", justifyContent: "space-between" }}>
-                  <div style={{ display: "flex", alignItems: "center", gap: "0.5rem" }}>
-                    <span className="column-dot" />
-                    <strong>{isSelectedToday ? "Bugünkü Oturumlar & İşler" : `${selectedDateLabel} Programı`}</strong>
-                  </div>
-                  {!isSelectedToday && (
-                    <button
-                      type="button"
-                      className="dashboard-text-button"
-                      style={{ fontSize: "0.76rem", padding: "0.2rem 0.5rem", height: "auto", minHeight: "auto" }}
-                      onClick={() => setSelectedDate(todayDateStr)}
-                    >
-                      Bugüne dön
-                    </button>
-                  )}
+                <div className="schedule-column-title">
+                  <span className="column-dot" />
+                  <strong>{isSelectedToday ? "Bugünün Programı" : `${selectedDateLabel} Programı`}</strong>
                 </div>
 
                 {timelineItems.length > 0 ? (

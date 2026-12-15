@@ -14,6 +14,54 @@
   gap: 0.65rem;
 }
 
+.weekly-preview-actions {
+  display: flex;
+  align-items: center;
+  gap: 0.45rem;
+  flex-wrap: wrap;
+}
+
+.weekly-header-pill {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.35rem;
+  padding: 0.28rem 0.72rem;
+  border-radius: 999px;
+  font-size: 0.76rem;
+  font-weight: 600;
+  line-height: 1.2;
+  white-space: nowrap;
+  cursor: pointer;
+  color: var(--app-text);
+  background: var(--app-accent-soft);
+  border: 1px solid var(--app-accent-border);
+  transition: background 140ms ease, border-color 140ms ease, filter 140ms ease;
+}
+
+.weekly-header-pill:hover {
+  filter: brightness(1.1);
+  border-color: var(--app-accent);
+}
+
+.weekly-header-pill.is-today-return {
+  background: var(--app-control);
+  border-color: var(--app-border-strong);
+  color: var(--app-text);
+}
+
+.weekly-header-pill.is-today-return:hover {
+  background: var(--app-hover);
+  border-color: var(--app-accent-border);
+}
+
+:root[data-theme="light"] .weekly-header-pill {
+  color: var(--app-accent);
+}
+
+:root[data-theme="light"] .weekly-header-pill.is-today-return {
+  color: var(--app-text);
+}
+
 .overview-icon-small {
   display: grid;
   place-items: center;

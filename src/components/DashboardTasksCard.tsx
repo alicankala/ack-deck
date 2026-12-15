@@ -217,6 +217,13 @@ export function DashboardTasksCard({
             <Icon name="checkCircle" size={18} />
           </div>
           <h2 id="dashboard-tasks-heading">Görevler</h2>
+          <span
+            className="dashboard-tasks-inline-stats"
+            title={`${tasks.length} görevden ${totalCompletedTasksCount} tanesi tamamlandı${todayStudyBlocks.length > 0 ? ` · Bugün ${todayAttendedLessonsCount}/${todayStudyBlocks.length} ders işlendi` : ""}`}
+          >
+            {totalCompletedTasksCount}/{tasks.length} tamamlandı
+            {todayStudyBlocks.length > 0 && ` · Bugün ${todayAttendedLessonsCount}/${todayStudyBlocks.length} ders`}
+          </span>
         </div>
         <div className="dashboard-tasks-header-right">
           <div className="dashboard-task-filters" role="group" aria-label="Görev filtresi">
@@ -337,7 +344,7 @@ export function DashboardTasksCard({
         {isLessonsTab && (
           <div className="tasks-lessons-bar">
             <span>
-              📚 {activeProgramsCount} aktif ders programı
+              📚 {activeProgramsCount} Aktif Ders Programı
               {studyData.entries.length > activeProgramsCount
                 ? ` (${studyData.entries.length} toplam)`
                 : ""}
@@ -458,13 +465,6 @@ export function DashboardTasksCard({
             {markedLessons.map(renderLessonRow)}
           </>
         )}
-      </div>
-
-      <div className="dashboard-tasks-footer-stats">
-        <span>
-          • {tasks.length} görevden {totalCompletedTasksCount} tanesi tamamlandı
-          {todayStudyBlocks.length > 0 && ` · Bugün ${todayAttendedLessonsCount}/${todayStudyBlocks.length} ders işlendi`}
-        </span>
       </div>
 
       {showExamModal && (

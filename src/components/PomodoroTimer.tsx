@@ -121,6 +121,7 @@ export function PomodoroTimer() {
   }, [isRunning, mode, timeLeft, totalSeconds, target, pendingConfirm, manualFreeFocus, studies]);
 
   const isFocusMode = mode === "pomodoro";
+  const isPausedMidway = !isRunning && timeLeft < totalSeconds && timeLeft > 0;
   const progressPercent = Math.min(100, Math.max(0, ((totalSeconds - timeLeft) / Math.max(1, totalSeconds)) * 100));
   const minutes = Math.floor(timeLeft / 60);
   const seconds = timeLeft % 60;
@@ -296,9 +297,9 @@ export function PomodoroTimer() {
               type="button"
               className={`button ${isRunning ? "button-secondary" : "button-primary"} pomodoro-action-btn`}
               onClick={togglePomodoroPause}
-              aria-label={isRunning ? "Sayacı duraklat" : "Sayacı başlat"}
+              aria-label={isRunning ? "Sayacı duraklat" : isPausedMidway ? "Sayaca devam et" : "Sayacı başlat"}
             >
-              {isRunning ? "Duraklat" : "Başlat"}
+              {isRunning ? "Duraklat" : isPausedMidway ? "Devam Et" : "Başlat"}
             </button>
             <button
               type="button"

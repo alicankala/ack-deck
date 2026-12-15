@@ -14,14 +14,21 @@
   display: flex;
   align-items: center;
   justify-content: space-between;
-  gap: 8px;
+  gap: 6px 8px;
+  flex-wrap: wrap;
 }
 
 .mobile-match-title-group {
   display: flex;
   align-items: center;
-  gap: 9px;
+  gap: 8px;
   min-width: 0;
+}
+
+.mobile-match-icon {
+  font-size: 1rem;
+  line-height: 1;
+  flex-shrink: 0;
 }
 
 .mobile-match-title-group h3 {
@@ -31,36 +38,46 @@
   line-height: 1.2;
 }
 
-.mobile-match-sub {
-  display: block;
-  font-size: 0.75rem;
-  color: var(--app-muted);
-  margin-top: 2px;
-}
-
-.mobile-match-actions {
-  display: flex;
+.mobile-match-scope-pill {
+  display: inline-flex;
   align-items: center;
-  gap: 6px;
-  flex-shrink: 0;
-}
-
-.mobile-match-toggle-btn {
-  border: 1px solid var(--app-border);
-  background: var(--app-control);
-  color: var(--app-text);
-  border-radius: 9px;
-  padding: 5px 9px;
-  font-size: 0.74rem;
+  padding: 3px 9px;
+  border-radius: 999px;
+  font-size: 0.72rem;
   font-weight: 600;
-  min-height: 30px;
-  cursor: pointer;
+  letter-spacing: -0.01em;
+  white-space: nowrap;
+  flex-shrink: 0;
+  color: var(--app-text);
+  background: var(--app-accent-soft);
+  border: 1px solid var(--app-accent-border);
 }
 
 .mobile-match-list {
   display: flex;
   flex-direction: column;
   gap: 8px;
+}
+
+.mobile-match-list-scroll {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  max-height: 412px;
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  -webkit-overflow-scrolling: touch;
+  scrollbar-width: thin;
+  padding: 1px 2px 2px 0;
+}
+
+.mobile-match-card .ack-standings-wrap {
+  max-height: 412px;
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  -webkit-overflow-scrolling: touch;
+  scrollbar-width: thin;
+  padding-right: 2px;
 }
 
 .mobile-match-row {
@@ -180,15 +197,12 @@
   border-color: var(--app-border);
 }
 
-:root[data-theme="light"] .mobile-match-sub,
 :root[data-theme="light"] .mobile-match-empty {
   color: var(--app-muted);
 }
 
-:root[data-theme="light"] .mobile-match-toggle-btn {
-  background: var(--app-control);
-  border-color: var(--app-border);
-  color: var(--app-text);
+:root[data-theme="light"] .mobile-match-scope-pill {
+  color: var(--app-accent);
 }
 
 :root[data-theme="light"] .mobile-match-row {

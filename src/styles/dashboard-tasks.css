@@ -29,6 +29,17 @@
   align-items: center;
   gap: 0.65rem;
   min-width: 0;
+  flex-wrap: wrap;
+}
+
+.dashboard-tasks-inline-stats {
+  font-size: 0.76rem;
+  font-weight: 500;
+  color: var(--app-muted);
+  white-space: nowrap;
+  padding-left: 0.6rem;
+  border-left: 1px solid var(--app-border);
+  font-variant-numeric: tabular-nums;
 }
 
 .dashboard-tasks-icon-box {
@@ -120,8 +131,8 @@
   gap: 0.35rem;
   flex: 0 1 auto;
   min-height: 14rem;
-  max-height: 22rem;
-  margin-bottom: 0.45rem;
+  max-height: 24.5rem;
+  margin-bottom: 0;
   overflow-y: auto;
   overscroll-behavior: contain;
   padding-right: 0.2rem;
@@ -364,16 +375,6 @@
 .dashboard-task-overdue-inline {
   color: var(--app-danger);
   font-weight: 600;
-}
-
-.dashboard-tasks-footer-stats {
-  margin-top: auto;
-  padding-top: 0.4rem;
-  border-top: 1px solid var(--app-border, rgba(255, 255, 255, 0.08));
-  font-size: 0.72rem;
-  color: var(--app-muted, #94a3b8);
-  display: flex;
-  align-items: center;
 }
 
 /* Light theme overrides */

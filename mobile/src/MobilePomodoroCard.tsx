@@ -149,6 +149,7 @@ export function MobilePomodoroCard({
   const minutes = Math.floor(timeLeft / 60);
   const seconds = timeLeft % 60;
   const timeFormatted = `${String(minutes).padStart(2, "0")}:${String(seconds).padStart(2, "0")}`;
+  const isPausedMidway = !isRunning && timeLeft < totalSeconds && timeLeft > 0;
   const progressPercent =
     totalSeconds > 0 ? Math.min(100, Math.round(((totalSeconds - timeLeft) / totalSeconds) * 100)) : 0;
 
@@ -333,8 +334,9 @@ export function MobilePomodoroCard({
           type="button"
           className={`mobile-pomodoro-action-btn ${isRunning ? "is-running" : ""}`}
           onClick={toggleMobilePomodoroPause}
+          aria-label={isRunning ? "Sayacı duraklat" : isPausedMidway ? "Sayaca devam et" : "Sayacı başlat"}
         >
-          {isRunning ? "Duraklat" : "Başlat"}
+          {isRunning ? "Duraklat" : isPausedMidway ? "Devam Et" : "Başlat"}
         </button>
         <button
           type="button"

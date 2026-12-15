@@ -304,15 +304,37 @@
   color: var(--app-text);
 }
 
-.mobile-back-today-pill {
-  font-size: 11px;
+.mobile-timeline-pill {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  font-size: 11.5px;
   font-weight: 600;
-  color: var(--app-accent);
+  line-height: 1.2;
+  white-space: nowrap;
+  color: var(--app-text);
   background: var(--app-accent-soft);
   border: 1px solid var(--app-accent-border);
-  padding: 2px 8px;
-  border-radius: 12px;
+  padding: 5px 10px;
+  border-radius: 999px;
   cursor: pointer;
+  min-height: 28px;
+  box-sizing: border-box;
+  -webkit-tap-highlight-color: transparent;
+}
+
+.mobile-timeline-pill.is-today-return {
+  background: var(--app-control);
+  border-color: var(--app-border-strong);
+  color: var(--app-text);
+}
+
+:root[data-theme="light"] .mobile-timeline-pill {
+  color: var(--app-accent);
+}
+
+:root[data-theme="light"] .mobile-timeline-pill.is-today-return {
+  color: var(--app-text);
 }
 
 .mobile-timeline-section.unified-schedule-box {

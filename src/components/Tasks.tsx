@@ -290,7 +290,7 @@ export function Tasks({
           {isLessonsTab && (
             <div className="tasks-lessons-bar">
               <span>
-                📚 {studyData.entries.filter(p => p.active).length} aktif ders programı
+                📚 {studyData.entries.filter(p => p.active).length} Aktif Ders Programı
                 {studyData.entries.length > studyData.entries.filter(p => p.active).length
                   ? ` (${studyData.entries.length} toplam)`
                   : ""}

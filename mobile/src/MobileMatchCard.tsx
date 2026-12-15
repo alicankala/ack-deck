@@ -5,7 +5,6 @@ import {
   formatMatchWhen,
   loadMatchesCache,
   normalizeMatchLeague,
-  selectSummaryMatches,
   upcomingMatches,
   type MatchItem,
 } from "../../shared/matches";
@@ -101,7 +100,6 @@ export function MobileMatchCard() {
   const [standingsLoading, setStandingsLoading] = useState(false);
   const [error, setError] = useState("");
   const [standingsError, setStandingsError] = useState<string | null>(null);
-  const [showAll, setShowAll] = useState(false);
   const [now, setNow] = useState(() => Date.now());
   const tabRef = useRef(tab);
   tabRef.current = tab;
@@ -176,44 +174,32 @@ export function MobileMatchCard() {
     }
   }, [tab]);
 
-  const summaryMatches = selectSummaryMatches(matches, now);
-  const allUpcoming = upcomingMatches(matches, now, 6);
+  const allUpcoming = upcomingMatches(matches, now, 12);
 
   return (
-    <article className="mobile-match-card" aria-label="Maç Takvimi">
+    <article className="mobile-match-card" aria-label="Spor Takvimi">
       <div className="mobile-match-header">
         <div className="mobile-match-title-group">
-          <span aria-hidden="true">⚽</span>
-          <div>
-            <h3>Spor Takvimi</h3>
-            <span className="mobile-match-sub">Galatasaray · A Milli · F1</span>
-          </div>
+          <span className="mobile-match-icon" aria-hidden="true">⚽</span>
+          <h3>Spor Takvimi</h3>
         </div>
-        <div className="mobile-match-actions">
-          {tab === "matches" && allUpcoming.length > summaryMatches.length ? (
-            <button
-              type="button"
-              className="mobile-match-toggle-btn"
-              onClick={() => setShowAll(prev => !prev)}
-            >
-              {showAll ? "Özet" : `Tümü (${allUpcoming.length})`}
-            </button>
-          ) : tab === "matches" && allUpcoming.length > 0 ? (
-            <span className="mobile-card-meta-pill">{allUpcoming.length} etkinlik</span>
-          ) : null}
-        </div>
+        <span className="mobile-match-scope-pill">Galatasaray · A Milli · F1</span>
       </div>
 
-      <div style={{ display: "flex", alignItems: "center", gap: "6px" }}>
+      <div className="ack-standings-tabs" role="tablist" aria-label="Görünüm">
         <button
           type="button"
+          role="tab"
+          aria-selected={tab === "matches"}
           className={`ack-standings-tab ${tab === "matches" ? "is-active" : ""}`}
           onClick={() => setTab("matches")}
         >
-          Maçlar
+          Takvim
         </button>
         <button
           type="button"
+          role="tab"
+          aria-selected={tab === "standings"}
           className={`ack-standings-tab ${tab === "standings" ? "is-active" : ""}`}
           onClick={() => setTab("standings")}
         >
@@ -235,23 +221,17 @@ export function MobileMatchCard() {
             Tekrar Dene
           </button>
         </div>
-      ) : showAll ? (
-        <div className="mobile-match-list">
+      ) : allUpcoming.length > 0 ? (
+        <div className="mobile-match-list-scroll">
           {allUpcoming.map(m => (
             <MobileMatchRow key={m.id} match={m} now={now} showTeamTag />
           ))}
         </div>
       ) : (
         <div className="mobile-match-list">
-          {summaryMatches.length > 0 ? (
-            summaryMatches.map(m => (
-              <MobileMatchRow key={m.id} match={m} now={now} showTeamTag />
-            ))
-          ) : (
-            <span className="mobile-match-empty">
-              {loading ? "Yükleniyor..." : "Yaklaşan Galatasaray veya A Milli maçı yok."}
-            </span>
-          )}
+          <span className="mobile-match-empty">
+            {loading ? "Yükleniyor..." : "Yaklaşan Galatasaray veya A Milli maçı bulunamadı."}
+          </span>
         </div>
       )}
     </article>

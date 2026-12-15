@@ -150,7 +150,13 @@ export function MobileTasksCard({
           <div className="mobile-tasks-icon-box">
             <Icon name="checkCircle" size={18} />
           </div>
-          <h3 className="mobile-tasks-title">Görevler</h3>
+          <div className="mobile-tasks-title-stack">
+            <h3 className="mobile-tasks-title">Görevler</h3>
+            <span className="mobile-tasks-inline-stats">
+              {totalCompletedTasksCount}/{tasks.length} tamamlandı
+              {todayStudyBlocks.length > 0 && ` · ${todayAttendedLessonsCount}/${todayStudyBlocks.length} ders`}
+            </span>
+          </div>
         </div>
         <div className="mobile-tasks-actions">
           <button
@@ -226,7 +232,7 @@ export function MobileTasksCard({
       <div className="mobile-tasks-list">
         {isLessonsTab && onSaveMutation && (
           <div className="mobile-tasks-lessons-bar">
-            <span>📚 {studyPrograms.filter(p => p.active).length} aktif program</span>
+            <span>📚 {studyPrograms.filter(p => p.active).length} Aktif Ders Programı</span>
             <button
               type="button"
               className="mobile-tasks-lessons-btn"
@@ -312,14 +318,6 @@ export function MobileTasksCard({
             {markedCardLessons.map(renderMobileLessonRow)}
           </>
         )}
-      </div>
-
-      {/* Bottom statistics matching desktop */}
-      <div className="mobile-tasks-footer-stats">
-        <span>
-          • {tasks.length} görevden {totalCompletedTasksCount} tanesi tamamlandı
-          {todayStudyBlocks.length > 0 && ` · Bugün ${todayAttendedLessonsCount}/${todayStudyBlocks.length} ders işlendi`}
-        </span>
       </div>
 
       {showExamModal && onSaveMutation && (

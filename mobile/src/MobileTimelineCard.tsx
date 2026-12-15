@@ -146,15 +146,15 @@ export function MobileTimelineCard({
           {!isSelectedMobileToday && (
             <button
               type="button"
-              className="mobile-back-today-pill"
+              className="mobile-timeline-pill is-today-return"
               onClick={() => setSelectedMobileDate(today)}
             >
-              Bugün
+              Bugüne dön
             </button>
           )}
           <button
             type="button"
-            className="text-action"
+            className="mobile-timeline-pill"
             onClick={onOpenFullPlan}
             title="Tüm Haftalık Plan"
           >
@@ -181,7 +181,7 @@ export function MobileTimelineCard({
       {/* Sub-header */}
       <div className="timeline-subhead-row">
         <span className="timeline-subhead-dot">•</span>
-        <span>{isSelectedMobileToday ? "Bugünkü Oturumlar & İşler" : `${selectedMobileDateLabel} Oturumları & İşleri`}</span>
+        <span>{isSelectedMobileToday ? "Bugünün Programı" : `${selectedMobileDateLabel} Programı`}</span>
       </div>
 
       {/* Day's Chronological Feed */}
