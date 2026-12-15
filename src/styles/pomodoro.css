@@ -13,9 +13,9 @@
 
 .pomodoro-cockpit {
   display: grid;
-  grid-template-columns: minmax(144px, 192px) minmax(200px, 1fr) minmax(190px, 224px);
+  grid-template-columns: minmax(195px, 1fr) minmax(260px, 420px) minmax(196px, 232px);
   align-items: stretch;
-  gap: clamp(0.85rem, 2cqi, 1.35rem);
+  gap: clamp(1rem, 3.2cqi, 2.6rem);
   flex: 1;
   min-width: 0;
 }
@@ -27,8 +27,7 @@
   gap: 0.85rem;
   min-width: 0;
   width: 100%;
-  max-width: 420px;
-  justify-self: center;
+  justify-self: stretch;
 }
 
 .pomodoro-center-targets {
@@ -193,8 +192,8 @@
   justify-self: center;
   align-self: center;
   margin-left: 0;
-  width: clamp(140px, 21cqi, 182px);
-  height: clamp(140px, 21cqi, 182px);
+  width: clamp(168px, 23cqi, 218px);
+  height: clamp(168px, 23cqi, 218px);
   flex-shrink: 0;
   display: flex;
   align-items: center;
@@ -274,7 +273,7 @@
   pointer-events: none;
 }
 
-@container (max-width: 680px) {
+@container (max-width: 750px) {
   .pomodoro-cockpit {
     grid-template-columns: auto minmax(0, 1fr);
     gap: 1rem;
@@ -371,7 +370,7 @@
 
 .pomodoro-digits {
   font-family: var(--font-mono, monospace);
-  font-size: clamp(1.65rem, 3.2cqi, 2.15rem);
+  font-size: clamp(1.85rem, 3.6cqi, 2.4rem);
   font-weight: 800;
   letter-spacing: -0.04em;
   color: var(--app-text);
@@ -381,11 +380,11 @@
 }
 
 .pomodoro-mode-badge {
-  font-size: clamp(0.68rem, 1.1cqi, 0.75rem);
+  font-size: clamp(0.72rem, 1.15cqi, 0.8rem);
   font-weight: 650;
   color: var(--app-accent);
   background: var(--app-accent-soft);
-  padding: 0.2rem 0.5rem;
+  padding: 0.22rem 0.56rem;
   border-radius: 0.4rem;
 }
 

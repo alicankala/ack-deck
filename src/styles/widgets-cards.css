@@ -123,6 +123,31 @@
   box-sizing: border-box;
 }
 
+.dashboard-matches-card .dashboard-section-top {
+  margin-bottom: 0;
+  gap: 0.45rem 0.55rem;
+  flex-wrap: wrap;
+}
+
+.dashboard-matches-card .dashboard-section-top .match-scope-pill {
+  display: inline-flex;
+  align-items: center;
+  padding: 0.22rem 0.58rem;
+  border-radius: 999px;
+  font-size: 0.74rem;
+  font-weight: 600;
+  letter-spacing: -0.01em;
+  white-space: nowrap;
+  flex-shrink: 0;
+  color: var(--app-text);
+  background: var(--app-accent-soft);
+  border: 1px solid var(--app-accent-border);
+}
+
+:root[data-theme="light"] .dashboard-matches-card .dashboard-section-top .match-scope-pill {
+  color: var(--app-accent);
+}
+
 @keyframes match-refresh-spin {
   from { transform: rotate(0deg); }
   to { transform: rotate(360deg); }

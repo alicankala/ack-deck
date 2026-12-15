@@ -196,11 +196,9 @@ export function MatchWidget() {
           <span className="overview-icon-small" aria-hidden="true">
             ⚽
           </span>
-          <div>
-            <h2 id="matches-heading">Spor Takvimi</h2>
-            <small>Galatasaray · A Milli · F1</small>
-          </div>
+          <h2 id="matches-heading">Spor Takvimi</h2>
         </div>
+        <span className="match-scope-pill">Galatasaray · A Milli · F1</span>
       </div>
 
       <div className="match-card-subbar">

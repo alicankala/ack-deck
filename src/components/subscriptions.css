@@ -90,7 +90,7 @@
   text-transform: none;
   letter-spacing: 0;
   font-size: 0.72rem;
-  color: #64748b;
+  color: var(--app-muted);
 }
 .budget-share-track {
   display: flex;
@@ -143,7 +143,7 @@
 .budget-bar-empty {
   margin: 0.15rem 0 0;
   font-size: 0.82rem;
-  color: #64748b;
+  color: var(--app-muted);
 }
 .budget-upcoming-main {
   display: flex;
@@ -179,7 +179,7 @@
 .budget-upcoming-empty {
   font-size: 0.96rem;
   font-weight: 550;
-  color: #64748b;
+  color: var(--app-muted);
 }
 
 /* Ledger Tablo / Satır Görünümü */
