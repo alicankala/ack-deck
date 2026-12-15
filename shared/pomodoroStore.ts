@@ -1,4 +1,8 @@
-import { recordPomodoroSession } from "./pomodoroHistory";
+import {
+  recordPomodoroSession,
+  type PomodoroLogDay,
+  type RecordPomodoroSessionOptions,
+} from "./pomodoroHistory";
 import { dateKey } from "./weeklyPlan";
 import {
   MODE_DURATIONS,
@@ -29,9 +33,15 @@ export {
 export function createPomodoroStore(options: PomodoroStoreOptions = {}) {
   const { onSessionRecorded, onPhaseCompleted, persistOnTick = false } = options;
 
-  function recordSession(dateStr: string, addedMinutes: number, now = Date.now()) {
-    const entry = recordPomodoroSession(dateStr, addedMinutes, now);
+  function recordSession(
+    dateStr: string,
+    addedMinutes: number,
+    now = Date.now(),
+    sessionOptions?: RecordPomodoroSessionOptions,
+  ): PomodoroLogDay | null {
+    const entry = recordPomodoroSession(dateStr, addedMinutes, now, undefined, sessionOptions);
     onSessionRecorded?.(dateStr, addedMinutes, now, entry);
+    return entry;
   }
 
   function loadInitialState(now = Date.now()): PomodoroState {
@@ -89,14 +99,18 @@ export function createPomodoroStore(options: PomodoroStoreOptions = {}) {
     if (state.mode === "pomodoro") {
       const nextSessions = state.completedSessions + 1;
       const addedMinutes = Math.max(1, Math.round(state.totalSeconds / 60));
-      recordSession(today, addedMinutes);
-      const nextFocusMinutes = (state.completedFocusMinutes ?? state.completedSessions * 25) + addedMinutes;
       const finishedTarget = state.target;
+      const recordedEntry = recordSession(today, addedMinutes, Date.now(), {
+        targetId: finishedTarget?.id,
+        countSession: true,
+      });
+      const nextFocusMinutes = (state.completedFocusMinutes ?? state.completedSessions * 25) + addedMinutes;
       const nextRemaining = finishedTarget
         ? Math.max(0, (state.targetRemainingSeconds ?? state.totalSeconds) - state.totalSeconds)
         : 0;
       const hasMoreStudy = Boolean(finishedTarget && nextRemaining > 0);
-      const isLong = nextSessions % 4 === 0;
+      const totalDaySessions = Math.max(nextSessions, recordedEntry?.sessions ?? nextSessions);
+      const isLong = totalDaySessions > 0 && totalDaySessions % 4 === 0;
       const nextMode: PomodoroMode = isLong ? "longBreak" : "shortBreak";
       const nextDur = MODE_DURATIONS[nextMode];
 
@@ -314,6 +328,10 @@ export function createPomodoroStore(options: PomodoroStoreOptions = {}) {
       const workedMinutes = Math.floor(elapsed / 60);
       if (workedMinutes >= 1) {
         nextFocusMinutes = (state.completedFocusMinutes ?? 0) + workedMinutes;
+        recordSession(dateKey(new Date(now)), workedMinutes, now, {
+          targetId: state.target?.id,
+          countSession: false,
+        });
         if (state.target) {
           const baseRem =
             state.targetRemainingSeconds ??
@@ -361,10 +379,18 @@ export function createPomodoroStore(options: PomodoroStoreOptions = {}) {
     }
   }
 
-  function setTarget(target?: PomodoroTarget, manual = false, preservePhase = false) {
+  function setTarget(target?: PomodoroTarget, manual = false, preservePhase = false, syncedWorkedMinutes = 0) {
     syncDay();
-    const totalTargetSec = computeUpdatedTargetSeconds(state.target, state.targetRemainingSeconds, target);
-    const nextChunk = totalTargetSec ? nextChunkSeconds(totalTargetSec) : MODE_DURATIONS.pomodoro;
+    const totalTargetSec = computeUpdatedTargetSeconds(
+      state.target,
+      state.targetRemainingSeconds,
+      target,
+      syncedWorkedMinutes,
+    );
+    const nextChunk =
+      typeof totalTargetSec === "number" && totalTargetSec > 0
+        ? nextChunkSeconds(totalTargetSec)
+        : MODE_DURATIONS.pomodoro;
     const shouldUpdateRing =
       !state.isRunning &&
       (!preservePhase || (state.mode === "pomodoro" && state.timeLeft === state.totalSeconds));
@@ -378,6 +404,29 @@ export function createPomodoroStore(options: PomodoroStoreOptions = {}) {
         : {}),
     };
     persistAndNotify();
+  }
+
+  function syncTargetWorkedMinutes(workedMinutesByTarget: Record<string, number>) {
+    syncDay();
+    if (state.isRunning || !state.target?.id || !state.target.durationMinutes) return;
+    const worked = workedMinutesByTarget[state.target.id] ?? 0;
+    if (worked <= 0) return;
+    const totalSec = Math.round(state.target.durationMinutes * 60);
+    const syncedRem = Math.max(0, totalSec - Math.round(worked * 60));
+    if (typeof state.targetRemainingSeconds === "number" && syncedRem >= state.targetRemainingSeconds) return;
+    const idleAtChunkStart = state.mode === "pomodoro" && state.timeLeft === state.totalSeconds;
+    const nextChunk = syncedRem > 0 ? nextChunkSeconds(syncedRem) : MODE_DURATIONS.pomodoro;
+    state = {
+      ...state,
+      targetRemainingSeconds: syncedRem,
+      ...(idleAtChunkStart ? { timeLeft: nextChunk, totalSeconds: nextChunk } : {}),
+    };
+    persistAndNotify();
+  }
+
+  function recordPartialFocus(dateStr: string, addedMinutes: number, now = Date.now(), targetId?: string) {
+    if (addedMinutes < 1) return null;
+    return recordSession(dateStr, addedMinutes, now, { targetId, countSession: false });
   }
 
   function setAutoBreaks(autoStartBreaks: boolean) {
@@ -437,6 +486,8 @@ export function createPomodoroStore(options: PomodoroStoreOptions = {}) {
     switchMode,
     skipPhase,
     setTarget,
+    syncTargetWorkedMinutes,
+    recordPartialFocus,
     setAutoBreaks,
     clearTargetAndReset,
     extend,

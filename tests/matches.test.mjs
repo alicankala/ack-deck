@@ -522,3 +522,26 @@ test("non-senior filter blocks Kadınlar/Bayanlar/U21/Altyapı while keeping Gen
   ];
   assert.deepEqual(upcomingMatches(list, now, 10).map(m => m.id), ["senior-gb"]);
 });
+
+test("formatMatchChannels infers official 2026-27 Turkish broadcasters when source omits channels", () => {
+  const mk = (team, league, dateKey, channels = []) => ({
+    id: `${team}:${dateKey}`,
+    team,
+    home: "Galatasaray",
+    away: "Rakip",
+    league,
+    dateKey,
+    time: "20:00",
+    dateTime: `${dateKey} 20:00`,
+    timestampMs: Date.parse(`${dateKey}T20:00:00+03:00`),
+    channels,
+  });
+  assert.equal(formatMatchChannels(mk("galatasaray", "Trendyol Süper Lig", "2026-12-19", ["Bein Sports 1"])), "beIN Sports 1");
+  assert.equal(formatMatchChannels(mk("galatasaray", "Trendyol Süper Lig", "2027-05-16")), "beIN Sports");
+  assert.equal(formatMatchChannels(mk("galatasaray", "Türkiye Kupası", "2026-12-23")), "ATV / A Spor");
+  assert.equal(formatMatchChannels(mk("galatasaray", "Turkcell Süper Kupa", "2027-01-04")), "ATV / A Spor");
+  assert.equal(formatMatchChannels(mk("galatasaray", "Şampiyonlar Ligi", "2027-01-19")), "TRT 1 / tabii");
+  assert.equal(formatMatchChannels(mk("galatasaray", "Şampiyonlar Ligi", "2027-09-15")), "Exxen");
+  assert.equal(formatMatchChannels(mk("turkey", "European Championship Qualification 1", "2027-06-15")), "TV8 / Exxen");
+  assert.equal(formatMatchChannels(mk("f1", "Formula 1", "2027-03-07")), "beIN Sports / F1 TV");
+});

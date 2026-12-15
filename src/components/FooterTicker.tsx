@@ -18,15 +18,6 @@ import {
   type RateHistoryMap,
   type Rates,
 } from "../footerInfo";
-import {
-  MODE_LABELS,
-  clearPomodoroTargetAndReset,
-  confirmPomodoroTargetDone,
-  dismissPomodoroConfirm,
-  extendPomodoro,
-  togglePomodoroPause,
-  usePomodoroStore,
-} from "../pomodoroStore";
 
 let rateCache: { data: Rates; at: number } | undefined;
 
@@ -36,94 +27,6 @@ const SOURCE_TITLES: Record<MarketRateDef["type"], string> = {
   crypto: "Binance / Global Piyasa · Canlı (USD)",
   stock: "Borsa İstanbul (BIST) · Canlı Endeks",
 };
-
-function PomodoroFooterPill() {
-  const { mode, timeLeft, totalSeconds, isRunning, target, pendingConfirm } = usePomodoroStore();
-
-  if (!isRunning && timeLeft >= totalSeconds && !pendingConfirm) {
-    return null;
-  }
-
-  if (pendingConfirm) {
-    return (
-      <div className="footer-pomodoro-pill is-confirm" role="status">
-        <span className="footer-pomodoro-label" title={pendingConfirm.label}>
-          🍅 {pendingConfirm.label}
-        </span>
-        <button
-          type="button"
-          className="footer-pomodoro-btn is-done"
-          onClick={confirmPomodoroTargetDone}
-          title={pendingConfirm.kind === "study" ? "Çalıştım olarak işaretle" : "Tamamlandı olarak işaretle"}
-        >
-          ✓ {pendingConfirm.kind === "study" ? "Çalıştım" : "Tamamlandı"}
-        </button>
-        <button
-          type="button"
-          className="footer-pomodoro-btn"
-          onClick={() => extendPomodoro(15)}
-          title="15 dakika uzat"
-        >
-          +15 dk
-        </button>
-        <button
-          type="button"
-          className="footer-pomodoro-btn"
-          onClick={dismissPomodoroConfirm}
-          aria-label="Bildirimi kapat"
-        >
-          ✕
-        </button>
-      </div>
-    );
-  }
-
-  const mins = Math.floor(timeLeft / 60);
-  const secs = timeLeft % 60;
-  const formatted = `${String(mins).padStart(2, "0")}:${String(secs).padStart(2, "0")}`;
-
-  return (
-    <div className={`footer-pomodoro-pill ${isRunning ? "is-running" : "is-paused"}`} role="status">
-      <span className="footer-pomodoro-time">
-        {MODE_LABELS[mode].icon} {formatted}
-      </span>
-      {target && (
-        <span className="footer-pomodoro-label" title={target.label}>
-          · {target.label}
-        </span>
-      )}
-      <button
-        type="button"
-        className="footer-pomodoro-btn"
-        onClick={togglePomodoroPause}
-        title={isRunning ? "Duraklat" : "Devam et"}
-        aria-label={isRunning ? "Sayacı duraklat" : "Sayacı devam ettir"}
-      >
-        {isRunning ? "⏸" : "▶"}
-      </button>
-      {target && (
-        <button
-          type="button"
-          className="footer-pomodoro-btn is-done"
-          onClick={confirmPomodoroTargetDone}
-          title={target.kind === "study" ? "Erken bitir ve Çalıştım işaretle" : "Erken bitir ve Tamamlandı işaretle"}
-          aria-label="Tamamlandı işaretle"
-        >
-          ✓
-        </button>
-      )}
-      <button
-        type="button"
-        className="footer-pomodoro-btn"
-        onClick={clearPomodoroTargetAndReset}
-        title="Sayacı iptal et"
-        aria-label="Sayacı iptal et"
-      >
-        ✕
-      </button>
-    </div>
-  );
-}
 
 function TickerSparkline({ values, positive }: { values: number[]; positive: boolean }) {
   if (values.length < 2) return null;
@@ -160,7 +63,7 @@ function TickerSparkline({ values, positive }: { values: number[]; positive: boo
   );
 }
 
-export function FooterTicker({ hidePomodoro = false }: { hidePomodoro?: boolean } = {}) {
+export function FooterTicker() {
   const [rates, setRates] = useState<Rates | undefined>(() => rateCache?.data ?? loadMarketRatesCache() ?? undefined);
   const [history, setHistory] = useState<RateHistoryMap>(() => loadRateHistory());
   const [rateError, setRateError] = useState(false);
@@ -328,7 +231,6 @@ export function FooterTicker({ hidePomodoro = false }: { hidePomodoro?: boolean 
 
   return (
     <footer className="app-footer" aria-label="Döviz bilgileri">
-      {!hidePomodoro && <PomodoroFooterPill />}
       {item && (
         <div className="footer-market-wrap" ref={wrapRef}>
           {open && (

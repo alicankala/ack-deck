@@ -1,4 +1,4 @@
-import type { MatchItem, MatchesPayload, MatchTeamKey } from "../../shared/matches";
+import { resolveMatchChannels, type MatchItem, type MatchesPayload, type MatchTeamKey } from "../../shared/matches.ts";
 import { fetchTffAnnouncements, fetchTffWeek } from "./tffFixtures.ts";
 
 const MATCHES_KV_KEY = "matches:cache";
@@ -540,7 +540,10 @@ export async function getMatchesWithCache(
     const feeds = mergeMatchSources(primary, fallback, now);
     const official = week.status === "fulfilled" ? week.value : [];
     const announcements = draw.status === "fulfilled" ? draw.value : [];
-    const combined = mergeTffFixtures(feeds, official, announcements, now);
+    const combined = mergeTffFixtures(feeds, official, announcements, now).map(item => ({
+      ...item,
+      channels: resolveMatchChannels(item),
+    }));
 
     if (combined.length > 0 || [gsSporekrani, trSporekrani, gsSporx, trSporx, f1Races].some(r => r.status === "fulfilled")) {
       const payload: MatchesPayload = { updatedAt: now, matches: combined };

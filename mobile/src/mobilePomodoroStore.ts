@@ -143,8 +143,13 @@ export function setMobilePomodoroTarget(
   target?: MobilePomodoroTarget,
   manual = false,
   preservePhase = false,
+  syncedWorkedMinutes = 0,
 ) {
-  store.setTarget(target, manual, preservePhase);
+  store.setTarget(target, manual, preservePhase, syncedWorkedMinutes);
+}
+
+export function syncMobilePomodoroTargetWorkedMinutes(workedMinutesByTarget: Record<string, number>) {
+  store.syncTargetWorkedMinutes(workedMinutesByTarget);
 }
 
 export function setMobilePomodoroAutoBreaks(autoStartBreaks: boolean) {

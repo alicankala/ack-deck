@@ -330,7 +330,7 @@
   color: var(--app-accent);
 }
 
-/* Bağlantılı Mobil Pomodoro Odak Hapları, Onay Şeridi ve Mini Alt Bar */
+/* Bağlantılı Mobil Pomodoro Odak Hapları ve Onay Şeridi */
 .mobile-pomodoro-target-pills {
   display: flex;
   align-items: center;
@@ -402,83 +402,4 @@
   font-size: 12px;
   font-weight: 600;
   cursor: pointer;
-}
-
-.mobile-pomodoro-mini-bar {
-  position: fixed;
-  left: 10px;
-  right: 10px;
-  bottom: calc(64px + env(safe-area-inset-bottom, 0px));
-  z-index: 45;
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  gap: 8px;
-  padding: 8px 12px;
-  border-radius: 14px;
-  background: rgba(19, 19, 23, 0.96);
-  backdrop-filter: blur(12px);
-  -webkit-backdrop-filter: blur(12px);
-  border: 1px solid rgba(47, 113, 227, 0.35);
-  box-shadow: 0 6px 18px rgba(0, 0, 0, 0.35);
-  color: var(--app-text);
-  font-size: 13px;
-}
-
-.mobile-pomodoro-mini-bar.is-confirm {
-  border-color: rgba(122, 174, 102, 0.48);
-  background: rgba(19, 25, 19, 0.96);
-}
-
-:root[data-theme="light"] .mobile-pomodoro-mini-bar {
-  background: rgba(255, 255, 255, 0.95);
-  border-color: rgba(2, 132, 199, 0.3);
-  box-shadow: 0 6px 16px rgba(15, 23, 42, 0.12);
-}
-
-.mobile-pomodoro-mini-info {
-  display: flex;
-  align-items: center;
-  gap: 6px;
-  min-width: 0;
-  flex: 1;
-}
-
-.mobile-pomodoro-mini-time {
-  font-variant-numeric: tabular-nums;
-  font-weight: 700;
-  color: var(--app-accent, #2f71e3);
-  flex-shrink: 0;
-}
-
-.mobile-pomodoro-mini-label,
-.mobile-pomodoro-mini-text {
-  overflow: hidden;
-  text-overflow: ellipsis;
-  white-space: nowrap;
-  color: var(--app-text);
-  font-weight: 500;
-}
-
-.mobile-pomodoro-mini-actions {
-  display: flex;
-  align-items: center;
-  gap: 5px;
-  flex-shrink: 0;
-}
-
-.mobile-pomodoro-mini-btn {
-  padding: 4px 8px;
-  border-radius: 8px;
-  border: 1px solid var(--app-border);
-  background: var(--app-control);
-  color: var(--app-text);
-  font-size: 12px;
-  font-weight: 650;
-  cursor: pointer;
-}
-
-.mobile-pomodoro-mini-btn.is-confirm {
-  border-color: rgba(122, 174, 102, 0.45);
-  color: var(--app-success);
 }

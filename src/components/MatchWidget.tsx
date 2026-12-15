@@ -4,6 +4,7 @@ import {
   fetchMatches,
   formatMatchChannels,
   formatMatchWhen,
+  hasMatchChannels,
   loadMatchesCache,
   normalizeMatchLeague,
   upcomingMatches,
@@ -80,7 +81,7 @@ function MatchRow({ match, now, showTeamTag = false }: { match: MatchItem; now: 
             </button>
           )}
           <span
-            className={`match-channel-badge ${match.channels && match.channels.length > 0 ? "" : "is-pending"}`}
+            className={`match-channel-badge ${hasMatchChannels(match) ? "" : "is-pending"}`}
             title="Yayıncı kanal"
           >
             {formatMatchChannels(match)}

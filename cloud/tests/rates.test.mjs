@@ -36,7 +36,7 @@ test("formatTruncgilDate formats YYYY-MM-DD HH:mm:ss into DD.MM.YYYY · HH:mm", 
   assert.equal(formatTruncgilDate("2026-12-08 13:33:02"), "08.12.2026 · 13:33");
 });
 
-test("getRatesWithCache uses Truncgil + Binance with 3m price cache, 30m Yahoo sparkline cache, and zero TCMB calls", async () => {
+test("getRatesWithCache uses Truncgil + Binance with 5m price cache, 30m Yahoo sparkline cache, and zero TCMB calls", async () => {
   const { getRatesWithCache } = await loadRatesModule();
   const kv = createMemoryKv();
   const fetchedUrls = [];
@@ -101,15 +101,15 @@ test("getRatesWithCache uses Truncgil + Binance with 3m price cache, 30m Yahoo s
     assert.equal(fetchedUrls.some(u => u.includes("tcmb.gov.tr")), false);
     assert.equal(fetchedUrls.filter(u => u.includes("finance.yahoo.com")).length, 5);
 
-    // Within 3 minutes: full KV cache hit, zero upstream calls
+    // Within 5 minutes: full KV cache hit, zero upstream calls
     fetchedUrls.length = 0;
-    const second = await getRatesWithCache(kv, false, t0 + 2 * 60 * 1000);
+    const second = await getRatesWithCache(kv, false, t0 + 4 * 60 * 1000);
     assert.equal(second.cached, true);
     assert.equal(fetchedUrls.length, 0);
 
-    // After 4 minutes: prices refresh (Truncgil + Binance), Yahoo sparklines reused from 30m cache
+    // After 6 minutes: prices refresh (Truncgil + Binance), Yahoo sparklines reused from 30m cache
     fetchedUrls.length = 0;
-    const third = await getRatesWithCache(kv, false, t0 + 4 * 60 * 1000);
+    const third = await getRatesWithCache(kv, false, t0 + 6 * 60 * 1000);
     assert.equal(third.cached, false);
     assert.equal(fetchedUrls.some(u => u.includes("truncgil.com")), true);
     assert.equal(fetchedUrls.some(u => u.includes("binance.vision")), true);

@@ -7,8 +7,8 @@ import { MobileFormModal } from "./MobileFormModal";
 import { ConfirmDialog } from "../../shared/ConfirmDialog";
 import { MobileMoreViews } from "./MobileMoreViews";
 import { MobileNav } from "./MobileNav";
-import { MobilePomodoroBar } from "./MobilePomodoroBar";
 import type { MobilePomodoroTarget } from "./mobilePomodoroStore";
+import { useMobilePomodoroSync } from "./useMobilePomodoroSync";
 import {
   MobileAppHeader,
   MobileConflictCards,
@@ -70,6 +70,8 @@ export default function MobileApp({
     complete,
     markMobileStudyAttended,
   };
+
+  useMobilePomodoroSync(state.records, saveMutation);
 
   useEffect(() => {
     const onConfirm = (ev: Event) => {
@@ -534,7 +536,6 @@ export default function MobileApp({
         <MobileWeatherModal weather={weather} onClose={() => setWeatherModalOpen(false)} />
       )}
 
-      {!(page === "routine" && routineTab === "focus") && <MobilePomodoroBar />}
       <MobileNav page={page} onChange={changePage} />
       <ConfirmDialog
         open={Boolean(confirmDeleteNote && editing && form === "note")}

@@ -1,4 +1,4 @@
-/* Bağlantılı Pomodoro Odak Hapları, Onay Şeridi ve Alt Çubuk Hapı */
+/* Bağlantılı Pomodoro Odak Hapları ve Onay Şeridi */
 .pomodoro-target-pills {
   display: flex;
   align-items: center;
@@ -55,62 +55,6 @@
   align-items: center;
   gap: 0.45rem;
   flex-wrap: wrap;
-}
-
-.footer-pomodoro-pill {
-  display: inline-flex;
-  align-items: center;
-  gap: 0.45rem;
-  padding: 0.22rem 0.62rem;
-  border-radius: 999px;
-  border: 1px solid var(--app-accent-border);
-  background: var(--app-accent-soft);
-  color: var(--app-text);
-  font-size: 0.76rem;
-  font-weight: 600;
-  white-space: nowrap;
-}
-
-.footer-pomodoro-pill.is-confirm {
-  border-color: rgba(122, 174, 102, 0.45);
-  background: rgba(122, 174, 102, 0.14);
-}
-
-.footer-pomodoro-time {
-  font-variant-numeric: tabular-nums;
-  font-weight: 700;
-  color: var(--app-accent);
-}
-
-.footer-pomodoro-label {
-  max-width: 170px;
-  overflow: hidden;
-  text-overflow: ellipsis;
-  white-space: nowrap;
-  color: var(--app-muted);
-}
-
-.footer-pomodoro-btn {
-  display: inline-flex;
-  align-items: center;
-  justify-content: center;
-  padding: 0.1rem 0.42rem;
-  border-radius: 999px;
-  border: 1px solid var(--app-border);
-  background: var(--app-control);
-  color: var(--app-text);
-  font-size: 0.72rem;
-  font-weight: 650;
-  cursor: pointer;
-}
-
-.footer-pomodoro-btn:hover {
-  background: var(--app-surface-hover);
-}
-
-.footer-pomodoro-btn.is-confirm {
-  border-color: rgba(122, 174, 102, 0.45);
-  color: var(--app-success);
 }
 
 /* Maç Takvimi Kartı */

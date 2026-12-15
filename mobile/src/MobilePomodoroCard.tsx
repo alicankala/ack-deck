@@ -1,6 +1,7 @@
-import { useEffect, useMemo, useRef, useState } from "react";
+import { useEffect, useMemo, useState } from "react";
 import {
   MODE_LABELS,
+  clearMobilePomodoroTargetAndReset,
   dismissMobilePomodoroConfirm,
   extendMobilePomodoro,
   requestMobilePomodoroConfirmDone,
@@ -9,6 +10,7 @@ import {
   setMobilePomodoroTarget,
   switchMobilePomodoroMode,
   syncMobilePomodoroDay,
+  syncMobilePomodoroTargetWorkedMinutes,
   toggleMobilePomodoroPause,
   useMobilePomodoroStore,
   type MobilePomodoroTarget,
@@ -19,7 +21,6 @@ import type { StudyBlock } from "../../shared/studyPrograms";
 import type { AttendanceEntry } from "../../shared/studyAttendance";
 import {
   loadPomodoroLogs,
-  mergePomodoroLogDay,
   mergePomodoroLogLists,
   type PomodoroLogDay,
 } from "../../shared/pomodoroHistory";
@@ -35,7 +36,6 @@ export function MobilePomodoroCard({
   todayStudyBlocks = [],
   attendance = {},
   records = [],
-  onSave,
 }: {
   todayStudyBlocks?: StudyBlock[];
   attendance?: Record<string, AttendanceEntry>;
@@ -48,6 +48,7 @@ export function MobilePomodoroCard({
     totalSeconds,
     isRunning,
     completedSessions,
+    completedFocusMinutes,
     autoStartBreaks,
     target,
     targetRemainingSeconds,
@@ -56,44 +57,20 @@ export function MobilePomodoroCard({
   } = useMobilePomodoroStore();
   const [showHistory, setShowHistory] = useState(false);
   const [localLogs, setLocalLogs] = useState<PomodoroLogDay[]>(() => loadPomodoroLogs().entries);
-  const recordsRef = useRef(records);
-  recordsRef.current = records;
-  const onSaveRef = useRef(onSave);
-  onSaveRef.current = onSave;
 
   useEffect(() => {
     const refreshLocal = () => setLocalLogs(loadPomodoroLogs().entries);
-    const onSessionCompleted = (event: Event) => {
-      refreshLocal();
-      const detail = (event as CustomEvent<{ date?: string; minutes?: number; entry?: PomodoroLogDay | null }>).detail;
-      const saveFn = onSaveRef.current;
-      if (!saveFn || !detail?.date || typeof detail.minutes !== "number") return;
-      const dateStr = detail.date;
-      const existingRow = recordsRef.current.find(r => r.kind === "pomodoroLogs" && r.id === dateStr && !r.deleted);
-      const existingData = existingRow?.data as PomodoroLogDay | undefined;
-      const merged = detail.entry && existingData ? mergePomodoroLogDay(existingData, detail.entry) : detail.entry;
-      if (!merged) return;
-      void saveFn({
-        mutationId: crypto.randomUUID(),
-        kind: "pomodoroLogs",
-        id: dateStr,
-        baseVersion: existingRow?.version ?? 0,
-        data: merged,
-        deleted: false,
-      });
-    };
     const onFocusOrVisible = () => {
       if (document.visibilityState === "hidden") return;
       syncMobilePomodoroDay();
+      refreshLocal();
     };
     syncMobilePomodoroDay();
     window.addEventListener("ack-pomodoro-logs-changed", refreshLocal);
-    window.addEventListener("ack-mobile-pomodoro-session-completed", onSessionCompleted);
     window.addEventListener("focus", onFocusOrVisible);
     document.addEventListener("visibilitychange", onFocusOrVisible);
     return () => {
       window.removeEventListener("ack-pomodoro-logs-changed", refreshLocal);
-      window.removeEventListener("ack-mobile-pomodoro-session-completed", onSessionCompleted);
       window.removeEventListener("focus", onFocusOrVisible);
       document.removeEventListener("visibilitychange", onFocusOrVisible);
     };
@@ -109,10 +86,10 @@ export function MobilePomodoroCard({
   const todayKey = localTodayKey();
   const todayLiveLogs: PomodoroLogDay[] = useMemo(
     () =>
-      completedSessions > 0
-        ? [{ id: todayKey, date: todayKey, sessions: completedSessions, minutes: completedSessions * 25, updatedAt: Date.now() }]
+      completedSessions > 0 || completedFocusMinutes > 0
+        ? [{ id: todayKey, date: todayKey, sessions: completedSessions, minutes: completedFocusMinutes ?? completedSessions * 25, updatedAt: Date.now() }]
         : [],
-    [todayKey, completedSessions],
+    [todayKey, completedSessions, completedFocusMinutes],
   );
   const mergedLogs = useMemo(
     () => mergePomodoroLogLists(mergePomodoroLogLists(cloudLogs, localLogs), todayLiveLogs),
@@ -120,31 +97,9 @@ export function MobilePomodoroCard({
   );
   const todayLog = mergedLogs.find(l => l.date === todayKey);
   const displaySessions = todayLog?.sessions ?? completedSessions;
-
-  // Catch up any local mobile sessions completed while on another tab or while closed
-  const pushedLocalRef = useRef<Set<string>>(new Set());
-  useEffect(() => {
-    const saveFn = onSaveRef.current;
-    if (!saveFn || localLogs.length === 0) return;
-    for (const local of localLogs) {
-      const existingRow = records.find(r => r.kind === "pomodoroLogs" && r.id === local.id && !r.deleted);
-      const cloud = existingRow?.data as PomodoroLogDay | undefined;
-      if (!cloud || local.sessions > cloud.sessions || local.minutes > cloud.minutes) {
-        const merged = cloud ? mergePomodoroLogDay(local, cloud) : local;
-        const sig = `${merged.id}:${merged.sessions}:${merged.minutes}`;
-        if (pushedLocalRef.current.has(sig)) continue;
-        pushedLocalRef.current.add(sig);
-        void saveFn({
-          mutationId: crypto.randomUUID(),
-          kind: "pomodoroLogs",
-          id: merged.id,
-          baseVersion: existingRow?.version ?? 0,
-          data: merged,
-          deleted: false,
-        });
-      }
-    }
-  }, [localLogs, records]);
+  const displayFocusMinutes = todayLog?.minutes ?? (completedFocusMinutes ?? completedSessions * 25);
+  const todayTargetMinutes = todayLog?.targetMinutes ?? {};
+  const todayTargetMinutesSig = JSON.stringify(todayTargetMinutes);
 
   const minutes = Math.floor(timeLeft / 60);
   const seconds = timeLeft % 60;
@@ -163,23 +118,36 @@ export function MobilePomodoroCard({
     }));
 
   const studySignature = studyTargets.map(s => `${s.id}:${s.durationMinutes}:${s.label}`).join("|");
+  const targetIsAttended = Boolean(target?.kind === "study" && attendance[target.id]?.status === "attended");
   useEffect(() => {
     if (pendingConfirm) return;
     if (target) {
+      if (!isRunning && targetIsAttended) {
+        clearMobilePomodoroTargetAndReset();
+        return;
+      }
       const updated = studyTargets.find(s => s.id === target.id);
       if (updated && (updated.durationMinutes !== target.durationMinutes || updated.label !== target.label)) {
-        setMobilePomodoroTarget(updated, false, true);
+        setMobilePomodoroTarget(updated, false, true, todayTargetMinutes[updated.id] ?? 0);
       }
       return;
     }
     if (!isRunning && mode === "pomodoro" && timeLeft === totalSeconds && !manualFreeFocus && studyTargets.length > 0) {
-      setMobilePomodoroTarget(studyTargets[0]);
+      setMobilePomodoroTarget(studyTargets[0], false, false, todayTargetMinutes[studyTargets[0].id] ?? 0);
     }
-  }, [isRunning, mode, timeLeft, totalSeconds, target, pendingConfirm, manualFreeFocus, studySignature]);
+  }, [isRunning, mode, timeLeft, totalSeconds, target, targetIsAttended, pendingConfirm, manualFreeFocus, studySignature, todayTargetMinutesSig]);
+
+  useEffect(() => {
+    if (!isRunning && target?.id && todayTargetMinutes[target.id]) {
+      syncMobilePomodoroTargetWorkedMinutes(todayTargetMinutes);
+    }
+  }, [isRunning, target?.id, todayTargetMinutesSig]);
 
   const isFocusMode = mode === "pomodoro";
   const elapsedInCurrentFocus = isFocusMode ? Math.max(0, totalSeconds - timeLeft) : 0;
-  const hasTargetRemaining = Boolean(isFocusMode && target && targetRemainingSeconds && targetRemainingSeconds > 0);
+  const hasTargetRemaining = Boolean(
+    isFocusMode && target && typeof targetRemainingSeconds === "number" && targetRemainingSeconds >= 0,
+  );
   const liveTargetRemainingSeconds = hasTargetRemaining
     ? Math.max(0, (targetRemainingSeconds ?? 0) - elapsedInCurrentFocus)
     : 0;
@@ -211,8 +179,8 @@ export function MobilePomodoroCard({
         <span className={`mobile-card-meta-pill ${isRunning ? "is-live" : ""}`}>
           {isRunning
             ? `${MODE_LABELS[mode].title} · ${timeFormatted}`
-            : displaySessions > 0
-            ? `Bugün ${displaySessions} seans`
+            : displaySessions > 0 || displayFocusMinutes > 0
+            ? `Bugün ${displaySessions} seans · ${displayFocusMinutes} dk`
             : "Hazır"}
         </span>
       </div>
@@ -233,7 +201,7 @@ export function MobilePomodoroCard({
               type="button"
               key={s.id}
               className={`mobile-pomodoro-target-pill ${target?.id === s.id ? "is-active" : ""}`}
-              onClick={() => setMobilePomodoroTarget(s)}
+              onClick={() => setMobilePomodoroTarget(s, false, false, todayTargetMinutes[s.id] ?? 0)}
               disabled={isRunning}
             >
               {s.label}{s.durationMinutes ? ` · ${s.durationMinutes} dk` : ""}

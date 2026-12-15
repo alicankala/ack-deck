@@ -2,6 +2,7 @@ import { useEffect, useState } from "react";
 import { Icon } from "./Icon";
 import {
   MODE_LABELS,
+  clearPomodoroTargetAndReset,
   confirmPomodoroTargetDone,
   dismissPomodoroConfirm,
   extendPomodoro,
@@ -10,6 +11,7 @@ import {
   setPomodoroTarget,
   switchPomodoroMode,
   syncPomodoroDay,
+  syncPomodoroTargetWorkedMinutes,
   togglePomodoroPause,
   usePomodoroStore,
   type PomodoroMode,
@@ -24,8 +26,11 @@ import { localDateKey } from "../taskStore";
 
 export type { PomodoroMode, PomodoroTarget };
 
-function useTodayStudyTargets(): PomodoroTarget[] {
-  const [studies, setStudies] = useState<PomodoroTarget[]>([]);
+function useTodayStudyTargets(): { studies: PomodoroTarget[]; attendedIds: Set<string> } {
+  const [state, setState] = useState<{ studies: PomodoroTarget[]; attendedIds: Set<string> }>({
+    studies: [],
+    attendedIds: new Set(),
+  });
 
   useEffect(() => {
     function refresh() {
@@ -34,16 +39,20 @@ function useTodayStudyTargets(): PomodoroTarget[] {
       const programs = loadStudyPrograms().entries;
       const attendance = loadStudyAttendance();
       const blocks = studyBlocks(programs, new Date(), [today]);
-      setStudies(
-        blocks
+      const attendedIds = new Set(
+        blocks.filter(b => attendance[b.id]?.status === "attended").map(b => b.id),
+      );
+      setState({
+        attendedIds,
+        studies: blocks
           .filter(b => attendance[b.id]?.status !== "attended")
           .map(b => ({
             kind: "study",
             id: b.id,
             label: `${b.label}${b.topic ? ` · ${b.topic}` : ""}`,
             durationMinutes: b.minutes,
-          }))
-      );
+          })),
+      });
     }
 
     const onVisibility = () => {
@@ -66,7 +75,7 @@ function useTodayStudyTargets(): PomodoroTarget[] {
     };
   }, []);
 
-  return studies;
+  return state;
 }
 
 export function PomodoroTimer() {
@@ -83,7 +92,7 @@ export function PomodoroTimer() {
     pendingConfirm,
     manualFreeFocus,
   } = usePomodoroStore();
-  const studies = useTodayStudyTargets();
+  const { studies, attendedIds } = useTodayStudyTargets();
   const [logs, setLogs] = useState<PomodoroLogDay[]>(() => loadPomodoroLogs().entries);
   const [showHistory, setShowHistory] = useState(false);
 
@@ -98,27 +107,39 @@ export function PomodoroTimer() {
   }, []);
 
   const todayKey = localDateKey();
-  const todayLiveLogs: PomodoroLogDay[] = completedSessions > 0
+  const todayLiveLogs: PomodoroLogDay[] = completedSessions > 0 || completedFocusMinutes > 0
     ? [{ id: todayKey, date: todayKey, sessions: completedSessions, minutes: completedFocusMinutes ?? completedSessions * 25, updatedAt: Date.now() }]
     : [];
   const effectiveLogs = mergePomodoroLogLists(logs, todayLiveLogs);
   const todayLog = effectiveLogs.find(l => l.date === todayKey);
   const displaySessions = todayLog?.sessions ?? completedSessions;
   const displayFocusMinutes = todayLog?.minutes ?? (completedFocusMinutes ?? completedSessions * 25);
+  const todayTargetMinutes = todayLog?.targetMinutes ?? {};
+  const todayTargetMinutesSig = JSON.stringify(todayTargetMinutes);
 
   useEffect(() => {
     if (pendingConfirm) return;
     if (target) {
+      if (!isRunning && target.kind === "study" && attendedIds.has(target.id)) {
+        clearPomodoroTargetAndReset();
+        return;
+      }
       const updated = studies.find(s => s.id === target.id);
       if (updated && (updated.durationMinutes !== target.durationMinutes || updated.label !== target.label)) {
-        setPomodoroTarget(updated, false, true);
+        setPomodoroTarget(updated, false, true, todayTargetMinutes[updated.id] ?? 0);
       }
       return;
     }
     if (!isRunning && mode === "pomodoro" && timeLeft === totalSeconds && !manualFreeFocus && studies.length > 0) {
-      setPomodoroTarget(studies[0]);
+      setPomodoroTarget(studies[0], false, false, todayTargetMinutes[studies[0].id] ?? 0);
     }
-  }, [isRunning, mode, timeLeft, totalSeconds, target, pendingConfirm, manualFreeFocus, studies]);
+  }, [isRunning, mode, timeLeft, totalSeconds, target, pendingConfirm, manualFreeFocus, studies, attendedIds, todayTargetMinutesSig]);
+
+  useEffect(() => {
+    if (!isRunning && target?.id && todayTargetMinutes[target.id]) {
+      syncPomodoroTargetWorkedMinutes(todayTargetMinutes);
+    }
+  }, [isRunning, target?.id, todayTargetMinutesSig]);
 
   const isFocusMode = mode === "pomodoro";
   const isPausedMidway = !isRunning && timeLeft < totalSeconds && timeLeft > 0;
@@ -127,7 +148,9 @@ export function PomodoroTimer() {
   const seconds = timeLeft % 60;
   const timeFormatted = `${String(minutes).padStart(2, "0")}:${String(seconds).padStart(2, "0")}`;
   const elapsedInCurrentFocus = isFocusMode ? Math.max(0, totalSeconds - timeLeft) : 0;
-  const hasTargetRemaining = Boolean(isFocusMode && target && targetRemainingSeconds && targetRemainingSeconds > 0);
+  const hasTargetRemaining = Boolean(
+    isFocusMode && target && typeof targetRemainingSeconds === "number" && targetRemainingSeconds >= 0,
+  );
   const liveTargetRemainingSeconds = hasTargetRemaining
     ? Math.max(0, (targetRemainingSeconds ?? 0) - elapsedInCurrentFocus)
     : 0;
@@ -261,7 +284,7 @@ export function PomodoroTimer() {
                   type="button"
                   key={s.id}
                   className={`pomodoro-target-pill ${target?.id === s.id ? "is-active" : ""}`}
-                  onClick={() => setPomodoroTarget(s)}
+                  onClick={() => setPomodoroTarget(s, false, false, todayTargetMinutes[s.id] ?? 0)}
                   disabled={isRunning}
                 >
                   {s.label}{s.durationMinutes ? ` · ${s.durationMinutes} dk` : ""}

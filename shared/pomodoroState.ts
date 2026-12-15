@@ -1,4 +1,4 @@
-import type { PomodoroLogDay } from "./pomodoroHistory";
+import type { PomodoroLogDay, RecordPomodoroSessionOptions } from "./pomodoroHistory";
 import { dateKey } from "./weeklyPlan";
 
 export type PomodoroMode = "pomodoro" | "shortBreak" | "longBreak";
@@ -98,21 +98,25 @@ export function computeUpdatedTargetSeconds(
   prevTarget: PomodoroTarget | undefined,
   prevRemaining: number | undefined,
   nextTarget: PomodoroTarget | undefined,
+  syncedWorkedMinutes = 0,
 ): number | undefined {
   if (!nextTarget) return undefined;
   const newTotalSec =
     nextTarget.durationMinutes && nextTarget.durationMinutes > 0
       ? Math.round(nextTarget.durationMinutes * 60)
       : MODE_DURATIONS.pomodoro;
-  if (prevTarget?.id === nextTarget.id && typeof prevRemaining === "number" && prevRemaining > 0) {
+  const syncedWorkedSec = Math.max(0, Math.round(syncedWorkedMinutes * 60));
+  const syncedRemainingSec = Math.max(0, newTotalSec - syncedWorkedSec);
+  if (prevTarget?.id === nextTarget.id && typeof prevRemaining === "number" && prevRemaining >= 0) {
     const oldTotalSec =
       prevTarget.durationMinutes && prevTarget.durationMinutes > 0
         ? Math.round(prevTarget.durationMinutes * 60)
         : MODE_DURATIONS.pomodoro;
-    const workedSec = Math.max(0, oldTotalSec - prevRemaining);
-    return Math.max(60, newTotalSec - workedSec);
+    const localWorkedSec = Math.max(0, oldTotalSec - prevRemaining);
+    const localRemainingSec = Math.max(0, newTotalSec - localWorkedSec);
+    return Math.min(localRemainingSec, syncedRemainingSec);
   }
-  return newTotalSec;
+  return syncedRemainingSec;
 }
 
 export function playPomodoroBeep(gainValue = 0.2): void {
@@ -140,7 +144,12 @@ export function playPomodoroBeep(gainValue = 0.2): void {
 }
 
 export function loadInitialPomodoroState(
-  recordSession: (dateStr: string, addedMinutes: number, now?: number) => void,
+  recordSession: (
+    dateStr: string,
+    addedMinutes: number,
+    now?: number,
+    options?: RecordPomodoroSessionOptions,
+  ) => PomodoroLogDay | null,
   now = Date.now(),
 ): PomodoroState {
   const today = dateKey(new Date(now));
@@ -163,7 +172,7 @@ export function loadInitialPomodoroState(
     const dropStaleTarget = !parsed.isRunning && isStaleStudyTarget(rawTarget, today);
     const target = dropStaleTarget ? undefined : rawTarget;
     const targetRemainingSeconds =
-      !dropStaleTarget && typeof parsed.targetRemainingSeconds === "number" && parsed.targetRemainingSeconds > 0
+      !dropStaleTarget && typeof parsed.targetRemainingSeconds === "number" && parsed.targetRemainingSeconds >= 0
         ? parsed.targetRemainingSeconds
         : undefined;
     const rawPending =
@@ -185,14 +194,20 @@ export function loadInitialPomodoroState(
           const finishedToday = finishedDate === today;
           const nextSessions = finishedToday ? completedSessions + 1 : 0;
           const addedMin = Math.max(1, Math.round(totalSeconds / 60));
-          recordSession(finishedDate, addedMin, parsed.endTimeMs);
-          const nextFocusMinutes = finishedToday ? completedFocusMinutes + addedMin : 0;
           const activeTarget = isStaleStudyTarget(target, today) ? undefined : target;
+          const recordedEntry = recordSession(finishedDate, addedMin, parsed.endTimeMs, {
+            targetId: target?.id,
+            countSession: true,
+          });
+          const nextFocusMinutes = finishedToday ? completedFocusMinutes + addedMin : 0;
           const nextRemaining = activeTarget
             ? Math.max(0, (targetRemainingSeconds ?? totalSeconds) - totalSeconds)
             : 0;
           const hasMoreStudy = Boolean(activeTarget && nextRemaining > 0);
-          const nextMode: PomodoroMode = nextSessions > 0 && nextSessions % 4 === 0 ? "longBreak" : "shortBreak";
+          const totalDaySessions = finishedToday
+            ? Math.max(nextSessions, recordedEntry?.sessions ?? nextSessions)
+            : 0;
+          const nextMode: PomodoroMode = totalDaySessions > 0 && totalDaySessions % 4 === 0 ? "longBreak" : "shortBreak";
           const breakDur = MODE_DURATIONS[nextMode];
           const breakAlsoElapsed = now >= parsed.endTimeMs + breakDur * 1000;
           const nextFocusDur = hasMoreStudy ? nextChunkSeconds(nextRemaining) : MODE_DURATIONS.pomodoro;

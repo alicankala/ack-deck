@@ -115,8 +115,17 @@ export function switchPomodoroMode(mode: PomodoroMode, now = Date.now()) {
   store.switchMode(mode, now);
 }
 
-export function setPomodoroTarget(target?: PomodoroTarget, manual = false, preservePhase = false) {
-  store.setTarget(target, manual, preservePhase);
+export function setPomodoroTarget(
+  target?: PomodoroTarget,
+  manual = false,
+  preservePhase = false,
+  syncedWorkedMinutes = 0,
+) {
+  store.setTarget(target, manual, preservePhase, syncedWorkedMinutes);
+}
+
+export function syncPomodoroTargetWorkedMinutes(workedMinutesByTarget: Record<string, number>) {
+  store.syncTargetWorkedMinutes(workedMinutesByTarget);
 }
 
 export function setPomodoroAutoBreaks(autoStartBreaks: boolean) {
@@ -139,6 +148,7 @@ export function confirmPomodoroTargetDone(nowOrEvent?: number | unknown) {
     const workedMinutes = Math.floor(store.getCurrentFocusElapsedSeconds(now) / 60);
     if (workedMinutes >= 1) {
       nextFocusMinutes = (current.completedFocusMinutes ?? 0) + workedMinutes;
+      store.recordPartialFocus(localDateKey(new Date(now)), workedMinutes, now, item.id);
     }
   }
 

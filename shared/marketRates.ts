@@ -34,7 +34,7 @@ export const MARKET_RATE_DEFS: MarketRateDef[] = [
 ];
 
 export const MARKET_RATES_CACHE_KEY = "ack-deck.market-rates.v1";
-export const MARKET_RATES_TTL_MS = 3 * 60 * 1000;
+export const MARKET_RATES_TTL_MS = 5 * 60 * 1000;
 const MARKET_RATES_FETCH_TIMEOUT_MS = 8000;
 const DEFAULT_WORKER_URL = "https://ack-deck-phone.ack-deck-cloud.workers.dev";
 

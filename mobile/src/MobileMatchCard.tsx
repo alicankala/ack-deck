@@ -3,6 +3,7 @@ import {
   fetchMatches,
   formatMatchChannels,
   formatMatchWhen,
+  hasMatchChannels,
   loadMatchesCache,
   normalizeMatchLeague,
   upcomingMatches,
@@ -75,7 +76,7 @@ function MobileMatchRow({ match, now, showTeamTag = false }: { match: MatchItem;
         <span className={`mobile-match-when ${isToday ? "is-today" : ""}`}>
           {formatMatchWhen(match, now)}{match.league ? ` · ${normalizeMatchLeague(match.league)}` : ""}
         </span>
-        <span className={`mobile-match-channel ${match.channels && match.channels.length > 0 ? "" : "is-pending"}`}>
+        <span className={`mobile-match-channel ${hasMatchChannels(match) ? "" : "is-pending"}`}>
           {formatMatchChannels(match)}
         </span>
       </div>

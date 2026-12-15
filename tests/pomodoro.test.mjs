@@ -435,3 +435,55 @@ test("pomodoroHistory records sessions, merges desktop/mobile logs without loss,
   assert.equal(hist.formatFocusDuration(60), "1 sa");
   assert.equal(hist.formatFocusDuration(0), "0 dk");
 });
+
+test("Pomodoro targetMinutes syncs additively across devices, logs partial focus exits, and resumes remaining study time", () => {
+  const env = setupModules([], { react: reactStub });
+  const hist = env.load("../shared/pomodoroHistory");
+  const pomodoro = env.load("pomodoroStore");
+  const today = pomodoro.getPomodoroSnapshot().sessionDate;
+  const blockId = `prog1:s1:${today}`;
+
+  const deviceStorage = (id) => {
+    const values = new Map([["ack-deck.pomodoro-device-id.v1", id]]);
+    return { getItem: key => values.get(key) ?? null, setItem: (key, value) => values.set(key, value) };
+  };
+  const phone = deviceStorage("phone-dev-0001");
+  const pc = deviceStorage("desktop-dev-0002");
+
+  // Phone completes 25m session on 90m study block, PC completes 50m (2x25m) on same block
+  const phoneLog = hist.recordPomodoroSession(today, 25, 1000, phone, { targetId: blockId, countSession: true });
+  hist.recordPomodoroSession(today, 25, 2000, pc, { targetId: blockId, countSession: true });
+  const pcLog = hist.recordPomodoroSession(today, 25, 3000, pc, { targetId: blockId, countSession: true });
+
+  const merged = hist.mergePomodoroLogDay(phoneLog, pcLog);
+  assert.equal(hist.validPomodoroLog(merged), true);
+  assert.equal(merged.sessions, 3);
+  assert.equal(merged.minutes, 75);
+  assert.equal(merged.targetMinutes[blockId], 75);
+  // Idempotent retry does not double-count
+  assert.equal(hist.mergePomodoroLogDay(merged, phoneLog).targetMinutes[blockId], 75);
+  // Legacy record without targetMinutes remains valid
+  assert.equal(
+    hist.validPomodoroLog({ id: today, date: today, sessions: 1, minutes: 25, updatedAt: 1000 }),
+    true,
+  );
+
+  // Selecting target with 75m already synced sets remaining to 15m (900s) and ring to 15:00
+  const studyTarget = { kind: "study", id: blockId, label: "Genel Çalışma", durationMinutes: 90 };
+  pomodoro.setPomodoroTarget(studyTarget, false, false, 0);
+  assert.equal(pomodoro.getPomodoroSnapshot().targetRemainingSeconds, 5400);
+  pomodoro.syncPomodoroTargetWorkedMinutes({ [blockId]: 75 });
+  assert.equal(pomodoro.getPomodoroSnapshot().targetRemainingSeconds, 900);
+  assert.equal(pomodoro.getPomodoroSnapshot().timeLeft, 900);
+
+  // Switching to break after 10m worked records partial focus minutes into pomodoroLogs without inflating sessions
+  pomodoro.togglePomodoroPause();
+  const started = pomodoro.getPomodoroSnapshot();
+  const after10Min = started.endTimeMs - 5 * 60 * 1000; // 10m elapsed of 15m chunk
+  pomodoro.switchPomodoroMode("shortBreak", after10Min);
+  const logsAfterPartial = hist.loadPomodoroLogs().entries;
+  const todayEntry = logsAfterPartial.find(e => e.date === today);
+  assert.equal(todayEntry.sessions, 0);
+  assert.equal(todayEntry.minutes, 10);
+  assert.equal(todayEntry.targetMinutes[blockId], 10);
+});

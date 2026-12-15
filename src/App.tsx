@@ -479,7 +479,7 @@ function App() {
                 </div>
               )}
             </main>
-            {desktop.visible && !restoring && <FooterTicker hidePomodoro={isDashboardView} />}
+            {desktop.visible && !restoring && <FooterTicker />}
           </div>
           <PhoneCommands paused={restoring} onNotice={setNotice} />
           <UpdateNotice blocked={restoring || aiBusy} hidden={page === "settings"} />
