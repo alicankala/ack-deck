@@ -86,7 +86,10 @@ export default {
       );
     }
   },
-  async scheduled(_controller: ScheduledController, env: Env, ctx: ExecutionContext) {
-    ctx.waitUntil(runReminders(env));
+  async scheduled(controller: ScheduledController, env: Env, ctx: ExecutionContext) {
+    const now = Number.isFinite(controller?.scheduledTime)
+      ? Math.max(Date.now(), controller.scheduledTime)
+      : Date.now();
+    ctx.waitUntil(runReminders(env, undefined, now));
   },
 };

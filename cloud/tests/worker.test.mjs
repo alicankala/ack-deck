@@ -222,7 +222,7 @@ test('cron only sends due active reminders, snooze/completion/revocation suppres
   }
 });
 
-test('cron sends prayer notifications when prayer_config is active, routes to /#page=today, and deduplicates',async()=>{
+test('cron sends prayer notifications when prayer_config is active, routes to /#page=prayer, and deduplicates',async()=>{
   await db.prepare('UPDATE devices SET revoked_at=NULL WHERE id=?').bind(deviceId).run();
   const keys=await webcrypto.subtle.generateKey({name:'ECDH',namedCurve:'P-256'},true,['deriveBits']);
   const sub={endpoint:'https://web.push.apple.com/test-fixture',expirationTime:null,keys:{p256dh:Buffer.from(await webcrypto.subtle.exportKey('raw',keys.publicKey)).toString('base64url'),auth:Buffer.from(crypto.getRandomValues(new Uint8Array(16))).toString('base64url')}};
@@ -256,7 +256,7 @@ test('cron sends prayer notifications when prayer_config is active, routes to /#
   const leadAlert = leadSent.find(s => s.tag === `prayer-lead:15:fajr:${fajr.timestamp}`);
   assert.ok(leadAlert);
   assert.ok(leadAlert.body.includes('15 dakika kaldı'));
-  assert.equal(leadAlert.url, '/#page=today');
+  assert.equal(leadAlert.url, '/#page=prayer');
   // Exact fajr alert shouldn't be sent yet at lead time
   assert.equal(leadSent.filter(s => s.tag === `prayer:fajr:${fajr.timestamp}`).length, 0);
 
@@ -269,7 +269,7 @@ test('cron sends prayer notifications when prayer_config is active, routes to /#
 
   const fajrAlert = sent.find(s => s.tag === `prayer:fajr:${fajr.timestamp}`);
   assert.ok(fajrAlert);
-  assert.equal(fajrAlert.url, '/#page=today');
+  assert.equal(fajrAlert.url, '/#page=prayer');
   assert.ok(fajrAlert.body.includes('İmsak vakti girdi'));
 
   // 3. Running again at the same moment must deduplicate and NOT send again
@@ -392,6 +392,7 @@ test('cron delivers study program push when PC is off, skips attended blocks, an
   await reminders.runReminders(env,async(_e,_s,p)=>{realMenuSent.push(p);return new Response('',{status:201});},noonAt,async()=>new Response(JSON.stringify({records:[{id:'2',tarih:'2026-11-02',kahvalti:'',aksam:'Mercimek Çorbası\nTavuk Sote\nPirinç Pilavı',yayinda:true}]}),{status:200}));
   const dormPush=realMenuSent.find(p=>p.tag==='dorm-menu:2026-11-02');
   assert.ok(dormPush);
+  assert.equal(dormPush.url,'/#page=routine');
   assert.match(dormPush.body,/Mercimek Çorbası/);
 
   // Encrypted Mobile AI key provisioning & relay queue

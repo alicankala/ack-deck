@@ -345,7 +345,8 @@ export const MEDIA_STORAGE_KEY = "ack-deck.media-entries.v1";
 
 export function readLegacyLocalMedia(): MediaItem[] {
   try {
-    const raw = typeof window !== "undefined" ? window.localStorage.getItem(MEDIA_STORAGE_KEY) : null;
+    const storage = (globalThis as { localStorage?: { getItem(key: string): string | null } }).localStorage;
+    const raw = storage ? storage.getItem(MEDIA_STORAGE_KEY) : null;
     if (raw === null) return [];
     const parsed: unknown = JSON.parse(raw);
     if (!Array.isArray(parsed)) return [];

@@ -137,6 +137,35 @@ export function saveDormMenuCache(records: DormMenuRecord[]): void {
   } catch {}
 }
 
+export function dormMenuMissingCooldownMs(
+  todayKey: string,
+  nowMs: number,
+  lastFetchMs: number
+): number {
+  const publishMs = Date.parse(`${todayKey}T12:30:00+03:00`);
+  const slowMs = Date.parse(`${todayKey}T15:00:00+03:00`);
+  const stopMs = Date.parse(`${todayKey}T18:00:00+03:00`);
+  const dayEndMs = Date.parse(`${todayKey}T23:59:59.999+03:00`);
+
+  if (!Number.isNaN(publishMs) && !Number.isNaN(dayEndMs) && nowMs >= publishMs && nowMs <= dayEndMs) {
+    // Past 18:00 Istanbul: stop automatic retries if we already checked at/after 15:00
+    if (!Number.isNaN(stopMs) && nowMs >= stopMs) {
+      return !Number.isNaN(slowMs) && lastFetchMs >= slowMs ? 9 * 3600 * 1000 : 0;
+    }
+    // Past 12:30 Istanbul: any fetch from before 12:30 today is stale
+    if (lastFetchMs < publishMs) return 0;
+    // 15:00–18:00 Istanbul: gently check once per hour
+    if (!Number.isNaN(slowMs) && nowMs >= slowMs) {
+      return 60 * 60 * 1000;
+    }
+    // 12:30–15:00 Istanbul: check every 15 minutes
+    return 15 * 60 * 1000;
+  }
+
+  // Before 12:30 (or different calendar day): keep 2.5-hour cooldown
+  return 2.5 * 3600 * 1000;
+}
+
 export function isDormMenuFresh(todayKey = turkeyDateKey(), now = new Date()): boolean {
   const records = loadDormMenuCache();
   const current = findMenuForDate(records, todayKey);
@@ -144,21 +173,13 @@ export function isDormMenuFresh(todayKey = turkeyDateKey(), now = new Date()): b
   if (current && !current.isFallback && current.isToday && current.dinnerDishes.length > 0) {
     return true; // Today's menu is already present and complete!
   }
-  // 2. Today's menu is missing/fallback: check last fetch time.
+  // 2. Today's menu is missing/fallback: check last fetch time against tiered cooldown.
   const lastFetch = getLastDormMenuFetchTime();
   if (lastFetch <= 0) return false;
 
   const nowMs = now.getTime();
-  const todayPublishMs = Date.parse(`${todayKey}T12:30:00+03:00`);
-  if (!Number.isNaN(todayPublishMs) && nowMs >= todayPublishMs) {
-    // Past 12:30 Istanbul time: any fetch from before 12:30 today is stale
-    if (lastFetch < todayPublishMs) return false;
-    // After 12:30, use a shorter 15-minute cooldown while today's menu is still missing
-    return nowMs - lastFetch < 15 * 60 * 1000;
-  }
-
-  // Before 12:30 (or future date), keep 2.5-hour cooldown to avoid hammering
-  return nowMs - lastFetch < 2.5 * 3600 * 1000;
+  const cooldownMs = dormMenuMissingCooldownMs(todayKey, nowMs, lastFetch);
+  return cooldownMs > 0 && nowMs - lastFetch < cooldownMs;
 }
 
 export function findMenuForDate(records: DormMenuRecord[], targetDate: string): DailyMenu | null {
@@ -266,11 +287,11 @@ export function shouldNotifyMealNow(now = new Date()): boolean {
     }).formatToParts(now);
     const hour = Number(timeParts.find((p) => p.type === "hour")?.value ?? 0);
     const minute = Number(timeParts.find((p) => p.type === "minute")?.value ?? 0);
-    // Fixed notification time: 12:30
-    return hour > 12 || (hour === 12 && minute >= 30);
+    // Fixed notification window: 12:30 – 18:00 Istanbul time
+    return (hour > 12 || (hour === 12 && minute >= 30)) && hour < 18;
   } catch {
     const h = now.getHours();
     const m = now.getMinutes();
-    return h > 12 || (h === 12 && m >= 30);
+    return (h > 12 || (h === 12 && m >= 30)) && h < 18;
   }
 }

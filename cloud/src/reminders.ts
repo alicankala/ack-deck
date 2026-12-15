@@ -23,7 +23,7 @@ export async function sendNotification(env: Env, subscription: string, data: unk
   const sub = JSON.parse(subscription);let stage="vapid";
   try {
     await verifyVapid(env);stage="payload";
-    const payload = await buildPushPayload({ data: JSON.stringify(data), options: { ttl: 3600 } }, sub, { subject: env.VAPID_SUBJECT, publicKey: env.VAPID_PUBLIC_KEY, privateKey: env.VAPID_PRIVATE_KEY });
+    const payload = await buildPushPayload({ data: JSON.stringify(data), options: { ttl: 3600, urgency: "high" } }, sub, { subject: env.VAPID_SUBJECT, publicKey: env.VAPID_PUBLIC_KEY, privateKey: env.VAPID_PRIVATE_KEY });
     stage="transport";const response=await transport(sub.endpoint, { ...payload, redirect: "manual", signal: AbortSignal.timeout(10000) });
     if(response.status>=300&&response.status<400)throw new PushFailure("PUSH_REDIRECT_REJECTED");return response;
   } catch(error){
@@ -171,7 +171,7 @@ export async function runReminders(env: Env, send = sendNotification, now = Date
             }
           }
         }
-        const dueAlerts = prayerAlerts.filter(r => r.dueAt <= now && r.dueAt >= now - 30 * 60000);
+        const dueAlerts = prayerAlerts.filter(r => r.dueAt <= now + 5000 && r.dueAt >= now - 30 * 60000);
         if (dueAlerts.length > 0) {
           const devices = await env.DB.prepare("SELECT p.device_id, p.subscription FROM push_subscriptions p JOIN devices d ON d.id=p.device_id WHERE p.active=1 AND d.revoked_at IS NULL").all<{device_id:string;subscription:string}>();
           for (const alert of dueAlerts) {
@@ -182,7 +182,7 @@ export async function runReminders(env: Env, send = sendNotification, now = Date
                 const response = await send(env, device.subscription, {
                   title: alert.title || "🕌 Vakit Hatırlatması",
                   body: alert.text,
-                  url: "/#page=today",
+                  url: "/#page=prayer",
                   tag: alert.id,
                 });
                 if ([404, 410].includes(response.status)) await env.DB.prepare("UPDATE push_subscriptions SET active=0 WHERE device_id=?").bind(device.device_id).run();
@@ -312,9 +312,18 @@ export async function runReminders(env: Env, send = sendNotification, now = Date
             fetchedAt: number;
             records: DormMenuRecord[];
           } | null;
+          const publishMs = Date.parse(`${todayKey}T12:30:00+03:00`);
           if (cached && Array.isArray(cached.records)) {
             const m = findMenuForDate(cached.records, todayKey);
             if (m && !m.isFallback && m.date?.trim().startsWith(todayKey) && m.dinnerDishes.length > 0) {
+              records = cached.records;
+              canFetch = false;
+            } else if (
+              menuFetch === fetch &&
+              typeof cached.fetchedAt === "number" &&
+              (Number.isNaN(publishMs) || cached.fetchedAt >= publishMs) &&
+              now - cached.fetchedAt < 15 * 60 * 1000
+            ) {
               records = cached.records;
               canFetch = false;
             }
@@ -325,7 +334,7 @@ export async function runReminders(env: Env, send = sendNotification, now = Date
           const throttle = await env.DB.prepare(
             "INSERT INTO rate_limits(bucket,count,reset_at) VALUES(?,1,?) ON CONFLICT(bucket) DO UPDATE SET count=CASE WHEN reset_at<? THEN 1 ELSE count+1 END,reset_at=CASE WHEN reset_at<? THEN excluded.reset_at ELSE reset_at END RETURNING count",
           )
-            .bind(`dorm-fetch:${todayKey}`, now + 600_000, now, now)
+            .bind(`dorm-fetch:${todayKey}`, now + 900_000, now, now)
             .first<{ count: number }>();
           canFetch = (throttle?.count ?? 1) === 1;
         }
@@ -362,7 +371,7 @@ export async function runReminders(env: Env, send = sendNotification, now = Date
                   const response = await send(env, device.subscription, {
                     title: "🍽️ Günün Yemek Menüsü",
                     body: dishesText,
-                    url: "/#page=today",
+                    url: "/#page=routine",
                     tag: gen,
                   });
                   if ([404, 410].includes(response.status)) await env.DB.prepare("UPDATE push_subscriptions SET active=0 WHERE device_id=?").bind(device.device_id).run();
@@ -423,7 +432,7 @@ export async function runReminders(env: Env, send = sendNotification, now = Date
               const response = await send(env, device.subscription, {
                 title: pushTitle,
                 body: body.slice(0, 280),
-                url: "/#page=today",
+                url: "/#page=routine",
                 tag: gen,
               });
               if ([404, 410].includes(response.status)) {

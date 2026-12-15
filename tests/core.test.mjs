@@ -421,6 +421,22 @@ test('dorm menu client cache enforces freshness: skips fetch when today menu pre
   const post1230 = new Date('2026-11-05T12:31:00+03:00');
   env.storage.setItem(dorm.DORM_MENU_LAST_FETCH_KEY, String(pre1230.getTime()));
   assert.equal(dorm.isDormMenuFresh('2026-11-05', post1230), false);
+
+  // 6. Tiered missing-menu cooldown: 15m (12:30–15:00), 60m (15:00–18:00), stops after 18:00 once checked at/after 15:00
+  env.storage.setItem(dorm.DORM_MENU_LAST_FETCH_KEY, String(new Date('2026-11-05T15:10:00+03:00').getTime()));
+  assert.equal(dorm.isDormMenuFresh('2026-11-05', new Date('2026-11-05T15:40:00+03:00')), true);
+  assert.equal(dorm.isDormMenuFresh('2026-11-05', new Date('2026-11-05T16:15:00+03:00')), false);
+  env.storage.setItem(dorm.DORM_MENU_LAST_FETCH_KEY, String(new Date('2026-11-05T17:10:00+03:00').getTime()));
+  assert.equal(dorm.isDormMenuFresh('2026-11-05', new Date('2026-11-05T23:30:00+03:00')), true);
+  // If user never checked after 15:00, allow one final check in the evening
+  env.storage.setItem(dorm.DORM_MENU_LAST_FETCH_KEY, String(new Date('2026-11-05T12:35:00+03:00').getTime()));
+  assert.equal(dorm.isDormMenuFresh('2026-11-05', new Date('2026-11-05T19:00:00+03:00')), false);
+
+  // 7. Desktop meal notification window is 12:30–18:00 Istanbul time
+  assert.equal(dorm.shouldNotifyMealNow(new Date('2026-11-05T12:29:00+03:00')), false);
+  assert.equal(dorm.shouldNotifyMealNow(new Date('2026-11-05T12:30:00+03:00')), true);
+  assert.equal(dorm.shouldNotifyMealNow(new Date('2026-11-05T17:59:00+03:00')), true);
+  assert.equal(dorm.shouldNotifyMealNow(new Date('2026-11-05T18:00:00+03:00')), false);
 });
 
 test('media items validate IMDb ratings, IDs and timestamps safely', () => {

@@ -1,4 +1,4 @@
-import { findMenuForDate, turkeyDateKey, type DormMenuRecord } from "../../../shared/dormMenu";
+import { dormMenuMissingCooldownMs, findMenuForDate, turkeyDateKey, type DormMenuRecord } from "../../../shared/dormMenu";
 import { getDormMenuCaloriesWithCache } from "../dormCalories";
 import { exact, object, text } from "../../../shared/phone";
 import { lookupTurkeyCity } from "../../../shared/prayerTimes";
@@ -44,9 +44,8 @@ async function handleDormMenu(ctx: RouteContext): Promise<Response> {
       records: any[];
     } | null;
 
-    // 3-hour cache TTL when today's menu is present; shorter cooldown after 12:30 when missing
+    // 3-hour cache TTL when today's menu is present; tiered cooldown when missing (stops after 18:00)
     const todayKey = turkeyDateKey(new Date(now));
-    const todayPublishMs = Date.parse(`${todayKey}T12:30:00+03:00`);
     const cachedMenu =
       cached && Array.isArray(cached.records)
         ? findMenuForDate(cached.records as DormMenuRecord[], todayKey)
@@ -59,9 +58,7 @@ async function handleDormMenu(ctx: RouteContext): Promise<Response> {
     );
     const cacheTtlMs = hasTodayMenu
       ? 3 * 3600 * 1000
-      : !Number.isNaN(todayPublishMs) && now >= todayPublishMs && (cached?.fetchedAt ?? 0) < todayPublishMs
-        ? 0
-        : 15 * 60 * 1000;
+      : dormMenuMissingCooldownMs(todayKey, now, cached?.fetchedAt ?? 0);
 
     if (
       !force &&

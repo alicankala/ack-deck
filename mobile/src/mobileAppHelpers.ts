@@ -373,7 +373,7 @@ export function useMobileHashRouting(params: {
 
       if (hashStr === "prayer" || hashStr.startsWith("prayer")) {
         setPage("routine");
-        setRoutineTab("daily");
+        setRoutineTab("focus");
         setTimeout(() => {
           document.querySelector(".mobile-prayer-card")?.scrollIntoView({ behavior: "smooth" });
         }, 200);
@@ -391,7 +391,7 @@ export function useMobileHashRouting(params: {
       const p = urlParams.get("page");
       if (p === "prayer") {
         setPage("routine");
-        setRoutineTab("daily");
+        setRoutineTab("focus");
         setTimeout(() => {
           document.querySelector(".mobile-prayer-card")?.scrollIntoView({ behavior: "smooth" });
         }, 200);
