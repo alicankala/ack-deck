@@ -139,3 +139,138 @@ export function filterLessonsForTaskTab(
   }
   return [];
 }
+
+const TR_MONTHS_LONG = [
+  "Ocak", "Şubat", "Mart", "Nisan", "Mayıs", "Haziran",
+  "Temmuz", "Ağustos", "Eylül", "Ekim", "Kasım", "Aralık",
+];
+const TR_MONTHS_SHORT = [
+  "Oca", "Şub", "Mar", "Nis", "May", "Haz",
+  "Tem", "Ağu", "Eyl", "Eki", "Kas", "Ara",
+];
+
+export type CompletedMonthGroup<T extends FilterableTask> = {
+  key: string;
+  label: string;
+  tasks: T[];
+  defaultOpen: boolean;
+};
+
+/** Groups already-sorted completed tasks by completion month (current month open, older months collapsed). */
+export function groupCompletedTasksByMonth<T extends FilterableTask>(
+  tasks: T[],
+  today: string,
+): CompletedMonthGroup<T>[] {
+  const currentMonthKey = today.slice(0, 7);
+  const buckets = new Map<string, { label: string; tasks: T[] }>();
+  for (const task of tasks) {
+    const ts = completedTaskSortTime(task);
+    let key = "older";
+    let label = "Daha Eski";
+    if (ts > 0) {
+      const d = new Date(ts);
+      const y = d.getFullYear();
+      const m = d.getMonth();
+      key = `${y}-${String(m + 1).padStart(2, "0")}`;
+      label = key === currentMonthKey ? "Bu Ay" : `${TR_MONTHS_LONG[m]} ${y}`;
+    }
+    const bucket = buckets.get(key);
+    if (bucket) bucket.tasks.push(task);
+    else buckets.set(key, { label, tasks: [task] });
+  }
+  const orderedKeys = [...buckets.keys()].sort((a, b) => {
+    if (a === "older") return 1;
+    if (b === "older") return -1;
+    return b.localeCompare(a);
+  });
+  return orderedKeys.map((key, index) => {
+    const bucket = buckets.get(key)!;
+    return {
+      key,
+      label: bucket.label,
+      tasks: bucket.tasks,
+      defaultOpen: index === 0,
+    };
+  });
+}
+
+function mondayOfDateKey(key: string): string {
+  const ms = Date.parse(key + "T12:00:00Z");
+  if (!Number.isFinite(ms)) return key;
+  const d = new Date(ms);
+  const offset = (d.getUTCDay() + 6) % 7;
+  return new Date(ms - offset * 86400000).toISOString().slice(0, 10);
+}
+
+function addDaysToDateKey(key: string, days: number): string {
+  const ms = Date.parse(key + "T12:00:00Z");
+  if (!Number.isFinite(ms)) return key;
+  return new Date(ms + days * 86400000).toISOString().slice(0, 10);
+}
+
+function formatWeekSpanLabel(monday: string, today: string): string {
+  const currentMonday = mondayOfDateKey(today);
+  if (monday === currentMonday) return "Bu Hafta";
+  const sunday = addDaysToDateKey(monday, 6);
+  const [sy, sm, sd] = monday.split("-").map(Number);
+  const [ey, em, ed] = sunday.split("-").map(Number);
+  const currentYear = Number(today.slice(0, 4));
+  const yearSuffix = sy !== currentYear || ey !== currentYear ? ` ${ey}` : "";
+  if (sm === em) {
+    return `${sd}–${ed} ${TR_MONTHS_SHORT[em - 1]}${yearSuffix}`;
+  }
+  return `${sd} ${TR_MONTHS_SHORT[sm - 1]}–${ed} ${TR_MONTHS_SHORT[em - 1]}${yearSuffix}`;
+}
+
+export type LessonWeekGroup = {
+  key: string;
+  label: string;
+  lessons: StudyBlock[];
+  attendedCount: number;
+  skippedCount: number;
+  totalCount: number;
+  defaultOpen: boolean;
+};
+
+/** Groups sorted lesson blocks into Monday–Sunday week accordions (latest week open, older weeks collapsed). */
+export function groupLessonsByWeek(
+  lessons: StudyBlock[],
+  attendance: Record<string, AttendanceEntry>,
+  today: string,
+): LessonWeekGroup[] {
+  const buckets = new Map<string, StudyBlock[]>();
+  for (const lesson of lessons) {
+    const weekKey = mondayOfDateKey(lesson.date);
+    const list = buckets.get(weekKey);
+    if (list) list.push(lesson);
+    else buckets.set(weekKey, [lesson]);
+  }
+  const orderedKeys = [...buckets.keys()].sort((a, b) => b.localeCompare(a));
+  return orderedKeys.map((key, index) => {
+    const items = buckets.get(key)!;
+    let attendedCount = 0;
+    let skippedCount = 0;
+    for (const b of items) {
+      const status = attendance[b.id]?.status;
+      if (status === "attended") attendedCount++;
+      else if (status === "skipped") skippedCount++;
+    }
+    return {
+      key,
+      label: formatWeekSpanLabel(key, today),
+      lessons: items,
+      attendedCount,
+      skippedCount,
+      totalCount: items.length,
+      defaultOpen: index === 0,
+    };
+  });
+}
+
+/** Merges full-range study blocks with current-week blocks (deduped by id) for the Lessons tab. */
+export function mergeLessonBlockLists(rangeBlocks: StudyBlock[], weekBlocks: StudyBlock[]): StudyBlock[] {
+  const byId = new Map<string, StudyBlock>();
+  for (const block of rangeBlocks) byId.set(block.id, block);
+  for (const block of weekBlocks) if (!byId.has(block.id)) byId.set(block.id, block);
+  return [...byId.values()];
+}

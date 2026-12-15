@@ -189,7 +189,11 @@ export function ConversationHistory({ history, disabled }: { history: ReturnType
             open={Boolean(pendingThread)}
             title="Sohbeti sil"
             itemName={pendingThread?.title}
-            description="sohbeti kalıcı olarak silinecek. Bu işlem geri alınamaz."
+            description={
+              pendingThread?.messages.length
+                ? "sohbeti silinecek. İstediğinde Son Silinenler'den geri alabilirsin."
+                : "boş sohbeti silinecek."
+            }
             busy={disabled}
             onConfirm={() => {
               if (!pendingThread) return;

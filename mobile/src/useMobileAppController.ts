@@ -18,7 +18,7 @@ export function useMobileAppController({ audio, setAudio, stopRecording, isLocke
   const [page, setPage] = useState<string>("today");
   const [routineTab, setRoutineTab] = useState<"daily" | "focus">("daily");
   const [notesTab, setNotesTab] = useState<"notes" | "subscriptions" | "media">("notes");
-  const [sendTab, setSendTab] = useState<"deck" | "send" | "ai">("deck");
+  const [sendTab, setSendTab] = useState<"deck" | "send" | "ai">("send");
 
   const pageRef = useRef(page);
   pageRef.current = page;
@@ -107,7 +107,7 @@ export function useMobileAppController({ audio, setAudio, stopRecording, isLocke
     }
     if (next === "routine") setRoutineTab("daily");
     if (next === "notes") setNotesTab("notes");
-    if (next === "send") setSendTab("deck");
+    if (next === "send") setSendTab("send");
     setPage(next);
     window.scrollTo(0, 0);
   }

@@ -5,7 +5,9 @@ import { ExamDialog } from "../../shared/ExamDialog";
 import { cleanTaskTitle, formatShortTaskDate, formatTaskReminderBadge } from "../../shared/taskReminders";
 import { StudyProgramsModal } from "../../shared/StudyProgramPanel";
 import { recurrenceLabel, scheduleDate, isOccurrenceCompleted, formatCompletedTime } from "../../shared/recurrence";
-import { studyBlocks } from "../../shared/studyPrograms";
+import { studyBlocks, studyBlocksInRange } from "../../shared/studyPrograms";
+import { mergeLessonBlockLists } from "../../shared/taskFilters";
+import { CompletedTasksGroupedList, LessonsGroupedList } from "../../shared/TaskGroupedLists";
 import { loadStudyAttendance, setStudyBlockStatus, cycleAttendanceStatus } from "../../shared/studyAttendance";
 import { loadStudyPrograms, saveStudyPrograms } from "../studyProgramStore";
 import { loadStudyReminders, saveStudyReminder } from "../studyReminderStore";
@@ -37,6 +39,7 @@ export function Tasks({
   const [tasks, setTasks] = useState<Task[]>(loaded.entries);
   const [error, setError] = useState(loaded.warning ?? "");
   const [studyData, setStudyData] = useState(loadStudyPrograms);
+  const [completedSearch, setCompletedSearch] = useState("");
   const [attendance, setAttendance] = useState(() => loadStudyAttendance());
   const [editor, setEditor] = useState<Task | null>(null);
   const [filter, setFilter] = useState<TaskFilter>(() =>
@@ -98,8 +101,12 @@ export function Tasks({
   const todayStr = localDateKey();
   const todayLessons = studyBlocks(studyData.entries, new Date(), [todayStr]);
   const weekLessons = studyBlocks(studyData.entries, new Date());
-  const shownLessons = filterLessonsForTaskTab(filter, todayLessons, weekLessons, attendance, todayStr);
   const isLessonsTab = filter === "lessons";
+  const isCompletedTab = filter === "completed";
+  const lessonPool = isLessonsTab
+    ? mergeLessonBlockLists(studyBlocksInRange(studyData.entries, todayStr), weekLessons)
+    : weekLessons;
+  const shownLessons = filterLessonsForTaskTab(filter, todayLessons, lessonPool, attendance, todayStr);
   const pendingLessons = isLessonsTab ? shownLessons : shownLessons.filter(b => !attendance[b.id]?.status);
   const markedLessons = isLessonsTab ? [] : shownLessons.filter(b => Boolean(attendance[b.id]?.status));
   const remainingTasks = tasks.filter(task => !isOccurrenceCompleted(task)).length;
@@ -158,6 +165,119 @@ export function Tasks({
       </div>
     );
   };
+
+  const renderTaskRow = (task: Task) => (
+    <div
+      id={"task-" + task.id}
+      className={`task-item ${isOccurrenceCompleted(task) ? "completed" : ""} ${!isOccurrenceCompleted(task) && !task.recurrence && task.dueDate && task.dueDate < todayStr ? "overdue" : ""} ${initialId === task.id ? "record-highlight" : ""}`}
+      key={task.id}
+    >
+      <button
+        className="task-toggle"
+        type="button"
+        disabled={loaded.locked}
+        onClick={() => {
+          const res = toggleTaskRecordCompletion(task.id);
+          if (res.ok) {
+            setTasks(res.next);
+            setError("");
+          } else {
+            setError(res.error);
+          }
+        }}
+        aria-label={`${task.text}: ${isOccurrenceCompleted(task) ? "tamamlanmadı olarak işaretle" : "tamamlandı olarak işaretle"}`}
+        aria-pressed={isOccurrenceCompleted(task)}
+      >
+        {isOccurrenceCompleted(task) && <Icon name="check" size={13} />}
+      </button>
+      <div className="task-text">
+        <div className="task-open">
+          <span>{cleanTaskTitle(task.text)}</span>
+          <small className="task-meta">
+            {isOccurrenceCompleted(task) && (
+              <span style={{ color: "var(--app-accent, #38bdf8)", fontWeight: 600 }}>
+                {formatCompletedTime(task.lastCompletedAt) ? `✓ ${formatCompletedTime(task.lastCompletedAt)} · ` : "✓ Tamamlandı · "}
+              </span>
+            )}
+            {(() => {
+              const effectiveDate = task.recurrence ? scheduleDate(task) : task.dueDate;
+              return effectiveDate ? formatShortTaskDate(effectiveDate, todayStr) : "Tarihsiz";
+            })()}
+            {task.dueTime && ` · ${task.dueTime}`}
+            {task.recurrence && ` · ↻ ${recurrenceLabel(task.recurrence)}`}
+            {!isOccurrenceCompleted(task) && !task.recurrence && task.dueDate && task.dueDate < todayStr && " · Tarihi geçti"}
+            {task.snoozedUntil && " · Ertelendi"}
+          </small>
+        </div>
+      </div>
+      {task.reminder && (() => {
+        const reminderBadge = formatTaskReminderBadge(task);
+        return (
+          <span className="task-reminder-slot" title={reminderBadge ? `Hatırlatma: ${reminderBadge}` : "Hatırlatma açık"}>
+            {reminderBadge && <span className="task-reminder-label">{reminderBadge}</span>}
+            <span className="task-reminder-bell" aria-hidden="true">🔔</span>
+          </span>
+        );
+      })()}
+      <ActionMenu label={task.text + " işlemleri"}>
+        {Boolean(task.recurrence && !task.completed) && (
+          <button
+            type="button"
+            disabled={loaded.locked}
+            onClick={() => {
+              const res = finishTaskSeriesRecord(task.id);
+              if (res.ok) {
+                setTasks(res.next);
+                setError("");
+              } else {
+                setError(res.error);
+              }
+            }}
+          >
+            Tamamen bitir
+          </button>
+        )}
+        {isOccurrenceCompleted(task) && (
+          <button
+            type="button"
+            disabled={loaded.locked}
+            onClick={() => {
+              const res = toggleTaskRecordCompletion(task.id);
+              if (res.ok) {
+                setTasks(res.next);
+                setError("");
+              } else {
+                setError(res.error);
+              }
+            }}
+          >
+            Yeniden Aç
+          </button>
+        )}
+        <button
+          className="task-details-button"
+          type="button"
+          disabled={loaded.locked}
+          aria-label={task.text + " görevini düzenle"}
+          onClick={() => {
+            setEditor({ ...task });
+            setDeleteId(null);
+          }}
+        >
+          Düzenle
+        </button>
+        <button
+          className="task-delete"
+          type="button"
+          disabled={loaded.locked}
+          onClick={() => setDeleteId(task.id)}
+          aria-label={`${task.text} görevini sil`}
+        >
+          <Icon name="trash" size={16} /> Sil
+        </button>
+      </ActionMenu>
+    </div>
+  );
 
   return (
     <section className={"section tasks-section " + (fullPage ? "tasks-page" : "")} aria-labelledby="tasks-heading">
@@ -305,123 +425,34 @@ export function Tasks({
               </button>
             </div>
           )}
-          {feedItems.length ? (
-            feedItems.map(item => {
-              if (item.kind === "lesson") return renderLessonRow(item.lesson);
-              const task = item.task;
-              return (
-              <div
-                id={"task-" + task.id}
-                className={`task-item ${isOccurrenceCompleted(task) ? "completed" : ""} ${!isOccurrenceCompleted(task) && !task.recurrence && task.dueDate && task.dueDate < todayStr ? "overdue" : ""} ${initialId === task.id ? "record-highlight" : ""}`}
-                key={task.id}
-              >
-                <button
-                  className="task-toggle"
-                  type="button"
-                  disabled={loaded.locked}
-                  onClick={() => {
-                    const res = toggleTaskRecordCompletion(task.id);
-                    if (res.ok) {
-                      setTasks(res.next);
-                      setError("");
-                    } else {
-                      setError(res.error);
-                    }
-                  }}
-                  aria-label={`${task.text}: ${isOccurrenceCompleted(task) ? "tamamlanmadı olarak işaretle" : "tamamlandı olarak işaretle"}`}
-                  aria-pressed={isOccurrenceCompleted(task)}
-                >
-                  {isOccurrenceCompleted(task) && <Icon name="check" size={13} />}
-                </button>
-                <div className="task-text">
-                  <div className="task-open">
-                    <span>{cleanTaskTitle(task.text)}</span>
-                    <small className="task-meta">
-                      {isOccurrenceCompleted(task) && (
-                        <span style={{ color: "var(--app-accent, #38bdf8)", fontWeight: 600 }}>
-                          {formatCompletedTime(task.lastCompletedAt) ? `✓ ${formatCompletedTime(task.lastCompletedAt)} · ` : "✓ Tamamlandı · "}
-                        </span>
-                      )}
-                      {(() => {
-                        const effectiveDate = task.recurrence ? scheduleDate(task) : task.dueDate;
-                        return effectiveDate ? formatShortTaskDate(effectiveDate, todayStr) : "Tarihsiz";
-                      })()}
-                      {task.dueTime && ` · ${task.dueTime}`}
-                      {task.recurrence && ` · ↻ ${recurrenceLabel(task.recurrence)}`}
-                      {!isOccurrenceCompleted(task) && !task.recurrence && task.dueDate && task.dueDate < todayStr && " · Tarihi geçti"}
-                      {task.snoozedUntil && " · Ertelendi"}
-                    </small>
-                  </div>
-                </div>
-                {task.reminder && (() => {
-                  const reminderBadge = formatTaskReminderBadge(task);
-                  return (
-                    <span className="task-reminder-slot" title={reminderBadge ? `Hatırlatma: ${reminderBadge}` : "Hatırlatma açık"}>
-                      {reminderBadge && <span className="task-reminder-label">{reminderBadge}</span>}
-                      <span className="task-reminder-bell" aria-hidden="true">🔔</span>
-                    </span>
-                  );
-                })()}
-                <ActionMenu label={task.text + " işlemleri"}>
-                  {Boolean(task.recurrence && !task.completed) && (
-                    <button
-                      type="button"
-                      disabled={loaded.locked}
-                      onClick={() => {
-                        const res = finishTaskSeriesRecord(task.id);
-                        if (res.ok) {
-                          setTasks(res.next);
-                          setError("");
-                        } else {
-                          setError(res.error);
-                        }
-                      }}
-                    >
-                      Tamamen bitir
-                    </button>
-                  )}
-                  {isOccurrenceCompleted(task) && (
-                    <button
-                      type="button"
-                      disabled={loaded.locked}
-                      onClick={() => {
-                        const res = toggleTaskRecordCompletion(task.id);
-                        if (res.ok) {
-                          setTasks(res.next);
-                          setError("");
-                        } else {
-                          setError(res.error);
-                        }
-                      }}
-                    >
-                      Yeniden Aç
-                    </button>
-                  )}
-                  <button
-                    className="task-details-button"
-                    type="button"
-                    disabled={loaded.locked}
-                    aria-label={task.text + " görevini düzenle"}
-                    onClick={() => {
-                      setEditor({ ...task });
-                      setDeleteId(null);
-                    }}
-                  >
-                    Düzenle
-                  </button>
-                  <button
-                    className="task-delete"
-                    type="button"
-                    disabled={loaded.locked}
-                    onClick={() => setDeleteId(task.id)}
-                    aria-label={`${task.text} görevini sil`}
-                  >
-                    <Icon name="trash" size={16} /> Sil
-                  </button>
-                </ActionMenu>
-              </div>
-              );
-            })
+          {isLessonsTab ? (
+            shownLessons.length > 0 ? (
+              <LessonsGroupedList
+                lessons={shownLessons}
+                attendance={attendance}
+                today={todayStr}
+                renderLesson={renderLessonRow}
+              />
+            ) : (
+              <div className="empty-tasks">Bu filtrede ders yok.</div>
+            )
+          ) : isCompletedTab ? (
+            shown.length > 0 ? (
+              <CompletedTasksGroupedList
+                tasks={shown}
+                today={todayStr}
+                search={completedSearch}
+                onSearch={setCompletedSearch}
+                forceOpenId={typeof initialId === "string" ? initialId : undefined}
+                renderTask={renderTaskRow}
+              />
+            ) : (
+              <div className="empty-tasks">Bu filtrede görev yok.</div>
+            )
+          ) : feedItems.length ? (
+            feedItems.map(item =>
+              item.kind === "lesson" ? renderLessonRow(item.lesson) : renderTaskRow(item.task)
+            )
           ) : markedLessons.length === 0 ? (
             <div className="empty-tasks">
               {tasks.length

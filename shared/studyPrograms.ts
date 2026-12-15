@@ -32,6 +32,31 @@ export function studyBlocks(programs: StudyProgram[], anchor = new Date(), custo
   }
   return result.sort((a, b) => (a.date + a.time).localeCompare(b.date + b.time));
 }
+function shiftDateKey(key: string, deltaDays: number): string {
+  const ms = Date.parse(key + "T12:00:00Z");
+  if (!Number.isFinite(ms)) return key;
+  return new Date(ms + deltaDays * 86400000).toISOString().slice(0, 10);
+}
+/** Generates all study blocks for active programs from each program's startDate through endDate (capped at maxDays). */
+export function studyBlocksInRange(programs: StudyProgram[], throughDate: string, maxDays = 365): StudyBlock[] {
+  const safeMax = Math.max(1, Math.min(365, Math.floor(maxDays)));
+  const minFloor = shiftDateKey(throughDate, -(safeMax - 1));
+  const result: StudyBlock[] = [];
+  for (const p of programs) {
+    if (!p.active || p.startDate > throughDate) continue;
+    const rangeStart = p.startDate < minFloor ? minFloor : p.startDate;
+    const rangeEnd = p.endDate && p.endDate < throughDate ? p.endDate : throughDate;
+    if (rangeStart > rangeEnd) continue;
+    const dates: string[] = [];
+    for (let cursor = rangeStart; cursor <= rangeEnd && dates.length < safeMax; cursor = shiftDateKey(cursor, 1)) {
+      dates.push(cursor);
+    }
+    if (dates.length > 0) {
+      result.push(...studyBlocks([p], new Date(), dates));
+    }
+  }
+  return result.sort((a, b) => (a.date + a.time).localeCompare(b.date + b.time));
+}
 export function studyConflicts(programs: StudyProgram[], anchor = new Date()): string[] {
   const blocks = studyBlocks(programs, anchor), conflicts = new Set<string>();
   for (let i = 0; i < blocks.length; i++) for (let j = i + 1; j < blocks.length; j++) {

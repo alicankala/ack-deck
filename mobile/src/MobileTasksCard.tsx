@@ -16,10 +16,12 @@ import {
   buildTaskFeedItems,
   filterAndSortTaskItems,
   filterLessonsForTaskTab,
+  mergeLessonBlockLists,
   type SharedTaskFilter,
 } from "../../shared/taskFilters";
+import { CompletedTasksGroupedList, LessonsGroupedList } from "../../shared/TaskGroupedLists";
 import type { CloudRecord, Mutation, PhoneTask } from "../../shared/phone";
-import type { StudyBlock, StudyProgram } from "../../shared/studyPrograms";
+import { studyBlocksInRange, type StudyBlock, type StudyProgram } from "../../shared/studyPrograms";
 import type { AttendanceEntry } from "../../shared/studyAttendance";
 import { cleanTaskTitle, formatShortTaskDate, formatTaskReminderBadge } from "../../shared/taskReminders";
 import { Icon } from "./Icon";
@@ -68,6 +70,7 @@ export function MobileTasksCard({
   const [showExamModal, setShowExamModal] = useState(false);
   const [showProgramsModal, setShowProgramsModal] = useState(false);
   const [deleteId, setDeleteId] = useState<string | null>(null);
+  const [completedSearch, setCompletedSearch] = useState("");
   const studyPrograms: StudyProgram[] = records
     .filter(r => r.kind === "studyPrograms" && !r.deleted && r.data)
     .map(r => r.data as StudyProgram);
@@ -78,14 +81,18 @@ export function MobileTasksCard({
     today,
   );
 
+  const isLessonsTab = mobileTaskFilter === "lessons";
+  const isCompletedTab = mobileTaskFilter === "completed";
+  const lessonPool = isLessonsTab
+    ? mergeLessonBlockLists(studyBlocksInRange(studyPrograms, today), allWeekStudyBlocks)
+    : allWeekStudyBlocks;
   const shownCardLessons = filterLessonsForTaskTab(
     mobileTaskFilter,
     todayStudyBlocks,
-    allWeekStudyBlocks,
+    lessonPool,
     attendance,
     today,
   );
-  const isLessonsTab = mobileTaskFilter === "lessons";
   const pendingCardLessons = isLessonsTab ? shownCardLessons : shownCardLessons.filter(b => !attendance[b.id]?.status);
   const markedCardLessons = isLessonsTab ? [] : shownCardLessons.filter(b => Boolean(attendance[b.id]?.status));
   const feedItems = buildTaskFeedItems(sortedCardTaskItems, pendingCardLessons, mobileTaskFilter, today);
@@ -133,6 +140,71 @@ export function MobileTasksCard({
             <span className="study-toggle-x" aria-hidden="true">✕</span>
           </button>
         </div>
+      </article>
+    );
+  };
+
+  const renderMobileTaskRow = (row: CloudRecord) => {
+    const task = row.data as PhoneTask;
+    const isTaskDone = isOccurrenceCompleted(task);
+    const reminderBadge = formatTaskReminderBadge(task);
+    const effectiveDate = task.recurrence ? scheduleDate(task) : task.dueDate;
+    return (
+      <article className={`mobile-task-item ${isTaskDone ? "completed" : ""}`} key={row.id}>
+        <button
+          type="button"
+          className="mobile-task-toggle"
+          disabled={busy}
+          onClick={() => { if (!isTaskDone) hapticSuccess(); else hapticLight(); onCompleteTask(row); }}
+          aria-label={isTaskDone ? "Görevi yeniden aç" : "Tamamlandı olarak işaretle"}
+        >
+          {isTaskDone && <Icon name="check" size={12} />}
+        </button>
+        <div className="mobile-task-content">
+          <strong>{cleanTaskTitle(task.text)}</strong>
+          <div className="mobile-task-meta">
+            <small className="mobile-task-date">
+              {isTaskDone && (
+                <span style={{ color: "var(--app-accent)", fontWeight: 600 }}>
+                  {formatCompletedTime(task.lastCompletedAt) ? `✓ ${formatCompletedTime(task.lastCompletedAt)} · ` : "✓ Tamamlandı · "}
+                </span>
+              )}
+              {effectiveDate ? formatShortTaskDate(effectiveDate, today) : "Tarihsiz"}
+              {task.dueTime && ` · ${task.dueTime}`}
+              {task.recurrence && ` · ↻ ${recurrenceLabel(task.recurrence)}`}
+              {!isTaskDone && !task.recurrence && task.dueDate && task.dueDate < today && (
+                <span style={{ color: "var(--app-danger)", fontWeight: 600 }}> · Tarihi geçti</span>
+              )}
+              {task.snoozedUntil && " · Ertelendi"}
+            </small>
+            {task.reminder && (
+              <span className="mobile-task-reminder" title={reminderBadge ? `Hatırlatma: ${reminderBadge}` : "Hatırlatma açık"}>
+                {reminderBadge && <span>{reminderBadge}</span>}
+                <span className="mobile-task-bell" aria-hidden="true">🔔</span>
+              </span>
+            )}
+          </div>
+        </div>
+        <ActionMenu label={task.text + " işlemleri"}>
+          {Boolean(task.recurrence && !task.completed) && (
+            <button disabled={busy} onClick={() => { hapticSuccess(); onCompleteTask(row, true); }}>
+              Tamamen bitir
+            </button>
+          )}
+          {isTaskDone && (
+            <button disabled={busy} onClick={() => { if (!isTaskDone) hapticSuccess(); else hapticLight(); onCompleteTask(row); }}>Yeniden Aç</button>
+          )}
+          <button disabled={busy} onClick={() => onOpenTask(row)}>
+            Düzenle
+          </button>
+          <button
+            disabled={busy}
+            className="danger-action"
+            onClick={() => setDeleteId(row.id)}
+          >
+            Görevi sil
+          </button>
+        </ActionMenu>
       </article>
     );
   };
@@ -247,74 +319,26 @@ export function MobileTasksCard({
           <div className="mobile-tasks-empty">
             <p>{tasks.length === 0 ? "Henüz kayıtlı görev bulunmuyor." : "Bu filtrede görev veya ders bulunmuyor."}</p>
           </div>
+        ) : isLessonsTab ? (
+          <LessonsGroupedList
+            lessons={shownCardLessons}
+            attendance={attendance}
+            today={today}
+            renderLesson={renderMobileLessonRow}
+          />
+        ) : isCompletedTab ? (
+          <CompletedTasksGroupedList
+            tasks={sortedCardTaskItems}
+            today={today}
+            search={completedSearch}
+            onSearch={setCompletedSearch}
+            renderTask={(item) => renderMobileTaskRow(item.__row)}
+          />
         ) : (
           <>
-            {feedItems.map(item => {
-              if (item.kind === "lesson") return renderMobileLessonRow(item.lesson);
-              const row = item.task.__row;
-              const task = row.data as PhoneTask;
-              const isTaskDone = isOccurrenceCompleted(task);
-              const reminderBadge = formatTaskReminderBadge(task);
-              const effectiveDate = task.recurrence ? scheduleDate(task) : task.dueDate;
-              return (
-                <article className={`mobile-task-item ${isTaskDone ? "completed" : ""}`} key={row.id}>
-                  <button
-                    type="button"
-                    className="mobile-task-toggle"
-                    disabled={busy}
-                    onClick={() => { if (!isTaskDone) hapticSuccess(); else hapticLight(); onCompleteTask(row); }}
-                    aria-label={isTaskDone ? "Görevi yeniden aç" : "Tamamlandı olarak işaretle"}
-                  >
-                    {isTaskDone && <Icon name="check" size={12} />}
-                  </button>
-                  <div className="mobile-task-content">
-                    <strong>{cleanTaskTitle(task.text)}</strong>
-                    <div className="mobile-task-meta">
-                      <small className="mobile-task-date">
-                        {isTaskDone && (
-                          <span style={{ color: "var(--app-accent)", fontWeight: 600 }}>
-                            {formatCompletedTime(task.lastCompletedAt) ? `✓ ${formatCompletedTime(task.lastCompletedAt)} · ` : "✓ Tamamlandı · "}
-                          </span>
-                        )}
-                        {effectiveDate ? formatShortTaskDate(effectiveDate, today) : "Tarihsiz"}
-                        {task.dueTime && ` · ${task.dueTime}`}
-                        {task.recurrence && ` · ↻ ${recurrenceLabel(task.recurrence)}`}
-                        {!isTaskDone && !task.recurrence && task.dueDate && task.dueDate < today && (
-                          <span style={{ color: "var(--app-danger)", fontWeight: 600 }}> · Tarihi geçti</span>
-                        )}
-                        {task.snoozedUntil && " · Ertelendi"}
-                      </small>
-                      {task.reminder && (
-                        <span className="mobile-task-reminder" title={reminderBadge ? `Hatırlatma: ${reminderBadge}` : "Hatırlatma açık"}>
-                          {reminderBadge && <span>{reminderBadge}</span>}
-                          <span className="mobile-task-bell" aria-hidden="true">🔔</span>
-                        </span>
-                      )}
-                    </div>
-                  </div>
-                  <ActionMenu label={task.text + " işlemleri"}>
-                    {Boolean(task.recurrence && !task.completed) && (
-                      <button disabled={busy} onClick={() => { hapticSuccess(); onCompleteTask(row, true); }}>
-                        Tamamen bitir
-                      </button>
-                    )}
-                    {isTaskDone && (
-                      <button disabled={busy} onClick={() => { if (!isTaskDone) hapticSuccess(); else hapticLight(); onCompleteTask(row); }}>Yeniden Aç</button>
-                    )}
-                    <button disabled={busy} onClick={() => onOpenTask(row)}>
-                      Düzenle
-                    </button>
-                    <button
-                      disabled={busy}
-                      className="danger-action"
-                      onClick={() => setDeleteId(row.id)}
-                    >
-                      Görevi sil
-                    </button>
-                  </ActionMenu>
-                </article>
-              );
-            })}
+            {feedItems.map(item =>
+              item.kind === "lesson" ? renderMobileLessonRow(item.lesson) : renderMobileTaskRow(item.task.__row)
+            )}
             {markedCardLessons.map(renderMobileLessonRow)}
           </>
         )}

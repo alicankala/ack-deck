@@ -40,6 +40,15 @@ function recordLocalDelete(id: string): void {
   } catch {}
 }
 
+export function clearLocalAiThreadDelete(id: string): void {
+  try {
+    const map = readDeletedMap();
+    if (!(id in map)) return;
+    delete map[id];
+    window.localStorage.setItem(DELETED_MAP_KEY, JSON.stringify(map));
+  } catch {}
+}
+
 export function desktopToSharedThread(conv: Conversation): SharedAiThread | null {
   const messages: SharedAiMessage[] = conv.messages.map((m) => ({
     role: m.role,

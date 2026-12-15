@@ -262,7 +262,7 @@ export function Projects({ projects, onChange, fullPage = false, initialId, init
           open={Boolean(pendingProject)}
           title="Projeyi sil"
           itemName={pendingProject?.name}
-          description="ACKDeck listesinden kaldırılacak. Bilgisayarındaki klasör ve dosyalar silinmez."
+          description="ACKDeck listesinden kaldırılacak. Bilgisayarındaki klasör ve dosyalar silinmez. İstediğinde Son Silinenler'den geri alabilirsin."
           onConfirm={() => {
             if (pendingProject) remove(pendingProject.id);
           }}

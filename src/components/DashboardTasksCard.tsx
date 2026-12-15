@@ -12,7 +12,9 @@ import {
   recurrenceLabel,
   scheduleDate,
 } from "../../shared/recurrence";
-import type { StudyBlock } from "../../shared/studyPrograms";
+import { studyBlocksInRange, type StudyBlock } from "../../shared/studyPrograms";
+import { mergeLessonBlockLists } from "../../shared/taskFilters";
+import { CompletedTasksGroupedList, LessonsGroupedList } from "../../shared/TaskGroupedLists";
 import type { AttendanceEntry } from "../../shared/studyAttendance";
 import { loadStudyPrograms, saveStudyPrograms } from "../studyProgramStore";
 import { loadStudyReminders, saveStudyReminder } from "../studyReminderStore";
@@ -76,6 +78,7 @@ export function DashboardTasksCard({
   const [showExamModal, setShowExamModal] = useState(false);
   const [showProgramsModal, setShowProgramsModal] = useState(false);
   const [studyData, setStudyData] = useState(loadStudyPrograms);
+  const [completedSearch, setCompletedSearch] = useState("");
   const createMenuRef = useRef<HTMLDivElement>(null);
 
   useEffect(() => {
@@ -110,8 +113,12 @@ export function DashboardTasksCard({
 
   const tasks = tasksLoad.entries;
   const sortedTasks = filterAndSortTasks(tasks, taskFilter, todayDateStr);
-  const shownLessons = filterLessonsForTaskTab(taskFilter, todayStudyBlocks, allBlocks, attendance, todayDateStr);
   const isLessonsTab = taskFilter === "lessons";
+  const isCompletedTab = taskFilter === "completed";
+  const lessonPool = isLessonsTab
+    ? mergeLessonBlockLists(studyBlocksInRange(studyData.entries, todayDateStr), allBlocks)
+    : allBlocks;
+  const shownLessons = filterLessonsForTaskTab(taskFilter, todayStudyBlocks, lessonPool, attendance, todayDateStr);
   const pendingLessons = isLessonsTab ? shownLessons : shownLessons.filter(b => !attendance[b.id]?.status);
   const markedLessons = isLessonsTab ? [] : shownLessons.filter(b => Boolean(attendance[b.id]?.status));
   const feedItems = buildTaskFeed(sortedTasks, pendingLessons, taskFilter, todayDateStr);
@@ -173,6 +180,97 @@ export function DashboardTasksCard({
             <span className="study-toggle-x" aria-hidden="true">✕</span>
           </button>
         </div>
+      </article>
+    );
+  };
+
+  const renderTaskRow = (task: Task) => {
+    const isTaskDone = isOccurrenceCompleted(task);
+    const isOverdue = !isTaskDone && !task.recurrence && !!task.dueDate && task.dueDate < todayDateStr;
+    const reminderBadge = formatTaskReminderBadge(task);
+    const effectiveDate = task.recurrence ? scheduleDate(task) : task.dueDate;
+    return (
+      <article
+        id={"task-" + task.id}
+        className={`dashboard-tasks-item ${isTaskDone ? "completed" : ""} ${isOverdue ? "overdue" : ""} ${initialId === task.id ? "record-highlight" : ""}`}
+        key={task.id}
+      >
+        <button
+          type="button"
+          className="task-toggle"
+          disabled={tasksLoad.locked}
+          onClick={() => handleToggleTask(task.id)}
+          aria-label={`${task.text}: ${isTaskDone ? "tamamlanmadı olarak işaretle" : "tamamlandı olarak işaretle"}`}
+          aria-pressed={isTaskDone}
+        >
+          {isTaskDone && <Icon name="check" size={12} />}
+        </button>
+
+        <div className="dashboard-tasks-main">
+          <div className="dashboard-tasks-content">
+            <strong>{cleanTaskTitle(task.text)}</strong>
+            <small>
+              {isTaskDone && (
+                <span className="dashboard-task-done-inline">
+                  {formatCompletedTime(task.lastCompletedAt)
+                    ? `✓ ${formatCompletedTime(task.lastCompletedAt)} · `
+                    : "✓ Tamamlandı · "}
+                </span>
+              )}
+              {effectiveDate ? formatShortTaskDate(effectiveDate, todayDateStr) : "Tarihsiz"}
+              {task.dueTime && ` · ${task.dueTime}`}
+              {task.recurrence && ` · ↻ ${recurrenceLabel(task.recurrence)}`}
+              {isOverdue && <span className="dashboard-task-overdue-inline"> · Tarihi geçti</span>}
+              {task.snoozedUntil && " · Ertelendi"}
+            </small>
+          </div>
+        </div>
+
+        {task.reminder && (
+          <span className="task-reminder-slot" title={reminderBadge ? `Hatırlatma: ${reminderBadge}` : "Hatırlatma açık"}>
+            {reminderBadge && <span className="task-reminder-label">{reminderBadge}</span>}
+            <span className="task-reminder-bell" aria-hidden="true">🔔</span>
+          </span>
+        )}
+
+        <ActionMenu label={task.text + " işlemleri"}>
+          {Boolean(task.recurrence && !task.completed) && (
+            <button
+              type="button"
+              disabled={tasksLoad.locked}
+              onClick={() => handleFinishSeries(task.id)}
+            >
+              Tamamen bitir
+            </button>
+          )}
+          {isTaskDone && (
+            <button
+              type="button"
+              disabled={tasksLoad.locked}
+              onClick={() => handleToggleTask(task.id)}
+            >
+              Yeniden Aç
+            </button>
+          )}
+          <button
+            type="button"
+            disabled={tasksLoad.locked}
+            onClick={() => {
+              setEditor({ ...task });
+              setDeleteId(null);
+            }}
+          >
+            Düzenle
+          </button>
+          <button
+            type="button"
+            disabled={tasksLoad.locked}
+            className="danger-action"
+            onClick={() => setDeleteId(task.id)}
+          >
+            Görevi sil
+          </button>
+        </ActionMenu>
       </article>
     );
   };
@@ -368,100 +466,27 @@ export function DashboardTasksCard({
                 : "Bu filtrede görev veya ders bulunmuyor."}
             </p>
           </div>
+        ) : isLessonsTab ? (
+          <LessonsGroupedList
+            lessons={shownLessons}
+            attendance={attendance}
+            today={todayDateStr}
+            renderLesson={renderLessonRow}
+          />
+        ) : isCompletedTab ? (
+          <CompletedTasksGroupedList
+            tasks={sortedTasks}
+            today={todayDateStr}
+            search={completedSearch}
+            onSearch={setCompletedSearch}
+            forceOpenId={initialId}
+            renderTask={renderTaskRow}
+          />
         ) : (
           <>
-            {feedItems.map(item => {
-              if (item.kind === "lesson") return renderLessonRow(item.lesson);
-              const task = item.task;
-              const isTaskDone = isOccurrenceCompleted(task);
-              const isOverdue = !isTaskDone && !task.recurrence && !!task.dueDate && task.dueDate < todayDateStr;
-              const reminderBadge = formatTaskReminderBadge(task);
-              const effectiveDate = task.recurrence ? scheduleDate(task) : task.dueDate;
-              return (
-                <article
-                  id={"task-" + task.id}
-                  className={`dashboard-tasks-item ${isTaskDone ? "completed" : ""} ${isOverdue ? "overdue" : ""} ${initialId === task.id ? "record-highlight" : ""}`}
-                  key={task.id}
-                >
-                  <button
-                    type="button"
-                    className="task-toggle"
-                    disabled={tasksLoad.locked}
-                    onClick={() => handleToggleTask(task.id)}
-                    aria-label={`${task.text}: ${isTaskDone ? "tamamlanmadı olarak işaretle" : "tamamlandı olarak işaretle"}`}
-                    aria-pressed={isTaskDone}
-                  >
-                    {isTaskDone && <Icon name="check" size={12} />}
-                  </button>
-
-                  <div className="dashboard-tasks-main">
-                    <div className="dashboard-tasks-content">
-                      <strong>{cleanTaskTitle(task.text)}</strong>
-                      <small>
-                        {isTaskDone && (
-                          <span className="dashboard-task-done-inline">
-                            {formatCompletedTime(task.lastCompletedAt)
-                              ? `✓ ${formatCompletedTime(task.lastCompletedAt)} · `
-                              : "✓ Tamamlandı · "}
-                          </span>
-                        )}
-                        {effectiveDate ? formatShortTaskDate(effectiveDate, todayDateStr) : "Tarihsiz"}
-                        {task.dueTime && ` · ${task.dueTime}`}
-                        {task.recurrence && ` · ↻ ${recurrenceLabel(task.recurrence)}`}
-                        {isOverdue && <span className="dashboard-task-overdue-inline"> · Tarihi geçti</span>}
-                        {task.snoozedUntil && " · Ertelendi"}
-                      </small>
-                    </div>
-                  </div>
-
-                  {task.reminder && (
-                    <span className="task-reminder-slot" title={reminderBadge ? `Hatırlatma: ${reminderBadge}` : "Hatırlatma açık"}>
-                      {reminderBadge && <span className="task-reminder-label">{reminderBadge}</span>}
-                      <span className="task-reminder-bell" aria-hidden="true">🔔</span>
-                    </span>
-                  )}
-
-                  <ActionMenu label={task.text + " işlemleri"}>
-                    {Boolean(task.recurrence && !task.completed) && (
-                      <button
-                        type="button"
-                        disabled={tasksLoad.locked}
-                        onClick={() => handleFinishSeries(task.id)}
-                      >
-                        Tamamen bitir
-                      </button>
-                    )}
-                    {isTaskDone && (
-                      <button
-                        type="button"
-                        disabled={tasksLoad.locked}
-                        onClick={() => handleToggleTask(task.id)}
-                      >
-                        Yeniden Aç
-                      </button>
-                    )}
-                    <button
-                      type="button"
-                      disabled={tasksLoad.locked}
-                      onClick={() => {
-                        setEditor({ ...task });
-                        setDeleteId(null);
-                      }}
-                    >
-                      Düzenle
-                    </button>
-                    <button
-                      type="button"
-                      disabled={tasksLoad.locked}
-                      className="danger-action"
-                      onClick={() => setDeleteId(task.id)}
-                    >
-                      Görevi sil
-                    </button>
-                  </ActionMenu>
-                </article>
-              );
-            })}
+            {feedItems.map(item =>
+              item.kind === "lesson" ? renderLessonRow(item.lesson) : renderTaskRow(item.task)
+            )}
             {markedLessons.map(renderLessonRow)}
           </>
         )}

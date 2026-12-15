@@ -18,7 +18,7 @@ export type MobileInboxItem = {
   handled: number;
 };
 
-export type SendTabId = "deck" | "send" | "ai";
+export type SendTabId = "send" | "deck" | "ai";
 
 interface MobileSendViewProps {
   sendTab: SendTabId;
@@ -126,17 +126,17 @@ export function MobileSendView({
       <div className="mobile-segmented-bar plan-toggle-bar">
         <button
           type="button"
-          className={`segment-btn ${sendTab === "deck" ? "is-active" : ""}`}
-          onClick={() => setSendTab("deck")}
-        >
-          Deck
-        </button>
-        <button
-          type="button"
           className={`segment-btn ${sendTab === "send" ? "is-active" : ""}`}
           onClick={() => setSendTab("send")}
         >
           Gönder
+        </button>
+        <button
+          type="button"
+          className={`segment-btn ${sendTab === "deck" ? "is-active" : ""}`}
+          onClick={() => setSendTab("deck")}
+        >
+          Deck
         </button>
         <button
           type="button"

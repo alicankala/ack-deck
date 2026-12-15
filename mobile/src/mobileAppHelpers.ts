@@ -12,7 +12,7 @@ import {
   type StudyAttendanceDay,
   type AttendanceEntry,
 } from "../../shared/studyAttendance";
-import { loadMedia } from "../../src/mediaStore";
+import { readLegacyLocalMedia } from "../../shared/media";
 import { loadPrayerConfig, lookupTurkeyCity } from "../../shared/prayerTimes";
 import { fetchMobileWeather, loadWeatherCache, type WeatherData } from "../../shared/weather";
 import type { CloudRecord, Mutation, PhoneTask } from "../../shared/phone";
@@ -41,7 +41,7 @@ export async function migrateLegacyMobileStorage(initial: MobileState): Promise<
     let dirty = false;
     const markMigrated: string[] = [];
     if (localStorage.getItem("ack-deck.media-migrated.v1") !== "1") {
-      const legacyMedia = loadMedia().entries;
+      const legacyMedia = readLegacyLocalMedia();
       for (const item of legacyMedia) {
         if (!state.records.some(r => r.kind === "mediaItems" && r.id === item.id)) {
           state = enqueue(state, {

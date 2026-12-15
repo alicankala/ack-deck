@@ -1,7 +1,7 @@
-import type { MediaItem } from "../shared/media";
-import { validMediaItem } from "../shared/media";
+import { captureDeleted } from "./trashStore";
+import { MEDIA_STORAGE_KEY, validMediaItem, type MediaItem } from "../shared/media";
 
-export const MEDIA_STORAGE_KEY = "ack-deck.media-entries.v1";
+export { MEDIA_STORAGE_KEY };
 
 export type LoadedMedia = {
   entries: MediaItem[];
@@ -58,6 +58,7 @@ export function saveMedia(
     return false;
   }
   try {
+    if (!captureDeleted("mediaItems", loaded.entries, items)) return false;
     window.localStorage.setItem(MEDIA_STORAGE_KEY, JSON.stringify([...items, ...loaded.preserved]));
     window.dispatchEvent(typeof CustomEvent !== "undefined" ? new CustomEvent("ack-media-changed", { detail: items }) : new Event("ack-media-changed"));
     window.dispatchEvent(new Event("ack-data-changed"));

@@ -1,3 +1,4 @@
+import { captureDeleted } from "./trashStore";
 import { validStudyProgram, type StudyProgram } from "../shared/studyPrograms";
 export const STUDY_PROGRAM_KEY = "ack-deck.study-programs.v1";
 export function loadStudyPrograms(): { entries: StudyProgram[]; preserved: unknown[]; locked: boolean; warning: string | null } {
@@ -13,5 +14,5 @@ export function loadStudyPrograms(): { entries: StudyProgram[]; preserved: unkno
 }
 export function saveStudyPrograms(entries: StudyProgram[], loaded = loadStudyPrograms()): boolean {
   if (loaded.locked || entries.length > 100 || !entries.every(validStudyProgram) || new Set(entries.map(p => p.id)).size !== entries.length) return false;
-  try { window.localStorage.setItem(STUDY_PROGRAM_KEY, JSON.stringify([...entries, ...loaded.preserved])); window.dispatchEvent(new Event("ack-data-changed")); return true; } catch { return false; }
+  try { if (!captureDeleted("studyPrograms", loaded.entries, entries)) return false; window.localStorage.setItem(STUDY_PROGRAM_KEY, JSON.stringify([...entries, ...loaded.preserved])); window.dispatchEvent(new Event("ack-data-changed")); return true; } catch { return false; }
 }

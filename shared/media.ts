@@ -340,3 +340,42 @@ export function recordMediaRewatch(item: MediaItem, now: Date = new Date()): Med
     updatedAt: now.getTime(),
   };
 }
+
+export const MEDIA_STORAGE_KEY = "ack-deck.media-entries.v1";
+
+export function readLegacyLocalMedia(): MediaItem[] {
+  try {
+    const raw = typeof window !== "undefined" ? window.localStorage.getItem(MEDIA_STORAGE_KEY) : null;
+    if (raw === null) return [];
+    const parsed: unknown = JSON.parse(raw);
+    if (!Array.isArray(parsed)) return [];
+    const entries: MediaItem[] = [];
+    const ids = new Set<string>();
+    const now = Date.now();
+    for (const rawRow of parsed) {
+      const candidate =
+        rawRow && typeof rawRow === "object" && !Array.isArray(rawRow)
+          ? {
+              ...(rawRow as Record<string, unknown>),
+              createdAt:
+                typeof (rawRow as Record<string, unknown>).createdAt === "number" &&
+                Number.isSafeInteger((rawRow as Record<string, unknown>).createdAt)
+                  ? (rawRow as Record<string, unknown>).createdAt
+                  : now,
+              updatedAt:
+                typeof (rawRow as Record<string, unknown>).updatedAt === "number" &&
+                Number.isSafeInteger((rawRow as Record<string, unknown>).updatedAt)
+                  ? (rawRow as Record<string, unknown>).updatedAt
+                  : now,
+            }
+          : rawRow;
+      if (validMediaItem(candidate) && !ids.has(candidate.id)) {
+        entries.push(candidate);
+        ids.add(candidate.id);
+      }
+    }
+    return entries;
+  } catch {
+    return [];
+  }
+}

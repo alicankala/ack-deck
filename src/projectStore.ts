@@ -1,3 +1,4 @@
+import { captureDeleted } from "./trashStore";
 import { recordChanges } from "./activityStore";
 import { validReference } from "../shared/productivity";
 export type Project = { id: string; name: string; description: string; folderPath: string; nextStep?: string; workspaceId?: string | null; inboxIds?: string[]; shortcutIds?: string[]; fileIds?: string[] };
@@ -26,6 +27,7 @@ export function loadProjects(): Project[] { return loadProjectSnapshot().entries
 export function saveProjects(projects: Project[], loaded: ProjectLoad = loadProjectSnapshot()): boolean {
   if (loaded.locked || !projects.every(isProject) || new Set(projects.map(p => p.id)).size !== projects.length) return false;
   try {
+    if (!captureDeleted("projects", loaded.entries, projects)) return false;
     window.localStorage.setItem(STORAGE_KEY, JSON.stringify([...projects, ...loaded.preserved]));
     recordChanges("projects", loaded.entries, projects);
     if (typeof Event !== "undefined") window.dispatchEvent?.(new Event("ack-data-changed"));
