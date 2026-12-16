@@ -1,7 +1,7 @@
 import { useState, type FormEvent } from "react";
 import type { WeatherData } from "../../shared/weather";
 import type { CloudRecord, Mutation } from "../../shared/phone";
-import type { MobileState } from "./store";
+import { upsertRecord, type MobileState } from "./store";
 import { enablePush } from "./push";
 import { Icon } from "./Icon";
 
@@ -281,12 +281,7 @@ export function MobileConflictCards(props: {
                   ...state,
                   conflicts: state.conflicts.filter((_, i) => i !== index),
                   records: conflict.server
-                    ? [
-                        ...state.records.filter(
-                          r => r.id !== conflict.server!.id || r.kind !== conflict.server!.kind
-                        ),
-                        conflict.server,
-                      ]
+                    ? upsertRecord(state.records, conflict.server)
                     : state.records,
                 }).catch(e => onError(e.message));
               }}

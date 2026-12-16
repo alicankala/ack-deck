@@ -1,4 +1,5 @@
 import { useState } from "react";
+import { applyNoteOrderToList } from "../../shared/noteOrder";
 import type { CloudRecord, PhoneNote } from "../../shared/phone";
 import { Icon } from "./Icon";
 
@@ -12,13 +13,7 @@ export function NotesList({ records, onOpen, onNew, syncLabel, noteOrder, onReor
 }) {
   const [query, setQuery] = useState("");
   const rawNotes = records.filter(row => row.kind === "notes" && !row.deleted && row.data);
-  const notes = noteOrder ? [...rawNotes].sort((a, b) => {
-    const ai = noteOrder.indexOf(a.id), bi = noteOrder.indexOf(b.id);
-    if (ai >= 0 && bi >= 0) return ai - bi;
-    if (ai >= 0) return -1;
-    if (bi >= 0) return 1;
-    return 0;
-  }) : rawNotes;
+  const notes = applyNoteOrderToList(rawNotes, noteOrder);
   const visible = notes.filter(row => { const note = row.data as PhoneNote; return (note.title + " " + note.content).toLocaleLowerCase("tr-TR").includes(query.trim().toLocaleLowerCase("tr-TR")); });
   return <section className="phone-notebook" aria-label="Not defteri">
     

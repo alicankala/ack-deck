@@ -1,7 +1,9 @@
 import { listenForSyncEvents } from "./mobileSyncEvents";
 import { useEffect, useRef, useState, type FormEvent } from "react";
+import type { NoteOrderState } from "../../shared/noteOrder";
 import { loadPrayerConfig, savePrayerConfig, shouldApplyRemotePrayerConfig, type PrayerTimesConfig } from "../../shared/prayerTimes";
 import { migrateLegacyMobileStorage } from "./mobileAppHelpers";
+import { reconcileMobileNoteOrder } from "./noteOrderSync";
 import { runMobilePostSyncRefresh } from "./mobileRefresh";
 import type { MobileInboxItem } from "./MobileSendView";
 import { buildDevPreviewState, isDevPreviewEnabled } from "./devPreview";
@@ -125,6 +127,7 @@ export function useMobileSync({ stopRecordingRef, isLocked, setIsLocked }: UseMo
           notifications: boolean;
           prayerConfig?: PrayerTimesConfig;
           studyReminders?: { id: string; leadMinutes: number | null }[];
+          noteOrder?: NoteOrderState | null;
         }>(next, "status"),
         api<{ items: MobileInboxItem[] }>(next, "inbox"),
       ]);
@@ -135,6 +138,11 @@ export function useMobileSync({ stopRecordingRef, isLocked, setIsLocked }: UseMo
       if (status.prayerConfig && shouldApplyRemotePrayerConfig(loadPrayerConfig(), status.prayerConfig)) {
         savePrayerConfig(status.prayerConfig);
         window.dispatchEvent(new Event("ack-weather-city-changed"));
+      }
+      const syncedState = await reconcileMobileNoteOrder(next, status.noteOrder);
+      if (syncedState !== next) {
+        ref.current = syncedState;
+        setState(syncedState);
       }
       if (Array.isArray(status.studyReminders)) {
         if (studyRemindersVersionRef.current !== reminderVersionAtStart) {

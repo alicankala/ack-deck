@@ -194,7 +194,6 @@ export function MobileMediaCards({
               )}
             </div>
           )}
-          {!nested && item.type === "movie" && <SeriesAction group={[item]} title={item.title} items={items} onOpen={setSeriesSeed} />}
           {item.status === "in_progress" && !item.droppedAt && item.type === "series" && (
             <div className="collection-actions collection-quick" onClick={e => e.stopPropagation()}>
               <button type="button" className="collection-action" onClick={() => onQuickStep?.(item)}>+1 Bölüm</button>
@@ -393,6 +392,19 @@ export function MobileMediaCards({
               >
                 🔁 Tekrar Başla
               </button>
+            )}
+            {menuItem.type === "movie" && (
+              <SeriesAction
+                group={[menuItem]}
+                title={menuItem.title}
+                items={items}
+                variant="menu"
+                className="mobile-media-sheet-btn"
+                onOpen={(seed) => {
+                  setMenuItem(null);
+                  setSeriesSeed(seed);
+                }}
+              />
             )}
             <button
               type="button"

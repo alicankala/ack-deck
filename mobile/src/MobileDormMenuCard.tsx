@@ -61,7 +61,15 @@ export function MobileDormMenuCard() {
       const records = await fetchDormMenu(force);
       const current = findMenuForDate(records, currentKey);
       setMenu(current);
-      if (!current) setError("Bugünün menüsü henüz girilmedi.");
+      if (!current) {
+        setError("Bugünün menüsü henüz girilmedi.");
+      } else if (force && current.dinnerDishes.length > 0) {
+        const resolved = resolveMealCalories(current.date, current.dinnerDishes);
+        if (resolved?.source !== "ai") {
+          const next = await fetchDormCaloriesForMenu(current.date, current.dinnerDishes);
+          if (next) setCalories(next);
+        }
+      }
     } catch {
       setError("Menü alınamadı.");
     } finally {

@@ -28,6 +28,7 @@ import { loadSubscriptions, saveSubscriptions } from "./subscriptionStore";
 import { type Subscription } from "../shared/subscriptions";
 import { loadTasks, saveTasks, taskDueAt, localDateKey, type Task } from "./taskStore";
 import { loadNotes, saveNotes } from "./notesStore";
+import { applyRemoteNoteOrder, loadNoteOrder } from "./noteOrderStore";
 import { loadWorkspaces } from "./workHubStore";
 import { phoneRequest } from "./phoneClient";
 import { validCloudRecord, validMutation, validNote, validTask, type CloudRecord, type Kind, type Mutation, type PhoneTask, type PhoneNote } from "../shared/phone";
@@ -244,8 +245,10 @@ async function sync(request:typeof phoneRequest):Promise<SyncState> {
   guard();const spaces=loadWorkspaces();
   if(!spaces.locked){const workspaces=spaces.entries.map(({id,name,icon,description})=>({id,name,icon,description:/[A-Za-z]:[\\/]/.test(description)?"":description}));const signature=JSON.stringify(workspaces);if(signature!==state.workspaceFingerprint){await request("workspaces",{workspaces:scrubSync(workspaces)});guard();state.workspaceFingerprint=signature;save(state);}}
   const studyRem=loadStudyReminders();
-  const hb = await request("heartbeat", { prayerConfig: loadPrayerConfig(), ...(!studyRem.locked ? { studyReminders: studyRem.entries } : {}) }) as { prayerConfig?: unknown } | undefined;
+  const noteOrder=loadNoteOrder();
+  const hb = await request("heartbeat", { prayerConfig: loadPrayerConfig(), ...(!studyRem.locked ? { studyReminders: studyRem.entries } : {}), ...(noteOrder ? { noteOrder } : {}) }) as { prayerConfig?: unknown; noteOrder?: unknown } | undefined;
   if (hb?.prayerConfig) applyRemotePrayerConfig(hb.prayerConfig);
+  if (hb?.noteOrder) applyRemoteNoteOrder(hb.noteOrder);
   guard();state.lastSync=Date.now();save(state);window.dispatchEvent(new Event("ack-phone-sync-status"));
   if (skippedInvalid.length > 0) {
     const sample = skippedInvalid.slice(0, 3).map(describeSkippedMutation).join(", ");

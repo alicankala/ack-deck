@@ -107,6 +107,8 @@ function createSyncMockDb() {
         state.desktopState.study_reminders = binds[0];
       } else if (sql.includes("UPDATE desktop_state SET prayer_config=?")) {
         state.desktopState.prayer_config = binds[0];
+      } else if (sql.includes("UPDATE desktop_state SET note_order=?")) {
+        state.desktopState.note_order = binds[0];
       }
       return { success: true };
     },
@@ -486,4 +488,69 @@ test("mobileAi: merges consecutive same-role turns, redacts API key, and rejects
   assert.equal(Array.isArray(actionBodies[0].tools), true);
   assert.equal("tools" in actionBodies[1], false);
   assert.equal(actionRes.reply, "Ödev görevini eklemek için onay gerekir.");
+});
+
+test("syncRoutes: /api/note-order, /api/heartbeat, and /api/status sync noteOrder by updatedAt without clobbering newer order", async () => {
+  const { handleSyncRoutes } = await loadCloudModule("src/routes/syncRoutes.ts");
+  const { state, DB } = createSyncMockDb();
+  const now = 1_700_000_000_000;
+  const env = { DB, MEDIA: createMemoryKv(), OWNER_SECRET: "secret-" + "x".repeat(40) };
+  const phoneActor = { owner: false, id: "phone-1" };
+  const ownerActor = { owner: true, id: "owner" };
+
+  // 1. Mobile pushes a new noteOrder via /api/note-order
+  const mobileOrder = { ids: ["n2", "n1", "n3"], updatedAt: now + 10_000 };
+  const reqMobile = new Request("https://ack.example/api/note-order", {
+    method: "POST",
+    headers: { "Content-Type": "application/json" },
+    body: JSON.stringify({ noteOrder: mobileOrder }),
+  });
+  const resMobile = await handleSyncRoutes({ request: reqMobile, url: new URL(reqMobile.url), path: "/api/note-order", now, env }, phoneActor);
+  assert.equal(resMobile.status, 200);
+  const bodyMobile = await resMobile.json();
+  assert.deepEqual(bodyMobile.noteOrder, mobileOrder);
+
+  // 2. /api/status returns the synced noteOrder
+  const reqStatus = new Request("https://ack.example/api/status", { method: "GET" });
+  const resStatus = await handleSyncRoutes({ request: reqStatus, url: new URL(reqStatus.url), path: "/api/status", now, env }, phoneActor);
+  assert.equal(resStatus.status, 200);
+  const bodyStatus = await resStatus.json();
+  assert.deepEqual(bodyStatus.noteOrder, mobileOrder);
+
+  // 3. Older desktop heartbeat noteOrder must NOT overwrite newer mobile order and returns mobile's newer order
+  const olderDesktopOrder = { ids: ["n1", "n2", "n3"], updatedAt: now + 1_000 };
+  const reqHbOld = new Request("https://ack.example/api/heartbeat", {
+    method: "POST",
+    headers: { "Content-Type": "application/json" },
+    body: JSON.stringify({ noteOrder: olderDesktopOrder }),
+  });
+  const resHbOld = await handleSyncRoutes({ request: reqHbOld, url: new URL(reqHbOld.url), path: "/api/heartbeat", now, env }, ownerActor);
+  assert.equal(resHbOld.status, 200);
+  const bodyHbOld = await resHbOld.json();
+  assert.deepEqual(bodyHbOld.noteOrder, mobileOrder);
+  assert.deepEqual(JSON.parse(state.desktopState.note_order), mobileOrder);
+
+  // 4. Newer desktop heartbeat noteOrder updates cloud
+  const newerDesktopOrder = { ids: ["n3", "n2", "n1"], updatedAt: now + 20_000 };
+  const reqHbNew = new Request("https://ack.example/api/heartbeat", {
+    method: "POST",
+    headers: { "Content-Type": "application/json" },
+    body: JSON.stringify({ noteOrder: newerDesktopOrder }),
+  });
+  const resHbNew = await handleSyncRoutes({ request: reqHbNew, url: new URL(reqHbNew.url), path: "/api/heartbeat", now, env }, ownerActor);
+  assert.equal(resHbNew.status, 200);
+  const bodyHbNew = await resHbNew.json();
+  assert.deepEqual(bodyHbNew.noteOrder, newerDesktopOrder);
+  assert.deepEqual(JSON.parse(state.desktopState.note_order), newerDesktopOrder);
+
+  // 5. Invalid noteOrder (duplicate IDs) is rejected with 400
+  const reqBad = new Request("https://ack.example/api/note-order", {
+    method: "POST",
+    headers: { "Content-Type": "application/json" },
+    body: JSON.stringify({ noteOrder: { ids: ["n1", "n1"], updatedAt: now + 30_000 } }),
+  });
+  await assert.rejects(
+    () => handleSyncRoutes({ request: reqBad, url: new URL(reqBad.url), path: "/api/note-order", now, env }, phoneActor),
+    (err) => err?.status === 400,
+  );
 });

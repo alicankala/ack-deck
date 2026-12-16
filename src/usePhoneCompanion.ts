@@ -10,6 +10,7 @@ import { getGeminiKeyStatus } from "./geminiClient";
 import { synchronizePhone, pausePhoneSync, isPhoneSyncRunning } from "./phoneSync";
 import { saveInboxIndex, type InboxReference } from "./productIntelligence";
 import { loadPrayerConfig, applyRemotePrayerConfig } from "./prayerStore";
+import { loadNoteOrder, applyRemoteNoteOrder } from "./noteOrderStore";
 import { loadStudyReminders } from "./studyReminderStore";
 import { loadNotificationPreferences } from "./notificationStore";
 import { syncCloudAiUsage } from "./aiQuotaStore";
@@ -71,7 +72,8 @@ export function usePhoneCompanion(paused:boolean,onError:(message:string)=>void,
         const prayer = loadPrayerConfig();
         const studyRem = loadStudyReminders();
         const notif = loadNotificationPreferences();
-        const payloadStr = JSON.stringify({ prayer, study: !studyRem.locked ? studyRem.entries : null, notif });
+        const noteOrder = loadNoteOrder();
+        const payloadStr = JSON.stringify({ prayer, study: !studyRem.locked ? studyRem.entries : null, notif, noteOrder });
 
         let body: Record<string, unknown>;
         if (forceFull || payloadStr !== lastSentConfigHash) {
@@ -79,13 +81,14 @@ export function usePhoneCompanion(paused:boolean,onError:(message:string)=>void,
             prayerConfig: prayer,
             ...(!studyRem.locked ? { studyReminders: studyRem.entries } : {}),
             notificationPreferences: notif,
+            ...(noteOrder ? { noteOrder } : {}),
           };
           lastSentConfigHash = payloadStr;
         } else {
           body = { keepalive: true };
         }
 
-        const res = await phoneRequest<{ ok: boolean; deckActive?: boolean; cloudAiUsage?: { date: string; fast: number; powerful: number }; prayerConfig?: unknown }>("heartbeat", body);
+        const res = await phoneRequest<{ ok: boolean; deckActive?: boolean; cloudAiUsage?: { date: string; fast: number; powerful: number }; prayerConfig?: unknown; noteOrder?: unknown }>("heartbeat", body);
         if (res?.deckActive) {
           ensureDeckLoop();
         }
@@ -93,6 +96,9 @@ export function usePhoneCompanion(paused:boolean,onError:(message:string)=>void,
           syncCloudAiUsage(res.cloudAiUsage);
         }
         if (res?.prayerConfig && applyRemotePrayerConfig(res.prayerConfig)) {
+          lastSentConfigHash = "";
+        }
+        if (res?.noteOrder && applyRemoteNoteOrder(res.noteOrder)) {
           lastSentConfigHash = "";
         }
       }catch(err){

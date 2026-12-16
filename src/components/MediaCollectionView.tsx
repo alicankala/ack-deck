@@ -228,7 +228,6 @@ export function MediaCollectionView({
         </div>
 
         <div className="media-list-actions">
-          {!nested && item.type === "movie" && <SeriesAction group={[item]} title={item.title} items={items} onOpen={setSeriesSeed} />}
           {item.status === "planned" && (
             <button
               type="button"
@@ -442,6 +441,20 @@ export function MediaCollectionView({
             >
               🔁 Tekrar Başla
             </button>
+          )}
+          {openMenu.item.type === "movie" && (
+            <SeriesAction
+              group={[openMenu.item]}
+              title={openMenu.item.title}
+              items={items}
+              variant="menu"
+              className="media-row-menu-item"
+              role="menuitem"
+              onOpen={(seed) => {
+                setOpenMenu(null);
+                setSeriesSeed(seed);
+              }}
+            />
           )}
           <button
             type="button"

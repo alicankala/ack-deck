@@ -34,7 +34,7 @@ async function loadSeries(id: string): Promise<SeriesMovie[]> {
     typeof m.year === "string" && movies.findIndex(other => other?.imdbId === m.imdbId) === index);
 }
 
-function useSeriesCatalog(group: MediaItem[]) {
+function useSeriesCatalog(group: MediaItem[], eager = false) {
   const id = group.find(i => i.type === "movie" && i.imdbId)?.imdbId;
   const anchor = useRef<HTMLSpanElement>(null);
   const [movies, setMovies] = useState<SeriesMovie[]>([]);
@@ -43,11 +43,9 @@ function useSeriesCatalog(group: MediaItem[]) {
   useEffect(() => {
     setMovies([]);
     setFailed(false);
-    if (!id || !anchor.current) return;
+    if (!id) return;
     let active = true;
-    const observer = new IntersectionObserver(entries => {
-      if (!active || !entries.some(e => e.isIntersecting)) return;
-      observer.disconnect();
+    const run = () => {
       const cached = cache.get(id);
       const request = cached && cached.expires > Date.now() ? cached.request : loadSeries(id);
       if (request !== cached?.request) cache.set(id, { request, expires: Date.now() + 3600000 });
@@ -57,10 +55,20 @@ function useSeriesCatalog(group: MediaItem[]) {
         cache.delete(id);
         if (active) setFailed(true);
       });
+    };
+    if (eager) {
+      run();
+      return () => { active = false; };
+    }
+    if (!anchor.current) return;
+    const observer = new IntersectionObserver(entries => {
+      if (!active || !entries.some(e => e.isIntersecting)) return;
+      observer.disconnect();
+      run();
     });
     observer.observe(anchor.current);
     return () => { active = false; observer.disconnect(); };
-  }, [id, retry]);
+  }, [id, retry, eager]);
   return { id, anchor, movies, failed, retry: () => setRetry(n => n + 1) };
 }
 
@@ -70,21 +78,41 @@ export function SeriesCount({ group, items }: { group: MediaItem[]; items: Media
   return <span ref={anchor}>{movies.length ? `${done}/${movies.length} bitti` : seriesCountLabel(group)}</span>;
 }
 
-export function SeriesAction({ group, title, items, onOpen }: {
-  group: MediaItem[]; title: string; items: MediaItem[]; onOpen: (selection: SeriesSelection) => void;
+export function SeriesAction({ group, title, items, onOpen, variant = "chip", className, role }: {
+  group: MediaItem[];
+  title: string;
+  items: MediaItem[];
+  onOpen: (selection: SeriesSelection) => void;
+  variant?: "chip" | "menu";
+  className?: string;
+  role?: "menuitem";
 }) {
-  const { id, anchor, movies, failed, retry } = useSeriesCatalog(group);
+  const { id, anchor, movies, failed, retry } = useSeriesCatalog(group, variant === "menu");
   if (!id) return null;
-  const missing = movies.some(m => !findSeriesMovie(items, m, movies));
+  const missingCount = movies.filter(m => !findSeriesMovie(items, m, movies)).length;
+  const missing = missingCount > 0;
+  const label = failed
+    ? "Seriyi tekrar dene"
+    : variant === "menu"
+      ? `🎬 Eksik Filmleri Ekle (+${missingCount})`
+      : `+${missingCount} eksik`;
   return <>
-    <span ref={anchor} className="collection-anchor" />
+    {variant !== "menu" && <span ref={anchor} className="collection-anchor" />}
     {(missing || (failed && group.length > 1)) && (
-      <button type="button" className="collection-action collection-open-series"
-        onKeyDown={e => e.stopPropagation()} onClick={e => {
+      <button
+        type="button"
+        role={role}
+        title={failed ? "Seri bilgisini yeniden yükle" : `Serideki ${missingCount} eksik filmi ekle`}
+        className={className ? `${className} collection-open-series` : "collection-action collection-open-series"}
+        onKeyDown={e => e.stopPropagation()}
+        onClick={e => {
           e.stopPropagation();
           if (failed) retry();
           else onOpen({ title, movies });
-        }}>{failed ? "Seriyi tekrar dene" : "+ Eksik Filmleri Ekle"}</button>
+        }}
+      >
+        {label}
+      </button>
     )}
   </>;
 }

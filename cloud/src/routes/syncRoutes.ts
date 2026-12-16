@@ -1,3 +1,4 @@
+import { validNoteOrder, type NoteOrderState } from "../../../shared/noteOrder";
 import { exact, id, object, text } from "../../../shared/phone";
 import { DESKTOP_ONLINE_THRESHOLD_MS, owner, rate, type RouteContext } from "../http";
 import { hasEncryptedGeminiKey } from "../mobileAi";
@@ -46,16 +47,23 @@ export async function handleSyncRoutes(ctx: RouteContext, actor: Actor): Promise
       prayer_config?: string | null;
       study_reminders?: string | null;
       notification_preferences?: string | null;
+      note_order?: string | null;
     } | null = null;
     try {
       pc = await env.DB.prepare(
-        "SELECT last_seen, prayer_config, study_reminders, notification_preferences FROM desktop_state WHERE id=1",
+        "SELECT last_seen, prayer_config, study_reminders, notification_preferences, note_order FROM desktop_state WHERE id=1",
       ).first();
     } catch {
       try {
-        pc = await env.DB.prepare("SELECT last_seen, prayer_config, study_reminders FROM desktop_state WHERE id=1").first();
+        pc = await env.DB.prepare(
+          "SELECT last_seen, prayer_config, study_reminders, notification_preferences FROM desktop_state WHERE id=1",
+        ).first();
       } catch {
-        pc = await env.DB.prepare("SELECT last_seen, prayer_config FROM desktop_state WHERE id=1").first();
+        try {
+          pc = await env.DB.prepare("SELECT last_seen, prayer_config, study_reminders FROM desktop_state WHERE id=1").first();
+        } catch {
+          pc = await env.DB.prepare("SELECT last_seen, prayer_config FROM desktop_state WHERE id=1").first();
+        }
       }
     }
     const notification = actor.owner
@@ -74,6 +82,7 @@ export async function handleSyncRoutes(ctx: RouteContext, actor: Actor): Promise
       prayerConfig: parseJsonSafe(pc?.prayer_config),
       studyReminders: parseJsonSafe(pc?.study_reminders),
       notificationPreferences: parseJsonSafe(pc?.notification_preferences),
+      noteOrder: parseJsonSafe<NoteOrderState>(pc?.note_order),
       cloudAiUsage,
       aiConfigured,
       now,
@@ -287,15 +296,47 @@ export async function handleSyncRoutes(ctx: RouteContext, actor: Actor): Promise
     const hasPrayer = body && typeof body === "object" && "prayerConfig" in body && (body as any).prayerConfig;
     const hasStudy = body && typeof body === "object" && "studyReminders" in body && Array.isArray((body as any).studyReminders);
     const hasNotif = body && typeof body === "object" && "notificationPreferences" in body && (body as any).notificationPreferences;
+    const hasNoteOrder = body && typeof body === "object" && "noteOrder" in body && validNoteOrder((body as any).noteOrder);
 
     let effectivePrayerObj: Record<string, unknown> | null = null;
+    let effectiveNoteOrder: NoteOrderState | null = null;
     try {
-      const existingRow = await env.DB.prepare("SELECT prayer_config FROM desktop_state WHERE id=1").first<{
+      const existingRow = await env.DB.prepare("SELECT prayer_config, note_order FROM desktop_state WHERE id=1").first<{
         prayer_config?: string | null;
+        note_order?: string | null;
       }>();
       const parsed = parseJsonSafe<Record<string, unknown>>(existingRow?.prayer_config);
       if (parsed && typeof parsed === "object") effectivePrayerObj = parsed;
-    } catch {}
+      const parsedOrder = parseJsonSafe<NoteOrderState>(existingRow?.note_order);
+      if (validNoteOrder(parsedOrder)) effectiveNoteOrder = parsedOrder;
+    } catch {
+      try {
+        const existingRow = await env.DB.prepare("SELECT prayer_config FROM desktop_state WHERE id=1").first<{
+          prayer_config?: string | null;
+        }>();
+        const parsed = parseJsonSafe<Record<string, unknown>>(existingRow?.prayer_config);
+        if (parsed && typeof parsed === "object") effectivePrayerObj = parsed;
+      } catch {}
+    }
+
+    let noteOrderToWrite: string | null = null;
+    if (hasNoteOrder) {
+      const incomingOrder = (body as { noteOrder: NoteOrderState }).noteOrder;
+      const storedOrderTs = effectiveNoteOrder?.updatedAt ?? 0;
+      const incomingOrderTs = incomingOrder.updatedAt;
+      if (storedOrderTs > incomingOrderTs) {
+        noteOrderToWrite = null;
+      } else if (
+        effectiveNoteOrder &&
+        storedOrderTs === incomingOrderTs &&
+        JSON.stringify(effectiveNoteOrder.ids) === JSON.stringify(incomingOrder.ids)
+      ) {
+        noteOrderToWrite = null;
+      } else {
+        effectiveNoteOrder = { ids: incomingOrder.ids, updatedAt: incomingOrderTs || now };
+        noteOrderToWrite = JSON.stringify(effectiveNoteOrder);
+      }
+    }
 
     let prayerConfigToWrite: string | null = null;
     if (hasPrayer && typeof (body as any).prayerConfig === "object") {
@@ -353,13 +394,29 @@ export async function handleSyncRoutes(ctx: RouteContext, actor: Actor): Promise
         } catch {}
       }
     }
+    if (noteOrderToWrite) {
+      try {
+        await env.DB.prepare("UPDATE desktop_state SET note_order=? WHERE id=1").bind(noteOrderToWrite).run();
+      } catch {
+        try {
+          await ensureSyncTables(env);
+          await env.DB.prepare("UPDATE desktop_state SET note_order=? WHERE id=1").bind(noteOrderToWrite).run();
+        } catch {}
+      }
+    }
     let cloudAiUsage = null;
     try {
       const usageRow = await env.DB.prepare("SELECT value FROM app_settings WHERE key='ai_cloud_usage'").first<{ value: string }>();
       cloudAiUsage = parseJsonSafe(usageRow?.value);
     } catch {}
     const deckActive = await isDeckActive(env, now);
-    return reply({ ok: true, deckActive, cloudAiUsage, ...(effectivePrayerObj ? { prayerConfig: effectivePrayerObj } : {}) });
+    return reply({
+      ok: true,
+      deckActive,
+      cloudAiUsage,
+      ...(effectivePrayerObj ? { prayerConfig: effectivePrayerObj } : {}),
+      ...(effectiveNoteOrder ? { noteOrder: effectiveNoteOrder } : {}),
+    });
   }
 
   if (path === "/api/study-reminders" && request.method === "POST") {
@@ -393,6 +450,36 @@ export async function handleSyncRoutes(ctx: RouteContext, actor: Actor): Promise
     };
     await env.DB.prepare("UPDATE desktop_state SET prayer_config=? WHERE id=1").bind(JSON.stringify(nextPrayerConfig)).run();
     return reply({ ok: true });
+  }
+
+  if (path === "/api/note-order" && request.method === "POST") {
+    const body = await jsonBody(request);
+    if (!object(body) || !exact(body, ["noteOrder"]) || !validNoteOrder(body.noteOrder)) {
+      throw new ApiError(400, "Not sırası geçersiz.");
+    }
+    let existing: NoteOrderState | null = null;
+    try {
+      const row = await env.DB.prepare("SELECT note_order FROM desktop_state WHERE id=1").first<{
+        note_order?: string | null;
+      }>();
+      const parsed = parseJsonSafe<NoteOrderState>(row?.note_order);
+      if (validNoteOrder(parsed)) existing = parsed;
+    } catch {
+      await ensureSyncTables(env);
+    }
+    const incoming = body.noteOrder;
+    const storedTs = existing?.updatedAt ?? 0;
+    if (storedTs > incoming.updatedAt && existing) {
+      return reply({ ok: true, noteOrder: existing });
+    }
+    const nextOrder: NoteOrderState = { ids: incoming.ids, updatedAt: incoming.updatedAt || now };
+    try {
+      await env.DB.prepare("UPDATE desktop_state SET note_order=? WHERE id=1").bind(JSON.stringify(nextOrder)).run();
+    } catch {
+      await ensureSyncTables(env);
+      await env.DB.prepare("UPDATE desktop_state SET note_order=? WHERE id=1").bind(JSON.stringify(nextOrder)).run();
+    }
+    return reply({ ok: true, noteOrder: nextOrder });
   }
 
   if (path === "/api/match-preferences" && request.method === "POST") {

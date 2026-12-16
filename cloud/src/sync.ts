@@ -20,6 +20,9 @@ export async function ensureSyncTables(env: Env) {
   try {
     await env.DB.prepare("ALTER TABLE desktop_state ADD COLUMN notification_preferences TEXT").run();
   } catch {}
+  try {
+    await env.DB.prepare("ALTER TABLE desktop_state ADD COLUMN note_order TEXT").run();
+  } catch {}
   syncedTablesEnsured = true;
 }
 export async function mutate(env: Env, actor: Actor, input: unknown, schema = "3") {

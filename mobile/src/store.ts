@@ -2,7 +2,7 @@ import { scrubSync } from "../../shared/privacy";
 import { tryMergeNoteRecords } from "../../shared/textMerge";
 import { mergePomodoroLogDay, type PomodoroLogDay } from "../../shared/pomodoroHistory";
 import { validCloudRecord, validMutation, type CloudRecord, type Mutation, type PhoneNote } from "../../shared/phone";
-export type MobileState = { taskOrder?: string[]; noteOrder?: string[]; baseNotes?: Record<string, PhoneNote>; syncSchema?: 2 | 3 | 4 | 5 | 6; token: string | null; name: string; cursor: number; records: CloudRecord[]; queue: Mutation[]; conflicts: { mutation: Mutation; server: CloudRecord | null }[] };
+export type MobileState = { taskOrder?: string[]; noteOrder?: string[]; noteOrderUpdatedAt?: number; noteOrderPending?: boolean; baseNotes?: Record<string, PhoneNote>; syncSchema?: 2 | 3 | 4 | 5 | 6; token: string | null; name: string; cursor: number; records: CloudRecord[]; queue: Mutation[]; conflicts: { mutation: Mutation; server: CloudRecord | null }[] };
 export const emptyState = (): MobileState => ({token:null,name:"iPhone",cursor:0,records:[],queue:[],conflicts:[]});
 function open(): Promise<IDBDatabase> { return new Promise((resolve,reject) => { const request = indexedDB.open("ack-deck-mobile-v1",1); request.onupgradeneeded = () => request.result.createObjectStore("state"); request.onsuccess = () => resolve(request.result); request.onerror = () => reject(new Error("Telefon kayıtlarına erişilemedi.")); }); }
 export async function readState(): Promise<MobileState> { const db = await open(); try { const result = await new Promise<MobileState>((resolve,reject) => { const tx = db.transaction("state","readonly"), request = tx.objectStore("state").get("current"); request.onsuccess = () => {const value=request.result??emptyState();if(!value||!Array.isArray(value.records)||!value.records.every(validCloudRecord)||!Array.isArray(value.queue)||!value.queue.every(validMutation)||!Array.isArray(value.conflicts)||!value.conflicts.every((row:MobileState["conflicts"][number])=>row&&validMutation(row.mutation)&&(row.server===null||validCloudRecord(row.server)))||typeof value.name!=="string"||!Number.isSafeInteger(value.cursor)||value.cursor<0||(value.token!==null&&typeof value.token!=="string")||(value.baseNotes!==undefined&&(typeof value.baseNotes!=="object"||value.baseNotes===null||Array.isArray(value.baseNotes)))){reject(new Error("Telefon kayıtları okunamadı. Mevcut veriler korunuyor."));return;}resolve(value);}; request.onerror = () => reject(new Error("Telefon kayıtları okunamadı.")); }); lastCachedState = result; return result; } finally { db.close(); } }
@@ -29,6 +29,13 @@ export function consumePrefetchedState(): Promise<MobileState> {
   return readState();
 }
 export async function saveState(state: MobileState): Promise<void> { prefetchedStatePromise = null; const db = await open(); try { await new Promise<void>((resolve,reject) => { const tx = db.transaction("state","readwrite"); tx.objectStore("state").put(state,"current"); tx.oncomplete = () => resolve(); tx.onabort = tx.onerror = () => reject(new Error("Kaydedilemedi. Telefon depolaması dolu olabilir.")); }); lastCachedState = state; } finally { db.close(); } }
+export function upsertRecord(records: CloudRecord[], next: CloudRecord): CloudRecord[] {
+  const index = records.findIndex(row => row.kind === next.kind && row.id === next.id);
+  if (index < 0) return [...records, next];
+  const result = [...records];
+  result[index] = next;
+  return result;
+}
 export function enqueue(state: MobileState, mutation: Mutation): MobileState {
   if (!validMutation(mutation)) throw new Error("Kayıt bilgileri geçersiz.");
   const existing = state.records.find(row => row.kind === mutation.kind && row.id === mutation.id);
@@ -40,7 +47,7 @@ export function enqueue(state: MobileState, mutation: Mutation): MobileState {
     mutation.kind === "notes" && !previous && existing && !existing.deleted && existing.data
       ? { ...(state.baseNotes ?? {}), [mutation.id]: existing.data as PhoneNote }
       : state.baseNotes;
-  return {...state,...(nextBaseNotes ? { baseNotes: nextBaseNotes } : {}),queue:[...state.queue,next],records:[...state.records.filter(row => row.kind !== next.kind || row.id !== next.id),{kind:next.kind,id:next.id,version:version+1,data:next.data,deleted:next.deleted,updatedAt:Date.now()}]};
+  return {...state,...(nextBaseNotes ? { baseNotes: nextBaseNotes } : {}),queue:[...state.queue,next],records:upsertRecord(state.records,{kind:next.kind,id:next.id,version:version+1,data:next.data,deleted:next.deleted,updatedAt:Date.now()})};
 }
 export function isAuthRevokedError(err: unknown): boolean {
   return Boolean(err && typeof err === "object" && "status" in err && (err as { status?: unknown }).status === 401);
@@ -107,10 +114,14 @@ export async function synchronize(initial: MobileState, request = api, persist =
           data: merged,
           deleted: false,
         };
-        state.records = [
-          ...state.records.filter(row => row.kind !== "pomodoroLogs" || row.id !== mutation.id),
-          { kind: "pomodoroLogs", id: mutation.id, version: result.record.version + 1, data: merged, deleted: false, updatedAt: Date.now() },
-        ];
+        state.records = upsertRecord(state.records, {
+          kind: "pomodoroLogs",
+          id: mutation.id,
+          version: result.record.version + 1,
+          data: merged,
+          deleted: false,
+          updatedAt: Date.now(),
+        });
         state.queue = [mergedMutation, ...state.queue.filter(row => row.kind !== mutation.kind || row.id !== mutation.id)];
         await persist(state);
         continue;
@@ -136,10 +147,14 @@ export async function synchronize(initial: MobileState, request = api, persist =
             deleted: false,
           };
           state.baseNotes = { ...(state.baseNotes ?? {}), [mutation.id]: result.record.data as PhoneNote };
-          state.records = [
-            ...state.records.filter(row => row.kind !== "notes" || row.id !== mutation.id),
-            { kind: "notes", id: mutation.id, version: result.record.version + 1, data: merged, deleted: false, updatedAt: Date.now() },
-          ];
+          state.records = upsertRecord(state.records, {
+            kind: "notes",
+            id: mutation.id,
+            version: result.record.version + 1,
+            data: merged,
+            deleted: false,
+            updatedAt: Date.now(),
+          });
           state.queue = [mergedMutation, ...state.queue.filter(row => row.kind !== mutation.kind || row.id !== mutation.id)];
           await persist(state);
           continue;
@@ -170,7 +185,7 @@ export async function synchronize(initial: MobileState, request = api, persist =
       if(!validCloudRecord(record))throw new Error("Sunucu kayıtları doğrulanamadı.");
       const conflict=state.conflicts.find(row => row.mutation.kind === record.kind && row.mutation.id === record.id);
       if(conflict){conflict.server=record;continue;}
-      state.records = [...state.records.filter(row => row.kind !== record.kind || row.id !== record.id),record];
+      state.records = upsertRecord(state.records, record);
     }
     state.cursor = result.cursor; more = result.more; await persist(state);
   }

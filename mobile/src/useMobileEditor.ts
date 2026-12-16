@@ -1,10 +1,13 @@
 import { useEffect, useRef, useState, type FormEvent } from "react";
 import { moveBy } from "../../src/reorder";
+import { applyNoteOrderToList } from "../../shared/noteOrder";
 import type { CloudRecord, Mutation, PhoneNote, PhoneTask } from "../../shared/phone";
 import { productMetadata } from "../../shared/productivity";
 import { completeOccurrence, finishRecurringSeries, isOccurrenceCompleted, uncompleteOccurrence, type Recurrence } from "../../shared/recurrence";
 import type { Subscription } from "../../shared/subscriptions";
 import { buildSnoozedTaskData, buildTaskMutationData } from "./mobileAppHelpers";
+import { isDevPreviewEnabled } from "./devPreview";
+import { pushMobileNoteOrder } from "./noteOrderSync";
 import { api, enqueue, json, readState, type MobileState } from "./store";
 
 type UseMobileEditorParams = {
@@ -238,22 +241,24 @@ export function useMobileEditor({
   }
 
   async function reorderNote(id: string, direction: number) {
-    const rawNotes = state.records.filter((r) => r.kind === "notes" && !r.deleted && r.data);
-    const sorted = state.noteOrder
-      ? [...rawNotes].sort((a, b) => {
-          const ai = state.noteOrder!.indexOf(a.id),
-            bi = state.noteOrder!.indexOf(b.id);
-          if (ai >= 0 && bi >= 0) return ai - bi;
-          if (ai >= 0) return -1;
-          if (bi >= 0) return 1;
-          return 0;
-        })
-      : rawNotes;
+    const current = stateRef.current;
+    const rawNotes = current.records.filter((r) => r.kind === "notes" && !r.deleted && r.data);
+    const sorted = applyNoteOrderToList(rawNotes, current.noteOrder);
     const ordered = moveBy(sorted, id, direction).map((row) => row.id);
+    const now = Date.now();
+    const isDevPreview = import.meta.env.DEV && isDevPreviewEnabled();
     try {
-      const latest = await readState();
-      const next = { ...latest, noteOrder: ordered };
+      const latest = !isDevPreview && current.token ? await readState() : current;
+      const next: MobileState = {
+        ...latest,
+        noteOrder: ordered,
+        noteOrderUpdatedAt: now,
+        noteOrderPending: !isDevPreview && Boolean(latest.token),
+      };
       await commit(next);
+      if (next.token && !isDevPreview) {
+        pushMobileNoteOrder(next, ordered, now, commit);
+      }
     } catch {
       setError("Not sırası kaydedilemedi.");
     }

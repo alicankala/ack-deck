@@ -86,6 +86,12 @@ button.collection-action {
 button.collection-action:hover {
   background: color-mix(in srgb, var(--app-accent) 18%, transparent);
 }
+button.collection-action.collection-open-series {
+  min-height: 26px;
+  padding: 3px 9px;
+  font-size: .76rem;
+  border-radius: 7px;
+}
 button.collection-action:disabled { opacity: .55; cursor: default; }
 .collection-anchor { position: absolute; width: 1px; height: 1px; pointer-events: none; }
 .collection-footer {
@@ -193,6 +199,7 @@ button.collection-action:disabled { opacity: .55; cursor: default; }
   .collection-panel input { font-size: 16px !important; }
   .collection-actions { gap: 5px; }
   button.collection-action { min-height: 38px; padding: 6px 8px; }
+  button.collection-action.collection-open-series { min-height: 30px; padding: 5px 10px; font-size: .78rem; }
   .collection-score { gap: 6px; }
   .collection-totals { font-size: .79rem; }
 }

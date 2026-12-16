@@ -1479,3 +1479,74 @@ test('mobile ACK AI uses model-aware timeouts, shared cloud/relay client, markdo
   assert.match(settingsSrc, /provisionMobileAi/);
   assert.match(settingsSrc, /clearMobileAiKey/);
 });
+
+test('editing or syncing a note on mobile preserves its position in place instead of moving it to the end', async () => {
+  const store = runtime().load('mobile/src/store');
+  let state = {
+    ...store.emptyState(),
+    token: 'paired',
+    cursor: 3,
+    syncSchema: 6,
+    records: [
+      { kind: 'notes', id: 'n1', version: 1, data: { title: 'İlk', content: 'A', updatedAt: 1 }, deleted: false, updatedAt: 1 },
+      { kind: 'notes', id: 'n2', version: 1, data: { title: 'İkinci', content: 'B', updatedAt: 2 }, deleted: false, updatedAt: 2 },
+      { kind: 'notes', id: 'n3', version: 1, data: { title: 'Üçüncü', content: 'C', updatedAt: 3 }, deleted: false, updatedAt: 3 },
+    ],
+  };
+
+  // Editing the first note keeps it at index 0
+  state = store.enqueue(state, mutation('notes', 'n1', { title: 'İlk (düzenlendi)', content: 'A2', updatedAt: 10 }, 1));
+  assert.deepEqual(
+    Array.from(state.records.filter(r => r.kind === 'notes').map(r => r.id)),
+    ['n1', 'n2', 'n3']
+  );
+
+  // Syncing a remote update for the second note keeps it at index 1
+  const synced = await store.synchronize(state, async (_s, path, options) => {
+    if (path === 'mutations') {
+      const m = JSON.parse(options.body);
+      return { record: { kind: m.kind, id: m.id, version: m.baseVersion + 1, data: m.data, deleted: false, updatedAt: 10 } };
+    }
+    return {
+      records: [
+        { kind: 'notes', id: 'n2', version: 2, data: { title: 'İkinci (PC)', content: 'B2', updatedAt: 20 }, deleted: false, updatedAt: 20 },
+      ],
+      cursor: 4,
+      more: false,
+    };
+  }, async () => {});
+
+  assert.deepEqual(
+    Array.from(synced.records.filter(r => r.kind === 'notes').map(r => r.id)),
+    ['n1', 'n2', 'n3']
+  );
+  assert.equal(synced.records[0].data.title, 'İlk (düzenlendi)');
+  assert.equal(synced.records[1].data.title, 'İkinci (PC)');
+});
+
+test('mobile noteOrder, noteOrderUpdatedAt, and noteOrderPending persist across restart and synchronize', async () => {
+  const env = runtime(), store = env.load('mobile/src/store');
+  let state = {
+    ...store.emptyState(),
+    token: 'paired',
+    cursor: 2,
+    syncSchema: 6,
+    noteOrder: ['n2', 'n1'],
+    noteOrderUpdatedAt: 1700000005000,
+    noteOrderPending: true,
+    records: [
+      { kind: 'notes', id: 'n1', version: 1, data: { title: 'Bir', content: 'A', updatedAt: 1 }, deleted: false, updatedAt: 1 },
+      { kind: 'notes', id: 'n2', version: 1, data: { title: 'İki', content: 'B', updatedAt: 2 }, deleted: false, updatedAt: 2 },
+    ],
+  };
+  await store.saveState(state);
+  const reloaded = await runtime(env.database).load('mobile/src/store').readState();
+  assert.deepEqual(Array.from(reloaded.noteOrder), ['n2', 'n1']);
+  assert.equal(reloaded.noteOrderUpdatedAt, 1700000005000);
+  assert.equal(reloaded.noteOrderPending, true);
+
+  const synced = await store.synchronize(reloaded, async () => ({ records: [], cursor: 2, more: false }), async () => {});
+  assert.deepEqual(Array.from(synced.noteOrder), ['n2', 'n1']);
+  assert.equal(synced.noteOrderUpdatedAt, 1700000005000);
+  assert.equal(synced.noteOrderPending, true);
+});

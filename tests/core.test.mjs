@@ -2568,3 +2568,40 @@ test('buildRecentContentCard prioritizes in-progress media, fresh 7d notes, upco
   assert.equal(c4.title, 'Aldıklarım');
   assert.equal(c4.target.page, 'notes');
 });
+
+test('noteOrder store syncs desktop note ordering cleanly by updatedAt and preserves unlisted notes', () => {
+  const env = setupModules();
+  const noteOrderMod = env.load('../shared/noteOrder');
+  const notesStore = env.load('notesStore');
+  const orderStore = env.load('noteOrderStore');
+
+  assert.equal(noteOrderMod.validNoteOrder({ ids: ['a', 'b'], updatedAt: 100 }), true);
+  assert.equal(noteOrderMod.validNoteOrder({ ids: ['a', 'a'], updatedAt: 100 }), false);
+  assert.equal(noteOrderMod.validNoteOrder({ ids: ['bad id!'], updatedAt: 100 }), false);
+
+  notesStore.saveNotes([
+    { id: 'n1', title: 'Bir', content: 'A', updatedAt: 1 },
+    { id: 'n2', title: 'İki', content: 'B', updatedAt: 2 },
+    { id: 'n3', title: 'Üç', content: 'C', updatedAt: 3 },
+  ]);
+
+  // Apply newer remote noteOrder (n3, n1); unlisted n2 stays at the end
+  assert.equal(orderStore.applyRemoteNoteOrder({ ids: ['n3', 'n1'], updatedAt: 500 }), true);
+  assert.deepEqual(
+    plain(notesStore.loadNotes().notes.map((n) => n.id)),
+    ['n3', 'n1', 'n2'],
+  );
+  assert.deepEqual(plain(orderStore.loadNoteOrder()), { ids: ['n3', 'n1'], updatedAt: 500 });
+
+  // Stale remote noteOrder (updatedAt <= 500) must be ignored
+  assert.equal(orderStore.applyRemoteNoteOrder({ ids: ['n1', 'n2', 'n3'], updatedAt: 400 }), false);
+  assert.deepEqual(
+    plain(notesStore.loadNotes().notes.map((n) => n.id)),
+    ['n3', 'n1', 'n2'],
+  );
+
+  // Local reorder bumps updatedAt and rejects older remote
+  orderStore.saveNoteOrder(['n2', 'n3', 'n1'], { syncRemote: false, updatedAt: 900 });
+  assert.equal(orderStore.applyRemoteNoteOrder({ ids: ['n1', 'n2', 'n3'], updatedAt: 800 }), false);
+  assert.deepEqual(plain(orderStore.loadNoteOrder()), { ids: ['n2', 'n3', 'n1'], updatedAt: 900 });
+});

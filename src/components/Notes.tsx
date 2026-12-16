@@ -3,6 +3,7 @@ import { ConfirmDialog } from "../../shared/ConfirmDialog";
 import { offerUndo } from "../recordUndo";
 import { useEffect, useMemo, useRef, useState } from "react";
 import { loadNotes, saveNotes, type Note } from "../notesStore";
+import { saveNoteOrder } from "../noteOrderStore";
 import { Icon } from "./Icon";
 import { recordRecent } from "../recentStore";
 import { moveBy } from "../reorder";
@@ -132,7 +133,9 @@ export function Notes({ initialId, createNew = false }: { initialId?: string; cr
     const current = loadNotes();
     if (current.error) return;
     const next = moveBy(current.notes, id, direction);
-    commit(next);
+    if (commit(next)) {
+      saveNoteOrder(next.map((note) => note.id));
+    }
   }
 
   function saveDraft(): boolean {
