@@ -2605,3 +2605,70 @@ test('noteOrder store syncs desktop note ordering cleanly by updatedAt and prese
   assert.equal(orderStore.applyRemoteNoteOrder({ ids: ['n1', 'n2', 'n3'], updatedAt: 800 }), false);
   assert.deepEqual(plain(orderStore.loadNoteOrder()), { ids: ['n2', 'n3', 'n1'], updatedAt: 900 });
 });
+
+test('Bul Bakam prompt supports 6+ favorites, cross-type fallback, refresh deduplication, and clean backlog creation', async () => {
+  const vm = createTask8Vm({
+    react: { useState: (v) => [v, () => {}], useEffect: () => {}, useMemo: (fn) => fn() },
+    hasFetch: true,
+    fetch: async () => ({ ok: false, json: async () => ({}) }),
+  });
+  const ai = vm.load('../shared/mediaAiAssistant');
+
+  const items = [
+    { id: 'm1', type: 'movie', title: 'Source Code', status: 'completed', rating: 8, completedDate: '2026-12-01', createdAt: 1, updatedAt: 1 },
+    { id: 'm2', type: 'movie', title: 'Safe', status: 'completed', rating: 6, completedDate: '2026-11-01', createdAt: 1, updatedAt: 1 },
+    { id: 'm3', type: 'movie', title: 'Weak Movie', status: 'completed', rating: 4, completedDate: '2026-11-02', createdAt: 1, updatedAt: 1 },
+  ];
+
+  // 1. Same-type uses 6+ ratings and excludes previously shown titles on refresh
+  const builtMovie = ai.buildMediaRecommendationPrompt(items, 'movie', ['Arrival']);
+  assert.equal('error' in builtMovie, false);
+  assert.equal(builtMovie.usedCrossType, false);
+  assert.match(builtMovie.promptText, /Source Code/);
+  assert.match(builtMovie.promptText, /Safe/);
+  assert.doesNotMatch(builtMovie.promptText, /Weak Movie.*Puan/);
+  assert.match(builtMovie.promptText, /Arrival/);
+  assert.equal(builtMovie.existingTitleSet.has('arrival'), true);
+
+  // 2. Cross-type fallback when selected type (game) has no 6+ records yet
+  const builtGame = ai.buildMediaRecommendationPrompt(items, 'game', []);
+  assert.equal('error' in builtGame, false);
+  assert.equal(builtGame.usedCrossType, true);
+  assert.match(builtGame.promptText, /Source Code/);
+  assert.match(builtGame.promptText, /Oyun/);
+
+  // 3. parseMediaRecommendations normalizes type and strips collection + previously seen duplicates
+  const raw = JSON.stringify([
+    { title: 'Arrival', type: 'film', year: '2016', creator: 'Denis Villeneuve', reason: 'Tekrar' },
+    { title: 'Source Code', type: 'movie', year: '2011', creator: 'Duncan Jones', reason: 'Listede var' },
+    { title: 'Nightcrawler', type: 'film', year: '2014', creator: 'Dan Gilroy', reason: 'Taze öneri' },
+  ]);
+  const parsed = ai.parseMediaRecommendations(raw, builtMovie.existingTitleSet, 'movie', 3);
+  assert.equal(parsed.length, 1);
+  assert.equal(parsed[0].title, 'Nightcrawler');
+  assert.equal(parsed[0].type, 'movie');
+
+  // 4. buildMediaItemFromRec leaves user review clean instead of copying AI reason
+  const created = await ai.buildMediaItemFromRec(parsed[0], { fetchImdbRating: false });
+  assert.equal(created.title, 'Nightcrawler');
+  assert.equal(created.status, 'planned');
+  assert.equal(created.review || '', '');
+});
+
+test('testGeminiConnection records desktop AI quota usage for fast and powerful checks', async () => {
+  const vm = createTask8Vm({
+    tauri: true,
+    invoke: async () => undefined,
+  });
+  const gemini = vm.load('geminiClient');
+  const quota = vm.load('aiQuotaStore');
+
+  assert.equal(quota.getAiQuotaUsage().fastUsed, 0);
+  assert.equal(quota.getAiQuotaUsage().powerfulUsed, 0);
+
+  await gemini.testGeminiConnection('fast');
+  await gemini.testGeminiConnection('powerful');
+
+  assert.equal(quota.getAiQuotaUsage().fastUsed, 1);
+  assert.equal(quota.getAiQuotaUsage().powerfulUsed, 1);
+});

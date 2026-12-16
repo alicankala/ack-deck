@@ -50,7 +50,10 @@ export function aiErrorMessage(error: unknown): string {
 export const getGeminiKeyStatus = () => invoke<boolean>("gemini_key_status");
 export const saveGeminiKey = (apiKey: string) => invoke<void>("save_gemini_key", { apiKey });
 export const deleteGeminiKey = () => invoke<void>("delete_gemini_key");
-export const testGeminiConnection = (model: AiModel) => invoke<void>("test_gemini_connection", { model });
+export const testGeminiConnection = async (model: AiModel): Promise<void> => {
+  await invoke<void>("test_gemini_connection", { model });
+  recordAiUsage(model);
+};
 export const sendGeminiMessage = async (
   messages: AiMessage[],
   model: AiModel,

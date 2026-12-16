@@ -5,6 +5,7 @@ import {
   sanitizeMealCalories,
   type DormMealCalories,
 } from "../../shared/mealCalories";
+import { recordCloudAiUsage } from "./aiUsage";
 import { readDecryptedGeminiKey } from "./mobileAi";
 import type { Env } from "./types";
 
@@ -40,6 +41,7 @@ function extractJsonObject(raw: string): Record<string, unknown> | null {
 }
 
 async function requestGeminiCalories(
+  env: Env,
   apiKey: string,
   date: string,
   dishes: readonly string[],
@@ -79,6 +81,7 @@ async function requestGeminiCalories(
     signal: AbortSignal.timeout(CALORIE_TIMEOUT_MS),
   });
   if (!res.ok) return null;
+  await recordCloudAiUsage(env, "fast");
 
   const data = (await res.json()) as {
     candidates?: Array<{
@@ -140,7 +143,7 @@ export async function getDormMenuCaloriesWithCache(
   }
 
   try {
-    const aiResult = await requestGeminiCalories(apiKey, menu.date, menu.dinnerDishes, now, fetcher);
+    const aiResult = await requestGeminiCalories(env, apiKey, menu.date, menu.dinnerDishes, now, fetcher);
     if (aiResult) {
       try {
         await env.ATTACHMENTS.put(kvKey, JSON.stringify(aiResult), {

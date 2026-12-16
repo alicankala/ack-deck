@@ -1,15 +1,18 @@
 import { exactCandidate } from "./mediaIdentity";
-import { useEffect, useState } from "react";
+import { useEffect, useMemo, useRef, useState } from "react";
 import {
+  effectiveMediaRating,
   MEDIA_TYPE_LABELS,
   newMediaItem,
   type MediaItem,
   type MediaType,
 } from "./media";
-import { fetchMediaRating, searchMediaCatalog } from "./mediaSearch";
+import { fetchMediaDetails, searchMediaCatalog } from "./mediaSearch";
 
-export type MediaAiMode = "pick" | "recommend" | "custom";
-export type MediaAiTypeFilter = MediaType | "all";
+export type MediaAiMode = "recommend" | "pick";
+export type MediaAiTypeFilter = MediaType;
+
+export const MEDIA_AI_TYPES: readonly MediaType[] = ["movie", "series", "book", "game"];
 
 export type MediaRecItem = {
   title: string;
@@ -28,14 +31,21 @@ const CURATED_FALLBACK_POOL: Record<MediaType, MediaRecItem[]> = {
       type: "movie",
       year: "2016",
       creator: "Denis Villeneuve",
-      reason: "Zihin açıcı kurgusu, derin duygusal teması ve bilim kurgu estetiğiyle kaçırılmayacak bir yapıt.",
+      reason: "Zihin açıcı kurgusu ve duygusal derinliğiyle güçlü bir bilimkurgu.",
     },
     {
       title: "Whiplash",
       type: "movie",
       year: "2014",
       creator: "Damien Chazelle",
-      reason: "Tutku, hırs ve mükemmeliyetçilik üzerine soluksuz izlenen bir tempo şaheseri.",
+      reason: "Tutku ve gerilimi bir an bile düşürmeyen yüksek tempolu bir yapım.",
+    },
+    {
+      title: "Nightcrawler",
+      type: "movie",
+      year: "2014",
+      creator: "Dan Gilroy",
+      reason: "Karanlık atmosferi ve sürükleyici karakter çalışmasıyla akılda kalıcı bir gerilim.",
     },
   ],
   series: [
@@ -44,14 +54,21 @@ const CURATED_FALLBACK_POOL: Record<MediaType, MediaRecItem[]> = {
       type: "series",
       year: "2022",
       creator: "Dan Erickson",
-      reason: "İş ve özel hayat ayrımını fütüristik ve gizem dolu bir gerilimle işleyen sürükleyici bir dizi.",
+      reason: "Gizemli kurgusu ve gerilimli temposuyla merakı sürekli diri tutan bir dizi.",
     },
     {
       title: "Chernobyl",
       type: "series",
       year: "2019",
       creator: "Craig Mazin",
-      reason: "Gerçekçiliği ve atmosferik gerilimiyle nefes kesen 5 bölümlük bir mini dizi.",
+      reason: "Gerçekçiliği ve atmosferiyle tek solukta biten 5 bölümlük bir mini dizi.",
+    },
+    {
+      title: "Dark Matter",
+      type: "series",
+      year: "2024",
+      creator: "Blake Crouch",
+      reason: "Paralel evren kurgusu ve hızlı akışıyla tempolu bir bilimkurgu gerilimi.",
     },
   ],
   book: [
@@ -60,14 +77,21 @@ const CURATED_FALLBACK_POOL: Record<MediaType, MediaRecItem[]> = {
       type: "book",
       year: "1965",
       creator: "Frank Herbert",
-      reason: "Politika, ekoloji ve felsefeyi birleştiren eşsiz bir bilimkurgu klasiği.",
+      reason: "Politika, ekoloji ve felsefeyi birleştiren güçlü bir bilimkurgu klasiği.",
     },
     {
       title: "Cesur Yeni Dünya",
       type: "book",
       year: "1932",
       creator: "Aldous Huxley",
-      reason: "Toplumsal düzen, özgürlük ve insan psikolojisi üzerine kaleme alınmış başyapıt distopya.",
+      reason: "Toplumsal düzen ve bireysel özgürlük üzerine keskin bir distopya.",
+    },
+    {
+      title: "Körlük",
+      type: "book",
+      year: "1995",
+      creator: "José Saramago",
+      reason: "İnsan doğasını kriz anında çarpıcı biçimde inceleyen sürükleyici bir roman.",
     },
   ],
   game: [
@@ -76,144 +100,150 @@ const CURATED_FALLBACK_POOL: Record<MediaType, MediaRecItem[]> = {
       type: "game",
       year: "2020",
       creator: "Supergiant Games",
-      reason: "Kusursuz oynanış mekanikleri, zengin mitolojik hikaye anlatımı ve görsel tarzıyla olağanüstü bir deneyim.",
+      reason: "Akıcı oynanışı, karakter yazımı ve görsel tarzıyla çok dengeli bir deneyim.",
     },
     {
       title: "Disco Elysium",
       type: "game",
       year: "2019",
       creator: "ZA/UM",
-      reason: "Eşi benzeri olmayan derinlikte diyalogları ve edebi kalitesiyle unutulmaz bir RPG.",
+      reason: "Eşsiz diyalog kalitesi ve dedektiflik atmosferiyle unutulmaz bir RPG.",
+    },
+    {
+      title: "Control",
+      type: "game",
+      year: "2019",
+      creator: "Remedy Entertainment",
+      reason: "Gizemli dünyası ve tempolu aksiyonuyla bilimkurgu-gerilim tadında bir oyun.",
     },
   ],
 };
 
-export function getCuratedMediaFallbacks(type: MediaAiTypeFilter): MediaRecItem[] {
-  if (type === "all") {
-    return [
-      CURATED_FALLBACK_POOL.movie[0],
-      CURATED_FALLBACK_POOL.series[0],
-      CURATED_FALLBACK_POOL.book[0],
-      CURATED_FALLBACK_POOL.game[0],
-    ];
-  }
+export function getCuratedMediaFallbacks(type: MediaType): MediaRecItem[] {
   return CURATED_FALLBACK_POOL[type] || CURATED_FALLBACK_POOL.movie;
 }
 
 export type PromptBuildConfig = {
   minRating?: number;
   maxFavoritesSingleType?: number;
-  maxFavoritesPerTypeAll?: number;
+  maxFavoritesCrossType?: number;
   maxRecentTitles?: number;
   requestedCountLabel?: string;
   includeReviewSnippet?: boolean;
-  sanitizeCustomPrompt?: (raw: string) => string;
 };
+
+export function normalizeTitleKey(title: string): string {
+  return title.toLowerCase().trim().replace(/\s+/g, " ");
+}
 
 export function buildMediaRecommendationPrompt(
   items: MediaItem[],
-  typeFilter: MediaAiTypeFilter,
-  customPrompt?: string,
+  typeFilter: MediaType,
+  excludeTitles: string[] = [],
   config: PromptBuildConfig = {},
-): { promptText: string; existingTitleSet: Set<string> } | { error: string } {
+): { promptText: string; existingTitleSet: Set<string>; usedCrossType: boolean } | { error: string } {
   const {
     minRating = 6,
     maxFavoritesSingleType = 8,
-    maxFavoritesPerTypeAll = 3,
+    maxFavoritesCrossType = 8,
     maxRecentTitles = 80,
     requestedCountLabel = "2 veya 3",
     includeReviewSnippet = true,
-    sanitizeCustomPrompt = (s: string) => s,
   } = config;
 
   if (!items || items.length === 0) {
     return {
       error:
-        "Koleksiyon verisi okunamadı veya henüz hiç kayıt eklenmedi. Zevkini analiz edebilmem için önce koleksiyonuna eserler eklemelisin.",
+        "Zevkine göre öneri çıkarabilmek için önce koleksiyonuna tamamlayıp beğendiğin (6+ puan) en az bir kayıt eklemelisin.",
     };
   }
 
   const completedHighRated = items
-    .filter((i) => i.status === "completed" && (i.rating ?? 0) >= minRating)
+    .map((item) => ({ item, score: effectiveMediaRating(item) ?? 0 }))
+    .filter(({ item, score }) => item.status === "completed" && score >= minRating)
     .sort(
       (a, b) =>
-        (b.completedDate || "").localeCompare(a.completedDate || "") ||
-        (b.updatedAt || 0) - (a.updatedAt || 0),
+        b.score - a.score ||
+        (b.item.completedDate || "").localeCompare(a.item.completedDate || "") ||
+        (b.item.updatedAt || 0) - (a.item.updatedAt || 0),
     );
 
-  const sampledFavorites: MediaItem[] = [];
-  if (typeFilter !== "all") {
-    sampledFavorites.push(
-      ...completedHighRated.filter((i) => i.type === typeFilter).slice(0, maxFavoritesSingleType),
-    );
-  } else {
-    const types: MediaType[] = ["movie", "series", "book", "game"];
-    for (const t of types) {
-      sampledFavorites.push(...completedHighRated.filter((i) => i.type === t).slice(0, maxFavoritesPerTypeAll));
-    }
-  }
+  const sameTypeFavorites = completedHighRated
+    .filter(({ item }) => item.type === typeFilter)
+    .slice(0, maxFavoritesSingleType);
 
-  if (!customPrompt && sampledFavorites.length === 0) {
+  const usedCrossType = sameTypeFavorites.length === 0;
+  const sampledFavorites = usedCrossType
+    ? completedHighRated.slice(0, maxFavoritesCrossType)
+    : sameTypeFavorites;
+
+  if (sampledFavorites.length === 0) {
     return {
-      error:
-        typeFilter === "all"
-          ? `Zevkine göre öneri yapabilmek için koleksiyonunda henüz yeterli veri bulunamadı. Zevkini analiz edebilmem için tamamladığın ve beğendiğin (${minRating}+ puan verdiğin) en az bir eser eklemelisin.`
-          : `Zevkine göre öneri yapabilmek için koleksiyonunda ${MEDIA_TYPE_LABELS[typeFilter]} türünde henüz yeterli veri bulunamadı. Zevkini analiz edebilmem için tamamladığın ve beğendiğin (${minRating}+ puan verdiğin) en az bir ${MEDIA_TYPE_LABELS[typeFilter].toLowerCase()} eklemelisin.`,
+      error: `Zevkine göre öneri çıkarabilmek için tamamladığın ve ${minRating}+ puan verdiğin en az bir kayıt olmalı.`,
     };
   }
 
   const favoritesSummary = sampledFavorites
-    .map((i) => {
-      const creatorPart = i.creator ? `, Sanatçı: ${i.creator}` : "";
-      const reviewPart = includeReviewSnippet && i.review ? `, Not: ${i.review.slice(0, 50)}` : "";
-      return `${MEDIA_TYPE_LABELS[i.type]}: "${i.title}" (Puan: ${i.rating}/10${creatorPart}${reviewPart})`;
+    .map(({ item, score }) => {
+      const reviewPart =
+        includeReviewSnippet && item.review ? `, Not: ${item.review.slice(0, 60)}` : "";
+      const typePrefix = usedCrossType ? `${MEDIA_TYPE_LABELS[item.type]}: ` : "";
+      return `${typePrefix}"${item.title}" (Puan: ${score}/10${reviewPart})`;
     })
     .join("; ");
 
-  const recentOrRelevantTitles = (
-    typeFilter === "all"
-      ? items.slice(0, maxRecentTitles)
-      : items.filter((i) => i.type === typeFilter).slice(0, maxRecentTitles)
-  )
-    .map((i) => i.title.toLowerCase().trim())
-    .filter(Boolean)
-    .join(", ");
+  const existingTitleSet = new Set<string>();
+  for (const item of items) {
+    const key = normalizeTitleKey(item.title);
+    if (key) existingTitleSet.add(key);
+  }
+  for (const title of excludeTitles) {
+    const key = normalizeTitleKey(title);
+    if (key) existingTitleSet.add(key);
+  }
 
-  const existingTitleSet = new Set(items.map((i) => i.title.toLowerCase().trim()));
+  const sameTypeRecent = items
+    .filter((i) => i.type === typeFilter)
+    .slice(0, maxRecentTitles)
+    .map((i) => i.title.trim())
+    .filter(Boolean);
+  const excludedPromptTitles = Array.from(
+    new Set([
+      ...sameTypeRecent,
+      ...excludeTitles.map((t) => t.trim()).filter(Boolean),
+    ]),
+  ).slice(0, maxRecentTitles + 30);
 
-  const requestedTypeLabel =
-    typeFilter === "all"
-      ? "film, dizi, kitap veya oyun arasından dengeli"
-      : `${MEDIA_TYPE_LABELS[typeFilter]} türünde`;
-
-  const userInstructions = customPrompt
-    ? `Kullanıcının özel isteği şudur: "${sanitizeCustomPrompt(customPrompt)}".`
-    : `Kullanıcının geçmişte yüksek puan verdiği bazı eserler şunlardır: ${favoritesSummary || "Henüz yüksek puanlı eser girilmemiş, genel olarak başyapıt niteliğinde sevilen eserlerden seç."}`;
+  const typeLabel = MEDIA_TYPE_LABELS[typeFilter];
+  const userInstructions = usedCrossType
+    ? `Kullanıcının koleksiyonunda henüz yüksek puanlı ${typeLabel.toLowerCase()} kaydı yok; ancak diğer türlerde şunları çok sevmiş: ${favoritesSummary}. Bu atmosfer ve tema zevkine uyacak ${typeLabel.toLowerCase()} öner.`
+    : `Kullanıcının geçmişte yüksek puan verdiği ${typeLabel.toLowerCase()} kayıtları şunlardır: ${favoritesSummary}.`;
 
   const promptText = `${userInstructions}
 
-Kullanıcının zaten bildiği ve listesinde olan şu eserleri KESİNLİKLE önerme:
-${recentOrRelevantTitles || "Yok"}
+Kullanıcının zaten listesinde olan veya az önce önerilmiş şu eserleri KESİNLİKLE önerme:
+${excludedPromptTitles.join(", ") || "Yok"}
 
-Kullanıcıya ${requestedTypeLabel} tam ${requestedCountLabel} adet nokta atışı, kaliteli yeni eser öner.
+Kullanıcıya ${typeLabel} türünde tam ${requestedCountLabel} adet kaliteli yeni öneri hazırla.
+Sadece sürekli aynı en klişe 3-5 yapıma takılma; güçlü bilinen işlerle gözden kaçabilecek kaliteli yapımları dengeli seç.
 Yanıtını YALNIZCA geçerli bir JSON dizisi formatında ver (markdown veya kod bloğu olmadan saf JSON dizisi):
 [
   {
     "title": "Eser Adı",
-    "type": "${typeFilter === "all" ? "movie" : typeFilter}",
+    "type": "${typeFilter}",
     "year": "2020",
     "creator": "Yönetmen / Yazar / Stüdyo",
-    "reason": "Kullanıcının geçmiş zevkleriyle bağ kurarak neden seveceğini anlatan 1-2 cümlelik samimi açıklama."
+    "reason": "Kullanıcının sevdiği eserlerle bağ kurarak neden hoşuna gideceğini anlatan 1-2 cümlelik samimi Türkçe açıklama."
   }
 ]`;
 
-  return { promptText, existingTitleSet };
+  return { promptText, existingTitleSet, usedCrossType };
 }
 
 export function parseMediaRecommendations(
   rawText: string,
   existingTitleSet: Set<string>,
-  typeFilter: MediaAiTypeFilter,
+  typeFilter: MediaType,
   maxFallbackCount: number,
 ): MediaRecItem[] {
   const cleaned = rawText.replace(/```json/gi, "").replace(/```/g, "").trim();
@@ -222,13 +252,41 @@ export function parseMediaRecommendations(
   if (start === -1 || end <= start) {
     throw new Error("JSON dizisi çözümlenemedi.");
   }
-  const parsed = JSON.parse(cleaned.slice(start, end + 1)) as MediaRecItem[];
-  const nonDuplicates = parsed.filter((r) => !existingTitleSet.has(r.title.toLowerCase().trim()));
+  const parsed = JSON.parse(cleaned.slice(start, end + 1)) as unknown;
+  if (!Array.isArray(parsed)) {
+    throw new Error("JSON dizisi bekleniyordu.");
+  }
+
+  const seenInBatch = new Set<string>();
+  const nonDuplicates: MediaRecItem[] = [];
+
+  for (const raw of parsed) {
+    if (!raw || typeof raw !== "object") continue;
+    const rec = raw as Partial<MediaRecItem>;
+    const title = typeof rec.title === "string" ? rec.title.trim() : "";
+    if (!title) continue;
+    const key = normalizeTitleKey(title);
+    if (existingTitleSet.has(key) || seenInBatch.has(key)) continue;
+    seenInBatch.add(key);
+
+    nonDuplicates.push({
+      title,
+      type: typeFilter,
+      year: typeof rec.year === "string" || typeof rec.year === "number" ? String(rec.year).trim() || undefined : undefined,
+      creator: typeof rec.creator === "string" ? rec.creator.trim() || undefined : undefined,
+      reason:
+        typeof rec.reason === "string" && rec.reason.trim()
+          ? rec.reason.trim()
+          : "Beğendiğin yapımların havasına yakın olduğu için seçildi.",
+    });
+  }
+
   if (nonDuplicates.length > 0) {
     return nonDuplicates;
   }
+
   return getCuratedMediaFallbacks(typeFilter)
-    .filter((r) => !existingTitleSet.has(r.title.toLowerCase().trim()))
+    .filter((r) => !existingTitleSet.has(normalizeTitleKey(r.title)))
     .slice(0, maxFallbackCount);
 }
 
@@ -236,28 +294,43 @@ export async function buildMediaItemFromRec(
   rec: MediaRecItem,
   options: { fetchImdbRating?: boolean } = {},
 ): Promise<MediaItem> {
+  const shouldFetchDetails = options.fetchImdbRating ?? true;
   const newItem: MediaItem = {
     ...newMediaItem(rec.type),
     title: rec.title,
     status: "planned",
     year: rec.year,
     creator: rec.creator,
-    review: rec.reason,
   };
 
   try {
     const candidates = await searchMediaCatalog(rec.type, rec.title);
-    const match = rec.type === "movie" || rec.type === "series" ? exactCandidate(newItem, candidates) : candidates[0];
+    const match =
+      rec.type === "movie" || rec.type === "series"
+        ? exactCandidate(newItem, candidates)
+        : candidates[0];
     if (match) {
       if (match.posterUrl) newItem.posterUrl = match.posterUrl;
       if (!newItem.year && match.year) newItem.year = match.year;
       if (!newItem.creator && match.creator) newItem.creator = match.creator;
-      if (options.fetchImdbRating && match.imdbId) {
-        newItem.imdbId = match.imdbId;
-        const r = await fetchMediaRating(match.imdbId);
-        if (typeof r === "number" && r > 0) {
-          newItem.imdbRating = r;
+      if (match.totalSeasons) newItem.totalSeasons = match.totalSeasons;
+      if (match.imdbId) newItem.imdbId = match.imdbId;
+      if (typeof match.imdbRating === "number" && match.imdbRating > 0) {
+        newItem.imdbRating = match.imdbRating;
+        newItem.imdbUpdatedAt = Date.now();
+      }
+      if (shouldFetchDetails && match.imdbId) {
+        const details = await fetchMediaDetails(match.imdbId, { type: rec.type });
+        if (typeof details.rating === "number" && details.rating > 0) {
+          newItem.imdbRating = details.rating;
           newItem.imdbUpdatedAt = Date.now();
+        }
+        if (details.director) newItem.director = details.director;
+        if (details.runtimeMinutes && rec.type === "movie") {
+          newItem.runtimeMinutes = details.runtimeMinutes;
+        }
+        if (details.totalSeasons && rec.type === "series") {
+          newItem.totalSeasons = details.totalSeasons;
         }
       }
     }
@@ -289,61 +362,92 @@ export function useMediaAiAssistant({
   requestRecommendations,
   promptConfig,
   maxFallbackCount = 3,
-  fetchImdbRatingOnAdd = false,
-  startFeedbackMessage = "🎉 'Devam Ediyor' durumuna alındı! İyi seyirler/okumalar/oyunlar!",
+  fetchImdbRatingOnAdd = true,
+  startFeedbackMessage = "Devam Ediyor durumuna alındı.",
   getFallbackErrorMessage,
   onNotice,
   onError,
 }: UseMediaAiAssistantOptions) {
-  const [activeMode, setActiveMode] = useState<MediaAiMode>("pick");
-  const [typeFilter, setTypeFilter] = useState<MediaAiTypeFilter>("all");
+  const [activeMode, setActiveMode] = useState<MediaAiMode>("recommend");
+  const [typeFilter, setTypeFilter] = useState<MediaType>("movie");
   const [pickedItem, setPickedItem] = useState<MediaItem | null>(null);
   const [pickedFeedback, setPickedFeedback] = useState<string | null>(null);
+  const [startedItemId, setStartedItemId] = useState<string | null>(null);
   const [loading, setLoading] = useState(false);
   const [recs, setRecs] = useState<MediaRecItem[]>([]);
-  const [customQuery, setCustomQuery] = useState("");
+  const [addingKey, setAddingKey] = useState<string | null>(null);
   const [errorMessage, setErrorMessage] = useState<string | null>(null);
+  const [seenTitlesByType, setSeenTitlesByType] = useState<Record<MediaType, string[]>>({
+    movie: [],
+    series: [],
+    book: [],
+    game: [],
+  });
+  const requestSeqRef = useRef(0);
 
-  const plannedItems = items.filter(
-    (i) => i.status === "planned" && (typeFilter === "all" || i.type === typeFilter),
+  const plannedCounts = useMemo<Record<MediaType, number>>(() => {
+    const counts: Record<MediaType, number> = { movie: 0, series: 0, book: 0, game: 0 };
+    for (const item of items) {
+      if (item.status === "planned") counts[item.type] += 1;
+    }
+    return counts;
+  }, [items]);
+
+  const plannedItems = useMemo(
+    () => items.filter((i) => i.status === "planned" && i.type === typeFilter),
+    [items, typeFilter],
   );
 
   function handlePickNext() {
-    if (plannedItems.length === 0) {
+    const pool = pickedItem
+      ? plannedItems.filter((i) => i.id !== pickedItem.id)
+      : plannedItems;
+    const candidates = pool.length > 0 ? pool : plannedItems;
+    if (candidates.length === 0) {
       setPickedItem(null);
+      setStartedItemId(null);
       return;
     }
-    const pool =
-      plannedItems.length > 1 && pickedItem
-        ? plannedItems.filter((i) => i.id !== pickedItem.id)
-        : plannedItems;
-    const randomChoice = pool[Math.floor(Math.random() * pool.length)];
+    const randomChoice = candidates[Math.floor(Math.random() * candidates.length)];
     setPickedItem(randomChoice);
     setPickedFeedback(null);
+    setStartedItemId(null);
   }
 
   useEffect(() => {
-    if (activeMode === "pick" && !pickedItem && plannedItems.length > 0) {
+    if (activeMode !== "pick") return;
+    if (!pickedItem && plannedItems.length > 0) {
+      handlePickNext();
+      return;
+    }
+    if (
+      pickedItem &&
+      startedItemId !== pickedItem.id &&
+      !plannedItems.some((i) => i.id === pickedItem.id)
+    ) {
       handlePickNext();
     }
-  }, [activeMode, typeFilter, plannedItems.length]);
+  }, [activeMode, typeFilter, plannedItems, pickedItem, startedItemId]);
 
   function selectMode(mode: MediaAiMode) {
     setActiveMode(mode);
     setErrorMessage(null);
   }
 
-  function selectTypeFilter(nextType: MediaAiTypeFilter) {
+  function selectTypeFilter(nextType: MediaType) {
+    if (nextType === typeFilter) return;
+    requestSeqRef.current += 1;
+    setLoading(false);
     setTypeFilter(nextType);
     setPickedItem(null);
     setPickedFeedback(null);
-    if (activeMode === "recommend") {
-      setRecs([]);
-      setErrorMessage(null);
-    }
+    setStartedItemId(null);
+    setRecs([]);
+    setErrorMessage(null);
   }
 
   async function handleStartItem(item: MediaItem) {
+    if (startedItemId === item.id) return;
     try {
       await onUpdateItem({
         ...item,
@@ -351,63 +455,108 @@ export function useMediaAiAssistant({
         progress: item.progress || "Başlandı",
         updatedAt: Date.now(),
       });
+      setStartedItemId(item.id);
       setPickedFeedback(startFeedbackMessage);
-      onNotice?.("Eser 'Devam Ediyor' durumuna alındı.");
+      onNotice?.("Kayıt 'Devam Ediyor' durumuna alındı.");
     } catch {
       onError?.("Durum güncellenemedi.");
     }
   }
 
-  async function handleGetRecommendations(customPrompt?: string) {
+  async function handleGetRecommendations() {
+    const seq = ++requestSeqRef.current;
+    const targetType = typeFilter;
     setLoading(true);
     setErrorMessage(null);
     setRecs([]);
 
-    const built = buildMediaRecommendationPrompt(items, typeFilter, customPrompt, promptConfig);
+    const previouslySeen = seenTitlesByType[targetType] ?? [];
+    const built = buildMediaRecommendationPrompt(items, targetType, previouslySeen, promptConfig);
     if ("error" in built) {
-      setLoading(false);
-      setErrorMessage(built.error);
+      if (requestSeqRef.current === seq) {
+        setLoading(false);
+        setErrorMessage(built.error);
+      }
       return;
     }
 
+    const rememberTitles = (list: MediaRecItem[]) => {
+      if (list.length === 0) return;
+      setSeenTitlesByType((prev) => ({
+        ...prev,
+        [targetType]: Array.from(new Set([...(prev[targetType] ?? []), ...list.map((r) => r.title)])),
+      }));
+    };
+
     try {
       const rawText = await requestRecommendations(built.promptText);
-      const parsed = parseMediaRecommendations(rawText, built.existingTitleSet, typeFilter, maxFallbackCount);
-      setRecs(parsed);
-    } catch {
-      setErrorMessage(getFallbackErrorMessage());
-      const fallbacks = getCuratedMediaFallbacks(typeFilter).filter(
-        (r) => !built.existingTitleSet.has(r.title.toLowerCase().trim()),
+      if (requestSeqRef.current !== seq) return;
+      const parsed = parseMediaRecommendations(
+        rawText,
+        built.existingTitleSet,
+        targetType,
+        maxFallbackCount,
       );
-      setRecs(fallbacks.slice(0, maxFallbackCount));
+      setRecs(parsed);
+      rememberTitles(parsed);
+    } catch {
+      if (requestSeqRef.current !== seq) return;
+      setErrorMessage(getFallbackErrorMessage());
+      const fallbacks = getCuratedMediaFallbacks(targetType)
+        .filter((r) => !built.existingTitleSet.has(normalizeTitleKey(r.title)))
+        .slice(0, maxFallbackCount);
+      setRecs(fallbacks);
+      rememberTitles(fallbacks);
     } finally {
-      setLoading(false);
+      if (requestSeqRef.current === seq) {
+        setLoading(false);
+      }
     }
   }
 
-  async function handleAddRecToBacklog(rec: MediaRecItem, index: number) {
-    const newItem = await buildMediaItemFromRec(rec, { fetchImdbRating: fetchImdbRatingOnAdd });
+  function recKey(rec: Pick<MediaRecItem, "type" | "title">): string {
+    return `${rec.type}::${normalizeTitleKey(rec.title)}`;
+  }
+
+  async function handleAddRecToBacklog(rec: MediaRecItem) {
+    const key = recKey(rec);
+    if (rec.added || addingKey !== null) return;
+    setAddingKey(key);
     try {
+      const newItem = await buildMediaItemFromRec(rec, { fetchImdbRating: fetchImdbRatingOnAdd });
       await onAddItem(newItem);
-      setRecs((prev) => prev.map((r, i) => (i === index ? { ...r, added: true } : r)));
+      setRecs((prev) => prev.map((r) => (recKey(r) === key ? { ...r, added: true } : r)));
       onNotice?.(`"${rec.title}" listene eklendi.`);
     } catch {
       onError?.("Kayıt listeye eklenemedi.");
+    } finally {
+      setAddingKey((cur) => (cur === key ? null : cur));
     }
   }
+
+  const pickedPosition = pickedItem
+    ? Math.max(1, plannedItems.findIndex((i) => i.id === pickedItem.id) + 1)
+    : 0;
+  const hasAnotherPlanned = pickedItem
+    ? plannedItems.some((i) => i.id !== pickedItem.id)
+    : plannedItems.length > 0;
 
   return {
     activeMode,
     selectMode,
     typeFilter,
     selectTypeFilter,
+    plannedCounts,
     plannedItems,
     pickedItem,
+    pickedPosition,
+    hasAnotherPlanned,
     pickedFeedback,
+    startedItemId,
     loading,
     recs,
-    customQuery,
-    setCustomQuery,
+    addingKey,
+    recKey,
     errorMessage,
     handlePickNext,
     handleStartItem,

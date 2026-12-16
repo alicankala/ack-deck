@@ -1219,6 +1219,7 @@ test('/api/dorm-menu caches daily AI calorie estimate in KV once per menu and fa
       { status: 200, headers: { 'Content-Type': 'application/json' } },
     );
   };
+  await db.prepare("DELETE FROM app_settings WHERE key='ai_cloud_usage'").run();
   try {
     const first = await mf.dispatchFetch('https://ack.example/api/dorm-menu', {
       headers: { 'CF-Connecting-IP': '198.51.100.42' },
@@ -1229,6 +1230,12 @@ test('/api/dorm-menu caches daily AI calorie estimate in KV once per menu and fa
     assert.equal(firstJson.calories?.source, 'ai');
     assert.equal(firstJson.calories?.totalKcal, 820);
 
+    const usageAfterFirst = JSON.parse(
+      (await db.prepare("SELECT value FROM app_settings WHERE key='ai_cloud_usage'").first()).value,
+    );
+    assert.equal(usageAfterFirst.fast, 1);
+    assert.equal(usageAfterFirst.powerful, 0);
+
     const second = await mf.dispatchFetch('https://ack.example/api/dorm-menu', {
       headers: { 'CF-Connecting-IP': '198.51.100.42' },
     });
@@ -1237,6 +1244,11 @@ test('/api/dorm-menu caches daily AI calorie estimate in KV once per menu and fa
     assert.equal(geminiCalls, 1);
     assert.equal(secondJson.calories?.source, 'ai');
     assert.equal(secondJson.calories?.totalKcal, 820);
+
+    const usageAfterSecond = JSON.parse(
+      (await db.prepare("SELECT value FROM app_settings WHERE key='ai_cloud_usage'").first()).value,
+    );
+    assert.equal(usageAfterSecond.fast, 1);
   } finally {
     geminiHandler = null;
     await call('ai/key', {}, ownerSecret, 'DELETE', { 'X-ACKDeck-Schema': '5' });

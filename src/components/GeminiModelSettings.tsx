@@ -1,6 +1,7 @@
 import { useEffect, useRef, useState } from "react";
 import { invoke } from "@tauri-apps/api/core";
 import { aiErrorMessage } from "../geminiClient";
+import { recordAiUsage } from "../aiQuotaStore";
 type Models = { fast: string; powerful: string };
 export function GeminiModelSettings({ hasKey }: { hasKey: boolean }) {
   const [saved, setSaved] = useState<Models | null>(null), [draft, setDraft] = useState<Models | null>(null);
@@ -11,7 +12,12 @@ export function GeminiModelSettings({ hasKey }: { hasKey: boolean }) {
     if (!draft || running.current || !hasKey) return;
     running.current = true; setBusy(true); setFeedback("Modellerin gerçek yanıtı kontrol ediliyor…");
     try {
-      for (const modelName of [...new Set([draft.fast.trim(), draft.powerful.trim()])]) await invoke("test_gemini_model", { modelName });
+      const fastName = draft.fast.trim(), powerfulName = draft.powerful.trim();
+      const tiers: Array<[string, "fast" | "powerful"]> = fastName === powerfulName ? [[fastName, "fast"]] : [[fastName, "fast"], [powerfulName, "powerful"]];
+      for (const [modelName, tier] of tiers) {
+        await invoke("test_gemini_model", { modelName });
+        recordAiUsage(tier);
+      }
       const settings = { fast: draft.fast.trim(), powerful: draft.powerful.trim() };
       await invoke("save_gemini_models", { settings }); setSaved(settings); setDraft(settings); setFeedback("İki model de yanıt verdi; model ayarları kaydedildi.");
     } catch (error) { setFeedback(aiErrorMessage(error) + " Mevcut model ayarları değiştirilmedi."); }

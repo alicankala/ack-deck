@@ -281,9 +281,9 @@ export function MediaTracker() {
             type="button"
             className="media-ai-btn"
             onClick={() => setAiModalOpen(true)}
-            title="ACK AI ile listenden seç veya zevkine göre yeni öneri al"
+            title="Zevkine göre yeni öneri bul veya listenden kura çek"
           >
-            <span>✨</span> ACK AI Asistanı
+            <span>🎲</span> Bul Bakam
           </button>
           <button
             type="button"

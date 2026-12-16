@@ -377,7 +377,7 @@ export function MobileMediaTracker({
             className="pill-btn mobile-media-ai-trigger"
             onClick={() => setAiModalOpen(true)}
           >
-            ✨ ACK AI
+            🎲 Bul Bakam
           </button>
           <button
             type="button"

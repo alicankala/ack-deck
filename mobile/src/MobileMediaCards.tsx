@@ -133,7 +133,16 @@ export function MobileMediaCards({
     const hasImdb = (item.type === "movie" || item.type === "series") && item.imdbRating !== undefined;
     const seasonCount = seriesDisplaySeasonCount(item);
     const runtimeText = item.type === "movie" ? formatMovieRuntime(item.runtimeMinutes) : undefined;
-    const hasMetrics = hasImdb || userRating !== undefined || rewatchCount > 0;
+    const secondaryCredit =
+      item.type === "movie" || item.type === "series" ? item.director : item.creator;
+    const hasMetrics =
+      hasImdb ||
+      userRating !== undefined ||
+      Boolean(cleanProgress) ||
+      Boolean(item.droppedAt) ||
+      rewatchCount > 0;
+    const showQuickSeries = item.status === "in_progress" && !item.droppedAt && item.type === "series";
+    const hasExtra = showQuickSeries || Boolean(item.review);
 
     return (
       <div
@@ -141,79 +150,102 @@ export function MobileMediaCards({
         className={`mobile-media-row-item is-type-${item.type} ${nested ? "is-nested" : ""}`}
         onClick={() => onOpenItem(item)}
       >
-        <MobileMediaPoster
-          url={item.posterUrl}
-          title={item.title}
-          type={item.type}
-          className="mobile-media-row-thumb"
-          placeholderClassName="mobile-media-row-placeholder"
-        />
+        <div className="mobile-media-row-main">
+          <MobileMediaPoster
+            url={item.posterUrl}
+            title={item.title}
+            type={item.type}
+            className="mobile-media-row-thumb"
+            placeholderClassName="mobile-media-row-placeholder"
+          />
 
-        <div className="mobile-media-row-body">
-          <div className="mobile-media-row-top">
-            <strong className="mobile-media-row-title">
-              {item.title}
-              {item.year && <span className="mobile-media-year"> ({item.year})</span>}
-            </strong>
-          </div>
-          <div className="mobile-media-row-sub">
-            <span className={`mobile-media-type-pill is-type-${item.type}`}>
-              {MEDIA_TYPE_ICONS[item.type]} {MEDIA_TYPE_LABELS[item.type]}
-              {seasonCount ? ` · ${seasonCount} sezon` : runtimeText ? ` · ${runtimeText}` : ""}
-            </span>
-            {item.droppedAt && (
-              <span className="status-badge is-dropped">{mediaStatusLabel(item)}</span>
+          <div className="mobile-media-row-body">
+            <div className="mobile-media-row-top">
+              <strong className="mobile-media-row-title">
+                {item.title}
+                {item.year && <span className="mobile-media-year"> ({item.year})</span>}
+              </strong>
+              <button
+                type="button"
+                className="mobile-media-more-btn"
+                aria-label="İşlemler"
+                onClick={(e) => {
+                  e.stopPropagation();
+                  setMenuItem(item);
+                }}
+              >
+                ···
+              </button>
+            </div>
+
+            <div className="mobile-media-row-meta">
+              <span>
+                {MEDIA_TYPE_ICONS[item.type]} {MEDIA_TYPE_LABELS[item.type]}
+                {seasonCount ? ` · ${seasonCount} sezon` : runtimeText ? ` · ${runtimeText}` : ""}
+              </span>
+              {secondaryCredit && (
+                <>
+                  <span aria-hidden="true"> · </span>
+                  <span className="mobile-media-row-credit">{secondaryCredit}</span>
+                </>
+              )}
+            </div>
+
+            {hasMetrics && (
+              <div className="mobile-media-row-sub is-metrics">
+                {hasImdb && (
+                  <span className="mobile-imdb-badge">
+                    <span className="mobile-imdb-stamp">IMDb</span>
+                    <span>{item.imdbRating}</span>
+                  </span>
+                )}
+                {userRating !== undefined && (
+                  <span className="rating-tag" title={`Senin Puanın: ${userRating}/10`}>
+                    <span className="rating-star" aria-hidden="true">★</span>
+                    <span className="rating-val">{userRating}</span>
+                    <span className="rating-max">/10</span>
+                  </span>
+                )}
+                {item.droppedAt && (
+                  <span className="status-badge is-dropped">{mediaStatusLabel(item)}</span>
+                )}
+                {cleanProgress && (
+                  <span className="mobile-progress-tag">📌 {cleanProgress}</span>
+                )}
+                {rewatchCount > 0 && (
+                  <span className="mobile-seasons-chip">🔁 {rewatchCount + 1}×</span>
+                )}
+              </div>
             )}
-            {cleanProgress && (
-              <span className="mobile-progress-tag">📌 {cleanProgress}</span>
-            )}
           </div>
-          {(item.type === "movie" || item.type === "series") && item.director && (
-            <div className="mobile-media-director-line">
-              <span className="mobile-media-director-label">Yön.</span>
-              <span className="mobile-media-director-name">{item.director}</span>
-            </div>
-          )}
-          {hasMetrics && (
-            <div className="mobile-media-row-sub is-metrics">
-              {hasImdb && (
-                <span className="mobile-imdb-badge">
-                  <span className="mobile-imdb-stamp">IMDb</span>
-                  <span>{item.imdbRating}</span>
-                </span>
-              )}
-              {userRating !== undefined && (
-                <span className="rating-tag" title={`Senin Puanın: ${userRating}/10`}>
-                  <span className="rating-star" aria-hidden="true">★</span>
-                  <span className="rating-val">{userRating}</span>
-                  <span className="rating-max">/10</span>
-                </span>
-              )}
-              {rewatchCount > 0 && (
-                <span className="mobile-seasons-chip">🔁 {rewatchCount + 1}×</span>
-              )}
-            </div>
-          )}
-          {item.status === "in_progress" && !item.droppedAt && item.type === "series" && (
-            <div className="collection-actions collection-quick" onClick={e => e.stopPropagation()}>
-              <button type="button" className="collection-action" onClick={() => onQuickStep?.(item)}>+1 Bölüm</button>
-              <button type="button" className="collection-action" onClick={() => onQuickFinish(item)}>✓ Bitir</button>
-            </div>
-          )}
-          {item.review && <p className="mobile-media-review">"{item.review}"</p>}
         </div>
 
-        <button
-          type="button"
-          className="mobile-media-more-btn"
-          aria-label="İşlemler"
-          onClick={(e) => {
-            e.stopPropagation();
-            setMenuItem(item);
-          }}
-        >
-          ···
-        </button>
+        {hasExtra && (
+          <div className="mobile-media-row-extra">
+            {showQuickSeries && (
+              <div
+                className="collection-actions collection-quick mobile-media-quick-row"
+                onClick={(e) => e.stopPropagation()}
+              >
+                <button
+                  type="button"
+                  className="collection-action mobile-media-quick-btn"
+                  onClick={() => onQuickStep?.(item)}
+                >
+                  +1 Bölüm
+                </button>
+                <button
+                  type="button"
+                  className="collection-action mobile-media-quick-btn is-primary"
+                  onClick={() => onQuickFinish(item)}
+                >
+                  ✓ Bitir
+                </button>
+              </div>
+            )}
+            {item.review && <p className="mobile-media-review">"{item.review}"</p>}
+          </div>
+        )}
       </div>
     );
   };

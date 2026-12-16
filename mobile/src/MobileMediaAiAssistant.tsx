@@ -1,12 +1,16 @@
+import { useEffect } from "react";
 import {
-  type MediaItem,
-  MEDIA_TYPE_LABELS,
+  formatMovieRuntime,
   MEDIA_TYPE_ICONS,
+  MEDIA_TYPE_LABELS,
+  seriesDisplaySeasonCount,
+  type MediaItem,
 } from "../../shared/media";
 import { proxyPosterUrl } from "../../shared/mediaSearch";
-import { useMediaAiAssistant } from "../../shared/mediaAiAssistant";
+import { MEDIA_AI_TYPES, useMediaAiAssistant } from "../../shared/mediaAiAssistant";
 import { sendMobileAiPrompt } from "./mobileAiClient";
 import type { MobileState } from "./store";
+import "./styles/mobile-bul-bakam.css";
 
 type Props = {
   items: MediaItem[];
@@ -27,18 +31,29 @@ export function MobileMediaAiAssistant({
   onNotice,
   onError,
 }: Props) {
+  useEffect(() => {
+    const onKeyDown = (e: KeyboardEvent) => {
+      if (e.key === "Escape") onClose();
+    };
+    window.addEventListener("keydown", onKeyDown);
+    return () => window.removeEventListener("keydown", onKeyDown);
+  }, [onClose]);
+
   const {
     activeMode,
     selectMode,
     typeFilter,
     selectTypeFilter,
+    plannedCounts,
     plannedItems,
     pickedItem,
-    pickedFeedback,
+    pickedPosition,
+    hasAnotherPlanned,
+    startedItemId,
     loading,
     recs,
-    customQuery,
-    setCustomQuery,
+    addingKey,
+    recKey,
     errorMessage,
     handlePickNext,
     handleStartItem,
@@ -56,285 +71,257 @@ export function MobileMediaAiAssistant({
       return res.reply;
     },
     promptConfig: {
-      minRating: 7,
-      maxFavoritesSingleType: 6,
-      maxFavoritesPerTypeAll: 2,
-      maxRecentTitles: 60,
-      requestedCountLabel: "2",
-      includeReviewSnippet: false,
-      sanitizeCustomPrompt: (raw) => raw.slice(0, 250),
+      minRating: 6,
+      maxFavoritesSingleType: 8,
+      maxFavoritesCrossType: 8,
+      maxRecentTitles: 80,
+      requestedCountLabel: "2 veya 3",
+      includeReviewSnippet: true,
     },
-    maxFallbackCount: 2,
-    fetchImdbRatingOnAdd: false,
-    startFeedbackMessage: "🎉 'Devam Ediyor' durumuna alındı!",
-    getFallbackErrorMessage: () => "Çevrimdışı kaliteli örnek öneriler hazırlandı.",
+    maxFallbackCount: 3,
+    fetchImdbRatingOnAdd: true,
+    getFallbackErrorMessage: () => "Yapay zeka yanıt veremedi; örnek öneriler hazırlandı.",
     onNotice,
     onError,
   });
 
+  const pickedSeasonCount = pickedItem ? seriesDisplaySeasonCount(pickedItem) : undefined;
+  const pickedRuntime =
+    pickedItem && pickedItem.type === "movie" ? formatMovieRuntime(pickedItem.runtimeMinutes) : undefined;
+  const pickedMetaParts = pickedItem
+    ? [
+        pickedSeasonCount ? `${pickedSeasonCount} sezon` : pickedRuntime,
+        pickedItem.director || pickedItem.creator,
+      ].filter(Boolean)
+    : [];
+  const isPickedStarted = Boolean(
+    pickedItem && (startedItemId === pickedItem.id || pickedItem.status === "in_progress"),
+  );
+
   return (
-    <div className="mobile-modal-overlay" onMouseDown={(e) => { if (e.target === e.currentTarget) onClose(); }} role="dialog" aria-modal="true">
-      <div className="mobile-media-editor-modal" style={{ maxWidth: "420px" }}>
-        {/* Header */}
-        <div style={{ display: "flex", justifyContent: "space-between", alignItems: "flex-start", marginBottom: "12px" }}>
-          <div style={{ display: "flex", alignItems: "center", gap: "8px" }}>
-            <span style={{ fontSize: "22px" }}>✨</span>
-            <div>
-              <h3 style={{ margin: 0, fontSize: "16px", fontWeight: 700 }}>ACK AI Asistanı</h3>
-              <span className="mobile-media-muted" style={{ fontSize: "11px" }}>Listenden seç veya yeni yapıt keşfet</span>
-            </div>
+    <div
+      className="mobile-modal-overlay"
+      onMouseDown={(e) => {
+        if (e.target === e.currentTarget) onClose();
+      }}
+      role="dialog"
+      aria-modal="true"
+      aria-label="Bul Bakam"
+    >
+      <div className="mobile-media-editor-modal mobile-bul-bakam-modal">
+        <div className="mobile-bul-bakam-header">
+          <div className="mobile-bul-bakam-title-row">
+            <span className="mobile-bul-bakam-icon" aria-hidden="true">🎲</span>
+            <h3 className="mobile-bul-bakam-title">Bul Bakam</h3>
           </div>
           <button type="button" className="mobile-modal-close" onClick={onClose} aria-label="Kapat">
             ✕
           </button>
         </div>
 
-        {/* Mode Selector */}
-        <div style={{ display: "grid", gridTemplateColumns: "repeat(3, 1fr)", gap: "6px", marginBottom: "12px" }}>
+        <div className="mobile-bul-bakam-tabs" role="tablist" aria-label="Bul Bakam modları">
           <button
             type="button"
-            className={`pill-btn ${activeMode === "pick" ? "is-selected" : ""}`}
-            style={{ fontSize: "11px", padding: "6px 4px", textAlign: "center" }}
-            onClick={() => selectMode("pick")}
-          >
-            🎲 Listemden
-          </button>
-          <button
-            type="button"
-            className={`pill-btn ${activeMode === "recommend" ? "is-selected" : ""}`}
-            style={{ fontSize: "11px", padding: "6px 4px", textAlign: "center" }}
+            role="tab"
+            aria-selected={activeMode === "recommend"}
+            className={`mobile-bul-bakam-tab ${activeMode === "recommend" ? "is-active" : ""}`}
             onClick={() => selectMode("recommend")}
           >
-            ✨ Zevkime Göre
+            ✨ Zevkime Bak Bakam
           </button>
           <button
             type="button"
-            className={`pill-btn ${activeMode === "custom" ? "is-selected" : ""}`}
-            style={{ fontSize: "11px", padding: "6px 4px", textAlign: "center" }}
-            onClick={() => selectMode("custom")}
+            role="tab"
+            aria-selected={activeMode === "pick"}
+            className={`mobile-bul-bakam-tab ${activeMode === "pick" ? "is-active" : ""}`}
+            onClick={() => selectMode("pick")}
           >
-            💬 Özel İstek
+            🎲 Listeye Bak Bakam
           </button>
         </div>
 
-        {/* Type Filter row for modes */}
-        <div style={{ display: "flex", gap: "5px", marginBottom: "12px", overflowX: "auto" }}>
-          {(["all", "movie", "series", "book", "game"] as const).map((t) => (
-            <button
-              type="button"
-              key={t}
-              className={`pill-btn ${typeFilter === t ? "is-selected" : ""}`}
-              style={{ fontSize: "11px", padding: "4px 8px" }}
-              onClick={() => selectTypeFilter(t)}
-            >
-              {t === "all" ? "Tümü" : `${MEDIA_TYPE_ICONS[t]} ${MEDIA_TYPE_LABELS[t]}`}
-            </button>
-          ))}
+        <div className="mobile-bul-bakam-types">
+          {MEDIA_AI_TYPES.map((t) => {
+            const count = plannedCounts[t];
+            const isEmptyPick = activeMode === "pick" && count === 0 && typeFilter !== t;
+            return (
+              <button
+                type="button"
+                key={t}
+                className={`pill-btn mobile-bul-bakam-type ${typeFilter === t ? "is-selected" : ""} ${isEmptyPick ? "is-dim" : ""}`}
+                onClick={() => selectTypeFilter(t)}
+              >
+                {MEDIA_TYPE_ICONS[t]} {MEDIA_TYPE_LABELS[t]}
+                {activeMode === "pick" && <span className="mobile-bul-bakam-count">({count})</span>}
+              </button>
+            );
+          })}
         </div>
 
-        {/* MODE 1: Listemden Seç */}
-        {activeMode === "pick" && (
-          <div>
-            {plannedItems.length === 0 ? (
-              <div className="mobile-media-empty-box" style={{ padding: "20px 10px" }}>
-                <span style={{ fontSize: "28px" }}>📭</span>
-                <h4 style={{ margin: "8px 0 4px", fontSize: "14px" }}>Listende Eser Bulunmuyor</h4>
-                <p className="mobile-media-muted" style={{ margin: 0, fontSize: "12px" }}>
-                  {typeFilter === "all"
-                    ? "İzleme veya okuma listene henüz planlanan eser eklemedin."
-                    : `Listende ${MEDIA_TYPE_LABELS[typeFilter]} türünde bekleyen eser yok.`}
-                </p>
-                <button
-                  type="button"
-                  className="mobile-button-primary"
-                  style={{ marginTop: "12px", padding: "6px 14px", fontSize: "12px" }}
-                  onClick={() => selectMode("recommend")}
-                >
-                  ✨ Zevkine Göre Eser Keşfet
-                </button>
-              </div>
-            ) : pickedItem ? (
-              <div className="mobile-media-pick-card">
-                <div style={{ display: "flex", gap: "10px", alignItems: "flex-start" }}>
-                  {pickedItem.posterUrl ? (
-                    <img
-                      src={proxyPosterUrl(pickedItem.posterUrl)}
-                      alt={pickedItem.title}
-                      style={{ width: "52px", height: "76px", objectFit: "cover", borderRadius: "8px", flexShrink: 0 }}
-                      referrerPolicy="no-referrer"
-                    />
-                  ) : (
-                    <div className="mobile-media-pick-placeholder">
-                      {MEDIA_TYPE_ICONS[pickedItem.type]}
-                    </div>
-                  )}
-                  <div style={{ flex: 1, minWidth: 0 }}>
-                    <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center" }}>
-                      <span className="mobile-media-type-chip">
-                        {MEDIA_TYPE_ICONS[pickedItem.type]} {MEDIA_TYPE_LABELS[pickedItem.type]}
-                      </span>
-                      <small className="mobile-media-muted" style={{ fontSize: "10px" }}>
-                        {plannedItems.length} eser arasından
-                      </small>
-                    </div>
-                    <h4 style={{ margin: "4px 0 2px", fontSize: "14px", fontWeight: 700 }}>{pickedItem.title}</h4>
-                    {(pickedItem.year || pickedItem.creator) && (
-                      <p className="mobile-media-muted" style={{ margin: 0, fontSize: "11px" }}>
-                        {[pickedItem.year, pickedItem.creator].filter(Boolean).join(" · ")}
-                      </p>
-                    )}
-                    {pickedItem.progress && (
-                      <p className="mobile-media-progress-text" style={{ margin: "4px 0 0", fontSize: "11px" }}>
-                        📌 {pickedItem.progress}
-                      </p>
-                    )}
-                    {pickedItem.review && (
-                      <p className="mobile-media-muted" style={{ margin: "4px 0 0", fontSize: "11px", fontStyle: "italic" }}>
-                        "{pickedItem.review}"
-                      </p>
-                    )}
-                  </div>
-                </div>
-
-                {pickedFeedback && (
-                  <div className="mobile-media-feedback-ok">
-                    {pickedFeedback}
-                  </div>
-                )}
-
-                <div style={{ display: "grid", gridTemplateColumns: "1fr 1fr", gap: "8px", marginTop: "10px" }}>
-                  <button
-                    type="button"
-                    className="mobile-button-primary mobile-media-start-btn"
-                    onClick={() => void handleStartItem(pickedItem)}
-                  >
-                    ▶ Hemen Başla
-                  </button>
-                  <button
-                    type="button"
-                    className="mobile-button-secondary"
-                    style={{ padding: "8px 6px", fontSize: "12px" }}
-                    onClick={handlePickNext}
-                  >
-                    🎲 Başka Seç
-                  </button>
-                </div>
-              </div>
-            ) : null}
-          </div>
-        )}
-
-        {/* MODE 2: Zevkime Göre Öner & MODE 3: Özel İstek */}
-        {(activeMode === "recommend" || activeMode === "custom") && (
-          <div>
-            {activeMode === "recommend" && (recs.length > 0 || !!errorMessage) && (
-              <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", marginBottom: "10px", gap: "6px" }}>
-                <span className="mobile-media-muted" style={{ fontSize: "11px" }}>
-                  {typeFilter === "all" ? "Tüm türlerde analiz:" : `${MEDIA_TYPE_LABELS[typeFilter]} analizi:`}
+        {activeMode === "recommend" && (
+          <div className="mobile-bul-bakam-body">
+            {(recs.length > 0 || !!errorMessage) && (
+              <div className="mobile-bul-bakam-toolbar">
+                <span className="mobile-media-muted">
+                  Zevkine göre {MEDIA_TYPE_LABELS[typeFilter].toLowerCase()} önerileri
                 </span>
                 <button
                   type="button"
-                  className="mobile-button-primary"
-                  style={{ padding: "6px 12px", fontSize: "12px", fontWeight: 650 }}
+                  className="mobile-button-secondary mobile-bul-bakam-refresh"
                   onClick={() => void handleGetRecommendations()}
                   disabled={loading}
                 >
-                  {loading
-                    ? "..."
-                    : `🔄 Yeniden ${typeFilter === "all" ? "Öner" : `${MEDIA_TYPE_LABELS[typeFilter]} Öner`}`}
-                </button>
-              </div>
-            )}
-
-            {activeMode === "custom" && (
-              <div style={{ display: "flex", gap: "6px", marginBottom: "12px" }}>
-                <input
-                  type="text"
-                  className="mobile-media-field-input"
-                  value={customQuery}
-                  onChange={(e) => setCustomQuery(e.target.value)}
-                  placeholder="örn. 90 dk komedi filmi, zengin açık dünya RPG..."
-                  maxLength={180}
-                  style={{ flex: 1 }}
-                  onKeyDown={(e) => {
-                    if (e.key === "Enter" && customQuery.trim()) {
-                      void handleGetRecommendations(customQuery);
-                    }
-                  }}
-                />
-                <button
-                  type="button"
-                  className="mobile-button-primary"
-                  style={{ padding: "0 12px", fontSize: "12px" }}
-                  disabled={loading || !customQuery.trim()}
-                  onClick={() => void handleGetRecommendations(customQuery)}
-                >
-                  Öner
+                  {loading ? "Aranıyor…" : "🔄 Yenile"}
                 </button>
               </div>
             )}
 
             {loading ? (
               <div className="mobile-media-loading-box">
-                <span style={{ display: "inline-block", animation: "spin 1s linear infinite", fontSize: "20px", marginBottom: "6px" }}>⏳</span>
-                <p style={{ margin: 0 }}>Zevkine göre nokta atışı yapıtlar seçiliyor…</p>
+                <div className="mobile-bul-bakam-spinner" aria-hidden="true" />
+                <p>{MEDIA_TYPE_LABELS[typeFilter]} önerileri hazırlanıyor…</p>
+              </div>
+            ) : recs.length > 0 ? (
+              <div className="mobile-bul-bakam-recs">
+                {recs.map((rec, idx) => {
+                  const key = recKey(rec);
+                  const isAdding = addingKey === key;
+                  const metaLine = [
+                    `${MEDIA_TYPE_ICONS[rec.type]} ${MEDIA_TYPE_LABELS[rec.type]}`,
+                    rec.year,
+                    rec.creator,
+                  ]
+                    .filter(Boolean)
+                    .join(" · ");
+                  return (
+                    <div key={`${rec.title}-${idx}`} className="mobile-media-rec-card">
+                      <div className="mobile-bul-bakam-rec-top">
+                        <div className="mobile-bul-bakam-rec-heading">
+                          <span className="mobile-media-muted mobile-bul-bakam-rec-meta">{metaLine}</span>
+                          <strong className="mobile-media-title-text mobile-bul-bakam-rec-title">
+                            {rec.title}
+                          </strong>
+                        </div>
+                        <button
+                          type="button"
+                          disabled={rec.added || addingKey !== null}
+                          className={`mobile-media-rec-btn ${rec.added ? "is-added" : ""}`}
+                          onClick={() => void handleAddRecToBacklog(rec)}
+                        >
+                          {rec.added ? "✓ Eklendi" : isAdding ? "Ekleniyor…" : "+ Ekle"}
+                        </button>
+                      </div>
+                      <p className="mobile-media-body mobile-bul-bakam-rec-reason">{rec.reason}</p>
+                    </div>
+                  );
+                })}
               </div>
             ) : (
-              <div style={{ display: "flex", flexDirection: "column", gap: "8px" }}>
-                {activeMode === "recommend" && recs.length === 0 && !errorMessage && (
-                  <div className="mobile-media-empty-box">
-                    <span style={{ fontSize: "24px" }}>🎯</span>
-                    <h4 style={{ margin: "6px 0 2px", fontSize: "13px" }}>
-                      {typeFilter === "all" ? "Zevkine Göre Yeni Eserler" : `Zevkine Göre Yeni ${MEDIA_TYPE_LABELS[typeFilter]}`}
-                    </h4>
-                    <p className="mobile-media-muted" style={{ margin: "0 0 10px", fontSize: "11px" }}>
-                      {typeFilter === "all"
-                        ? "Koleksiyonundaki yüksek puanlı kayıtlar incelenerek yeni eserler önerilir."
-                        : `Yüksek puan verdiğin ${MEDIA_TYPE_LABELS[typeFilter].toLowerCase()} kayıtların incelenerek önerilir.`}
-                    </p>
-                    <button
-                      type="button"
-                      className="mobile-button-primary"
-                      style={{ padding: "8px 16px", fontSize: "12px", fontWeight: 650 }}
-                      onClick={() => void handleGetRecommendations()}
-                    >
-                      ✨ {typeFilter === "all" ? "Zevkime Göre Öner" : `${MEDIA_TYPE_LABELS[typeFilter]} Öner`}
-                    </button>
-                  </div>
-                )}
-                {errorMessage && (
-                  <div className="mobile-media-error-box">
-                    <span>⚠️</span>
-                    <div>
-                      <strong>Cevap Verilemiyor:</strong> {errorMessage}
-                    </div>
-                  </div>
-                )}
-                {recs.map((rec, idx) => (
-                  <div key={`${rec.title}-${idx}`} className="mobile-media-rec-card">
-                    <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center" }}>
-                      <span className="mobile-media-rec-badge">
-                        {MEDIA_TYPE_ICONS[rec.type]} {MEDIA_TYPE_LABELS[rec.type]}
-                      </span>
-                      {rec.year && <small className="mobile-media-muted" style={{ fontSize: "11px" }}>{rec.year}</small>}
-                    </div>
-                    <strong className="mobile-media-title-text" style={{ fontSize: "13px" }}>{rec.title}</strong>
-                    {rec.creator && <small className="mobile-media-muted" style={{ fontSize: "11px" }}>{rec.creator}</small>}
-                    <p className="mobile-media-body" style={{ margin: "2px 0 6px", fontSize: "11.5px", lineHeight: 1.35 }}>
-                      {rec.reason}
-                    </p>
-                    <button
-                      type="button"
-                      disabled={rec.added}
-                      className={`mobile-media-rec-btn ${rec.added ? "is-added" : ""}`}
-                      onClick={() => void handleAddRecToBacklog(rec, idx)}
-                    >
-                      {rec.added ? "✓ Listeme Eklendi" : "+ Listeme Ekle"}
-                    </button>
-                  </div>
-                ))}
+              <div className="mobile-media-empty-box mobile-bul-bakam-empty">
+                <p className="mobile-media-muted">
+                  Beğendiğin kayıtlara bakıp senin için 2–3 yeni {MEDIA_TYPE_LABELS[typeFilter].toLowerCase()} çıkarır.
+                </p>
+                <button
+                  type="button"
+                  className="mobile-button-primary mobile-bul-bakam-cta"
+                  onClick={() => void handleGetRecommendations()}
+                >
+                  ✨ Bul Bakam
+                </button>
               </div>
             )}
+
+            {errorMessage && (
+              <div className="mobile-media-error-box">
+                <span aria-hidden="true">⚠️</span>
+                <span>{errorMessage}</span>
+              </div>
+            )}
+          </div>
+        )}
+
+        {activeMode === "pick" && (
+          <div className="mobile-bul-bakam-body">
+            {plannedItems.length === 0 && !isPickedStarted ? (
+              <div className="mobile-media-empty-box mobile-bul-bakam-empty">
+                <p className="mobile-media-muted">
+                  Listende bekleyen {MEDIA_TYPE_LABELS[typeFilter].toLowerCase()} kaydı yok.
+                </p>
+                <button
+                  type="button"
+                  className="mobile-button-primary mobile-bul-bakam-cta"
+                  onClick={() => selectMode("recommend")}
+                >
+                  ✨ Zevkime Bak Bakam
+                </button>
+              </div>
+            ) : pickedItem ? (
+              <div className="mobile-media-pick-card mobile-bul-bakam-pick">
+                <div className="mobile-bul-bakam-pick-main">
+                  {pickedItem.posterUrl ? (
+                    <img
+                      src={proxyPosterUrl(pickedItem.posterUrl)}
+                      alt={pickedItem.title}
+                      className="mobile-bul-bakam-poster"
+                      referrerPolicy="no-referrer"
+                    />
+                  ) : (
+                    <div className="mobile-media-pick-placeholder" aria-hidden="true">
+                      {MEDIA_TYPE_ICONS[pickedItem.type]}
+                    </div>
+                  )}
+
+                  <div className="mobile-bul-bakam-pick-info">
+                    <div className="mobile-bul-bakam-pick-top">
+                      <span className="mobile-media-muted">
+                        {MEDIA_TYPE_ICONS[pickedItem.type]} {MEDIA_TYPE_LABELS[pickedItem.type]}
+                        {pickedItem.year ? ` · ${pickedItem.year}` : ""}
+                      </span>
+                      <span className="mobile-media-muted mobile-bul-bakam-counter">
+                        {isPickedStarted ? "✓ Başlandı" : `${pickedPosition} / ${plannedItems.length}`}
+                      </span>
+                    </div>
+                    <h4 className="mobile-bul-bakam-pick-title">{pickedItem.title}</h4>
+                    {pickedMetaParts.length > 0 && (
+                      <p className="mobile-media-body mobile-bul-bakam-pick-sub">
+                        {pickedMetaParts.join(" · ")}
+                      </p>
+                    )}
+                    {pickedItem.imdbRating !== undefined && (
+                      <span className="mobile-imdb-badge">
+                        <span className="mobile-imdb-stamp">IMDb</span>
+                        <span>{pickedItem.imdbRating}</span>
+                      </span>
+                    )}
+                  </div>
+                </div>
+
+                {pickedItem.review && (
+                  <p className="mobile-media-muted mobile-bul-bakam-pick-review">
+                    "{pickedItem.review}"
+                  </p>
+                )}
+
+                <div className="mobile-bul-bakam-pick-actions">
+                  <button
+                    type="button"
+                    className={`mobile-button-primary ${isPickedStarted ? "is-started" : ""}`}
+                    onClick={() => void handleStartItem(pickedItem)}
+                    disabled={isPickedStarted}
+                  >
+                    {isPickedStarted ? "✓ Devam Ediyor" : "▶ Başla"}
+                  </button>
+                  <button
+                    type="button"
+                    className="mobile-button-secondary"
+                    onClick={handlePickNext}
+                    disabled={!hasAnotherPlanned}
+                  >
+                    🎲 Başka Çek
+                  </button>
+                </div>
+              </div>
+            ) : null}
           </div>
         )}
       </div>
