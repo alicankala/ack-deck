@@ -120,7 +120,7 @@ export function DormMenuCard() {
             className="dorm-calorie-total"
             title={calories.source === "ai" ? "Günlük yapay zeka tahmini (1 porsiyon)" : "Yaklaşık 1 porsiyon tahmini"}
           >
-            ~{calories.totalKcal} kcal
+            {calories.source === "ai" ? `✦ ~${calories.totalKcal} kcal` : `~${calories.totalKcal} kcal`}
           </span>
         )}
       </div>

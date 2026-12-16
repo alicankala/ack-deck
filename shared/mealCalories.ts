@@ -12,7 +12,7 @@ export type DormMealCalories = {
   updatedAt: number;
 };
 
-export const DORM_CALORIES_CACHE_KEY = "ack-deck.dorm-calories.v1";
+export const DORM_CALORIES_CACHE_KEY = "ack-deck.dorm-calories.v2";
 
 type StorageLike = {
   getItem(key: string): string | null;
@@ -102,6 +102,7 @@ const DISH_CALORIE_RULES: ReadonlyArray<readonly [RegExp, number]> = [
   // Yan ürünler & İçecekler
   [/cacik/, 95],
   [/ayran/, 75],
+  [/mesrubat|kola|gazoz|fanta|sprite|meyve suyu|ice tea|soguk cay/, 90],
   [/yogurt/, 115],
   [/salata|coban salata|mevsim salata|akdeniz salata|marul|roka|piyaz/, 85],
   [/tursu|haydari|humus|ezme/, 90],
