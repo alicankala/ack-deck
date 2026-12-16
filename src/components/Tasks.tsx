@@ -4,7 +4,7 @@ import { TaskEditorDialog } from "./TaskEditorDialog";
 import { ExamDialog } from "../../shared/ExamDialog";
 import { cleanTaskTitle, formatShortTaskDate, formatTaskReminderBadge } from "../../shared/taskReminders";
 import { StudyProgramsModal } from "../../shared/StudyProgramPanel";
-import { recurrenceLabel, scheduleDate, isOccurrenceCompleted, formatCompletedTime } from "../../shared/recurrence";
+import { recurrenceLabel, scheduleDate, isOccurrenceCompleted, isRecurrenceExpired, formatCompletedTime } from "../../shared/recurrence";
 import { studyBlocks, studyBlocksInRange } from "../../shared/studyPrograms";
 import { mergeLessonBlockLists } from "../../shared/taskFilters";
 import { CompletedTasksGroupedList, LessonsGroupedList } from "../../shared/TaskGroupedLists";
@@ -166,10 +166,13 @@ export function Tasks({
     );
   };
 
-  const renderTaskRow = (task: Task) => (
+  const renderTaskRow = (task: Task) => {
+    const isExpired = isRecurrenceExpired(task);
+    const isOverdue = !isOccurrenceCompleted(task) && !task.recurrence && Boolean(task.dueDate && task.dueDate < todayStr);
+    return (
     <div
       id={"task-" + task.id}
-      className={`task-item ${isOccurrenceCompleted(task) ? "completed" : ""} ${!isOccurrenceCompleted(task) && !task.recurrence && task.dueDate && task.dueDate < todayStr ? "overdue" : ""} ${initialId === task.id ? "record-highlight" : ""}`}
+      className={`task-item ${isOccurrenceCompleted(task) ? "completed" : ""} ${isOverdue || isExpired ? "overdue" : ""} ${initialId === task.id ? "record-highlight" : ""}`}
       key={task.id}
     >
       <button
@@ -204,8 +207,9 @@ export function Tasks({
               return effectiveDate ? formatShortTaskDate(effectiveDate, todayStr) : "Tarihsiz";
             })()}
             {task.dueTime && ` · ${task.dueTime}`}
-            {task.recurrence && ` · ↻ ${recurrenceLabel(task.recurrence)}`}
-            {!isOccurrenceCompleted(task) && !task.recurrence && task.dueDate && task.dueDate < todayStr && " · Tarihi geçti"}
+            {task.recurrence && ` · ↻ ${recurrenceLabel(task.recurrence, todayStr)}`}
+            {isOverdue && " · Tarihi geçti"}
+            {isExpired && " · Süresi doldu"}
             {task.snoozedUntil && " · Ertelendi"}
           </small>
         </div>
@@ -277,7 +281,8 @@ export function Tasks({
         </button>
       </ActionMenu>
     </div>
-  );
+    );
+  };
 
   return (
     <section className={"section tasks-section " + (fullPage ? "tasks-page" : "")} aria-labelledby="tasks-heading">

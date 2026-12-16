@@ -7,6 +7,7 @@ import { StudyProgramsModal } from "../../shared/StudyProgramPanel";
 import {
   formatCompletedTime,
   isOccurrenceCompleted,
+  isRecurrenceExpired,
   recurrenceLabel,
   scheduleDate,
   zonedAt,
@@ -171,9 +172,12 @@ export function MobileTasksCard({
               )}
               {effectiveDate ? formatShortTaskDate(effectiveDate, today) : "Tarihsiz"}
               {task.dueTime && ` · ${task.dueTime}`}
-              {task.recurrence && ` · ↻ ${recurrenceLabel(task.recurrence)}`}
+              {task.recurrence && ` · ↻ ${recurrenceLabel(task.recurrence, today)}`}
               {!isTaskDone && !task.recurrence && task.dueDate && task.dueDate < today && (
                 <span style={{ color: "var(--app-danger)", fontWeight: 600 }}> · Tarihi geçti</span>
+              )}
+              {isRecurrenceExpired(task) && (
+                <span style={{ color: "var(--app-danger)", fontWeight: 600 }}> · Süresi doldu</span>
               )}
               {task.snoozedUntil && " · Ertelendi"}
             </small>

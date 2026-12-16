@@ -239,7 +239,7 @@ export function MobileTimelineCard({
                       )}
                       {task.recurrence && (
                         <span className="timeline-chip recurrence-chip" title="Tekrarlama">
-                          🔁 {recurrenceLabel(task.recurrence)}
+                          🔁 {recurrenceLabel(task.recurrence, today)}
                         </span>
                       )}
                     </div>

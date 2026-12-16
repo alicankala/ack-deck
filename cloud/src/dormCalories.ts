@@ -48,9 +48,18 @@ async function requestGeminiCalories(
 ): Promise<DormMealCalories | null> {
   const url = `https://generativelanguage.googleapis.com/v1beta/models/${encodeURIComponent(CALORIE_MODEL)}:generateContent`;
   const prompt =
-    "Aşağıdaki Türk yurt/yemekhane akşam yemeği menüsündeki her bir yemek için standart 1 porsiyon yaklaşık kalori (kcal) tahmini yap. " +
-    "Sadece JSON dön, açıklama yazma. Format: {\"items\":[{\"dish\":\"yemek adı\",\"kcal\":250}]}. " +
-    "Her kcal değeri 5'in katı tamsayı olsun. Yemekler:\n" +
+    "Türk öğrenci yurdu (tabldot) akşam yemeği menüsündeki her bir yemek için 1 yemekhane porsiyonu yaklaşık kalori (kcal) tahmini yap.\n" +
+    "Restoran değil, standart yurt tabldot porsiyonu baz al:\n" +
+    "- Çorba: 1 kase (~220 ml)\n" +
+    "- Ana yemek / sulu yemek: 1 tabldot gözü (~180-220 g)\n" +
+    "- Pilav / makarna / börek: 1 yemekhane porsiyonu (~150-180 g)\n" +
+    "- Salata / yoğurt / cacık / komposto: 1 küçük kase; ayran: 170-200 ml kutu\n" +
+    "- Tatlı: 1 küçük yemekhane porsiyonu\n" +
+    "Pişirme yağı dahil, ekstra ekmek hariç hesapla. Fırın, ızgara, kızartma, kıymalı, etli, zeytinyağlı gibi pişirme ve içerik detaylarını dikkate al.\n" +
+    "Sadece JSON dön, açıklama yazma. Yemek adlarını ve sırasını aynen koru.\n" +
+    "Format: {\"items\":[{\"dish\":\"yemek adı\",\"kcal\":250}]}\n" +
+    "Her kcal değeri 5'in katı tamsayı olsun.\n" +
+    "Yemekler:\n" +
     dishes.map((d, idx) => `${idx + 1}. ${d}`).join("\n");
 
   const res = await fetcher(url, {
@@ -102,7 +111,7 @@ export async function getDormMenuCaloriesWithCache(
   if (!menu || menu.dinnerDishes.length === 0) return null;
 
   const signature = buildMenuSignature(menu.dinnerDishes);
-  const kvKey = `dorm-menu:calories:v1:${menu.date}:${signature}`;
+  const kvKey = `dorm-menu:calories:v2:${menu.date}:${signature}`;
   const failKey = `dorm-menu:calories:fail:${menu.date}:${signature}`;
 
   try {

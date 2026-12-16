@@ -58,19 +58,100 @@ export function nextOccurrence(r:Recurrence,after:number):Occurrence|null {
   }
   return null;
 }
-export function recurrenceLabel(r:Recurrence|null|undefined):string {
-  if(!r)return "Tek sefer";
-  if(r.frequency==="daily")return r.interval===1?"Her gün":`Her ${r.interval} günde bir`;
-  if(r.frequency==="monthly")return r.interval===1?`Her ayın ${r.dayOfMonth}'i`:`Her ${r.interval} ayda bir`;
-  const isWeekdays = r.weekdays.length === 5 && [1,2,3,4,5].every(d => r.weekdays.includes(d));
-  const isWeekends = r.weekdays.length === 2 && [0,6].every(d => r.weekdays.includes(d));
-  const isEveryDay = r.weekdays.length === 7;
-  if(r.interval===1 && isEveryDay) return "Her gün";
-  if(r.interval===1 && isWeekdays) return "Hafta içi";
-  if(r.interval===1 && isWeekends) return "Hafta sonu";
-  const names=["Paz","Pzt","Sal","Çar","Per","Cum","Cmt"];
-  const days=[...r.weekdays].sort((a,b)=>(a+6)%7-(b+6)%7).map(d=>names[d]).join(" · ");
-  return r.interval===1?days:`Her ${r.interval} haftada · ${days}`;
+const SHORT_MONTHS = ["Oca", "Şub", "Mar", "Nis", "May", "Haz", "Tem", "Ağu", "Eyl", "Eki", "Kas", "Ara"];
+const UNTIL_MONTHS = [
+  "Ocak'a",
+  "Şubat'a",
+  "Mart'a",
+  "Nisan'a",
+  "Mayıs'a",
+  "Haziran'a",
+  "Temmuz'a",
+  "Ağustos'a",
+  "Eylül'e",
+  "Ekim'e",
+  "Kasım'a",
+  "Aralık'a",
+];
+const FULL_WEEKDAYS = ["Pazar", "Pazartesi", "Salı", "Çarşamba", "Perşembe", "Cuma", "Cumartesi"];
+const SHORT_WEEKDAYS = ["Paz", "Pzt", "Sal", "Çar", "Per", "Cum", "Cmt"];
+
+function formatShortDateRange(start: string, end: string): string {
+  const [sY, sM, sD] = start.split("-").map(Number);
+  const [eY, eM, eD] = end.split("-").map(Number);
+  if (start === end) return `${sD} ${SHORT_MONTHS[sM - 1]}`;
+  if (sY === eY && sM === eM) return `${sD}–${eD} ${SHORT_MONTHS[sM - 1]}`;
+  if (sY === eY) return `${sD} ${SHORT_MONTHS[sM - 1]}–${eD} ${SHORT_MONTHS[eM - 1]}`;
+  return `${sD} ${SHORT_MONTHS[sM - 1]} ${sY}–${eD} ${SHORT_MONTHS[eM - 1]} ${eY}`;
+}
+
+function formatUntilDate(endDate: string, startDate?: string): string {
+  const [eY, eM, eD] = endDate.split("-").map(Number);
+  const diffYear = Boolean(startDate && validDate(startDate) && startDate.slice(0, 4) !== endDate.slice(0, 4));
+  if (diffYear) return `${eD} ${SHORT_MONTHS[eM - 1]} ${eY} bitiş`;
+  return `${eD} ${UNTIL_MONTHS[eM - 1]} kadar`;
+}
+
+function turkishDayOfMonth(day: number): string {
+  if (day === 20) return "20'si";
+  if (day === 10 || day === 30) return `${day}'u`;
+  const last = day % 10;
+  if (last === 2 || last === 7) return `${day}'si`;
+  if (last === 3 || last === 4) return `${day}'ü`;
+  if (last === 6) return `${day}'sı`;
+  if (last === 9) return `${day}'u`;
+  return `${day}'i`;
+}
+
+export function recurrenceLabel(r: Recurrence | null | undefined, today?: string): string {
+  if (!r) return "Tek sefer";
+  const isLastDay = Boolean(today && r.endDate && validDate(r.endDate) && r.endDate === today);
+
+  if (r.frequency === "daily" && r.interval === 1 && r.endDate && validDate(r.endDate) && r.count === null) {
+    if (isLastDay) {
+      return r.start === r.endDate ? "Bugün son gün" : `${formatShortDateRange(r.start, r.endDate)} · Bugün son gün`;
+    }
+    return `${formatShortDateRange(r.start, r.endDate)} · Her gün`;
+  }
+
+  let base: string;
+  if (r.frequency === "daily") {
+    base = r.interval === 1 ? "Her gün" : `Her ${r.interval} günde bir`;
+  } else if (r.frequency === "monthly") {
+    base = r.interval === 1 ? `Her ayın ${turkishDayOfMonth(r.dayOfMonth)}` : `Her ${r.interval} ayda bir`;
+  } else {
+    const isWeekdays = r.weekdays.length === 5 && [1, 2, 3, 4, 5].every((d) => r.weekdays.includes(d));
+    const isWeekends = r.weekdays.length === 2 && [0, 6].every((d) => r.weekdays.includes(d));
+    const isEveryDay = r.weekdays.length === 7;
+    if (r.interval === 1 && isEveryDay) base = "Her gün";
+    else if (r.interval === 1 && isWeekdays) base = "Hafta içi";
+    else if (r.interval === 1 && isWeekends) base = "Hafta sonu";
+    else if (r.interval === 1 && r.weekdays.length === 1) base = `Her ${FULL_WEEKDAYS[r.weekdays[0]]}`;
+    else {
+      const days = [...r.weekdays]
+        .sort((a, b) => ((a + 6) % 7) - ((b + 6) % 7))
+        .map((d) => SHORT_WEEKDAYS[d])
+        .join(" · ");
+      base = r.interval === 1 ? days : `Her ${r.interval} haftada · ${days}`;
+    }
+  }
+
+  if (r.endDate && validDate(r.endDate)) {
+    return `${base} · ${isLastDay ? "Bugün son gün" : formatUntilDate(r.endDate, r.start)}`;
+  }
+  if (r.count !== null) {
+    return `${base} · ${r.count} kez`;
+  }
+  return base;
+}
+
+/** Returns true when an uncompleted recurring/date-range task's end date has already passed. */
+export function isRecurrenceExpired(task: RecurringFields, now = Date.now()): boolean {
+  if (task.completed || !task.recurrence) return false;
+  const endDate = task.recurrence.endDate;
+  if (!endDate || !validDate(endDate)) return false;
+  const today = zonedParts(now, task.recurrence.timezone).date;
+  return endDate < today;
 }
 export type RecurringFields = { completed:boolean; dueDate?:string|null; dueTime?:string|null; dueAt?:number|null; timezone?:string; recurrence?:Recurrence|null; occurrenceAt?:number|null; lastCompletedAt?:number|null; snoozedUntil?:number|null; remindedFor?:string|null };
 // Presentation only: missed calendar days never become a pile of overdue tasks.

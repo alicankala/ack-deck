@@ -174,7 +174,7 @@ export function MobileFormModal({
 
               <div className="ack-task-field">
                 <div className="ack-task-label-row">
-                  <span className="ack-task-label">Tarih & Saat</span>
+                  <span className="ack-task-label">{hasRecurrence ? "Başlangıç & Saat" : "Tarih & Saat"}</span>
                   <span className="ack-task-quick-chips">
                     <button
                       type="button"

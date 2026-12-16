@@ -9,6 +9,7 @@ import { TaskEditorDialog } from "./TaskEditorDialog";
 import {
   formatCompletedTime,
   isOccurrenceCompleted,
+  isRecurrenceExpired,
   recurrenceLabel,
   scheduleDate,
 } from "../../shared/recurrence";
@@ -187,12 +188,13 @@ export function DashboardTasksCard({
   const renderTaskRow = (task: Task) => {
     const isTaskDone = isOccurrenceCompleted(task);
     const isOverdue = !isTaskDone && !task.recurrence && !!task.dueDate && task.dueDate < todayDateStr;
+    const isExpired = isRecurrenceExpired(task);
     const reminderBadge = formatTaskReminderBadge(task);
     const effectiveDate = task.recurrence ? scheduleDate(task) : task.dueDate;
     return (
       <article
         id={"task-" + task.id}
-        className={`dashboard-tasks-item ${isTaskDone ? "completed" : ""} ${isOverdue ? "overdue" : ""} ${initialId === task.id ? "record-highlight" : ""}`}
+        className={`dashboard-tasks-item ${isTaskDone ? "completed" : ""} ${isOverdue || isExpired ? "overdue" : ""} ${initialId === task.id ? "record-highlight" : ""}`}
         key={task.id}
       >
         <button
@@ -219,8 +221,9 @@ export function DashboardTasksCard({
               )}
               {effectiveDate ? formatShortTaskDate(effectiveDate, todayDateStr) : "Tarihsiz"}
               {task.dueTime && ` · ${task.dueTime}`}
-              {task.recurrence && ` · ↻ ${recurrenceLabel(task.recurrence)}`}
+              {task.recurrence && ` · ↻ ${recurrenceLabel(task.recurrence, todayDateStr)}`}
               {isOverdue && <span className="dashboard-task-overdue-inline"> · Tarihi geçti</span>}
+              {isExpired && <span className="dashboard-task-overdue-inline"> · Süresi doldu</span>}
               {task.snoozedUntil && " · Ertelendi"}
             </small>
           </div>
