@@ -1615,6 +1615,8 @@ test('shared/dormMenu removes Tauri/CSP leaks, supports registerNativeDormFetche
   const cardSrc = readFileSync(new URL('../src/components/DormMenuCard.tsx', import.meta.url), 'utf8');
   const reminderSrc = readFileSync(new URL('../src/useDormMealReminder.ts', import.meta.url), 'utf8');
   assert.equal(cardSrc.includes('ensureDesktopDormFetcher'), true);
+  assert.equal(cardSrc.includes('force && current.dinnerDishes.length > 0'), true);
+  assert.equal(cardSrc.includes('resolved?.source !== "ai"'), true);
   assert.equal(reminderSrc.includes('ensureDesktopDormFetcher'), true);
 
   const fetchedUrls = [];

@@ -127,5 +127,6 @@ test('RecurrenceFields exposes 6 clean options and optional end date without cus
   assert.equal(src.includes('value="custom"'), false);
   assert.equal(src.includes('Belirli sayıda tekrar'), false);
   assert.equal(src.includes('Bitiş tarihi (isteğe bağlı)'), true);
+  assert.equal(src.includes('mode !== "range" && mode !== "daily"'), true);
   assert.equal(src.includes('Görevde görünecek:'), true);
 });

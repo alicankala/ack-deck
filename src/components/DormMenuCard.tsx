@@ -34,7 +34,15 @@ export function DormMenuCard() {
       const records = await fetchDormMenu(force);
       const current = findMenuForDate(records, turkeyDateKey());
       setMenu(current);
-      if (!current) setError("Bugünün menüsü henüz yayınlanmadı.");
+      if (!current) {
+        setError("Bugünün menüsü henüz yayınlanmadı.");
+      } else if (force && current.dinnerDishes.length > 0) {
+        const resolved = resolveMealCalories(current.date, current.dinnerDishes);
+        if (resolved?.source !== "ai") {
+          const next = await fetchDormCaloriesForMenu(current.date, current.dinnerDishes);
+          if (next) setCalories(next);
+        }
+      }
     } catch {
       setError("Yemek menüsü alınamadı.");
     } finally {

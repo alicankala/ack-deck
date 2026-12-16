@@ -222,7 +222,7 @@ export function RecurrenceFields({
             </small>
           )}
 
-          {mode !== "range" && (
+          {mode !== "range" && mode !== "daily" && (
             <div className="ack-task-field">
               <div className="ack-task-label-row">
                 <label className="ack-task-label" htmlFor="ack-recurrence-end-date">
