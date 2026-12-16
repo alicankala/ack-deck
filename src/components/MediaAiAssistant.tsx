@@ -151,7 +151,7 @@ export function MediaAiAssistant({ items, onAddItem, onUpdateItem, onClose }: Pr
                 onClick={() => selectTypeFilter(t)}
               >
                 {MEDIA_TYPE_ICONS[t]} {MEDIA_TYPE_LABELS[t]}
-                {activeMode === "pick" && <span className="ai-type-count">({count})</span>}
+                {activeMode === "pick" && <span className="ai-type-count">{count}</span>}
               </button>
             );
           })}
@@ -248,9 +248,12 @@ export function MediaAiAssistant({ items, onAddItem, onUpdateItem, onClose }: Pr
                   <button
                     type="button"
                     className="button button-primary"
-                    onClick={() => selectMode("recommend")}
+                    onClick={() => {
+                      selectMode("recommend");
+                      void handleGetRecommendations();
+                    }}
                   >
-                    ✨ Zevkime Bak Bakam
+                    ✨ Bul Bakam
                   </button>
                 </div>
               ) : pickedItem ? (

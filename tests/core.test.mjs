@@ -2672,3 +2672,97 @@ test('testGeminiConnection records desktop AI quota usage for fast and powerful 
   assert.equal(quota.getAiQuotaUsage().fastUsed, 1);
   assert.equal(quota.getAiQuotaUsage().powerfulUsed, 1);
 });
+
+test('mediaExport produces valid UTF-8 BOM CSV, AI-ready Markdown, and full JSON with secret redaction', () => {
+  const env = setupModules();
+  const exporter = env.load('mediaExport');
+  const now = new Date(2026, 11, 16, 22, 30, 0);
+  const sampleItems = [
+    {
+      id: 'm-1',
+      type: 'movie',
+      title: 'The Hunger Games; Part "1"',
+      status: 'completed',
+      rating: 6.5,
+      imdbRating: 7.2,
+      imdbId: 'tt1392170',
+      year: '2012',
+      director: 'Gary Ross',
+      runtimeMinutes: 142,
+      completedDate: '2026-11-15',
+      review: 'İyi tempo.\nİkinci satır yorum',
+      createdAt: 1000,
+      updatedAt: 2000,
+    },
+    {
+      id: 's-1',
+      type: 'series',
+      title: 'Gassal',
+      status: 'completed',
+      seasonRatings: [
+        { season: 1, rating: 8 },
+        { season: 2, rating: 7 },
+      ],
+      totalSeasons: 2,
+      imdbRating: 8.1,
+      year: '2024',
+      director: 'Selçuk Aydemir',
+      runs: [{ start: '2026-12-01', end: '2026-12-13' }],
+      completedDate: '2026-12-13',
+      createdAt: 1000,
+      updatedAt: 2000,
+    },
+    {
+      id: 's-2',
+      type: 'series',
+      title: 'Money Trap',
+      status: 'in_progress',
+      rating: 3,
+      currentSeason: 1,
+      currentEpisode: 4,
+      droppedAt: '2026-11-08',
+      review: 'Gizli anahtar ' + 'AIza' + 'SyDummySecretValue123456789012345',
+      createdAt: 1000,
+      updatedAt: 2000,
+    },
+  ];
+
+  // 1. CSV (UTF-8 BOM, Turkish Excel semicolon delimiter + decimal comma, quoting, seasonRatings, dropped label)
+  const csv = exporter.formatMediaExport(sampleItems, 'csv', now);
+  assert.equal(csv.fileName, 'ACKDeck-Koleksiyon-2026-12-16.csv');
+  assert.equal(csv.count, 3);
+  assert.equal(csv.content.startsWith('\uFEFF'), true);
+  assert.match(csv.content, /^(\uFEFF)Tür;Başlık;Durum;Puanım;/);
+  assert.match(csv.content, /"The Hunger Games; Part ""1"""/);
+  assert.match(csv.content, /;6,5;;7,2;/);
+  assert.match(csv.content, /S1: 8, S2: 7/);
+  assert.match(csv.content, /;7,5;/); // average of 8 and 7 with Turkish decimal comma
+  assert.match(csv.content, /Yarım Bıraktım/);
+  assert.match(csv.content, /S1 B4/);
+  assert.equal(csv.content.includes('AIza'), false);
+
+  // 2. Markdown (grouped by type & status, blockquoted multiline review)
+  const md = exporter.formatMediaExport(sampleItems, 'markdown', now);
+  assert.equal(md.fileName, 'ACKDeck-Koleksiyon-2026-12-16.md');
+  assert.match(md.content, /^# ACKDeck Koleksiyonu/);
+  assert.match(md.content, /## 🎬 Filmler \(1\)/);
+  assert.match(md.content, /## 📺 Diziler \(2\)/);
+  assert.match(md.content, /### Yarım Bıraktım \(1\)/);
+  assert.match(md.content, /  > İyi tempo\.\n  > İkinci satır yorum/);
+  assert.match(md.content, /Sezonlar: S1: 8, S2: 7/);
+  assert.equal(md.content.includes('AIza'), false);
+
+  // 3. JSON (full lossless payload + summary + effectiveRating)
+  const json = exporter.formatMediaExport(sampleItems, 'json', now);
+  assert.equal(json.fileName, 'ACKDeck-Koleksiyon-2026-12-16.json');
+  const parsed = JSON.parse(json.content);
+  assert.equal(parsed.source, 'ACKDeck');
+  assert.equal(parsed.exportType, 'media-collection');
+  assert.equal(parsed.summary.total, 3);
+  assert.equal(parsed.summary.byType.series, 2);
+  assert.equal(parsed.summary.byStatus.dropped, 1);
+  const gassal = parsed.items.find((item) => item.id === 's-1');
+  assert.equal(gassal.effectiveRating, 7.5);
+  assert.equal(gassal.seasonRatings.length, 2);
+  assert.equal(json.content.includes('AIza'), false);
+});

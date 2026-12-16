@@ -331,6 +331,110 @@ pub fn save_unlimited_store(
     Ok(())
 }
 
+pub(crate) fn media_export_spec(format: &str) -> Option<(&'static str, &'static str)> {
+    match format {
+        "csv" => Some(("CSV (Excel)", "csv")),
+        "markdown" => Some(("Markdown", "md")),
+        "json" => Some(("JSON", "json")),
+        _ => None,
+    }
+}
+
+pub(crate) fn valid_media_export_name(file_name: &str, ext: &str) -> bool {
+    let suffix = format!(".{}", ext);
+    file_name.len() <= 120
+        && file_name.starts_with("ACKDeck-Koleksiyon-")
+        && file_name.ends_with(&suffix)
+        && !file_name.contains(['/', '\\'])
+        && !file_name.contains("..")
+}
+
+#[tauri::command]
+pub async fn save_media_export(
+    app: tauri::AppHandle,
+    window: tauri::WebviewWindow,
+    content: String,
+    file_name: String,
+    format: String,
+) -> Result<Option<String>, String> {
+    ensure_main_window(window.label())?;
+    let Some((filter_label, ext)) = media_export_spec(&format) else {
+        return Err("Desteklenmeyen dışa aktarım biçimi.".into());
+    };
+    if content.len() > MAX_BACKUP_BYTES
+        || crate::privacy::has_credentials(&content)
+        || !valid_media_export_name(&file_name, ext)
+    {
+        return Err("Dışa aktarım verileri geçersiz veya gizli anahtar içeriyor.".into());
+    }
+    use tauri::Manager;
+    let default_dir = app
+        .path()
+        .document_dir()
+        .or_else(|_| app.path().desktop_dir())
+        .unwrap_or_else(|_| get_backup_dir(&app));
+    let fallback_name = file_name.clone();
+    tauri::async_runtime::spawn_blocking(move || {
+        let Some(file) = app
+            .dialog()
+            .file()
+            .add_filter(filter_label, &[ext])
+            .set_file_name(file_name)
+            .set_directory(default_dir)
+            .set_title("Koleksiyonu dışa aktar")
+            .blocking_save_file()
+        else {
+            return Ok(None);
+        };
+        let mut path = file.into_path().map_err(|_| "Kayıt konumu geçersiz.")?;
+        match path.extension() {
+            None => {
+                path.set_extension(ext);
+            }
+            Some(chosen) if chosen.to_string_lossy().eq_ignore_ascii_case(ext) => {}
+            Some(_) => {
+                return Err(format!("Dosya uzantısı .{} olmalıdır.", ext));
+            }
+        }
+        let unique = std::time::SystemTime::now()
+            .duration_since(std::time::UNIX_EPOCH)
+            .unwrap_or_default()
+            .as_nanos();
+        let temp = path.with_file_name(format!(
+            ".ackdeck-export-{}-{}.tmp",
+            std::process::id(),
+            unique
+        ));
+        let mut file = std::fs::OpenOptions::new()
+            .write(true)
+            .create_new(true)
+            .open(&temp)
+            .map_err(|_| "Dışa aktarım dosyası kaydedilemedi.")?;
+        if file
+            .write_all(content.as_bytes())
+            .and_then(|_| file.sync_all())
+            .is_err()
+        {
+            drop(file);
+            let _ = std::fs::remove_file(&temp);
+            return Err("Dışa aktarım dosyası kaydedilemedi.".into());
+        }
+        drop(file);
+        if std::fs::rename(&temp, &path).is_err() {
+            let _ = std::fs::remove_file(&temp);
+            return Err("Dışa aktarım dosyası kaydedilemedi.".into());
+        }
+        let saved_name = path
+            .file_name()
+            .and_then(|name| name.to_str())
+            .unwrap_or(&fallback_name)
+            .to_string();
+        Ok(Some(saved_name))
+    })
+    .await
+    .map_err(|_| "Dışa aktarım işlemi tamamlanamadı.".to_string())?
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;
@@ -371,5 +475,19 @@ mod tests {
         assert!(!valid_auto_backup_name("../ACKDeck-AutoBackup-1.zip"));
         assert!(!valid_auto_backup_name("ACKDeck-AutoBackup-1/evil.zip"));
         assert!(!valid_auto_backup_name("ACKDeck-Backup-1.zip"));
+    }
+
+    #[test]
+    fn validates_media_export_specs_and_filenames() {
+        assert_eq!(media_export_spec("csv"), Some(("CSV (Excel)", "csv")));
+        assert_eq!(media_export_spec("markdown"), Some(("Markdown", "md")));
+        assert_eq!(media_export_spec("json"), Some(("JSON", "json")));
+        assert_eq!(media_export_spec("xlsx"), None);
+        assert!(valid_media_export_name("ACKDeck-Koleksiyon-2026-12-16.csv", "csv"));
+        assert!(valid_media_export_name("ACKDeck-Koleksiyon-2026-12-16.md", "md"));
+        assert!(valid_media_export_name("ACKDeck-Koleksiyon-2026-12-16.json", "json"));
+        assert!(!valid_media_export_name("ACKDeck-Koleksiyon-2026-12-16.exe", "csv"));
+        assert!(!valid_media_export_name("../ACKDeck-Koleksiyon-2026-12-16.csv", "csv"));
+        assert!(!valid_media_export_name("other.csv", "csv"));
     }
 }

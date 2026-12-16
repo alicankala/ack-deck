@@ -279,7 +279,7 @@ export function MediaTracker() {
         <div style={{ display: "flex", gap: "0.65rem", alignItems: "center", flexWrap: "wrap" }}>
           <button
             type="button"
-            className="media-ai-btn"
+            className="button media-ai-btn"
             onClick={() => setAiModalOpen(true)}
             title="Zevkine göre yeni öneri bul veya listenden kura çek"
           >

@@ -148,11 +148,12 @@ export function MobileMediaAiAssistant({
               <button
                 type="button"
                 key={t}
-                className={`pill-btn mobile-bul-bakam-type ${typeFilter === t ? "is-selected" : ""} ${isEmptyPick ? "is-dim" : ""}`}
+                className={`mobile-bul-bakam-type ${typeFilter === t ? "is-selected" : ""} ${isEmptyPick ? "is-dim" : ""}`}
                 onClick={() => selectTypeFilter(t)}
               >
-                {MEDIA_TYPE_ICONS[t]} {MEDIA_TYPE_LABELS[t]}
-                {activeMode === "pick" && <span className="mobile-bul-bakam-count">({count})</span>}
+                <span>{MEDIA_TYPE_ICONS[t]}</span>
+                <span>{MEDIA_TYPE_LABELS[t]}</span>
+                {activeMode === "pick" && <span className="mobile-bul-bakam-count">{count}</span>}
               </button>
             );
           })}
@@ -250,9 +251,12 @@ export function MobileMediaAiAssistant({
                 <button
                   type="button"
                   className="mobile-button-primary mobile-bul-bakam-cta"
-                  onClick={() => selectMode("recommend")}
+                  onClick={() => {
+                    selectMode("recommend");
+                    void handleGetRecommendations();
+                  }}
                 >
-                  ✨ Zevkime Bak Bakam
+                  ✨ Bul Bakam
                 </button>
               </div>
             ) : pickedItem ? (

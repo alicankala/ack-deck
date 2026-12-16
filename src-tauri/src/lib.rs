@@ -84,6 +84,7 @@ pub fn run() {
             desktop::fetch_dorm_menu,
             reminders::sync_task_reminders,
             backup::save_backup,
+            backup::save_media_export,
             backup::choose_backup,
             backup::save_auto_backup,
             backup::auto_backup_exists,

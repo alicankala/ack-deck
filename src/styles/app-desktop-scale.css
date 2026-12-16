@@ -197,6 +197,72 @@ dialog { max-width: calc(100vw - 2rem); max-height: calc(100dvh - 2rem); overflo
 .settings-section-panel .settings-card { margin: 0; padding: 1.35rem; display: grid; gap: .85rem; min-width: 0; }
 .settings-section-panel h2 { font-size: 1.2rem; margin-bottom: .6rem; }
 
+/* Backup Collection Export Subsection & Menu */
+.backup-collection-export {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 1rem;
+  flex-wrap: wrap;
+  margin-top: 0.35rem;
+  padding-top: 1rem;
+  border-top: 1px solid var(--app-border);
+}
+.backup-collection-export-copy {
+  display: grid;
+  gap: 0.2rem;
+  min-width: 0;
+  flex: 1 1 16rem;
+}
+.backup-collection-export-copy h3 {
+  margin: 0;
+  font-size: 0.96rem;
+  font-weight: 600;
+  color: var(--app-text);
+}
+.backup-collection-export-copy p {
+  margin: 0;
+}
+.backup-export-menu {
+  flex: 0 0 auto;
+}
+.backup-export-trigger {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.5rem;
+}
+.backup-export-chevron {
+  opacity: 0.75;
+  transition: transform 0.16s ease;
+}
+.backup-export-chevron.is-open {
+  transform: rotate(180deg);
+}
+.backup-export-panel {
+  padding: 5px;
+}
+.main-content .backup-export-panel .backup-export-option {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  justify-content: center;
+  gap: 2px;
+  min-height: auto;
+  height: auto;
+  padding: 8px 11px;
+  line-height: 1.35;
+}
+.backup-export-option-title {
+  font-size: 0.85rem;
+  font-weight: 600;
+  color: var(--app-text);
+}
+.backup-export-option-desc {
+  font-size: 0.75rem;
+  font-weight: 400;
+  color: var(--app-muted);
+}
+
 /* Responsive Breakpoints */
 @container (max-width: 58rem) {
   .settings-navigation button { padding: .75rem; }

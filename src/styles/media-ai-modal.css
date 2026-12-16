@@ -1,16 +1,10 @@
 /* Bul Bakam Collection Modal Styles */
 .media-ai-btn {
-  display: inline-flex;
-  align-items: center;
   gap: 0.45rem;
+  border-radius: 10px;
   background: linear-gradient(135deg, rgba(47, 113, 227, 0.16) 0%, rgba(168, 85, 247, 0.18) 100%);
   border: 1px solid rgba(168, 85, 247, 0.38);
   color: var(--app-text);
-  font-size: 0.85rem;
-  font-weight: 650;
-  padding: 0.48rem 1rem;
-  border-radius: 9999px;
-  cursor: pointer;
   transition: background 0.16s ease, border-color 0.16s ease, transform 0.16s ease;
 }
 
@@ -129,20 +123,23 @@
 }
 
 .ai-type-select-row {
-  display: flex;
-  align-items: center;
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
   gap: 0.45rem;
-  flex-wrap: wrap;
 }
 
 .ai-type-pill {
   display: inline-flex;
   align-items: center;
+  justify-content: center;
   gap: 0.3rem;
-  padding: 0.36rem 0.78rem;
-  border-radius: 9999px;
+  width: 100%;
+  min-width: 0;
+  padding: 0.42rem 0.5rem;
+  border-radius: 10px;
   font-size: 0.8rem;
   font-weight: 600;
+  white-space: nowrap;
   background: var(--app-control);
   border: 1px solid var(--app-border);
   color: var(--app-secondary);
