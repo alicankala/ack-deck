@@ -1,14 +1,5 @@
 /* ==========================================================================
-   Masaüstü Namaz Rehberi & Kılavuzu (PrayerGuideModal) — Ortak CSS + Masaüstü
+   Masaüstü Namaz Kılavuzu (PrayerGuideModal) — Ortak CSS
    ========================================================================== */
 @import "../../shared/prayerGuide.css";
 @import "../../shared/prayerGuideTheme.css";
-
-@media (max-width: 640px) {
-  .prayer-choice-pill .pill-title-short {
-    display: inline;
-  }
-  .prayer-choice-pill .pill-title-full {
-    display: none;
-  }
-}

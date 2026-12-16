@@ -13,6 +13,7 @@ import {
   type PrayerStatus,
 } from "../../shared/prayerTimes";
 import { PrayerGuideModal } from "./PrayerGuideModal";
+import { resolveInitialPrayerId } from "../../shared/prayerGuideHelpers";
 import { PrayerMonthModal } from "./PrayerMonthModal";
 import "./prayerTimes.css";
 import "./prayerGuideModal.css";
@@ -246,7 +247,17 @@ export function PrayerWidget() {
         </div>
       </div>
 
-      {showGuide && <PrayerGuideModal onClose={() => setShowGuide(false)} />}
+      {showGuide && (
+        <PrayerGuideModal
+          initialPrayerId={resolveInitialPrayerId(info.currentPrayer?.name, info.nextPrayer?.name)}
+          activePrayerId={
+            info.currentPrayer?.name && info.currentPrayer.name !== "sunrise"
+              ? info.currentPrayer.name
+              : null
+          }
+          onClose={() => setShowGuide(false)}
+        />
+      )}
       {showMonthModal && (
         <PrayerMonthModal
           logs={logsState.entries}

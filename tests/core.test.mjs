@@ -225,6 +225,34 @@ test('prayer times calculate daily schedule, kerahat status, and pending notific
 
   assert.ok(guide.NAMAZ_DUALARI.some(d => d.id === 'subhaneke'));
   assert.ok(guide.NAMAZ_DUALARI.some(d => d.id === 'kunut_1'));
+
+  // Diyanet single-person fixes & helpers
+  assert.ok(!guide.TESBIHAT_INFO.steps.some(s => s.turkishReading.includes('Alâ Resûlinâ salavât')));
+  assert.ok(!guide.TESBIHAT_INFO.steps.some(s => s.turkishReading.includes('Zülcelâli')));
+  assert.ok(!guide.TESBIHAT_INFO.steps.some(s => s.title.includes('Tahrîme')));
+  assert.ok(guide.TESBIHAT_INFO.steps.some(s => s.title.includes('Tehlîl')));
+  const kunut2 = guide.NAMAZ_DUALARI.find(d => d.id === 'kunut_2');
+  assert.ok(kunut2 && kunut2.turkishReading.includes("bi'l-küffâri mülhık"));
+  assert.ok(Array.isArray(guide.PRAYER_GUIDE_RULES) && guide.PRAYER_GUIDE_RULES.length >= 5);
+
+  const guideHelpers = env.load('../shared/prayerGuideHelpers');
+  assert.equal(guideHelpers.resolveInitialPrayerId('asr', 'maghrib'), 'asr');
+  assert.equal(guideHelpers.resolveInitialPrayerId('sunrise', 'dhuhr'), 'dhuhr');
+  assert.equal(guideHelpers.resolveInitialPrayerId(null, null), 'fajr');
+  for (const item of guide.PRAYER_GUIDE_ITEMS) {
+    const sections = guideHelpers.groupPrayerSections(item);
+    assert.ok(sections.length >= 2);
+    for (const sec of sections) {
+      assert.equal(sec.steps[0].prefix, 'Eûzü-Besmele', `${item.id} / ${sec.title} 1. rekat Eûzü-Besmele olmalı`);
+    }
+  }
+  const asr = guide.PRAYER_GUIDE_ITEMS.find(p => p.id === 'asr');
+  const asrSections = guideHelpers.groupPrayerSections(asr);
+  assert.equal(asrSections[0].steps[1].sittingLabel, 'İlk Oturuş');
+  assert.equal(asrSections[0].steps[3].sittingLabel, 'Son Oturuş');
+  assert.ok(guideHelpers.resolveReaderEntry('kamet')?.turkishReading.includes('Kad kâmeti'));
+  assert.ok(guideHelpers.resolveReaderEntry('salli_barik')?.turkishReading.includes('Allâhümme bârik'));
+  assert.ok(guideHelpers.resolveReaderEntry('kunut')?.turkishReading.includes("bi'l-küffâri mülhık"));
 });
 
 test('prayer labels switch Öğle to Cuma on Fridays across times, kerahat, reminders, and tracked prayers', async () => {

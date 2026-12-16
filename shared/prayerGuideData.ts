@@ -199,8 +199,8 @@ export const PRAYER_GUIDE_ITEMS: PrayerGuideItem[] = [
       {
         sectionTitle: "2 Rekat Son Sünnet",
         rekatLabel: "1. Rekat",
-        badges: ["Sübhaneke", "Besmele", "Fatiha", "Zamm-ı Sure", "Rükû & Secde"],
-        note: "Sabah sünneti gibi 2 rekat kılınır.",
+        badges: ["Sübhaneke", "Eûzü-Besmele", "Fatiha", "Zamm-ı Sure", "Rükû & Secde"],
+        note: "Niyet: 'Niyet ettim Allah rızası için öğle namazının 2 rekat son sünnetini kılmaya.'",
       },
       {
         rekatLabel: "2. Rekat",
@@ -357,8 +357,8 @@ export const PRAYER_GUIDE_ITEMS: PrayerGuideItem[] = [
       {
         sectionTitle: "2 Rekat Sünnet",
         rekatLabel: "1. Rekat",
-        badges: ["Sübhaneke", "Besmele", "Fatiha", "Zamm-ı Sure", "Rükû & Secde"],
-        note: "Sabah sünneti gibi kılınır.",
+        badges: ["Sübhaneke", "Eûzü-Besmele", "Fatiha", "Zamm-ı Sure", "Rükû & Secde"],
+        note: "Niyet: 'Niyet ettim Allah rızası için akşam namazının 2 rekat sünnetini kılmaya.'",
       },
       {
         rekatLabel: "2. Rekat",
@@ -471,8 +471,8 @@ export const PRAYER_GUIDE_ITEMS: PrayerGuideItem[] = [
       {
         sectionTitle: "2 Rekat Son Sünnet",
         rekatLabel: "1. Rekat",
-        badges: ["Sübhaneke", "Besmele", "Fatiha", "Zamm-ı Sure", "Rükû & Secde"],
-        note: "Sabah sünneti gibi kılınır.",
+        badges: ["Sübhaneke", "Eûzü-Besmele", "Fatiha", "Zamm-ı Sure", "Rükû & Secde"],
+        note: "Niyet: 'Niyet ettim Allah rızası için yatsı namazının 2 rekat son sünnetini kılmaya.'",
       },
       {
         rekatLabel: "2. Rekat",
@@ -482,8 +482,8 @@ export const PRAYER_GUIDE_ITEMS: PrayerGuideItem[] = [
       {
         sectionTitle: "3 Rekat Vitir Vacip",
         rekatLabel: "1. Rekat",
-        badges: ["Sübhaneke", "Besmele", "Fatiha", "Zamm-ı Sure", "Rükû & Secde"],
-        note: "Niyet: 'Niyet ettim Allah rızası için vitir namazını kılmaya.'",
+        badges: ["Sübhaneke", "Eûzü-Besmele", "Fatiha", "Zamm-ı Sure", "Rükû & Secde"],
+        note: "Niyet: 'Niyet ettim Allah rızası için vacip olan vitir namazını kılmaya.'",
       },
       {
         rekatLabel: "2. Rekat",
@@ -506,9 +506,9 @@ export const PRAYER_GUIDE_ITEMS: PrayerGuideItem[] = [
 ];
 
 export const KAMET_INFO = {
-  title: "Kamet Nedir ve Ne Zaman Getirilir?",
-  rule: "Farz namazlara başlamadan hemen önce erkekler tarafından okunur. Sünnet ve vitir namazlarında kamet getirilmez. Kadınların kamet getirmesi gerekmez.",
-  timing: "Cemaatle kılınırken imam namaza başlamadan önce, tek başına kılarken de farza durmadan önce getirilir.",
+  title: "Kamet",
+  rule: "Tek başına kılınan farz namazlardan önce erkekler için kamet getirmek sünnet-i müekkededir (kuvvetli sünnet). Sünnet ve vitir namazlarında kamet getirilmez.",
+  timing: "Farz namaza durmadan hemen önce, kendi duyacağın hafif bir sesle okunur. Unutulursa namaz geçerliliğini yitirmez.",
   arabic: "الله أكبر الله أكبر ، الله أكبر الله أكبر\nأشهد أن لا إله إلا الله ، أشهد أن لا إله إلا الله\nأشهد أن محمدا رسول الله ، أشهد أن محمدا رسول الله\nحي على الصلاة ، حي على الصلاة\nحي على الفلاح ، حي على الفلاح\nقد قامت الصلاة ، قد قامت الصلاة\nالله أكبر الله أكبر\nلا إله إلا الله",
   turkishReading: `Allâhu Ekber, Allâhu Ekber
 Allâhu Ekber, Allâhu Ekber
@@ -531,23 +531,23 @@ Allah'tan başka ilah yoktur.`,
 
 export const TESBIHAT_INFO = {
   title: "Tesbihat ve Âyet-el Kürsî Sırası",
-  rule: "Farz namazın veya son sünnetin hemen ardından selam verildikten sonra sırasıyla yapılır.",
+  rule: "Namaz tamamlanıp selam verildikten sonra tek başına, kendi duyacağın hafif bir sesle sırasıyla yapılır (müezzinlik kalıpları söylenmez).",
   steps: [
     {
       title: "1. İstiğfar ve Selam Duası",
-      timing: "Selam verdikten hemen sonra söylenir.",
+      timing: "Selam verdikten hemen sonra okunur.",
       turkishReading: "Estagfirullâh, Estagfirullâh, Estagfirullâh el-azîm el-kerîm ellezî lâ ilâhe illâ hû el-hayyel kayyûme ve etûbü ileyh.\n\nAllâhümme ente's-selâmü ve minke's-selâm, tebârakte yâ ze'l-celâli ve'l-ikrâm.",
       turkishMeaning: "Allah'ım! Sen selam ve esenlik sahibisin, selamet ve esenlik ancak Sendendir. Ey celal ve ikram sahibi Allah'ım! Sen yücelerden yücesin.",
     },
     {
       title: "2. Salavat",
-      timing: "Tesbihe geçişte okunur.",
-      turkishReading: "Alâ Resûlinâ salavât:\nAllâhümme salli alâ seyyidinâ Muhammedin ve alâ âli seyyidinâ Muhammed.",
-      turkishMeaning: "Peygamberimiz Hz. Muhammed'e salât ve selam olsun.",
+      timing: "Selam duasının ardından doğrudan okunur.",
+      turkishReading: "Allâhümme salli alâ seyyidinâ Muhammedin ve alâ âli seyyidinâ Muhammed.",
+      turkishMeaning: "Allah'ım! Efendimiz Hz. Muhammed'e ve âline salât ve selam eyle.",
     },
     {
       title: "3. Tesbih Giriş Duası",
-      timing: "Âyet-el Kürsî'den önce söylenir.",
+      timing: "Âyet-el Kürsî'den önce okunur.",
       turkishReading: "Sübhânallâhi ve'l-hamdü lillâhi ve lâ ilâhe illallâhü vallâhu ekber. Ve lâ havle ve lâ kuvvete illâ billâhi'l-aliyyi'l-azîm.",
       turkishMeaning: "Allah her türlü noksanlıktan uzaktır. Hamd Allah'a mahsustur. Allah'tan başka ilah yoktur ve Allah en büyüktür. Güç ve kuvvet ancak yüce ve ulu olan Allah'tandır.",
     },
@@ -577,17 +577,17 @@ O, çok yücedir, çok büyüktür.`,
     },
     {
       title: "5. 33'lük Tesbihler",
-      timing: "Âyet-el Kürsî'den sonra sırayla 33'er defa çekilir.",
-      turkishReading: `• Zülcelâli vel kemâli celle celâlüh: 33 defa "Sübhânallâh" (سُبْحَانَ الله)
-• Râbbel âlemîne teâlâ şânüh: 33 defa "Elhamdülillâh" (الْحَمْدُ لله)
-• Rabbi'l-azîmillezî lâ ilâhe illâ hû: 33 defa "Allâhu Ekber" (اللهُ أَكْبَر)`,
-      turkishMeaning: "Allah her türlü eksiklikten münezzehtir (33) • Hamd alemlerin Rabbi Allah'a mahsustur (33) • Allah en büyüktür (33).",
+      timing: "Âyet-el Kürsî'den sonra sırasıyla 33'er defa çekilir.",
+      turkishReading: `• 33 defa "Sübhânallâh"
+• 33 defa "Elhamdülillâh"
+• 33 defa "Allâhu Ekber"`,
+      turkishMeaning: "Allah her türlü eksiklikten münezzehtir (33) · Hamd alemlerin Rabbi Allah'a mahsustur (33) · Allah en büyüktür (33).",
     },
     {
-      title: "6. Tesbih Tamamlama Duası ve Tahrîme",
-      timing: "Tesbihler bittikten sonra eller duaya açılmadan önce söylenir.",
-      turkishReading: "Lâ ilâhe illallâhu vahdehû lâ şerîke leh. Lehü'l-mülkü ve lehü'l-hamdü ve hüve alâ külli şey'in kadîr. Ve mâ erselnâke illâ rahmeten li'l-âlemîn.",
-      turkishMeaning: "Allah'tan başka hiçbir ilah yoktur. O tektir, ortağı yoktur. Mülk O'nundur, hamd O'nadır ve O her şeye kadirdir. (Ey Muhammed!) Biz seni ancak alemlere rahmet olarak gönderdik.",
+      title: "6. Tehlîl (Tevhid) Duası",
+      timing: "99 tesbihi 100'e tamamlamak için eller duaya açılmadan önce okunur.",
+      turkishReading: "Lâ ilâhe illallâhu vahdehû lâ şerîke leh. Lehü'l-mülkü ve lehü'l-hamdü ve hüve alâ külli şey'in kadîr.",
+      turkishMeaning: "Allah'tan başka hiçbir ilah yoktur. O tektir, ortağı yoktur. Mülk O'nundur, hamd O'nadır ve O her şeye kadirdir.",
     },
   ],
 };
@@ -946,14 +946,48 @@ Sana isyan edenleri terk eder ve onlarla bağımızı koparırız.`,
     category: "dua",
     categoryLabel: "Vitir Duası",
     whenRead: "Kunut 1 duasının hemen ardından rükûya gitmeden önce okunur.",
-    arabic: "اللَّهُمَّ إِيَّاكَ نَعْبُدُ وَلَكَ نُصَلِّي وَنَسْجُدُ وَإِلَيْكَ نَسْعَىٰ وَنَحْفِدُ نَرْجُو رَحْمَتَكَ وَنَخْشَىٰ عَذَابَكَ إِنَّ عَذَابَكَ بِالْكَافِرِينَ مُلْحَقٌ",
+    arabic: "اللَّهُمَّ إِيَّاكَ نَعْبُدُ وَلَكَ نُصَلِّي وَنَسْجُدُ وَإِلَيْكَ نَسْعَىٰ وَنَحْفِدُ نَرْجُو رَحْمَتَكَ وَنَخْشَىٰ عَذَابَكَ إِنَّ عَذَابَكَ بِالْكُفَّارِ مُلْحِقٌ",
     turkishReading: `Allâhümme iyyâke na'büdü ve leke nüsallî ve nescüd.
 Ve ileyke nes'â ve nahfid.
 Nercû rahmeteke ve nahşâ azâbek.
-İnne azâbeke bi'l-kâfirîne mülhık.`,
-    turkishMeaning: `Allah'ım! Biz yalnız Sana kulluk ederiz; Senin rızan için namaz kılar ve secde ederiz.
-Yalnız Sana yönelir ve Sana koştururuz.
+İnne azâbeke bi'l-küffâri mülhık.`,
+    turkishMeaning: `Allah'ım! Biz yalnız Sana kulluk ederiz; Senin için namaz kılar ve secde ederiz.
+Yalnız Sana yönelir ve Sana koşarız.
 Rahmetini umar, azabından korkarız.
-Şüphesiz Senin azabın kâfirlere mutlaka erişecektir.`,
+Şüphesiz Senin azabın inkârcılara ulaşır.`,
+  },
+];
+
+export type PrayerGuideRule = {
+  id: string;
+  title: string;
+  body: string;
+};
+
+export const PRAYER_GUIDE_RULES: PrayerGuideRule[] = [
+  {
+    id: "farz-sunnet",
+    title: "Farz ile Sünnet Farkı",
+    body: "Sünnet namazlarda ve vitirde her rekatta Fatiha'dan sonra zamm-ı sure okunur. Farz namazların (öğle, ikindi, akşam, yatsı) 3. ve 4. rekatlarında zamm-ı sure okunmaz; yalnızca Fatiha okunur.",
+  },
+  {
+    id: "kiraat",
+    title: "Tek Başına Sesli / Gizli Okuma",
+    body: "Öğle, ikindi ve gündüz sünnetleri gizli okunur (tamamen içinden değil, kendi kulağının duyacağı hafif bir sesle). Sabah, akşam ve yatsı farzlarında tek başına kılan serbesttir: ister sesli, ister kendi duyacağı kadar gizli okuyabilir.",
+  },
+  {
+    id: "kamet",
+    title: "Tek Başına Kamet",
+    body: "Farz namazlara başlamadan hemen önce erkekler için kamet getirmek kuvvetli sünnettir. Kendi duyacağın hafif bir sesle okunur; unutulursa namaz bozulmaz.",
+  },
+  {
+    id: "gayri-muekkede",
+    title: "İkindi ve Yatsı İlk Sünnet Farkı",
+    body: "Bu iki 4 rekatlık sünnetin ilk oturuşunda Ettehiyyâtü'den sonra Salli ve Bârik de okunur. 3. rekata kalkınca yeniden Sübhaneke ve Eûzü-Besmele ile başlanır.",
+  },
+  {
+    id: "kunut",
+    title: "Vitir'de Kunut Kolaylığı",
+    body: "Kunut duaları henüz ezberlenmediyse, ezberlenene kadar yerine Rabbenâ âtinâ... duası okunabilir. Kunut unutulup rükûya gidilirse namaz sonunda sehiv secdesi yapılır.",
   },
 ];

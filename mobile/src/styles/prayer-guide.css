@@ -1,218 +1,89 @@
 /* ==========================================================================
-   Mobil Namaz Rehberi & Kılavuzu (PrayerGuideModal) — Ortak CSS + Mobil Düzen
+   Mobil Namaz Kılavuzu (PrayerGuideModal) — Ortak CSS + Mobil Bottom Sheet
    ========================================================================== */
 @import "../../../shared/prayerGuide.css";
 @import "../../../shared/prayerGuideTheme.css";
 
 .prayer-guide-overlay {
-  background: rgba(0, 0, 0, 0.82);
   align-items: flex-end;
   padding: 0;
-  animation: mobilePrayerFadeIn 0.2s cubic-bezier(0.16, 1, 0.3, 1);
-}
-
-@keyframes mobilePrayerFadeIn {
-  from { opacity: 0; transform: translateY(20px); }
-  to { opacity: 1; transform: translateY(0); }
 }
 
 .prayer-guide-modal {
   max-width: 460px;
-  max-height: calc(100dvh - env(safe-area-inset-top) - 16px);
-  background: var(--app-surface-elevated, #161e27);
-  border: none;
-  border-top: 1px solid var(--app-border-strong, #2c4257);
+  max-height: calc(100dvh - env(safe-area-inset-top) - 12px);
   border-radius: 20px 20px 0 0;
-  box-shadow: 0 -12px 40px rgba(0, 0, 0, 0.8);
-  padding-bottom: max(20px, env(safe-area-inset-bottom));
+  border-left: none;
+  border-right: none;
+  border-bottom: none;
   margin: 0 auto;
-  box-sizing: border-box;
 }
 
-.prayer-guide-header {
-  padding: 14px 16px;
-  background: var(--app-surface-elevated);
-  flex-shrink: 0;
+.prayer-guide-modal.pg-shell {
+  height: min(92dvh, 840px);
 }
 
-.prayer-guide-icon {
-  font-size: 1.5rem;
+/* Mobil PWA her zaman ferah mobil yerleşimini kullanır */
+.pg-shell .pg-mobile-handle,
+.pg-shell .pg-mobile-subbar,
+.pg-shell .pg-mobile-content {
+  display: block;
 }
 
-.prayer-guide-title {
-  font-size: 15px;
-}
-
-.prayer-guide-subtitle {
-  margin: 1px 0 0;
-  font-size: 11px;
-}
-
-.prayer-guide-search-wrap {
-  padding: 10px 16px;
-  background: rgba(0, 0, 0, 0.2);
-  flex-shrink: 0;
-}
-
-.prayer-guide-search-icon {
-  left: 28px;
-  font-size: 13px;
-}
-
-.prayer-guide-search-wrap input.prayer-guide-search-input {
-  padding: 8px 30px 8px 34px;
-  font-size: 16px !important; /* CRITICAL for iPhone 11: prevents iOS auto-zoom on focus */
-  min-height: 42px;
-}
-
-.prayer-guide-search-clear {
-  right: 26px;
-  font-size: 13px;
-}
-
-.prayer-guide-tabs {
-  padding: 8px 16px;
-  flex-shrink: 0;
-  -webkit-overflow-scrolling: touch;
-}
-
-.prayer-guide-tabs .prayer-tab-btn {
-  background: rgba(255, 255, 255, 0.05);
-  font-size: 12px;
-  min-height: 30px;
-}
-
-.prayer-tab-btn.is-active {
-  box-shadow: none;
-}
-
-.prayer-guide-content {
-  -webkit-overflow-scrolling: touch;
-  padding: 14px 16px;
-  gap: 12px;
-}
-
-.prayer-rule-banner {
-  gap: 8px;
-  padding: 10px 12px;
-  border-left-width: 3px;
-  font-size: 12px;
-}
-
-.prayer-rule-banner .banner-icon {
-  font-size: 16px;
-}
-
-/* Prayer Selection Bar (5 prayers in 1 balanced row on iPhone 11) */
-.prayer-choice-bar {
-  gap: 4px;
-  width: 100%;
-  box-sizing: border-box;
-}
-
-.prayer-choice-bar .prayer-choice-pill {
+.pg-shell .pg-mobile-search-toggle,
+.pg-shell .pg-mobile-back-btn,
+.pg-shell .pg-rules-link-btn {
+  display: inline-flex;
+  align-items: center;
   justify-content: center;
-  gap: 1px;
-  padding: 6px 2px;
-  min-height: 44px;
-  background: rgba(255, 255, 255, 0.03);
-  min-width: 0;
-  overflow: hidden;
-  box-sizing: border-box;
 }
 
-.prayer-choice-pill .pill-title-short {
-  display: inline;
-}
-
-.prayer-choice-pill .pill-title-full {
+.pg-shell .pg-title-desktop,
+.pg-shell .pg-subtitle-desktop,
+.pg-shell .pg-desktop-search,
+.pg-shell .pg-sidebar,
+.pg-shell .pg-desktop-content,
+.pg-shell .pg-drawer-backdrop {
   display: none;
 }
 
-.prayer-choice-pill strong {
-  font-size: 11px;
-  display: block;
-  text-align: center;
+.pg-shell .pg-title-mobile {
+  display: inline;
 }
 
-.prayer-choice-pill small {
-  font-size: 9.5px;
-  white-space: nowrap;
-  display: block;
-  text-align: center;
-}
-
-.prayer-choice-pill.is-selected {
-  box-shadow: none;
-}
-
-.selected-prayer-card {
-  padding: 14px;
+.pg-shell .pg-header {
+  padding: 10px 16px 12px;
   gap: 10px;
 }
 
-.selected-prayer-title {
-  font-size: 15px;
-  gap: 6px;
-  flex-wrap: wrap;
+.pg-shell .pg-body {
+  grid-template-columns: 1fr;
 }
 
-.total-rakat-tag {
-  font-size: 11px;
-  padding: 2px 6px;
+.pg-shell .pg-main {
+  padding: 14px 16px max(24px, env(safe-area-inset-bottom));
 }
 
-.selected-prayer-time {
-  font-size: 11.5px;
+/* iPhone 11: 16px altı input focus otomatik zoom yapar */
+.pg-shell input.pg-mobile-search-input {
+  font-size: 16px !important;
+  min-height: 40px;
+  padding: 8px 32px 8px 34px;
 }
 
-.selected-prayer-desc {
-  font-size: 12.5px;
+.pg-shell .pg-prayer-head {
+  padding-bottom: 12px;
 }
 
-.sub-heading {
-  margin: 0 0 5px;
-  font-size: 13px;
+.pg-shell .pg-prayer-title {
+  font-size: 1rem;
 }
 
-.prayer-section-row {
-  padding: 8px 10px;
+.pg-shell .pg-rekat-row {
+  padding: 11px 13px;
 }
 
-.section-main-info {
-  gap: 6px;
-  flex-wrap: wrap;
-}
-
-.section-main-info strong {
-  font-size: 13px;
-}
-
-.type-badge {
-  font-size: 10px;
-  padding: 1px 5px;
-}
-
-.kamet-alert-inline {
-  padding: 3px 6px;
-  font-size: 11.5px;
-}
-
-.section-note {
-  font-size: 11.5px;
-}
-
-.prayer-steps-box {
-  padding: 10px 12px;
-}
-
-.steps-ordered-list {
-  padding-left: 18px;
-  gap: 5px;
-  font-size: 12px;
-}
-
-.steps-ordered-list li.step-highlight-kamet {
-  padding: 2px 5px;
-  border-radius: 5px;
+.pg-shell .pg-reader-prose {
+  font-size: 0.96rem;
+  line-height: 1.8;
 }

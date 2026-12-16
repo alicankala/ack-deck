@@ -14,6 +14,7 @@ import {
   type PrayerStatus,
 } from "../../shared/prayerTimes";
 import { PrayerGuideModal } from "../../src/components/PrayerGuideModal";
+import { resolveInitialPrayerId } from "../../shared/prayerGuideHelpers";
 import { PrayerMonthModal } from "../../src/components/PrayerMonthModal";
 import type { CloudRecord, Mutation } from "../../shared/phone";
 
@@ -340,7 +341,17 @@ export function MobilePrayerCard({
         </div>
       </div>
 
-      {showGuide && <PrayerGuideModal onClose={() => setShowGuide(false)} />}
+      {showGuide && (
+        <PrayerGuideModal
+          initialPrayerId={resolveInitialPrayerId(info.currentPrayer?.name, info.nextPrayer?.name)}
+          activePrayerId={
+            info.currentPrayer?.name && info.currentPrayer.name !== "sunrise"
+              ? info.currentPrayer.name
+              : null
+          }
+          onClose={() => setShowGuide(false)}
+        />
+      )}
       {showMonthModal && (
         <PrayerMonthModal
           logs={effectivePrayerLogs}
