@@ -8,6 +8,8 @@ import {
 } from "../../shared/prayerGuideData";
 import {
   getGuidePrayerById,
+  matchesGuideSearch,
+  normalizeGuideSearchText,
   resolveReaderEntry,
   type GuidePrayerId,
   type GuideReadingRef,
@@ -108,7 +110,7 @@ export function PrayerGuideModal({
     if (mainRef.current) mainRef.current.scrollTop = 0;
   }, [desktopNav, mobileTab, mobilePrayerId, search]);
 
-  const q = search.trim().toLowerCase();
+  const q = normalizeGuideSearchText(search);
   const isSearchActive = Boolean(q);
 
   const surahRows = useMemo<GuideListRow[]>(
@@ -135,17 +137,19 @@ export function PrayerGuideModal({
 
   const searchResults = useMemo(() => {
     if (!q) return { prayers: [] as typeof PRAYER_GUIDE_ITEMS, items: [] as GuideListRow[] };
+    const matches = (value: string) => matchesGuideSearch(value, q);
     const prayers = PRAYER_GUIDE_ITEMS.filter(
       (p) =>
-        p.title.toLowerCase().includes(q) ||
-        p.description.toLowerCase().includes(q) ||
-        p.stepByStep.some((s) => s.toLowerCase().includes(q)),
+        matches(p.title) ||
+        matches(p.timeLabel) ||
+        matches(p.description) ||
+        p.stepByStep.some(matches),
     );
     const items: GuideListRow[] = [];
     if (
       "kamet".includes(q) ||
-      KAMET_INFO.title.toLowerCase().includes(q) ||
-      KAMET_INFO.turkishReading.toLowerCase().includes(q)
+      matches(KAMET_INFO.title) ||
+      matches(KAMET_INFO.turkishReading)
     ) {
       items.push({
         id: "kamet",
@@ -156,10 +160,10 @@ export function PrayerGuideModal({
     }
     TESBIHAT_INFO.steps.forEach((st, idx) => {
       if (
-        st.title.toLowerCase().includes(q) ||
-        st.turkishReading.toLowerCase().includes(q) ||
-        st.turkishMeaning.toLowerCase().includes(q) ||
-        (st.isAyatelKursi && (q.includes("ayet") || q.includes("kürs") || q.includes("kurs")))
+        matches(st.title) ||
+        matches(st.turkishReading) ||
+        matches(st.turkishMeaning) ||
+        (st.isAyatelKursi && (q.includes("ayet") || q.includes("kurs")))
       ) {
         items.push({
           id: st.isAyatelKursi ? "ayetel_kursi" : `tesbihat_${idx}`,
@@ -170,20 +174,12 @@ export function PrayerGuideModal({
       }
     });
     for (const s of ZAMMI_SURELER) {
-      if (
-        s.title.toLowerCase().includes(q) ||
-        s.turkishReading.toLowerCase().includes(q) ||
-        s.turkishMeaning.toLowerCase().includes(q)
-      ) {
+      if (matches(s.title) || matches(s.turkishReading) || matches(s.turkishMeaning)) {
         items.push({ id: s.id, title: s.title, subtitle: s.whenRead, badge: "Sure" });
       }
     }
     for (const d of NAMAZ_DUALARI) {
-      if (
-        d.title.toLowerCase().includes(q) ||
-        d.turkishReading.toLowerCase().includes(q) ||
-        d.turkishMeaning.toLowerCase().includes(q)
-      ) {
+      if (matches(d.title) || matches(d.turkishReading) || matches(d.turkishMeaning)) {
         items.push({ id: d.id, title: d.title, subtitle: d.whenRead, badge: "Dua" });
       }
     }
@@ -469,7 +465,7 @@ export function PrayerGuideModal({
                   setReaderRef(null);
                 }}
               >
-                <span className="pg-nav-label">Zamm-ı Sureler</span>
+                <span className="pg-nav-label">Sureler</span>
                 <span className="pg-nav-badge">{ZAMMI_SURELER.length}</span>
               </button>
               <button
@@ -513,8 +509,8 @@ export function PrayerGuideModal({
                 <GuideTesbihatList onSelect={(ref) => setReaderRef(ref)} />
               ) : desktopNav === "surahs" ? (
                 <GuideItemList
-                  title="Zamm-ı Sureler"
-                  subtitle="Fatiha'dan sonra okunan kısa sureler; okumak için seçin."
+                  title="Sureler"
+                  subtitle="Fatiha ve kısa zamm-ı sureler; okumak için seçin."
                   items={surahRows}
                   onSelect={(ref) => setReaderRef(ref)}
                 />
@@ -573,8 +569,8 @@ export function PrayerGuideModal({
               ) : mobileTab === "metinler" ? (
                 <div className="pg-mobile-stack">
                   <GuideItemList
-                    title="Zamm-ı Sureler"
-                    subtitle="Fatiha ve kısa sureler."
+                    title="Sureler"
+                    subtitle="Fatiha ve kısa zamm-ı sureler."
                     items={surahRows}
                     onSelect={(ref) => setReaderRef(ref)}
                   />

@@ -538,6 +538,15 @@
   color: var(--app-text);
 }
 
+.pg-read-step {
+  display: inline-flex;
+  align-items: center;
+  padding: 2px 3px;
+  font-size: 0.78rem;
+  font-weight: 500;
+  color: var(--app-muted);
+}
+
 .pg-sitting-row {
   display: flex;
   flex-wrap: wrap;

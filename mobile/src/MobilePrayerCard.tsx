@@ -43,8 +43,9 @@ export function MobilePrayerCard({
 }) {
   const [config, setConfig] = useState<PrayerTimesConfig>(loadPrayerConfig);
   const [info, setInfo] = useState<PrayerDayInfo | null>(null);
-  const todayStr = dateKey();
+  const [todayStr, setTodayStr] = useState(() => dateKey());
   const [selectedDate, setSelectedDate] = useState(todayStr);
+  const prevTodayRef = useRef(todayStr);
   const [showGuide, setShowGuide] = useState(false);
   const [showMonthModal, setShowMonthModal] = useState(false);
   const [optimisticPrayers, setOptimisticPrayers] = useState<Record<string, PrayerStatus>>({});
@@ -64,8 +65,19 @@ export function MobilePrayerCard({
   }, []);
 
   useEffect(() => {
+    const prevToday = prevTodayRef.current;
+    if (prevToday !== todayStr) {
+      prevTodayRef.current = todayStr;
+      setSelectedDate((current) => (current === prevToday ? todayStr : current));
+    }
+  }, [todayStr]);
+
+  useEffect(() => {
     function update() {
-      const data = calculatePrayerTimes(config.latitude, config.longitude, new Date(), config.city);
+      const now = new Date();
+      const nextToday = dateKey(now);
+      setTodayStr((prev) => (prev === nextToday ? prev : nextToday));
+      const data = calculatePrayerTimes(config.latitude, config.longitude, now, config.city);
       setInfo(data);
     }
     function onVisibilityChange() {

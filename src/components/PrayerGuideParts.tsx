@@ -164,21 +164,26 @@ export function PrayerFlowView({
                 <div key={`${prayer.id}-${sIdx}-${stIdx}`} className="pg-rekat-row">
                   <div className="pg-rekat-top">
                     <span className="pg-rekat-label">{step.rekatLabel}</span>
-                    {step.prefix && <span className="pg-rekat-prefix">· {step.prefix}</span>}
                   </div>
 
-                  {step.reads.length > 0 && (
+                  {step.tokens.length > 0 && (
                     <div className="pg-reads-row">
-                      {step.reads.map((item, rIdx) => (
-                        <button
-                          key={`${item.ref}-${rIdx}`}
-                          type="button"
-                          className="pg-read-chip"
-                          onClick={() => onOpenReader(item.ref)}
-                        >
-                          {item.label}
-                        </button>
-                      ))}
+                      {step.tokens.map((tok, rIdx) =>
+                        tok.kind === "link" ? (
+                          <button
+                            key={`${tok.ref}-${rIdx}`}
+                            type="button"
+                            className="pg-read-chip"
+                            onClick={() => onOpenReader(tok.ref)}
+                          >
+                            {tok.label}
+                          </button>
+                        ) : (
+                          <span key={`txt-${rIdx}`} className="pg-read-step">
+                            {tok.label}
+                          </span>
+                        ),
+                      )}
                     </div>
                   )}
 
@@ -213,13 +218,6 @@ export function PrayerFlowView({
       <footer className="pg-after-bar">
         <span className="pg-after-label">Namaz bittiğinde</span>
         <div className="pg-after-actions">
-          <button
-            type="button"
-            className="pg-read-chip"
-            onClick={() => onOpenReader("ayetel_kursi")}
-          >
-            Âyet-el Kürsî
-          </button>
           <button
             type="button"
             className="pg-read-chip"
@@ -394,7 +392,7 @@ export function GuideReaderBody({ readerRef }: { readerRef: GuideReadingRef }) {
     return (
       <div className="pg-reader-stack">
         <p className="pg-reader-when">
-          Fatiha'dan sonra okumak istediğin kısa sureyi seç.
+          Fatiha'dan sonra okumak istediğin kısa sureyi seç (tekrar besmele çekilmez).
         </p>
         <div className="pg-surah-pills" role="group" aria-label="Zamm-ı sure seçimi">
           {zammiSurahs.map((s) => (

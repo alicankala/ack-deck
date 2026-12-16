@@ -70,6 +70,7 @@ export function getPrayerLabel(name: PrayerName, dateOrStr: Date | string = new 
 }
 
 export const KERAHAT_DURATION_MINUTES = 45;
+export const ISHTIWA_KERAHAT_MINUTES = 10;
 
 export const DEFAULT_PRAYER_CONFIG: PrayerTimesConfig = {
   city: "Ankara",
@@ -90,6 +91,35 @@ function formatHHMM(date: Date): string {
   return `${p.hour}:${p.minute}`;
 }
 
+function getIstanbulYMD(date: Date): { year: number; month: number; day: number } {
+  try {
+    const parts = new Intl.DateTimeFormat("en-GB", {
+      timeZone: "Europe/Istanbul",
+      year: "numeric",
+      month: "2-digit",
+      day: "2-digit",
+    }).formatToParts(date);
+    const p = Object.fromEntries(parts.map(v => [v.type, v.value]));
+    return {
+      year: Number(p.year),
+      month: Number(p.month),
+      day: Number(p.day),
+    };
+  } catch {
+    const shifted = new Date(date.getTime() + 3 * 60 * 60 * 1000);
+    return {
+      year: shifted.getUTCFullYear(),
+      month: shifted.getUTCMonth() + 1,
+      day: shifted.getUTCDate(),
+    };
+  }
+}
+
+function istanbulDayDate(date: Date, dayOffset = 0): Date {
+  const { year, month, day } = getIstanbulYMD(date);
+  return new Date(year, month - 1, day + dayOffset, 12, 0, 0);
+}
+
 export function calculatePrayerTimes(
   lat: number,
   lng: number,
@@ -101,7 +131,7 @@ export function calculatePrayerTimes(
   // Diyanet İşleri Başkanlığı takvimlerinde ikindi için Asr-ı Evvel (gölge boyu 1:1, varsayılan)
   // kullanılır; ikindi, akşam ve yatsı vakitlerine +1 dakika resmi temkin payı uygulanır.
   params.adjustments = { fajr: 0, sunrise: 0, dhuhr: 0, asr: 1, maghrib: 1, isha: 1 };
-  const pt = new PrayerTimes(coords, date, params);
+  const pt = new PrayerTimes(coords, istanbulDayDate(date, 0), params);
 
   const friday = isFridayDate(date);
   const items: PrayerItem[] = [
@@ -122,7 +152,18 @@ export function calculatePrayerTimes(
   for (let i = 0; i < items.length; i++) {
     if (items[i].timestamp > nowMs) {
       nextPrayer = items[i];
-      currentPrayer = i > 0 ? items[i - 1] : null;
+      if (i > 0) {
+        currentPrayer = items[i - 1];
+      } else {
+        // 00:00 ile İmsak arası bir önceki günün Yatsı vakti devam eder.
+        const yesterdayPt = new PrayerTimes(coords, istanbulDayDate(date, -1), params);
+        currentPrayer = {
+          name: "isha",
+          label: PRAYER_NAMES_TR.isha,
+          time: formatHHMM(yesterdayPt.isha),
+          timestamp: yesterdayPt.isha.getTime(),
+        };
+      }
       break;
     }
   }
@@ -130,9 +171,7 @@ export function calculatePrayerTimes(
   if (!nextPrayer) {
     // Past isha, next prayer is tomorrow's fajr
     currentPrayer = items[items.length - 1];
-    const tomorrow = new Date(date);
-    tomorrow.setDate(tomorrow.getDate() + 1);
-    const tomorrowPt = new PrayerTimes(coords, tomorrow, params);
+    const tomorrowPt = new PrayerTimes(coords, istanbulDayDate(date, 1), params);
     nextPrayer = {
       name: "fajr",
       label: PRAYER_NAMES_TR.fajr,
@@ -143,18 +182,19 @@ export function calculatePrayerTimes(
 
   const timeToNextMs = Math.max(0, nextPrayer.timestamp - nowMs);
 
-  // Kerahat Calculations:
+  // Kerahat Calculations (Diyanet Din İşleri Yüksek Kurulu):
   // 1. Sunrise kerahat: [sunrise, sunrise + 45 min]
-  // 2. Ishtiwa (Zeval) kerahat: [dhuhr - 45 min, dhuhr]
-  // 3. Isfar kerahat: [maghrib - 45 min, maghrib]
+  // 2. Ishtiwa (Zeval) kerahat: [dhuhr - 10 min, dhuhr]
+  // 3. Sunset (Isfirar) kerahat: [maghrib - 45 min, maghrib]
   const kerahatMs = KERAHAT_DURATION_MINUTES * 60 * 1000;
+  const ishtiwaMs = ISHTIWA_KERAHAT_MINUTES * 60 * 1000;
   let kerahat: KerahatStatus = { inKerahat: false };
 
   const sunriseStart = pt.sunrise.getTime();
   const sunriseEnd = sunriseStart + kerahatMs;
 
   const dhuhrEnd = pt.dhuhr.getTime();
-  const dhuhrStart = dhuhrEnd - kerahatMs;
+  const dhuhrStart = dhuhrEnd - ishtiwaMs;
 
   const maghribEnd = pt.maghrib.getTime();
   const maghribStart = maghribEnd - kerahatMs;
@@ -179,8 +219,8 @@ export function calculatePrayerTimes(
     kerahat = {
       inKerahat: true,
       kind: "isfar",
-      label: "İsfar (Batış) Kerahati",
-      description: "Akşam ezanından önceki mekruh vakit",
+      label: "Güneş Batış Kerahati",
+      description: "Akşam ezanından önceki mekruh vakit (o günün ikindi farzı hariç)",
       remainingMs: maghribEnd - nowMs,
     };
   }

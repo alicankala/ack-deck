@@ -424,7 +424,7 @@ export const PRAYER_GUIDE_ITEMS: PrayerGuideItem[] = [
         sectionTitle: "4 Rekat İlk Sünnet (Gayr-i Müekkede)",
         rekatLabel: "1. Rekat",
         badges: ["Sübhaneke", "Eûzü-Besmele", "Fatiha", "Zamm-ı Sure", "Rükû & Secde"],
-        note: "İkindi sünneti gibidir.",
+        note: "Niyet: 'Niyet ettim Allah rızası için yatsı namazının 4 rekat ilk sünnetini kılmaya.'",
       },
       {
         rekatLabel: "2. Rekat",
@@ -537,7 +537,7 @@ export const TESBIHAT_INFO = {
       title: "1. İstiğfar ve Selam Duası",
       timing: "Selam verdikten hemen sonra okunur.",
       turkishReading: "Estagfirullâh, Estagfirullâh, Estagfirullâh el-azîm el-kerîm ellezî lâ ilâhe illâ hû el-hayyel kayyûme ve etûbü ileyh.\n\nAllâhümme ente's-selâmü ve minke's-selâm, tebârakte yâ ze'l-celâli ve'l-ikrâm.",
-      turkishMeaning: "Allah'ım! Sen selam ve esenlik sahibisin, selamet ve esenlik ancak Sendendir. Ey celal ve ikram sahibi Allah'ım! Sen yücelerden yücesin.",
+      turkishMeaning: "Kendisinden başka ilah bulunmayan, daima diri ve her şeyi ayakta tutan, yüce ve kerem sahibi Allah'tan bağışlanma diler ve O'na tövbe ederim.\n\nAllah'ım! Sen selam ve esenlik sahibisin, selamet ve esenlik ancak Sendendir. Ey celal ve ikram sahibi Allah'ım! Sen yücelerden yücesin.",
     },
     {
       title: "2. Salavat",
@@ -617,21 +617,34 @@ Bizi doğru yola ilet;
 Kendilerine nimet verdiğin kimselerin yoluna; gazaba uğramışların ve sapmışların yoluna değil.`,
   },
   {
+    id: "asr_surah",
+    title: "Asr Suresi",
+    category: "surah",
+    categoryLabel: "Zamm-ı Sure",
+    order: 103,
+    whenRead: "Fatiha'dan sonra tekrar besmele çekmeden zamm-ı sure olarak okunur.",
+    arabic: "وَالْعَصْرِ ﴿١﴾ إِنَّ الْإِنْسَانَ لَفِي خُسْرٍ ﴿٢﴾ إِلَّا الَّذِينَ آمَنُوا وَعَمِلُوا الصَّالِحَاتِ وَتَوَاصَوْا بِالْحَقِّ وَتَوَاصَوْا بِالصَّبْرِ ﴿٣﴾",
+    turkishReading: `Vel-asr.
+İnne'l-insâne le-fî husr.
+İllellezîne âmenû ve amilü's-sâlihâti ve tevâsav bi'l-hakkı ve tevâsav bi's-sabr.`,
+    turkishMeaning: `Zamana (asra) yemin olsun ki;
+İnsan mutlaka bir hüsrandadır.
+Ancak iman edip salih ameller işleyenler, birbirlerine hakkı tavsiye edenler ve sabrı tavsiye edenler müstesnadır.`,
+  },
+  {
     id: "fil",
     title: "Fil Suresi",
     category: "surah",
     categoryLabel: "Zamm-ı Sure",
     order: 105,
-    whenRead: "Fatiha'dan sonra zamm-ı sure olarak okunur.",
+    whenRead: "Fatiha'dan sonra tekrar besmele çekmeden zamm-ı sure olarak okunur.",
     arabic: "أَلَمْ تَرَ كَيْفَ فَعَلَ رَبُّكَ بِأَصْحَابِ الْفِيلِ ﴿١﴾ أَلَمْ يَجْعَلْ كَيْدَهُمْ فِي تَضْلِيلٍ ﴿٢﴾ وَأَرْسَلَ عَلَيْهِمْ طَيْرًا أَبَابِيلَ ﴿٣﴾ تَرْمِيهِمْ بِحِجَارَةٍ مِنْ سِجِّيلٍ ﴿٤﴾ فَجَعَلَهُمْ كَعَصْفٍ مَأْكُولٍ ﴿٥﴾",
-    turkishReading: `Bismillâhirrahmânirrahîm.
-Elem tera keyfe fe'ale rabbüke bi-ashâbi'l-fîl.
+    turkishReading: `Elem tera keyfe fe'ale rabbüke bi-ashâbi'l-fîl.
 Elem yec'al keydehüm fî tadlîl.
 Ve ersele aleyhim tayran ebâbîl.
 Termîhim bi-hıcâratin min siccîl.
 Fe-ce'alehüm ke-asfin me'kûl.`,
-    turkishMeaning: `Rahmân ve Rahîm olan Allah'ın adıyla.
-Görmedin mi Rabbin fil sahiplerine ne yaptı?
+    turkishMeaning: `Görmedin mi Rabbin fil sahiplerine ne yaptı?
 Onların tuzaklarını boşa çıkarmadı mı?
 Üzerlerine bölük bölük Ebâbîl kuşları gönderdi.
 O kuşlar onların üzerlerine pişkin tuğladan taşlar atıyorlardı.
@@ -643,15 +656,13 @@ Nihayet onları yenilmiş ekin yaprağı gibi kuru bir çöpe çevirdi.`,
     category: "surah",
     categoryLabel: "Zamm-ı Sure",
     order: 106,
-    whenRead: "Fatiha'dan sonra zamm-ı sure olarak okunur.",
+    whenRead: "Fatiha'dan sonra tekrar besmele çekmeden zamm-ı sure olarak okunur.",
     arabic: "لِإِيلَافِ قُرَيْشٍ ﴿١﴾ إِيلَافِهِمْ رِحْلَةَ الشِّتَاءِ وَالصَّيْفِ ﴿٢﴾ فَلْيَعْبُدُوا رَبَّ هَٰذَا الْبَيْتِ ﴿٣﴾ الَّذِي أَطْعَمَهُمْ مِنْ جُوعٍ وَآمَنَهُمْ مِنْ خَوْفٍ ﴿٤﴾",
-    turkishReading: `Bismillâhirrahmânirrahîm.
-Li-îlâfi Kureyş.
+    turkishReading: `Li-îlâfi Kureyş.
 Îlâfihim rıhlete'ş-şitâi ve's-sayf.
 Felya'büdû rabbe hâze'l-beyt.
 Ellezî et'amehüm min cû'in ve âmenehüm min havf.`,
-    turkishMeaning: `Rahmân ve Rahîm olan Allah'ın adıyla.
-Kureyş'in güven ve uzlaşmasını sağladığı için;
+    turkishMeaning: `Kureyş'in güven ve uzlaşmasını sağladığı için;
 Kış ve yaz seferlerinde onları uzlaştırıp faydalandırdığı için;
 Şu Beyt'in (Kâbe'nin) Rabbine kulluk etsinler.
 O ki, onları açlıktan doyurmuş ve her türlü korkudan emin kılmıştır.`,
@@ -662,18 +673,16 @@ O ki, onları açlıktan doyurmuş ve her türlü korkudan emin kılmıştır.`,
     category: "surah",
     categoryLabel: "Zamm-ı Sure",
     order: 107,
-    whenRead: "Fatiha'dan sonra zamm-ı sure olarak okunur.",
+    whenRead: "Fatiha'dan sonra tekrar besmele çekmeden zamm-ı sure olarak okunur.",
     arabic: "أَرَأَيْتَ الَّذِي يُكَذِّبُ بِالدِّينِ ﴿١﴾ فَذَٰلِكَ الَّذِي يَدُعُّ الْيَتِيمَ ﴿٢﴾ وَلَا يَحُضُّ عَلَىٰ طَعَامِ الْمِسْكِينِ ﴿٣﴾ فَوَيْلٌ لِلْمُصَلِّينَ ﴿٤﴾ الَّذِينَ هُمْ عَنْ صَلَاتِهِمْ سَاهُونَ ﴿٥﴾ الَّذِينَ هُمْ يُرَاءُونَ ﴿٦﴾ وَيَمْنَعُونَ الْمَاعُونَ ﴿٧﴾",
-    turkishReading: `Bismillâhirrahmânirrahîm.
-Era'eytellezî yükezzibü bi'd-dîn.
+    turkishReading: `Era'eytellezî yükezzibü bi'd-dîn.
 Fe-zâlikellezî yedu'ul-yetîm.
 Ve lâ yehuddu alâ ta'âmi'l-miskîn.
 Fe-veylün li'l-musallîn.
 Ellezîne hüm an salâtihim sâhûn.
 Ellezîne hüm yürâûn.
 Ve yemne'ûne'l-mâ'ûn.`,
-    turkishMeaning: `Rahmân ve Rahîm olan Allah'ın adıyla.
-Dini (hesap gününü) yalanlayanı gördün mü?
+    turkishMeaning: `Dini (hesap gününü) yalanlayanı gördün mü?
 İşte o, yetimi itip kakar.
 Yoksulu doyurmayı teşvik etmez.
 Yazıklar olsun o namaz kılanlara ki;
@@ -687,14 +696,12 @@ Ve en ufak bir yardıma dahi engel olurlar.`,
     category: "surah",
     categoryLabel: "Zamm-ı Sure",
     order: 108,
-    whenRead: "Fatiha'dan sonra zamm-ı sure olarak okunur.",
+    whenRead: "Fatiha'dan sonra tekrar besmele çekmeden zamm-ı sure olarak okunur.",
     arabic: "إِنَّا أَعْطَيْنَاكَ الْكَوْثَرَ ﴿١﴾ فَصَلِّ لِرَبِّكَ وَانْحَرْ ﴿٢﴾ إِنَّ شَانِئَكَ هُوَ الْأَبْتَرُ ﴿٣﴾",
-    turkishReading: `Bismillâhirrahmânirrahîm.
-İnnâ a'taynâke'l-kevser.
+    turkishReading: `İnnâ a'taynâke'l-kevser.
 Fe-salli li-rabbike venhar.
 İnne şânieke hüve'l-ebter.`,
-    turkishMeaning: `Rahmân ve Rahîm olan Allah'ın adıyla.
-Şüphesiz Biz sana Kevser'i (bitmez tükenmez hayır ve bereketi) verdik.
+    turkishMeaning: `Şüphesiz Biz sana Kevser'i (bitmez tükenmez hayır ve bereketi) verdik.
 Öyleyse Rabbin için namaz kıl ve kurban kes!
 Asıl soyu kesik olan, şüphesiz sana kin besleyendir.`,
   },
@@ -704,17 +711,15 @@ Asıl soyu kesik olan, şüphesiz sana kin besleyendir.`,
     category: "surah",
     categoryLabel: "Zamm-ı Sure",
     order: 109,
-    whenRead: "Fatiha'dan sonra zamm-ı sure olarak okunur.",
+    whenRead: "Fatiha'dan sonra tekrar besmele çekmeden zamm-ı sure olarak okunur.",
     arabic: "قُلْ يَا أَيُّهَا الْكَافِرُونَ ﴿١﴾ لَا أَعْبُدُ مَا تَعْبُدُونَ ﴿٢﴾ وَلَا أَنْتُمْ عَابِدُونَ مَا أَعْبُدُ ﴿٣﴾ وَلَا أَنَا عَابِدٌ مَا عَبَدْتُمْ ﴿٤﴾ وَلَا أَنْتُمْ عَابِدُونَ مَا أَعْبُدُ ﴿٥﴾ لَكُمْ دِينُكُمْ وَلِيَ دِينِ ﴿٦﴾",
-    turkishReading: `Bismillâhirrahmânirrahîm.
-Kul yâ eyyühe'l-kâfirûn.
+    turkishReading: `Kul yâ eyyühe'l-kâfirûn.
 Lâ a'büdü mâ ta'büdûn.
 Ve lâ entüm âbidûne mâ a'büd.
 Ve lâ ene âbidüm mâ abedtüm.
 Ve lâ entüm âbidûne mâ a'büd.
 Leküm dînüküm ve liye dîn.`,
-    turkishMeaning: `Rahmân ve Rahîm olan Allah'ın adıyla.
-De ki: Ey inkârcılar!
+    turkishMeaning: `De ki: Ey inkârcılar!
 Ben sizin taptıklarınıza tapmam.
 Siz de benim taptığıma tapıcılar değilsiniz.
 Ben asla sizin taptıklarınıza tapacak değilim.
@@ -727,15 +732,13 @@ Sizin dininiz size, benim dinim banadır.`,
     category: "surah",
     categoryLabel: "Zamm-ı Sure",
     order: 110,
-    whenRead: "Fatiha'dan sonra zamm-ı sure olarak okunur.",
+    whenRead: "Fatiha'dan sonra tekrar besmele çekmeden zamm-ı sure olarak okunur.",
     arabic: "إِذَا جَاءَ نَصْرُ اللَّهِ وَالْفَتْحُ ﴿١﴾ وَرَأَيْتَ النَّاسَ يَدْخُلُونَ فِي دِينِ اللَّهِ أَفْوَاجًا ﴿٢﴾ فَسَبِّحْ بِحَمْدِ رَبِّكَ وَاسْتَغْفِرْهُ ۚ إِنَّهُ كَانَ تَوَّابًا ﴿٣﴾",
-    turkishReading: `Bismillâhirrahmânirrahîm.
-İzâ câe nasrullâhi ve'l-feth.
+    turkishReading: `İzâ câe nasrullâhi ve'l-feth.
 Ve ra'eyte'n-nâse yedhulûne fî dînillâhi efvâcâ.
 Fe-sebbih bi-hamdi rabbike vestağfirh.
 İnnehû kâne tevvâbâ.`,
-    turkishMeaning: `Rahmân ve Rahîm olan Allah'ın adıyla.
-Allah'ın yardımı ve zafer geldiği zaman,
+    turkishMeaning: `Allah'ın yardımı ve zafer geldiği zaman,
 Ve insanların akın akın Allah'ın dinine girdiklerini gördüğün zaman;
 Rabbini hamd ile tesbih et ve O'ndan bağışlanma dile!
 Çünkü O, tövbeleri çokça kabul edendir.`,
@@ -746,16 +749,14 @@ Rabbini hamd ile tesbih et ve O'ndan bağışlanma dile!
     category: "surah",
     categoryLabel: "Zamm-ı Sure",
     order: 111,
-    whenRead: "Fatiha'dan sonra zamm-ı sure olarak okunur.",
+    whenRead: "Fatiha'dan sonra tekrar besmele çekmeden zamm-ı sure olarak okunur.",
     arabic: "تَبَّتْ يَدَا أَبِي لَهَبٍ وَتَبَّ ﴿١﴾ مَا أَغْنَىٰ عَنْهُ مَالُهُ وَمَا كَسَبَ ﴿٢﴾ سَيَصْلَىٰ نَارًا ذَاتَ لَهَبٍ ﴿٣﴾ وَامْرَأَتُهُ حَمَّالَةَ الْحَطَبِ ﴿٤﴾ فِي جِيدِهَا حَبْلٌ مِنْ مَسَدٍ ﴿٥﴾",
-    turkishReading: `Bismillâhirrahmânirrahîm.
-Tebbet yedâ ebî lehebin ve tebb.
+    turkishReading: `Tebbet yedâ ebî lehebin ve tebb.
 Mâ eğnâ anhü mâlühû ve mâ keseb.
 Seyaslâ nâran zâte leheb.
 Vemraetühû hammâlete'l-hatab.
 Fî cîdihâ hablüm min mesed.`,
-    turkishMeaning: `Rahmân ve Rahîm olan Allah'ın adıyla.
-Ebû Leheb'in iki eli kurusun; kurudu da!
+    turkishMeaning: `Ebû Leheb'in iki eli kurusun; kurudu da!
 Ona ne malı fayda verdi, ne de kazandığı.
 O, alevli bir ateşe girecektir.
 Boynunda bükülmüş bir urganla odun taşıyıcı olarak karısı da!`,
@@ -766,15 +767,13 @@ Boynunda bükülmüş bir urganla odun taşıyıcı olarak karısı da!`,
     category: "surah",
     categoryLabel: "Zamm-ı Sure",
     order: 112,
-    whenRead: "Fatiha'dan sonra zamm-ı sure olarak okunur.",
+    whenRead: "Fatiha'dan sonra tekrar besmele çekmeden zamm-ı sure olarak okunur.",
     arabic: "قُلْ هُوَ اللَّهُ أَحَدٌ ﴿١﴾ اللَّهُ الصَّمَدُ ﴿٢﴾ لَمْ يَلِدْ وَلَمْ يُولَدْ ﴿٣﴾ وَلَمْ يَكُنْ لَهُ كُفُوًا أَحَدٌ ﴿٤﴾",
-    turkishReading: `Bismillâhirrahmânirrahîm.
-Kul hüvallâhü ehad.
+    turkishReading: `Kul hüvallâhü ehad.
 Allâhü's-samed.
 Lem yelid ve lem yûled.
 Ve lem yekün lehû küfüven ehad.`,
-    turkishMeaning: `Rahmân ve Rahîm olan Allah'ın adıyla.
-De ki: O Allah tektir.
+    turkishMeaning: `De ki: O Allah tektir.
 Allah Samed'dir (her şey O'na muhtaçtır, O hiçbir şeye muhtaç değildir).
 O, doğurmamış ve doğmamıştır.
 Hiçbir şey O'na denk ve benzer değildir.`,
@@ -785,16 +784,14 @@ Hiçbir şey O'na denk ve benzer değildir.`,
     category: "surah",
     categoryLabel: "Zamm-ı Sure",
     order: 113,
-    whenRead: "Fatiha'dan sonra zamm-ı sure olarak okunur.",
+    whenRead: "Fatiha'dan sonra tekrar besmele çekmeden zamm-ı sure olarak okunur.",
     arabic: "قُلْ أَعُوذُ بِرَبِّ الْفَلَقِ ﴿١﴾ مِنْ شَرِّ مَا خَلَقَ ﴿٢﴾ وَمِنْ شَرِّ غَاسِقٍ إِذَا وَقَبَ ﴿٣﴾ وَمِنْ شَرِّ النَّفَّاثَاتِ فِي الْعُقَدِ ﴿٤﴾ وَمِنْ شَرِّ حَاسِدٍ إِذَا حَسَدَ ﴿٥﴾",
-    turkishReading: `Bismillâhirrahmânirrahîm.
-Kul e'ûzü bi-rabbi'l-felak.
+    turkishReading: `Kul e'ûzü bi-rabbi'l-felak.
 Min şerri mâ halak.
 Ve min şerri gâsikın izâ vekab.
 Ve min şerri'n-neffâsâti fi'l-ukad.
 Ve min şerri hâsidin izâ hased.`,
-    turkishMeaning: `Rahmân ve Rahîm olan Allah'ın adıyla.
-De ki: Sabahın Rabbine sığınırım;
+    turkishMeaning: `De ki: Sabahın Rabbine sığınırım;
 Yarattığı şeylerin şerrinden,
 Karanlığı çöktüğü zaman gecenin şerrinden,
 Düğümlere üfleyen büyücülerin şerrinden,
@@ -806,39 +803,20 @@ Ve haset ettiği vakit hasetçinin şerrinden!`,
     category: "surah",
     categoryLabel: "Zamm-ı Sure",
     order: 114,
-    whenRead: "Fatiha'dan sonra zamm-ı sure olarak okunur.",
+    whenRead: "Fatiha'dan sonra tekrar besmele çekmeden zamm-ı sure olarak okunur.",
     arabic: "قُلْ أَعُوذُ بِرَبِّ النَّاسِ ﴿١﴾ مَلِكِ النَّاسِ ﴿٢﴾ إِلَٰهِ النَّاسِ ﴿٣﴾ مِنْ شَرِّ الْوَسْوَاسِ الْخَنَّاسِ ﴿٤﴾ الَّذِي يُوَسْوِسُ فِي صُدُورِ النَّاسِ ﴿٥﴾ مِنَ الْجِنَّةِ وَالنَّاسِ ﴿٦﴾",
-    turkishReading: `Bismillâhirrahmânirrahîm.
-Kul e'ûzü bi-rabbi'n-nâs.
+    turkishReading: `Kul e'ûzü bi-rabbi'n-nâs.
 Meliki'n-nâs.
 İlâhi'n-nâs.
 Min şerri'l-vesvâsi'l-hannâs.
 Ellezî yüvesvisü fî sudûri'n-nâs.
 Mine'l-cinneti ve'n-nâs.`,
-    turkishMeaning: `Rahmân ve Rahîm olan Allah'ın adıyla.
-De ki: İnsanların Rabbine sığınırım,
+    turkishMeaning: `De ki: İnsanların Rabbine sığınırım,
 İnsanların Hükümranına (Melikine),
 İnsanların İlahına;
 O sinsi vesvesecinin şerrinden,
 Ki o, insanların göğüslerine vesvese fısıldar;
 Gerek cinlerden gerek insanlardan!`,
-  },
-  {
-    id: "asr_surah",
-    title: "Asr Suresi",
-    category: "surah",
-    categoryLabel: "Kısa Sure",
-    order: 103,
-    whenRead: "Fatiha'dan sonra zamm-ı sure olarak okunabilir.",
-    arabic: "وَالْعَصْرِ ﴿١﴾ إِنَّ الْإِنْسَانَ لَفِي خُسْرٍ ﴿٢﴾ إِلَّا الَّذِينَ آمَنُوا وَعَمِلُوا الصَّالِحَاتِ وَتَوَاصَوْا بِالْحَقِّ وَتَوَاصَوْا بِالصَّبْرِ ﴿٣﴾",
-    turkishReading: `Bismillâhirrahmânirrahîm.
-Vel-asr.
-İnne'l-insâne le-fî husr.
-İllellezîne âmenû ve amilü's-sâlihâti ve tevâsav bi'l-hakkı ve tevâsav bi's-sabr.`,
-    turkishMeaning: `Rahmân ve Rahîm olan Allah'ın adıyla.
-Zamana (asra) yemin olsun ki;
-İnsan mutlaka bir hüsrandadır.
-Ancak iman edip salih ameller işleyenler, birbirlerine hakkı tavsiye edenler ve sabrı tavsiye edenler müstesnadır.`,
   },
 ];
 

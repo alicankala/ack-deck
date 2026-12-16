@@ -52,10 +52,15 @@ export type ParsedRekatLink = {
   ref: GuideReadingRef;
 };
 
+export type ParsedRekatToken =
+  | { kind: "link"; label: string; ref: GuideReadingRef }
+  | { kind: "text"; label: string };
+
 export type ParsedRekatRow = {
   rekatLabel: string;
   prefix: string | null;
   reads: ParsedRekatLink[];
+  tokens: ParsedRekatToken[];
   sittingLabel: string | null;
   sittingLinks: ParsedRekatLink[];
   endsWithSelam: boolean;
@@ -106,6 +111,7 @@ function parseSittingBadge(badge: string): { label: string; links: ParsedRekatLi
 function parseRekatStep(step: RekatStepFlow): ParsedRekatRow {
   let prefix: string | null = null;
   const reads: ParsedRekatLink[] = [];
+  const tokens: ParsedRekatToken[] = [];
   let sittingLabel: string | null = null;
   let sittingLinks: ParsedRekatLink[] = [];
   let endsWithSelam = false;
@@ -115,16 +121,24 @@ function parseRekatStep(step: RekatStepFlow): ParsedRekatRow {
     const lower = b.toLocaleLowerCase("tr-TR");
     if (lower === "eûzü-besmele" || lower === "besmele") {
       prefix = b;
+      tokens.push({ kind: "text", label: b });
+    } else if (lower === "tekbir") {
+      tokens.push({ kind: "text", label: "Tekbir" });
     } else if (lower.includes("sübhaneke")) {
       reads.push({ label: "Sübhaneke", ref: "subhaneke" });
+      tokens.push({ kind: "link", label: "Sübhaneke", ref: "subhaneke" });
     } else if (lower.includes("yalnızca fatiha")) {
       reads.push({ label: "Yalnızca Fatiha", ref: "fatiha" });
+      tokens.push({ kind: "link", label: "Yalnızca Fatiha", ref: "fatiha" });
     } else if (lower.includes("fatiha")) {
       reads.push({ label: "Fatiha", ref: "fatiha" });
+      tokens.push({ kind: "link", label: "Fatiha", ref: "fatiha" });
     } else if (lower.includes("zamm-ı sure")) {
       reads.push({ label: "Zamm-ı Sure", ref: "surah_picker" });
+      tokens.push({ kind: "link", label: "Zamm-ı Sure", ref: "surah_picker" });
     } else if (lower.includes("kunut")) {
       reads.push({ label: "Kunut Duaları", ref: "kunut" });
+      tokens.push({ kind: "link", label: "Kunut Duaları", ref: "kunut" });
     } else if (lower.includes("oturuş")) {
       const parsed = parseSittingBadge(b);
       sittingLabel = parsed.label;
@@ -159,6 +173,7 @@ function parseRekatStep(step: RekatStepFlow): ParsedRekatRow {
     rekatLabel: step.rekatLabel,
     prefix,
     reads,
+    tokens,
     sittingLabel,
     sittingLinks,
     endsWithSelam,
@@ -335,6 +350,29 @@ export function resolveReaderEntry(ref: string): ReaderEntry | null {
     };
   }
   return null;
+}
+
+export function normalizeGuideSearchText(text: string): string {
+  return text
+    .toLocaleLowerCase("tr-TR")
+    .replace(/[âàá]/g, "a")
+    .replace(/[îìíı]/g, "i")
+    .replace(/[ûùúü]/g, "u")
+    .replace(/ö/g, "o")
+    .replace(/ş/g, "s")
+    .replace(/ğ/g, "g")
+    .replace(/ç/g, "c")
+    .replace(/['’`-]/g, " ")
+    .replace(/\s+/g, " ")
+    .trim();
+}
+
+export function matchesGuideSearch(haystack: string, rawQuery: string): boolean {
+  const q = normalizeGuideSearchText(rawQuery);
+  if (!q) return false;
+  const normalized = normalizeGuideSearchText(haystack);
+  if (normalized.includes(q)) return true;
+  return normalized.replace(/\s+/g, "").includes(q.replace(/\s+/g, ""));
 }
 
 export function getGuidePrayerById(id: string): PrayerGuideItem {

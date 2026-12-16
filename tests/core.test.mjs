@@ -184,12 +184,32 @@ test('prayer times calculate daily schedule, kerahat status, and pending notific
   assert.deepEqual(Array.from(info.items.map(i => i.name)), ['fajr', 'sunrise', 'dhuhr', 'asr', 'maghrib', 'isha']);
   assert.ok(info.items.every(i => /^\d{2}:\d{2}$/.test(i.time)));
 
-  // Test kerahat status detection around Dhuhr (ishtiwa)
+  // Test kerahat status detection around Dhuhr (ishtiwa: 10 mins before dhuhr per Diyanet)
   const dhuhrTime = info.items.find(i => i.name === 'dhuhr').timestamp;
-  const ishtiwaTime = new Date(dhuhrTime - 15 * 60 * 1000); // 15 mins before dhuhr
+  const ishtiwaTime = new Date(dhuhrTime - 5 * 60 * 1000); // 5 mins before dhuhr
   const kerahatInfo = prayer.calculatePrayerTimes(39.91987, 32.85427, ishtiwaTime, 'Ankara');
   assert.equal(kerahatInfo.kerahat.inKerahat, true);
   assert.equal(kerahatInfo.kerahat.kind, 'ishtiwa');
+
+  const beforeIshtiwa = new Date(dhuhrTime - 15 * 60 * 1000); // 15 mins before dhuhr: not kerahat
+  const beforeIshtiwaInfo = prayer.calculatePrayerTimes(39.91987, 32.85427, beforeIshtiwa, 'Ankara');
+  assert.equal(beforeIshtiwaInfo.kerahat.inKerahat, false);
+
+  // Test sunset (batış) kerahat label & ikindi farz exception note
+  const maghribTime = info.items.find(i => i.name === 'maghrib').timestamp;
+  const sunsetKerahatInfo = prayer.calculatePrayerTimes(39.91987, 32.85427, new Date(maghribTime - 20 * 60 * 1000), 'Ankara');
+  assert.equal(sunsetKerahatInfo.kerahat.inKerahat, true);
+  assert.equal(sunsetKerahatInfo.kerahat.kind, 'isfar');
+  assert.equal(sunsetKerahatInfo.kerahat.label, 'Güneş Batış Kerahati');
+  assert.ok(sunsetKerahatInfo.kerahat.description.includes('ikindi farzı'));
+
+  // Test post-midnight (00:00 - İmsak): active prayer must be yesterday's Isha, next is today's Fajr
+  const lateNight = new Date('2026-12-17T02:30:00+03:00');
+  const lateNightInfo = prayer.calculatePrayerTimes(41.20488, 32.62768, lateNight, 'Karabük');
+  assert.equal(lateNightInfo.currentPrayer?.name, 'isha');
+  assert.equal(lateNightInfo.nextPrayer?.name, 'fajr');
+  assert.ok(lateNightInfo.currentPrayer.timestamp < lateNight.getTime());
+  assert.ok(lateNightInfo.nextPrayer.timestamp > lateNight.getTime());
 
   // Test pending reminders generator
   const config = {
@@ -243,13 +263,46 @@ test('prayer times calculate daily schedule, kerahat status, and pending notific
     const sections = guideHelpers.groupPrayerSections(item);
     assert.ok(sections.length >= 2);
     for (const sec of sections) {
+      assert.ok(sec.intent && sec.intent.length > 10, `${item.id} / ${sec.title} niyet cümlesi olmalı`);
       assert.equal(sec.steps[0].prefix, 'Eûzü-Besmele', `${item.id} / ${sec.title} 1. rekat Eûzü-Besmele olmalı`);
+      assert.deepEqual(
+        Array.from(sec.steps[0].tokens.slice(0, 3), t => t.label),
+        ['Sübhaneke', 'Eûzü-Besmele', 'Fatiha'],
+        `${item.id} / ${sec.title} 1. rekat sırası Sübhaneke -> Eûzü-Besmele -> Fatiha olmalı`,
+      );
     }
   }
+  assert.ok(guide.TESBIHAT_INFO.steps[0].turkishMeaning.includes('bağışlanma'));
+  const fatihaSurah = guide.ZAMMI_SURELER.find(s => s.id === 'fatiha');
+  assert.ok(fatihaSurah.turkishReading.startsWith('Bismillâhirrahmânirrahîm'));
+  const nonFatiha = guide.ZAMMI_SURELER.filter(s => s.id !== 'fatiha');
+  assert.ok(nonFatiha.every(s => !s.turkishReading.startsWith('Bismillâh')));
+  assert.ok(
+    guide.ZAMMI_SURELER.findIndex(s => s.id === 'asr_surah') <
+    guide.ZAMMI_SURELER.findIndex(s => s.id === 'fil'),
+  );
   const asr = guide.PRAYER_GUIDE_ITEMS.find(p => p.id === 'asr');
   const asrSections = guideHelpers.groupPrayerSections(asr);
   assert.equal(asrSections[0].steps[1].sittingLabel, 'İlk Oturuş');
   assert.equal(asrSections[0].steps[3].sittingLabel, 'Son Oturuş');
+  assert.equal(guideHelpers.resolveInitialPrayerId(lateNightInfo.currentPrayer?.name, lateNightInfo.nextPrayer?.name), 'isha');
+  for (const [title, query] of [
+    ['Fâtiha Suresi', 'fatiha'],
+    ['İkindi Namazı', 'ikindi'],
+    ['İhlâs Suresi', 'ihlas'],
+    ['Rabbenâ Âtinâ', 'rabbena'],
+    ['Allâhümme Bârik', 'barik'],
+    ['Ettehiyyâtü', 'ettehiyyatu'],
+    ['Sübhâneke', 'subhaneke'],
+    ['Mâûn Suresi', 'maun'],
+    ['Kureyş Suresi', 'kureys'],
+    ['3. Âyet-el Kürsî', 'ayetel kursi'],
+  ]) {
+    assert.ok(
+      guideHelpers.matchesGuideSearch(title, query),
+      `Arama eşleşmeli: ${query} -> ${title}`,
+    );
+  }
   assert.ok(guideHelpers.resolveReaderEntry('kamet')?.turkishReading.includes('Kad kâmeti'));
   assert.ok(guideHelpers.resolveReaderEntry('salli_barik')?.turkishReading.includes('Allâhümme bârik'));
   assert.ok(guideHelpers.resolveReaderEntry('kunut')?.turkishReading.includes("bi'l-küffâri mülhık"));
@@ -278,8 +331,8 @@ test('prayer labels switch Öğle to Cuma on Fridays across times, kerahat, remi
   assert.equal(prayer.getTrackedPrayerLabel('dhuhr', '2026-10-23'), 'Cuma');
   assert.equal(prayer.getTrackedPrayersForDate('2026-10-23').find(p => p.name === 'dhuhr').label, 'Cuma');
 
-  // Friday kerahat description
-  const friIshtiwa = new Date(friDhuhr.timestamp - 15 * 60 * 1000);
+  // Friday kerahat description (within 10-minute ishtiwa window)
+  const friIshtiwa = new Date(friDhuhr.timestamp - 5 * 60 * 1000);
   const friKerahat = prayer.calculatePrayerTimes(39.91987, 32.85427, friIshtiwa, 'Ankara');
   assert.equal(friKerahat.kerahat.inKerahat, true);
   assert.equal(friKerahat.kerahat.description, 'Cuma ezanından önceki mekruh vakit');
