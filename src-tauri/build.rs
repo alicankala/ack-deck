@@ -40,6 +40,7 @@ fn main() {
             "fetch_dorm_menu",
             "sync_task_reminders",
             "save_backup",
+            "save_media_export",
             "choose_backup",
             "save_auto_backup",
             "open_auto_backup_dir",

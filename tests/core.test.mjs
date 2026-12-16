@@ -2765,4 +2765,12 @@ test('mediaExport produces valid UTF-8 BOM CSV, AI-ready Markdown, and full JSON
   assert.equal(gassal.effectiveRating, 7.5);
   assert.equal(gassal.seasonRatings.length, 2);
   assert.equal(json.content.includes('AIza'), false);
+
+  // 4. Tauri ACL registration guard: save_media_export must be present in lib.rs, build.rs, and permissions/desktop.toml
+  const libRs = readFileSync(new URL('../src-tauri/src/lib.rs', import.meta.url), 'utf8');
+  const buildRs = readFileSync(new URL('../src-tauri/build.rs', import.meta.url), 'utf8');
+  const desktopPerm = readFileSync(new URL('../src-tauri/permissions/desktop.toml', import.meta.url), 'utf8');
+  assert.match(libRs, /backup::save_media_export/);
+  assert.match(buildRs, /"save_media_export"/);
+  assert.match(desktopPerm, /"save_media_export"/);
 });
