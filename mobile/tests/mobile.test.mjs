@@ -281,7 +281,6 @@ function mountMobileAiChat({ apiImpl }) {
     exports: aiClientExports,
     require: (id) => {
       if (id.startsWith('../../shared/')) return runtime().load(id.slice(6));
-      if (id === './mobileAiRecords') return runtime().load('mobile/src/mobileAiRecords');
       if (id === './store') return storeMock;
 
       throw new Error('Unexpected import in mobileAiClient: ' + id);
@@ -315,7 +314,7 @@ function mountMobileAiChat({ apiImpl }) {
     require: (id) => {
       if (id === 'react') return hooks;
       if (id === './store') return storeMock;
-      if (id === '../../shared/aiChatPlan' || id === '../../shared/aiQuotaStore') return runtime().load(id.slice(6));
+      if (id === '../../shared/aiChatSources' || id === '../../shared/aiQuotaStore') return runtime().load(id.slice(6));
       if (id === './mobileAiClient') return aiClientExports;
       if (id === './MobileMarkdown') return mdExports;
       if (id === './MobileAiHistoryDrawer') return { MobileAiHistoryDrawer: () => null };
@@ -1431,15 +1430,35 @@ test('mobile noteOrder, noteOrderUpdatedAt, and noteOrderPending persist across 
   assert.equal(synced.noteOrderPending, true);
 });
 
-test('Kayıt sorgusu telefonda Gemini olmadan yanıtlanır, eksik eşitlemede yanlış toplam verilmez',async()=>{
-  const env = runtime();
+test('Mobil AI sohbeti doğrudan buluta gider, kaynakları ve takip geçmişini korur', async () => {
+  const env = runtime(), store = env.load('mobile/src/store');
+  const state = { ...store.emptyState(), token: 'paired', records: [{ kind: 'tasks', id: 't', data: task }] };
+  const requests = [];
+  store.api = async (_, path, options) => {
+    if (path === 'ai/chat') {
+      const parsed = JSON.parse(options.body);
+      requests.push(parsed);
+      return {
+        ok: true,
+        mode: 'cloud',
+        reply: parsed.prompt === 'Merhaba' ? 'Selam!' : '1 açık görevin var: SD kart al.',
+        ...(parsed.prompt === 'Merhaba' ? {} : { sources: ['tasks'], references: [{ source: 'tasks', id: 't', label: 'SD kart al' }] }),
+      };
+    }
+    return { ok: true };
+  };
   const client = env.load('mobile/src/mobileAiClient');
-  const state = {...env.load('mobile/src/store').emptyState(), records:[{kind:'tasks', id:'t', data:task}]};
   const errors = [];
-  const callbacks = {onError:m=>errors.push(m)};
-  await client.sendMobileAiChatMessage({...state,pullIncomplete:true},'Kaç görevim var?',callbacks);
-  assert.match(errors.at(-1), /eşitlenmedi/);
-  await client.sendMobileAiChatMessage(state,'Kaç görevim var?',callbacks);
-  assert.match(client.getMobileAiSnapshot().threads[0].messages.at(-1).text,/1 görev/);
-  assert.equal(client.getMobileAiSnapshot().sending,false);
+  const send = (text) => client.sendMobileAiChatMessage(state, text, { onError: (m) => { if (m) errors.push(m); } });
+  await send('Merhaba');
+  await send('Bugün ne yapmam lazım?');
+  await send('Biraz daha detaylandır');
+  assert.deepEqual(errors, []);
+  assert.equal(requests.length, 3);
+  assert.equal('evidence' in requests[0], false);
+  assert.equal(requests[2].messages.length, 5);
+  const msgs = client.getMobileAiSnapshot().threads[0].messages;
+  assert.equal(msgs[1].sources, undefined);
+  assert.deepEqual(msgs[3].sources, ['tasks']);
+  assert.equal(msgs[3].references[0].id, 't');
 });

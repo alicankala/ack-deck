@@ -583,109 +583,67 @@ test('direct cloud AI usage records fast vs powerful modelTier accurately includ
   }
 });
 
-test('collectCloudAiContext uses Europe/Istanbul date and serializeBoundedContext prevents mid-JSON truncation over 28 KB', async () => {
+test('runCloudMobileAiChat executes read-only tool calls from D1, preserves thoughtSignature, and returns sources/references', async () => {
+  const headers = { 'X-ACKDeck-Schema': '7' };
+  const fakeKey = 'test-gemini-tool-secret-value-123456';
+  await call('ai/key', { apiKey: fakeKey }, ownerSecret, 'POST', headers);
+
   const mobileAi = await module('src/mobileAi.ts');
-  const noteIds = [];
-  const taskIds = [];
-  try {
-    // 2026-11-11T22:30:00Z is 2026-11-12 01:30 in Europe/Istanbul (next calendar day vs UTC)
-    const lateUtcMs = Date.parse('2026-11-11T22:30:00Z');
-    const emptyCtx = JSON.parse(await mobileAi.collectCloudAiContext(env, lateUtcMs));
-    assert.equal(emptyCtx.today, '2026-11-12');
+  const taskId = 'tool-task-1';
+  await db
+    .prepare("INSERT INTO records(kind,id,version,data,deleted,updated_at) VALUES('tasks',?,1,?,0,?)")
+    .bind(taskId, JSON.stringify(task('Açık önemli görev')), 2000)
+    .run();
 
-    // Insert 15 long notes (> 28 KB combined) + completed & open tasks into D1
-    for (let i = 0; i < 15; i++) {
-      const id = `bounded-note-${i}`;
-      noteIds.push(id);
-      await db
-        .prepare("INSERT INTO records(kind,id,version,data,deleted,updated_at) VALUES('notes',?,1,?,0,?)")
-        .bind(
-          id,
-          JSON.stringify({ title: `Not ${i}`, content: `Satır ${i} ` + 'A'.repeat(2500), updatedAt: 1000 + i }),
-          1000 + i,
-        )
-        .run();
+  const seenBodies = [];
+  const toolFetcher = async (_url, init = {}) => {
+    const body = JSON.parse(String(init.body));
+    seenBodies.push(body);
+    if (seenBodies.length === 1) {
+      return new Response(
+        JSON.stringify({
+          candidates: [
+            {
+              content: {
+                role: 'model',
+                parts: [
+                  { text: 'düşünce', thought: true },
+                  {
+                    functionCall: { id: 'call-1', name: 'query_tasks', args: { status: 'open' } },
+                    thoughtSignature: 'cloud-sig-1',
+                  },
+                ],
+              },
+            },
+          ],
+        }),
+        { status: 200, headers: { 'Content-Type': 'application/json' } },
+      );
     }
-    const openTaskId = 'bounded-task-open';
-    const doneTaskId = 'bounded-task-done';
-    taskIds.push(openTaskId, doneTaskId);
-    await db
-      .prepare("INSERT INTO records(kind,id,version,data,deleted,updated_at) VALUES('tasks',?,1,?,0,?)")
-      .bind(openTaskId, JSON.stringify(task('Açık önemli görev')), 2000)
-      .run();
-    await db
-      .prepare("INSERT INTO records(kind,id,version,data,deleted,updated_at) VALUES('tasks',?,1,?,0,?)")
-      .bind(doneTaskId, JSON.stringify({ ...task('Tamamlanan görev'), completed: true }), 1900)
-      .run();
-
-    const oversizedRaw = await mobileAi.collectCloudAiContext(env, lateUtcMs);
-    assert.ok(oversizedRaw.length <= 28000, `Expected <= 28000 chars, got ${oversizedRaw.length}`);
-    const parsed = JSON.parse(oversizedRaw);
-    assert.equal(parsed.today, '2026-11-12');
-    assert.ok(Array.isArray(parsed.notes) && parsed.notes.length > 0);
-    assert.ok(parsed.tasks.some((t) => t.text === 'Açık önemli görev'));
-
-    // Direct serializeBoundedContext priority order & extreme single-field guard
-    const hugeNotesPayload = {
-      today: '2026-11-12',
-      tasks: [
-        { text: 'Açık görev', completed: false },
-        { text: 'Biten görev', completed: true },
-      ],
-      notes: Array.from({ length: 18 }, (_, idx) => ({
-        title: `Uzun Not ${idx}`,
-        content: 'B'.repeat(2400),
-      })),
-      studyPrograms: [{ name: 'Matematik', startDate: '2026-11-01', endDate: null, sessions: [] }],
-      thisWeekStudyAttendance: [{ date: '2026-11-12', time: '19:00-19:50', subject: 'Matematik', topic: 'Türev', status: 'pending' }],
-      koleksiyonMedia: [{ type: 'movie', title: 'Inception', status: 'completed' }],
-      subscriptions: [],
-    };
-    const boundedStr = mobileAi.serializeBoundedContext(hugeNotesPayload);
-    assert.ok(boundedStr.length <= 28000);
-    const boundedObj = JSON.parse(boundedStr);
-    assert.equal(boundedObj.today, '2026-11-12');
-    assert.equal(boundedObj.tasks.length, 2);
-    assert.equal(boundedObj.koleksiyonMedia.length, 1);
-
-    // Tighter cap trims completed tasks before open tasks and keeps valid JSON
-    const tightPayload = {
-      today: '2026-11-12',
-      tasks: [
-        { text: 'Açık görev ' + 'X'.repeat(120), completed: false },
-        { text: 'Tamamlanan görev ' + 'Y'.repeat(120), completed: true },
-      ],
-      notes: [{ title: 'N1', content: 'Z'.repeat(300) }],
-      studyPrograms: [],
-      thisWeekStudyAttendance: [{ date: '2026-11-12', time: '19:00-19:50', subject: 'Matematik', topic: 'Türev', status: 'pending' }],
-      koleksiyonMedia: [{ type: 'movie', title: 'M'.repeat(200), status: 'completed' }],
-      subscriptions: [],
-    };
-    const tightStr = mobileAi.serializeBoundedContext(tightPayload, 420);
-    assert.ok(tightStr.length <= 420);
-    const tightObj = JSON.parse(tightStr);
-    assert.equal(tightObj.tasks.some((t) => t.completed === false), true);
-    assert.equal(tightObj.tasks.some((t) => t.completed === true), false);
-
-    // Extreme single field guard never exceeds maxChars and always parses as JSON
-    const extremeStr = mobileAi.serializeBoundedContext(
-      {
-        today: '2026-11-12',
-        tasks: [],
-        notes: [],
-        studyPrograms: [{ name: 'Dev ' + 'P'.repeat(40000), startDate: '2026-11-01', endDate: null, sessions: [] }],
-        thisWeekStudyAttendance: [],
-        koleksiyonMedia: [],
-        subscriptions: [],
-      },
-      28000,
+    return new Response(
+      JSON.stringify({
+        candidates: [{ content: { parts: [{ text: 'Açık 1 görevin var: Açık önemli görev.' }] } }],
+      }),
+      { status: 200, headers: { 'Content-Type': 'application/json' } },
     );
-    assert.ok(extremeStr.length <= 28000);
-    assert.equal(JSON.parse(extremeStr).today, '2026-11-12');
+  };
+
+  try {
+    const result = await mobileAi.runCloudMobileAiChat(env, 'Bugün ne yapmam lazım?', [], 'powerful', toolFetcher);
+    assert.equal(seenBodies.length, 2);
+    assert.ok(Array.isArray(seenBodies[0].tools) && seenBodies[0].tools[0].functionDeclarations.length >= 6);
+    assert.equal(seenBodies[1].contents.at(-2).parts[1].thoughtSignature, 'cloud-sig-1');
+    const fnResp = seenBodies[1].contents.at(-1).parts[0].functionResponse;
+    assert.equal(fnResp.id, 'call-1');
+    assert.equal(fnResp.name, 'query_tasks');
+    assert.ok(fnResp.response.tasks.some((t) => t.text === 'Açık önemli görev'));
+    assert.equal(result.reply, 'Açık 1 görevin var: Açık önemli görev.');
+    assert.deepEqual(result.sources, ['tasks']);
+    assert.ok(result.references.some((r) => r.id === taskId));
+    assert.equal(result.apiCalls, 2);
   } finally {
-    for (const id of [...noteIds, ...taskIds]) {
-      await db.prepare('DELETE FROM records WHERE id=?').bind(id).run();
-    }
+    await db.prepare('DELETE FROM records WHERE id=?').bind(taskId).run();
+    await call('ai/key', {}, ownerSecret, 'DELETE', headers);
   }
 });
 

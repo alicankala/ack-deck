@@ -1,36 +1,24 @@
-import {externalSources} from "../../shared/aiChatSources";
 import aiSystem from "../../shared/aiSystem.json";
-import { boundedConversation } from "../../shared/conversationContext";
-import { scrubSync } from "../../shared/privacy";
+import type { ChatLink, ChatSource } from "../../shared/aiChatSources";
 import {
-  formatIstanbulNow,
-  partitionTasksForBriefing,
-  selectTodayStudyBlocks,
-  selectUpcomingSubscriptions,
-} from "../../shared/dailyBriefing";
-import { scheduleDate } from "../../shared/recurrence";
-import { studyBlocks, type StudyProgram } from "../../shared/studyPrograms";
-import type { MediaItem } from "../../shared/media";
-import type { StudyAttendanceDay } from "../../shared/studyAttendance";
-import type { Subscription } from "../../shared/subscriptions";
-import type { PhoneTask, PhoneNote } from "../../shared/phone";
-import { upcomingMatches, formatMatchWhen, formatMatchChannels, type MatchesPayload } from "../../shared/matches";
-import { findMenuForDate, type DormMenuRecord } from "../../shared/dormMenu";
-import { getTrackedPrayersForDate, type PrayerLogDay } from "../../shared/prayerTimes";
-import { buildPomodoroHistorySummary, type PomodoroLogDay } from "../../shared/pomodoroHistory";
-import type { StandingsPayload } from "../../shared/matchDetails";
-import { getMatchesWithCache } from "./matches";
+  ALLOWED_READ_TOOL_NAMES,
+  READ_TOOL_DECLARATIONS,
+  boundToolResponse,
+  executeReadTool,
+  type AiToolCall,
+} from "../../shared/aiReadTools";
+import { boundedConversation } from "../../shared/conversationContext";
+import { formatIstanbulNow } from "../../shared/dailyBriefing";
+import { createCloudToolEnv } from "./mobileAiTools";
 import { ApiError } from "./security";
 import type { Env } from "./types";
 
 const FAST_MODEL = "gemini-3.5-flash-lite";
 const POWERFUL_MODEL = "gemini-3.8-flash";
-const DEFAULT_MAX_CONTEXT_CHARS = 28_000;
+const MAX_TOOL_ROUNDS = 4;
 
-const toBase64 = (bytes: Uint8Array) =>
-  btoa(String.fromCharCode(...bytes));
-const fromBase64 = (value: string) =>
-  Uint8Array.from(atob(value), (c) => c.charCodeAt(0));
+const toBase64 = (bytes: Uint8Array) => btoa(String.fromCharCode(...bytes));
+const fromBase64 = (value: string) => Uint8Array.from(atob(value), (c) => c.charCodeAt(0));
 
 async function deriveAesKey(ownerSecret: string): Promise<CryptoKey> {
   const material = await crypto.subtle.digest(
@@ -86,340 +74,6 @@ export async function readDecryptedGeminiKey(env: Env): Promise<string | null> {
   }
 }
 
-type BoundedTask = { completed?: unknown; [key: string]: unknown };
-type BoundedNote = { content?: unknown; [key: string]: unknown };
-
-export function serializeBoundedContext(
-  payload: Record<string, unknown>,
-  maxChars = DEFAULT_MAX_CONTEXT_CHARS,
-): string {
-  const budget = Number.isFinite(maxChars) ? Math.max(2, Math.floor(maxChars)) : DEFAULT_MAX_CONTEXT_CHARS;
-  let serialized = JSON.stringify(payload);
-  if (serialized.length <= budget) return serialized;
-
-  const cloneRecordArray = (value: unknown): unknown[] | undefined =>
-    Array.isArray(value)
-      ? value.map((item) =>
-          item && typeof item === "object" && !Array.isArray(item)
-            ? { ...(item as Record<string, unknown>) }
-            : item,
-        )
-      : undefined;
-
-  const ctx: Record<string, unknown> = { ...payload };
-  const tasks = cloneRecordArray(payload.tasks) as BoundedTask[] | undefined;
-  const notes = cloneRecordArray(payload.notes) as BoundedNote[] | undefined;
-  const koleksiyonMedia = Array.isArray(payload.koleksiyonMedia) ? [...payload.koleksiyonMedia] : undefined;
-  const thisWeekStudyAttendance = Array.isArray(payload.thisWeekStudyAttendance)
-    ? [...payload.thisWeekStudyAttendance]
-    : undefined;
-  const studyPrograms = Array.isArray(payload.studyPrograms) ? [...payload.studyPrograms] : undefined;
-  const subscriptions = Array.isArray(payload.subscriptions) ? [...payload.subscriptions] : undefined;
-
-  if (tasks) ctx.tasks = tasks;
-  if (notes) ctx.notes = notes;
-  if (koleksiyonMedia) ctx.koleksiyonMedia = koleksiyonMedia;
-  if (thisWeekStudyAttendance) ctx.thisWeekStudyAttendance = thisWeekStudyAttendance;
-  if (studyPrograms) ctx.studyPrograms = studyPrograms;
-  if (subscriptions) ctx.subscriptions = subscriptions;
-
-  const update = () => {
-    serialized = JSON.stringify(ctx);
-    return serialized.length > budget;
-  };
-
-  const trimTail = (list: unknown[] | undefined) => {
-    if (!list) return;
-    while (list.length > 0 && update()) {
-      const drop = serialized.length > budget * 2 && list.length > 4 ? Math.floor(list.length / 4) : 1;
-      list.splice(list.length - drop, drop);
-    }
-  };
-
-  // 1. Shrink long note contents first, then drop oldest notes if still oversized
-  if (notes && notes.length > 0 && update()) {
-    for (const cap of [1000, 500, 200, 80, 0]) {
-      let changed = false;
-      for (const note of notes) {
-        if (note && typeof note === "object" && typeof note.content === "string" && note.content.length > cap) {
-          note.content = note.content.slice(0, cap);
-          changed = true;
-        }
-      }
-      if (changed && !update()) break;
-    }
-    trimTail(notes);
-  }
-
-  // 2. Trim koleksiyonMedia list
-  trimTail(koleksiyonMedia);
-
-  // 3. Trim completed tasks first (oldest first), then older open tasks
-  if (tasks && tasks.length > 0 && update()) {
-    for (let i = tasks.length - 1; i >= 0; i--) {
-      if (tasks[i] && typeof tasks[i] === "object" && tasks[i].completed === true) {
-        tasks.splice(i, 1);
-        if (!update()) break;
-      }
-    }
-    trimTail(tasks);
-  }
-
-  // 4. Trim thisWeekStudyAttendance
-  trimTail(thisWeekStudyAttendance);
-
-  // 5. Fallback guard for remaining oversized fields
-  trimTail(subscriptions);
-  trimTail(studyPrograms);
-
-  if (update()) {
-    for (const key of Object.keys(ctx)) {
-      if (key === "today") continue;
-      delete ctx[key];
-      if (!update()) break;
-    }
-  }
-
-  if (update()) {
-    const safeToday = typeof ctx.today === "string" ? ctx.today : "";
-    const minimal = JSON.stringify({ today: safeToday });
-    if (minimal.length <= budget) return minimal;
-    return "{}";
-  }
-
-  return serialized;
-}
-
-function safeJsonParse<T>(raw: string | null | undefined): T | null {
-  if (typeof raw !== "string" || !raw) return null;
-  try {
-    const parsed = JSON.parse(raw);
-    return parsed && typeof parsed === "object" ? (parsed as T) : null;
-  } catch {
-    return null;
-  }
-}
-
-async function chatMatches(env:Env,nowMs:number){
-  const cachedMatches = (await env.ATTACHMENTS.get("matches:cache", "json").catch(() => null)) as MatchesPayload | null;
-  const matchesData =
-    cachedMatches && Array.isArray(cachedMatches.matches)
-      ? cachedMatches
-      : await getMatchesWithCache(env.ATTACHMENTS, false, nowMs).catch(() => null);
-  const nextMatches = upcomingMatches(matchesData?.matches ?? [], nowMs, 6).map((m) => ({
-    team: m.team === "galatasaray" ? "Galatasaray" : m.team === "f1" ? "Formula 1" : "Türkiye A Milli",
-    match: m.away ? `${m.home} - ${m.away}` : m.home,
-    when: formatMatchWhen(m, nowMs),
-    date: m.dateKey,
-    time: m.time,
-    league: m.league,
-    channels: formatMatchChannels(m),
-  }));
-
-  return nextMatches;
-}
-async function chatMenu(env:Env,today:string){
-  const cachedDorm = (await env.ATTACHMENTS.get("dorm-menu:cache", "json").catch(() => null)) as
-    | { records?: DormMenuRecord[] }
-    | DormMenuRecord[]
-    | null;
-  const dormRecords = Array.isArray(cachedDorm) ? cachedDorm : Array.isArray(cachedDorm?.records) ? cachedDorm.records : [];
-  const todayDorm = dormRecords.length > 0 ? findMenuForDate(dormRecords, today) : null;
-  const dormMenu = todayDorm
-    ? { date: todayDorm.date, isFallback: todayDorm.isFallback, breakfast: todayDorm.breakfastDishes, dinner: todayDorm.dinnerDishes }
-    : null;
-
-  return dormMenu;
-}
-async function chatStandings(env:Env){
-  const cachedStandings = (await env.ATTACHMENTS.get("standings:cache", "json").catch(() => null)) as StandingsPayload | null;
-  const standings = cachedStandings?.tables
-    ? cachedStandings.tables.map((t) => ({
-        league: t.title,
-        rows: t.rows.slice(0, 8).map((r) => ({ rank: r.rank, team: r.team, played: r.played, points: r.points })),
-      }))
-    : null;
-
-  return standings;
-}
-export async function collectCloudAiContext(env: Env, nowMs = Date.now()): Promise<string> {
-  const [tasksRows, notesRows, progRows, attRows, mediaRows, subRows, prayerRows, pomodoroRows] = await Promise.all([
-    env.DB.prepare("SELECT id, data FROM records WHERE kind='tasks' AND deleted=0 ORDER BY updated_at DESC LIMIT 80").all<{ id: string; data: string }>(),
-    env.DB.prepare("SELECT id, data FROM records WHERE kind='notes' AND deleted=0 ORDER BY updated_at DESC LIMIT 15").all<{ id: string; data: string }>(),
-    env.DB.prepare("SELECT id, data FROM study_programs WHERE deleted=0 LIMIT 10").all<{ id: string; data: string }>().catch(() => ({ results: [] })),
-    env.DB.prepare("SELECT id, data FROM study_attendance WHERE deleted=0 ORDER BY id DESC LIMIT 14").all<{ id: string; data: string }>().catch(() => ({ results: [] })),
-    env.DB.prepare("SELECT id, data FROM media_items WHERE deleted=0 ORDER BY updated_at DESC LIMIT 30").all<{ id: string; data: string }>().catch(() => ({ results: [] })),
-    env.DB.prepare("SELECT id, data FROM subscriptions WHERE deleted=0 LIMIT 20").all<{ id: string; data: string }>().catch(() => ({ results: [] })),
-    env.DB.prepare("SELECT id, data FROM prayer_logs WHERE deleted=0 ORDER BY id DESC LIMIT 7").all<{ id: string; data: string }>().catch(() => ({ results: [] })),
-    env.DB.prepare("SELECT id, data FROM pomodoro_logs WHERE deleted=0 ORDER BY id DESC LIMIT 14").all<{ id: string; data: string }>().catch(() => ({ results: [] })),
-  ]);
-
-  const istNow = formatIstanbulNow(nowMs);
-  const today = istNow.date;
-
-  const rawTasks = tasksRows.results
-    .map((r) => {
-      const d = safeJsonParse<PhoneTask>(r.data);
-      return d ? { id: r.id, ...d } : null;
-    })
-    .filter((v): v is PhoneTask & { id: string } => Boolean(v));
-
-  const partitioned = partitionTasksForBriefing(rawTasks, today);
-  const compactTask = (d: PhoneTask & { id: string }) => ({
-    id: d.id,
-    text: d.text,
-    completed: d.completed,
-    dueDate: scheduleDate(d) ?? d.dueDate,
-    dueTime: d.dueTime,
-    priority: d.priority,
-  });
-  const openTasksOrdered = [
-    ...partitioned.overdue,
-    ...partitioned.todayOpen,
-    ...partitioned.importantUndated,
-    ...partitioned.otherOpen,
-  ];
-  const completedSample = rawTasks.filter((t) => t.completed).slice(0, 10);
-  const tasks = [...openTasksOrdered.slice(0, 35), ...completedSample].map(compactTask);
-
-  const notes = notesRows.results
-    .map((r) => {
-      const d = safeJsonParse<PhoneNote>(r.data);
-      return d ? { title: d.title, content: d.content || "" } : null;
-    })
-    .filter((v): v is { title: string; content: string } => Boolean(v));
-
-  const programs: StudyProgram[] = progRows.results
-    .map((r) => safeJsonParse<StudyProgram>(r.data))
-    .filter((p): p is StudyProgram => Boolean(p && p.active));
-  const attendanceMap: Record<string, { status: string; at: number }> = {};
-  for (const row of attRows.results) {
-    const day = safeJsonParse<StudyAttendanceDay>(row.data);
-    if (!day) continue;
-    for (const [k, v] of Object.entries(day.entries || {})) {
-      attendanceMap[k] = v;
-    }
-  }
-
-  const weekBlocks = programs.length > 0 ? studyBlocks(programs, new Date(`${today}T12:00:00`)) : [];
-  const studySummary = weekBlocks.map((b) => ({
-    blockId: b.id,
-    date: b.date,
-    time: `${b.time}-${b.endTime}`,
-    subject: b.label,
-    topic: b.topic,
-    status: attendanceMap[b.id]?.status ?? "pending",
-  }));
-
-  const media = mediaRows.results
-    .map((r) => {
-      const m = safeJsonParse<MediaItem>(r.data);
-      if (!m) return null;
-      return {
-        id: r.id,
-        type: m.type,
-        title: m.title,
-        year: m.year,
-        creator: m.creator,
-        status: m.status,
-        rating: m.rating,
-        progress: m.progress,
-        review: m.review ? m.review.slice(0, 200) : undefined,
-      };
-    })
-    .filter((v): v is NonNullable<typeof v> => Boolean(v));
-
-  const parsedSubscriptions = subRows.results
-    .map((r) => safeJsonParse<Subscription>(r.data))
-    .filter((s): s is Subscription => Boolean(s));
-  const subscriptions = parsedSubscriptions.map((s) => ({
-    name: s.name,
-    amount: s.amount,
-    currency: s.currency,
-    cycle: s.cycle,
-    nextPayment: s.nextPayment,
-    status: s.status,
-  }));
-
-  const nextMatches = await chatMatches(env,nowMs);
-  const prayerLogs = prayerRows.results
-    .map((r) => {
-      try {
-        const d = JSON.parse(r.data) as PrayerLogDay;
-        const trackedForDay = getTrackedPrayersForDate(d.date);
-        return {
-          date: d.date,
-          prayed: trackedForDay.filter((p) => d.prayers?.[p.name] === "prayed").map((p) => p.label),
-          missed: trackedForDay.filter((p) => d.prayers?.[p.name] === "missed").map((p) => p.label),
-        };
-      } catch {
-        return null;
-      }
-    })
-    .filter(Boolean);
-
-  const pomoEntries: PomodoroLogDay[] = pomodoroRows.results
-    .map((r) => {
-      try {
-        return JSON.parse(r.data) as PomodoroLogDay;
-      } catch {
-        return null;
-      }
-    })
-    .filter((v): v is PomodoroLogDay => Boolean(v));
-  const pomoSummary = buildPomodoroHistorySummary(pomoEntries, today);
-  const todayPomo = pomoEntries.find((d) => d.date === today);
-  const pomodoroHistory = {
-    todaySessions: todayPomo?.sessions ?? 0,
-    todayMinutes: todayPomo?.minutes ?? 0,
-    weekSessions: pomoSummary.weekSessions,
-    weekMinutes: pomoSummary.weekMinutes,
-    streakDays: pomoSummary.streakDays,
-  };
-
-  const dormMenu = await chatMenu(env,today);
-  const standings = await chatStandings(env);
-  const todayBriefing = {
-    date: today,
-    weekday: istNow.weekday,
-    time: istNow.time,
-    overdueTasks: partitioned.overdue.slice(0, 10).map(compactTask),
-    todayTasks: partitioned.todayOpen.slice(0, 15).map(compactTask),
-    importantUndatedTasks: partitioned.importantUndated.slice(0, 5).map(compactTask),
-    completedTodayCount: partitioned.completedTodayCount,
-    todayStudyBlocks: selectTodayStudyBlocks(weekBlocks, today, attendanceMap),
-    upcomingSubscriptions7d: selectUpcomingSubscriptions(parsedSubscriptions, nowMs, 7),
-    todayPrayerLog: prayerLogs.find((p) => p && p.date === today) ?? null,
-    todayMatches: nextMatches.filter((m) => m.date === today),
-    todayPomodoro: {
-      sessions: pomodoroHistory.todaySessions,
-      minutes: pomodoroHistory.todayMinutes,
-      streakDays: pomodoroHistory.streakDays,
-    },
-    ...(dormMenu ? { dormMenu } : {}),
-  };
-
-  const contextObj = scrubSync({
-    today,
-    nowTime: istNow.time,
-    weekday: istNow.weekday,
-    todayBriefing,
-    tasks,
-    notes,
-    studyPrograms: programs.map((p) => ({ id: p.id, name: p.name, startDate: p.startDate, endDate: p.endDate, sessions: p.sessions })),
-    thisWeekStudyAttendance: studySummary,
-    koleksiyonMedia: media,
-    subscriptions,
-    upcomingMatches: nextMatches,
-    ...(prayerLogs.length > 0 ? { prayerLogs } : {}),
-    pomodoroHistory,
-    ...(dormMenu ? { dormMenu } : {}),
-    ...(standings ? { standings } : {}),
-  });
-
-  return serializeBoundedContext(contextObj);
-}
-
 export function modelTimeoutMs(modelId: string): number {
   return modelId === POWERFUL_MODEL ? 120_000 : 45_000;
 }
@@ -444,22 +98,30 @@ export type CloudAiAttachment = {
   dataBase64: string;
 };
 
-type GeminiPart =
-  | { text: string }
-  | { inlineData: { mimeType: string; data: string } };
+type GeminiContent = { role: string; parts: Array<Record<string, unknown>> };
+
+type DirectStepResult = {
+  ok: boolean;
+  status: number;
+  text: string;
+  toolCalls: AiToolCall[];
+  modelContent?: GeminiContent;
+};
 
 async function callGeminiDirect(
   apiKey: string,
   modelId: string,
-  contents: Array<{ role: string; parts: GeminiPart[] }>,
+  contents: GeminiContent[],
   systemText: string,
+  enableTools: boolean,
   fetcher: typeof fetch = fetch,
-): Promise<{ ok: boolean; status: number; text: string }> {
+): Promise<DirectStepResult> {
   const url = `https://generativelanguage.googleapis.com/v1beta/models/${encodeURIComponent(modelId)}:generateContent`;
   const body: Record<string, unknown> = {
     contents,
     systemInstruction: { parts: [{ text: systemText }] },
     generationConfig: buildGenerationConfig(modelId),
+    ...(enableTools ? { tools: [{ functionDeclarations: READ_TOOL_DECLARATIONS }] } : {}),
   };
   const res = await fetcher(url, {
     method: "POST",
@@ -471,26 +133,46 @@ async function callGeminiDirect(
     signal: AbortSignal.timeout(modelTimeoutMs(modelId)),
   });
   if (!res.ok) {
-    return { ok: false, status: res.status, text: "" };
+    return { ok: false, status: res.status, text: "", toolCalls: [] };
   }
   const data = (await res.json()) as {
-    candidates?: Array<{
-      content?: {
-        parts?: Array<{
-          text?: string;
-          thought?: boolean;
-          functionCall?: { name?: string; args?: unknown };
-        }>;
-      };
-    }>;
+    candidates?: Array<{ content?: GeminiContent }>;
   };
-  const parts = data.candidates?.[0]?.content?.parts ?? [];
-  const replyText = parts
-    .filter((p) => !p.thought && typeof p.text === "string")
-    .map((p) => p.text!)
-    .join("")
-    .trim();
-  return { ok: !!replyText, status: res.status, text: replyText };
+  const content = data.candidates?.[0]?.content;
+  const parts = Array.isArray(content?.parts) ? content.parts : [];
+
+  let replyText = "";
+  const toolCalls: AiToolCall[] = [];
+  for (const part of parts) {
+    if (part.thought === true) continue;
+    if (typeof part.text === "string") replyText += part.text;
+    const fc = part.functionCall as { id?: unknown; name?: unknown; args?: unknown } | undefined;
+    if (fc && typeof fc === "object") {
+      const name = typeof fc.name === "string" ? fc.name : "";
+      if (!enableTools || !ALLOWED_READ_TOOL_NAMES.has(name) || toolCalls.length >= 6) {
+        return { ok: false, status: res.status, text: "", toolCalls: [] };
+      }
+      const args = fc.args && typeof fc.args === "object" && !Array.isArray(fc.args)
+        ? (fc.args as Record<string, unknown>)
+        : {};
+      toolCalls.push({
+        ...(typeof fc.id === "string" ? { id: fc.id } : {}),
+        name,
+        args,
+      });
+    }
+  }
+  replyText = replyText.trim();
+  if (toolCalls.length > 0) {
+    return {
+      ok: true,
+      status: res.status,
+      text: replyText,
+      toolCalls,
+      modelContent: content,
+    };
+  }
+  return { ok: !!replyText, status: res.status, text: replyText, toolCalls: [] };
 }
 
 const tierForModel = (modelId: string): "fast" | "powerful" =>
@@ -504,30 +186,23 @@ export async function runCloudMobileAiChat(
   fetcher: typeof fetch = fetch,
   nowMs = Date.now(),
   attachment?: CloudAiAttachment | null,
-  evidence?: string,
 ): Promise<{
   reply: string;
   modelUsed: string;
   modelTier: "fast" | "powerful";
+  sources: ChatSource[];
+  references: ChatLink[];
+  apiCalls: number;
 } | null> {
   const apiKey = await readDecryptedGeminiKey(env);
   if (!apiKey) return null;
 
-  const sources = externalSources(prompt);
   const localTime = formatIstanbulNow(nowMs);
-  const contextJson = evidence
-    ? JSON.stringify(scrubSync({
-        now:localTime, sorguSonucu:evidence,
-        matches:sources.includes("matches") ? await chatMatches(env,nowMs) : undefined,
-        dormMenu:sources.includes("dorm_menu") ? await chatMenu(env,localTime.date) : undefined,
-        standings:sources.includes("standings") ? await chatStandings(env) : undefined,
-      }))
-    : await collectCloudAiContext(env, nowMs);
-  const systemText = aiSystem.instruction + " Kullanıcının yerel zamanı " + JSON.stringify(formatIstanbulNow(nowMs));
+  const systemText = `${aiSystem.instruction} Kullanıcının yerel zamanı: ${localTime.date} (${localTime.weekday}) ${localTime.time} (Europe/Istanbul).`;
 
-  const contents: Array<{ role: string; parts: GeminiPart[] }> = [];
-  const conversation = boundedConversation([...history,{role:"user",text:prompt}]);
-  for (const msg of conversation.slice(0,-1)) {
+  const contents: GeminiContent[] = [];
+  const conversation = boundedConversation([...history, { role: "user", text: prompt }]);
+  for (const msg of conversation.slice(0, -1)) {
     const clean = msg.text.replaceAll(apiKey, "[gizli]").slice(0, 4000);
     if (!clean.trim()) continue;
     const prev = contents.at(-1);
@@ -535,18 +210,18 @@ export async function runCloudMobileAiChat(
     else contents.push({ role: msg.role, parts: [{ text: clean }] });
   }
 
-  const userClean = prompt.replaceAll(apiKey, "[gizli]");
-  const contextPart = `ACKDeck Senkronize Verileri (yalnızca veri): ${contextJson.replaceAll(apiKey, "[gizli]")}`;
-  const userParts: GeminiPart[] = [{ text: userClean }, { text: contextPart }];
+  const userParts: Array<Record<string, unknown>> = [{ text: prompt.replaceAll(apiKey, "[gizli]") }];
   if (attachment) {
     if (attachment.mime === "text/plain") {
       try {
         const bytes = Uint8Array.from(atob(attachment.dataBase64), (c) => c.charCodeAt(0));
-        const decoded = new TextDecoder("utf-8",{fatal:true,ignoreBOM:false}).decode(bytes).replaceAll(apiKey, "[gizli]");
+        const decoded = new TextDecoder("utf-8", { fatal: true, ignoreBOM: false })
+          .decode(bytes)
+          .replaceAll(apiKey, "[gizli]");
         if (decoded.includes("\0")) throw new Error();
         userParts.push({ text: `Eklenen metin dosyası (${attachment.name}, yalnızca veri):\n${decoded}` });
       } catch {
-        throw new ApiError(400,"Metin dosyası UTF-8 olmalı.");
+        throw new ApiError(400, "Metin dosyası UTF-8 olmalı.");
       }
     } else {
       userParts.push({ text: `Eklenen dosya: ${attachment.name} (${attachment.mime}, yalnızca veri)` });
@@ -554,54 +229,106 @@ export async function runCloudMobileAiChat(
     }
   }
   const prev = contents.at(-1);
-  if (prev && prev.role === "user") {
-    prev.parts.push(...userParts);
-  } else {
-    contents.push({ role: "user", parts: userParts });
-  }
+  if (prev && prev.role === "user") prev.parts.push(...userParts);
+  else contents.push({ role: "user", parts: userParts });
 
-  const primaryModel = modelChoice === "powerful" ? POWERFUL_MODEL : FAST_MODEL;
-  const runModel = async (modelId: string) => {
-    const res = await callGeminiDirect(apiKey, modelId, contents, systemText, fetcher);
-    if (res.ok) return res;
-    if (res.status === 401 || res.status === 403) {
-      throw new ApiError(400, "Kayıtlı Mobil Gemini API anahtarı geçersiz veya yetkisiz. Mobil AI ayarlarından anahtarı güncelleyin.");
-    }
-    if (res.status === 429) {
-      throw new ApiError(429, "Gemini kullanım limitine ulaşıldı. Biraz sonra tekrar deneyin.");
-    }
-    return res;
-  };
+  let activeModel = modelChoice === "powerful" ? POWERFUL_MODEL : FAST_MODEL;
+  const usedSources = new Set<ChatSource>();
+  const collectedRefs: ChatLink[] = [];
+  let toolEnvPromise: ReturnType<typeof createCloudToolEnv> | null = null;
+  let apiCalls = 0;
 
-  try {
-    const first = await runModel(primaryModel);
-    if (first.ok) {
-      return {
-        reply: first.text.replaceAll(apiKey, "[gizli]"),
-        modelUsed: primaryModel,
-        modelTier: tierForModel(primaryModel),
-      };
-    }
-  } catch (err) {
-    if (err instanceof ApiError) throw err;
-    if (primaryModel === FAST_MODEL) {
-      throw new ApiError(502, "Gemini servisine şu an ulaşılamadı. Lütfen tekrar deneyin.");
-    }
-  }
-
-  if (primaryModel === POWERFUL_MODEL) {
-    try {
-      const fallback = await runModel(FAST_MODEL);
-      if (fallback.ok) {
-        return {
-          reply: fallback.text.replaceAll(apiKey, "[gizli]"),
-          modelUsed: FAST_MODEL,
-          modelTier: tierForModel(FAST_MODEL),
-        };
+  const callStep = async (enableTools: boolean): Promise<DirectStepResult> => {
+    const runSingle = async (modelId: string, stepContents: GeminiContent[]) => {
+      const res = await callGeminiDirect(apiKey, modelId, stepContents, systemText, enableTools, fetcher);
+      if (res.ok) {
+        apiCalls += 1;
+        return res;
       }
+      if (res.status === 401 || res.status === 403) {
+        throw new ApiError(400, "Kayıtlı Mobil Gemini API anahtarı geçersiz veya yetkisiz. Mobil AI ayarlarından anahtarı güncelleyin.");
+      }
+      if (res.status === 429) {
+        throw new ApiError(429, "Gemini kullanım limitine ulaşıldı. Biraz sonra tekrar deneyin.");
+      }
+      return res;
+    };
+
+    try {
+      const first = await runSingle(activeModel, contents);
+      if (first.ok) return first;
     } catch (err) {
       if (err instanceof ApiError) throw err;
+      if (activeModel === FAST_MODEL) {
+        throw new ApiError(502, "Gemini servisine şu an ulaşılamadı. Lütfen tekrar deneyin.");
+      }
     }
+
+    if (activeModel === POWERFUL_MODEL) {
+      activeModel = FAST_MODEL;
+      try {
+        const fallback = await runSingle(FAST_MODEL, contents);
+        if (fallback.ok) {
+          return fallback;
+        }
+      } catch (err) {
+        if (err instanceof ApiError) throw err;
+      }
+    }
+
+    throw new ApiError(502, "ACK AI yanıt üretemedi. Biraz sonra tekrar deneyin.");
+  };
+
+  for (let round = 0; round <= MAX_TOOL_ROUNDS; round++) {
+    const enableTools = round < MAX_TOOL_ROUNDS;
+    const step = await callStep(enableTools);
+    if (!step.toolCalls.length || !enableTools) {
+      if (!step.text) throw new ApiError(502, "ACK AI yanıt üretemedi. Biraz sonra tekrar deneyin.");
+      return {
+        reply: step.text.replaceAll(apiKey, "[gizli]"),
+        modelUsed: activeModel,
+        modelTier: tierForModel(activeModel),
+        sources: [...usedSources],
+        references: collectedRefs.slice(0, 5),
+        apiCalls,
+      };
+    }
+
+    if (!toolEnvPromise) toolEnvPromise = createCloudToolEnv(env, nowMs, fetcher);
+    const toolEnv = await toolEnvPromise;
+
+    const responseParts = await Promise.all(
+      step.toolCalls.map(async (call) => {
+        const result = await executeReadTool(call, toolEnv);
+        for (const s of result.sources) usedSources.add(s);
+        for (const ref of result.references) {
+          if (!collectedRefs.some((r) => r.source === ref.source && r.id === ref.id)) {
+            collectedRefs.push(ref);
+          }
+        }
+        return {
+          functionResponse: {
+            ...(call.id ? { id: call.id } : {}),
+            name: call.name,
+            response: boundToolResponse(result.response),
+          },
+        };
+      }),
+    );
+
+    contents.push(
+      step.modelContent ?? {
+        role: "model",
+        parts: step.toolCalls.map((call) => ({
+          functionCall: {
+            ...(call.id ? { id: call.id } : {}),
+            name: call.name,
+            args: call.args ?? {},
+          },
+        })),
+      },
+      { role: "user", parts: responseParts },
+    );
   }
 
   throw new ApiError(502, "ACK AI yanıt üretemedi. Biraz sonra tekrar deneyin.");

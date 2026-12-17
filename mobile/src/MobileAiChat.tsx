@@ -1,4 +1,4 @@
-import { chatDestination, chatSources, type ChatLink } from "../../shared/aiChatPlan";
+import { chatDestination, chatSources, type ChatLink } from "../../shared/aiChatSources";
 import { getAiQuotaUsage } from "../../shared/aiQuotaStore";
 import { useEffect, useRef, useState, useSyncExternalStore } from "react";
 import { ConfirmDialog } from "../../shared/ConfirmDialog";

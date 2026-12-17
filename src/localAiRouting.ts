@@ -1,4 +1,4 @@
-import { chatDestination } from "../shared/aiChatPlan";
+import { chatDestination } from "../shared/aiChatSources";
 import type { NavigationTarget } from "./navigation";
 import { normalizeHub } from "./usageStore";
 export function localAiDestination(text: string): NavigationTarget | null {

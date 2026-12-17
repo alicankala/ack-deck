@@ -1,8 +1,7 @@
-import {getSavedAiModel,saveAiModel} from "../../shared/aiModelPreference";
+import { getSavedAiModel, saveAiModel } from "../../shared/aiModelPreference";
 import { boundedConversation } from "../../shared/conversationContext";
 import { syncCloudAiUsage } from "../../shared/aiQuotaStore";
-import type { ChatLink, ChatSource } from "../../shared/aiChatPlan";
-import { mobileRecordQuery } from "./mobileAiRecords";
+import type { ChatLink, ChatSource } from "../../shared/aiChatSources";
 import { api, json, type MobileState } from "./store";
 import {
   AI_THREAD_TOMBSTONE_MS,
@@ -45,6 +44,8 @@ export type MobileAiStatus = {
 export type MobileAiPromptResult = {
   mode: "cloud";
   reply: string;
+  sources?: ChatSource[];
+  references?: ChatLink[];
 };
 
 export const MOBILE_AI_TIMEOUT_MS: Record<MobileAiModel, number> = {
@@ -223,7 +224,6 @@ export async function sendMobileAiPrompt(
     model?: MobileAiModel;
     attachment?: MobileAiAttachment | null;
     request?: ApiRequestFn;
-    evidence?: string;
   },
 ): Promise<MobileAiPromptResult> {
   const request = options.request ?? api;
@@ -235,14 +235,15 @@ export async function sendMobileAiPrompt(
     ok?: boolean;
     mode: "cloud";
     reply?: string;
-    usage?: {date:string;fast:number;powerful:number};
+    sources?: ChatSource[];
+    references?: ChatLink[];
+    usage?: { date: string; fast: number; powerful: number };
   }>(
     state,
     "ai/chat",
     json({
       prompt,
-      ...(options.evidence ? { evidence: options.evidence } : {}),
-      messages: boundedConversation([...history, {role:"user",text:prompt}]),
+      messages: boundedConversation([...history, { role: "user", text: prompt }]),
       model,
       ...(options.attachment
         ? {
@@ -261,7 +262,9 @@ export async function sendMobileAiPrompt(
     if (res.usage) syncCloudAiUsage(res.usage);
     return {
       mode: "cloud",
-      reply: typeof res.reply === "string" ? res.reply : "",
+      reply: res.reply,
+      ...(Array.isArray(res.sources) && res.sources.length ? { sources: res.sources } : {}),
+      ...(Array.isArray(res.references) && res.references.length ? { references: res.references } : {}),
     };
   }
 
@@ -403,20 +406,7 @@ export async function sendMobileAiChatMessage(
 ): Promise<void> {
   const clean = textToSend.trim() || (callbacks.attachment ? "Bu ekteki içeriği incele." : "");
   if (!clean || session.sending) return;
-  let records;
-  try {
-    const thread = session.threads.find(t=>t.id===session.activeThreadId);
-    const previous = thread?.messages.slice(0,callbacks.isRetry ? -1 : undefined).reverse().find(m=>m.role==="user")?.text;
-    records = mobileRecordQuery(clean, state.records,previous);
-  } catch {
-    callbacks.onError("Kayıtlar okunamadı. Eşitlemeyi kontrol et.");
-    return;
-  }
-  if (records && state.pullIncomplete) {
-    callbacks.onError("Kayıtlar henüz tam eşitlenmedi. Eşitleme tamamlandığında yeniden sor.");
-    return;
-  }
-  if ((callbacks.attachment || !records?.answer) && typeof navigator !== "undefined" && !navigator.onLine) {
+  if (typeof navigator !== "undefined" && !navigator.onLine) {
     callbacks.onError("ACK AI sohbeti için internet bağlantısı gerekir.");
     return;
   }
@@ -500,8 +490,7 @@ export async function sendMobileAiChatMessage(
   }
 
   try {
-    const res = !callbacks.attachment && records?.answer ? {reply: records.answer} : await sendMobileAiPrompt(state, {
-      evidence: records?.evidence || "Bu soru için eşleşen kişisel kayıt seçilmedi.",
+    const res = await sendMobileAiPrompt(state, {
       prompt: clean,
       history: historyForApi,
       model,
@@ -509,7 +498,15 @@ export async function sendMobileAiChatMessage(
     });
     const trimmedReply = res.reply.trim();
     const finalMessages: ChatMsg[] = trimmedReply
-      ? [...messagesAfterUser, { role: "model" as const, text: trimmedReply, sources:records?.sources, references:records?.references }].slice(-MAX_MESSAGES_PER_THREAD)
+      ? [
+          ...messagesAfterUser,
+          {
+            role: "model" as const,
+            text: trimmedReply,
+            ...(res.sources?.length ? { sources: res.sources } : {}),
+            ...(res.references?.length ? { references: res.references } : {}),
+          },
+        ].slice(-MAX_MESSAGES_PER_THREAD)
       : messagesAfterUser;
     const existing = session.threads.find((t) => t.id === curThreadId);
     if (existing) {

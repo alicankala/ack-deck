@@ -3,9 +3,15 @@ import { invoke } from "@tauri-apps/api/core";
 import type { AckContext, AckSource } from "./ackIntegration";
 import { recordAiUsage } from "./aiQuotaStore";
 
+export type AiToolCall = { id?: string; name: string; args: Record<string, unknown> };
 export type AiMessage = { role: "user" | "model"; text: string; sources?: AckSource[]; references?: {source:string;id:string;label:string}[]; attachments?: { name: string; mime: string; size: number }[] };
 export type AiModel = "fast" | "powerful";
-export type AiReply = { text: string };
+export type AiReply = {
+  text: string;
+  tool_calls?: AiToolCall[];
+  model_content?: unknown;
+  model_used?: string;
+};
 
 const safeErrors = new Set([
   "Geçerli bir Gemini model adı girin.",
@@ -38,6 +44,10 @@ const safeErrors = new Set([
   "Gemini yanıtı okunamadı.",
   "Gemini bu mesaja yanıt üretemedi.",
   "ACKDeck bağlamı çok uzun. Daha dar bir soru sorun.",
+  "AI işlem taslağı geçersiz. Hiçbir işlem yapılmadı.",
+  "AI araç turu sınırı aşıldı.",
+  "AI araç geçmişi geçersiz.",
+  "AI araç yanıtı geçersiz.",
 ]);
 
 export function aiErrorMessage(error: unknown): string {
@@ -53,11 +63,18 @@ export const testGeminiConnection = async (model: AiModel): Promise<void> => {
   await invoke<void>("test_gemini_connection", { model });
   recordAiUsage(model);
 };
+export type GeminiStepOptions = {
+  enableTools?: boolean;
+  toolTurns?: unknown[];
+  forcedModel?: string;
+};
+
 export const sendGeminiMessage = async (
   messages: AiMessage[],
   model: AiModel,
   context: AckContext[] = [],
-  attachmentIds: string[] = []
+  attachmentIds: string[] = [],
+  options: GeminiStepOptions = {},
 ): Promise<AiReply> => {
   const reply = await invoke<AiReply>("gemini_chat", {
     messages: boundedConversation(messages),
@@ -65,7 +82,11 @@ export const sendGeminiMessage = async (
     context,
     attachmentIds,
     localTime: new Date().toLocaleString("sv-SE") + " · UTC offset " + (-new Date().getTimezoneOffset()) + " dakika",
+    ...(options.enableTools !== undefined ? { enableTools: options.enableTools } : {}),
+    ...(options.toolTurns?.length ? { toolTurns: options.toolTurns } : {}),
+    ...(options.forcedModel ? { forcedModel: options.forcedModel } : {}),
   });
-  recordAiUsage(model);
+  const usedTier: AiModel = reply.model_used?.includes("lite") ? "fast" : model;
+  recordAiUsage(usedTier);
   return reply;
 };

@@ -47,15 +47,15 @@ ACKDeck; tek kişilik, yerel öncelikli (local-first), gizlilik odaklı Windows 
 
 ---
 
-## 4. Powerful Model ("Güçlü Model") & Study Program — DO NOT BREAK
+## 4. ACK AI (Güçlü Model & Salt-Okunur Araç Çağırma) — DO NOT BREAK
 
-`src-tauri/src/gemini.rs`, `src-tauri/src/gemini_tools.rs`, `src/components/AckAi.tsx`, `src/ackActions.ts` ve `src/ackIntegration.ts` dosyalarında şu kurallar **asla bozulamaz**:
-1. **`sendGeminiMessage` asla `withAiTimeout` ile sarılmaz (`AckAi.tsx`):** Rust `gemini_chat` model bütçesini zaten yönetir (`Powerful` 120s, `Fast` 45s); frontend'de sarmalamak Güçlü Modeli erken keser.
-2. **Otomatik Hızlı Model Fallback (`gemini.rs`):** `gemini-3.8-flash` HTTP 5xx, timeout, boş candidate veya geçersiz araç çağrısıyla düşerse kullanıcıya hata dönmeden önce `FAST_MODEL` (`gemini-3.5-flash-lite`) ile tamamla.
-3. **Düşünmeyen Modelde `thinkingConfig` Temizliği:** `thinking_settings` yalnızca `gemini-3.*` flash modellerinde ayarlanır; `FAST_MODEL` geçişinde `thinkingConfig` payload'dan kaldırılır (yoksa 400 döner).
-4. **`maxOutputTokens: 8192` & Rol Birleştirme (`chat_payload`):** Düşünce token'larının araç çağrısını kesmemesi için `8192` korunur; ardışık aynı rol mesajları tek `contents` elemanında birleştirilir.
-5. **Ders Programı Araçları (`gemini_tools.rs`):** `create_study_program`, `update_study_program`, `delete_study_program` ve sınırları (`1..=60` seans, `10..=240` dk) korunur.
-6. **API Anahtarı Güvenliği:** Yalnızca Windows Credential Manager'da saklanır; asla hardcode edilmez, commit edilmez, `localStorage`'a konmaz, loglanmaz veya frontend'e dönülmez.
+`src-tauri/src/gemini.rs`, `shared/aiReadToolDefs.json`, `shared/aiReadTools.ts`, `shared/aiReadToolsExtra.ts`, `shared/aiSystem.json`, `src/desktopAiTools.ts`, `src/components/AckAi.tsx`, `cloud/src/mobileAi.ts` ve `cloud/src/mobileAiTools.ts` dosyalarında şu kurallar **asla bozulamaz**:
+1. **`sendGeminiMessage` asla `withAiTimeout` ile sarılmaz (`AckAi.tsx` / `desktopAiTools.ts`):** Rust `gemini_chat` model bütçesini zaten yönetir (`Powerful` 120s, `Fast` 45s); frontend'de sarmalamak Güçlü Modeli erken keser.
+2. **Otomatik Hızlı Model Fallback (`gemini.rs` & `mobileAi.ts`):** `gemini-3.8-flash` HTTP 5xx, timeout, boş candidate veya geçersiz araç çağrısıyla düşerse kullanıcıya hata dönmeden önce `FAST_MODEL` (`gemini-3.5-flash-lite`) ile tamamla.
+3. **`thinkingConfig` & `thoughtSignature` Hijyeni:** `thinking_settings` yalnızca `gemini-3.*` flash modellerinde ayarlanır ve `FAST_MODEL` geçişinde `thinkingConfig` kaldırılır; buna karşın çok turlu araç çağrısında ham `model_content` (`thoughtSignature` ve `thought` parçaları dahil) hem normal turlarda hem `FAST_MODEL` fallback geçişinde aynen korunur (Gemini 3.x modellerinde `thoughtSignature` silinirse 400 döner).
+4. **`maxOutputTokens: 8192` & Rol Birleştirme (`chat_payload` / `mobileAi.ts`):** Düşünce token'larının araç çağrısını kesmemesi için `8192` korunur; ardışık aynı rol mesajları tek `contents` elemanında birleştirilir.
+5. **Yalnızca Salt-Okunur Araçlar (`shared/aiReadToolDefs.json`):** Masaüstü ve Bulut/Mobil tek ortak araç şemasını kullanır (`get_overview`, `query_tasks`, `query_notes`, `query_collection`, `query_routines`, `get_live_info`, `get_desktop_info`). Yazma, silme veya kabuk aracı eklenmez; hem Rust (`decode_reply` / `validate_tool_turns`) hem Cloud Worker (`mobileAi.ts`) allowlist dışındaki çağrıları reddeder.
+6. **API Anahtarı Güvenliği:** Masaüstünde yalnızca Windows Credential Manager'da, bulutta yalnızca Worker secret'ında saklanır; asla hardcode edilmez, commit edilmez, `localStorage`'a konmaz, loglanmaz veya frontend'e dönülmez.
 
 ---
 

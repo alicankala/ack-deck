@@ -112,15 +112,17 @@ export async function handleAiRoutes(ctx: RouteContext, actor: Actor): Promise<R
     }
 
     const modelChoice: "fast" | "powerful" = body.model === "powerful" ? "powerful" : "fast";
-    const evidence = typeof body.evidence === "string" ? body.evidence.slice(0, 12000) : undefined;
-    const direct = await runCloudMobileAiChat(env, prompt, history, modelChoice, fetch, now, attachment, evidence);
+    const direct = await runCloudMobileAiChat(env, prompt, history, modelChoice, fetch, now, attachment);
     if (direct) {
-      const usage = await recordCloudAiUsage(env, direct.modelTier);
+      const usage = await recordCloudAiUsage(env, direct.modelTier, direct.apiCalls);
       return reply({
         ok: true,
         mode: "cloud",
         reply: direct.reply,
-        modelUsed: direct.modelUsed, usage: await combinedAiUsage(env,usage),
+        modelUsed: direct.modelUsed,
+        ...(direct.sources.length ? { sources: direct.sources } : {}),
+        ...(direct.references.length ? { references: direct.references } : {}),
+        usage: await combinedAiUsage(env, usage),
       });
     }
 

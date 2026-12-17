@@ -1,19 +1,17 @@
-import { desktopRecordQuery } from "../desktopAiRecords";
 import { MarkdownText } from "./MarkdownText";
-import { buildIntelligenceContext,localIntelligenceAnswer } from "../productIntelligence";
 import { useEffect, useRef, useState, type Dispatch, type FormEvent, type KeyboardEvent, type SetStateAction } from "react";
 import { getSavedAiModel, saveAiModel } from "../aiModelPreference";
 import {
   aiErrorMessage,
   getGeminiKeyStatus,
-  sendGeminiMessage,
   type AiMessage,
   type AiModel,
 } from "../geminiClient";
+import { runDesktopAiChat } from "../desktopAiTools";
 import { chooseAiAttachment, attachmentError, previewAiImage, pasteAiImage, releaseAiAttachment, type AiAttachment } from "../aiAttachments";
 import { localAiDestination } from "../localAiRouting";
 import { Icon } from "./Icon";
-import { collectAckContext, contextReferences, redactSecrets, SOURCE_LABELS } from "../ackIntegration";
+import { redactSecrets, SOURCE_LABELS } from "../ackIntegration";
 import type { NavigationTarget } from "../navigation";
 import { takeDashboardPrompt, type AiPromptHandoff } from "../aiPromptHandoff";
 import { getAiQuotaUsage, type QuotaInfo } from "../aiQuotaStore";
@@ -92,7 +90,7 @@ export function AckAi({ messages, onMessagesChange, onOpenSettings, onNavigate, 
     const el = messagesRef.current;
     if (el) el.scrollTop = el.scrollHeight;
   }, [messages, sending]);
-  function isLocal(text: string) { try { return !!desktopRecordQuery(text)?.answer || !!localIntelligenceAnswer(text) || !!localAiDestination(text); } catch { return false; } }
+  function isLocal(text: string) { try { return !!localAiDestination(text); } catch { return false; } }
   useEffect(() => {
     if (sendBusy.current) return;
     const text = takeDashboardPrompt(initialPrompt, hasKey || !!(initialPrompt && isLocal(initialPrompt.text)), consumedPrompt);
@@ -134,25 +132,24 @@ export function AckAi({ messages, onMessagesChange, onOpenSettings, onNavigate, 
     try {
       const destination = !attachment ? localAiDestination(text) : null;
       if (destination) { onMessagesChange([...next, { role: "model", text: "Yerel komut: ilgili sayfa açıldı." }]); onNavigate(destination); return; }
-      const prevUserText = [...messages].reverse().find((m) => m.role === "user")?.text;
-      const records = desktopRecordQuery(text, prevUserText);
-      if (!attachment && records?.answer) {
-        onMessagesChange([...next, { role: "model", text: records.answer, sources: records.sources, references: records.references }]);
-        return;
-      }
-      const localAnswer=!attachment && !records?localIntelligenceAnswer(text):null;if(localAnswer){onMessagesChange([...next,{role:"model",text:localAnswer.answer,references:localAnswer.records}]);if(localAnswer.warnings.length)setError(localAnswer.warnings.join(" · "));return;}
       if (!hasKey) { setError("Gemini API anahtarını Ayarlar bölümünden ekleyin."); return; }
-      const { context, warnings } = await collectAckContext(text, undefined, prevUserText, records?.evidence);
-      if (requestId !== generation.current) return;
-      const intelligence=!attachment?buildIntelligenceContext(text):null;
-      const reply = await sendGeminiMessage(next, model, context, attachment ? [attachment.id] : []);
+      const result = await runDesktopAiChat(next, model, attachment ? [attachment.id] : [], {
+        isCancelled: () => requestId !== generation.current,
+      });
       if (requestId === generation.current) {
         removeAttachment();
-        const bubbleText = redactSecrets(reply.text.trim());
+        const bubbleText = redactSecrets(result.text.trim());
         if (bubbleText) {
-          onMessagesChange((current) => [...current, { role: "model", text: bubbleText, references:records?.references ?? intelligence?.records ?? contextReferences(context), sources: records?.sources.length ? records.sources : [...new Set(context.map((item) => item.source))] }]);
+          onMessagesChange((current) => [
+            ...current,
+            {
+              role: "model",
+              text: bubbleText,
+              ...(result.references.length ? { references: result.references } : {}),
+              ...(result.sources.length ? { sources: result.sources } : {}),
+            },
+          ]);
         }
-        if (warnings.length) setError(warnings.join(" "));
       }
     } catch (reason) {
       if (requestId === generation.current) {

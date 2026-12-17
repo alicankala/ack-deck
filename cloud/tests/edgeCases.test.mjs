@@ -454,43 +454,32 @@ test("mobileAi: merges consecutive same-role turns, redacts API key, and rejects
   assert.equal(calledUrls.length, 1);
   assert.ok(calledUrls[0].includes("gemini-3.8-flash"));
 
-  // 3. Read-only query ("görevlerim neler") omits tools and includes todayBriefing
+  // 3. Only read-only tool declarations are sent; no raw personal context is pre-stuffed on simple messages
   const readOnlyBodies = [];
-  const readRes = await runCloudMobileAiChat(env, "görevlerim neler", [], "fast", async (_url, init) => {
+  const readRes = await runCloudMobileAiChat(env, "Merhaba", [], "fast", async (_url, init) => {
     readOnlyBodies.push(JSON.parse(init.body));
     return new Response(
-      JSON.stringify({ candidates: [{ content: { parts: [{ text: "Açık görevlerin listelendi." }] } }] }),
+      JSON.stringify({ candidates: [{ content: { parts: [{ text: "Merhaba! Nasıl yardımcı olabilirim?" }] } }] }),
       { status: 200, headers: { "Content-Type": "application/json" } },
     );
   });
-  assert.equal(readRes.reply, "Açık görevlerin listelendi.");
+  assert.equal(readRes.reply, "Merhaba! Nasıl yardımcı olabilirim?");
   assert.equal(readOnlyBodies.length, 1);
-  assert.equal("tools" in readOnlyBodies[0], false);
-  assert.ok(JSON.stringify(readOnlyBodies[0].contents).includes("todayBriefing"));
+  const declNames = readOnlyBodies[0].tools[0].functionDeclarations.map((d) => d.name);
+  assert.ok(declNames.includes("get_overview") && declNames.includes("query_tasks") && declNames.includes("query_collection"));
+  assert.equal(declNames.some((n) => /^(create|update|delete|execute|start)_/.test(n)), false);
+  assert.deepEqual(readRes.sources, []);
 
-  const requests = [];
-  await runCloudMobileAiChat(env,"Koleksiyonumu analiz et",[],"fast",async (_url,init)=>{
-    requests.push(JSON.parse(init.body));
-    return Response.json({candidates:[{content:{parts:[{text:"Analiz"}]}}]});
-  },Date.now(),null,"36 film · 37 bitiriş");
-  assert.equal(requests.length,1);
-  assert.match(JSON.stringify(requests[0].contents),/36 film · 37 bitiriş/);
-  assert.equal("tools" in requests[0],false);
-
-  // 4. Even explicit write requests get no tools. Ignore unsolicited calls.
-  const actionBodies = [];
-  const actionRes = await runCloudMobileAiChat(env, "Yarın saat 10:00'a ödev görevi ekle", [], "fast", async (_url, init) => {
-    const parsed = JSON.parse(init.body);
-    actionBodies.push(parsed);
-    return new Response(
-      JSON.stringify({ candidates: [{ content: { parts: [{ functionCall: { name: "create_task", args: { text: "Ödev" } } }, { text: "Görev ekleyemem." }] } }] }),
-      { status: 200, headers: { "Content-Type": "application/json" } },
-    );
-  });
-  assert.equal(actionBodies.length, 1);
-  assert.equal("tools" in actionBodies[0], false);
-  assert.equal("action" in actionRes, false);
-  assert.equal(actionRes.reply, "Görev ekleyemem.");
+  // 4. Write/disallowed function calls returned by the model are rejected without executing
+  await assert.rejects(
+    runCloudMobileAiChat(env, "Yarın saat 10:00'a ödev görevi ekle", [], "fast", async () =>
+      new Response(
+        JSON.stringify({ candidates: [{ content: { parts: [{ functionCall: { name: "create_task", args: { text: "Ödev" } } }] } }] }),
+        { status: 200, headers: { "Content-Type": "application/json" } },
+      ),
+    ),
+    (err) => err.status === 502,
+  );
 });
 
 test("syncRoutes: /api/note-order, /api/heartbeat, and /api/status sync noteOrder by updatedAt without clobbering newer order", async () => {

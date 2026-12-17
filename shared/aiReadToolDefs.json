@@ -1,0 +1,200 @@
+{
+  "declarations": [
+    {
+      "name": "get_overview",
+      "description": "Kullanıcının genel durumunu, bugünkü ve gecikmiş görevlerini, bugünün ders programını, yaklaşan aboneliklerini, proje adımlarını, bugünün namaz ve odak özetini, son karalamalarını, son not başlıklarını ve koleksiyon özetini getirir. Günlük özet, haftalık genel bakış veya 'bugün ne yapmalıyım / durumum nasıl' gibi sorularda çağır.",
+      "parameters": {
+        "type": "OBJECT",
+        "properties": {
+          "include_live": {
+            "type": "BOOLEAN",
+            "description": "Bugünün hava durumu, yurt yemek menüsü ve yakın maçlarını da ekle."
+          }
+        }
+      }
+    },
+    {
+      "name": "query_tasks",
+      "description": "Görevleri, yapılacakları, yaklaşan veya gecikmiş işleri, sınavları ([Vize], [Final], [Büt], [Quiz], [Sınav]) ve ödevleri ([Ödev]) sorgular.",
+      "parameters": {
+        "type": "OBJECT",
+        "properties": {
+          "status": {
+            "type": "STRING",
+            "enum": ["open", "completed", "overdue", "all"],
+            "description": "Görev durumu filtresi (varsayılan: open)."
+          },
+          "date_from": {
+            "type": "STRING",
+            "description": "Başlangıç tarihi (YYYY-MM-DD, dahil)."
+          },
+          "date_to": {
+            "type": "STRING",
+            "description": "Bitiş tarihi (YYYY-MM-DD, dahil)."
+          },
+          "priority": {
+            "type": "STRING",
+            "enum": ["important", "normal"],
+            "description": "Öncelik filtresi."
+          },
+          "assessment": {
+            "type": "STRING",
+            "enum": ["exam", "homework", "all"],
+            "description": "Sadece sınav veya ödev etiketli görevleri getir."
+          },
+          "query": {
+            "type": "STRING",
+            "description": "Görev metni veya alt görevlerde aranacak kelime."
+          },
+          "limit": {
+            "type": "INTEGER",
+            "description": "Döndürülecek en fazla kayıt (1-60, varsayılan 30)."
+          }
+        }
+      }
+    },
+    {
+      "name": "query_notes",
+      "description": "Notları, projeleri ve hızlı karalamaları (scratches) arar ve okur.",
+      "parameters": {
+        "type": "OBJECT",
+        "properties": {
+          "scope": {
+            "type": "STRING",
+            "enum": ["notes", "projects", "scratches", "all"],
+            "description": "Hangi kayıt türünün okunacağı (varsayılan: all)."
+          },
+          "query": {
+            "type": "STRING",
+            "description": "Başlık veya içerikte aranacak anahtar kelime."
+          },
+          "note_id": {
+            "type": "STRING",
+            "description": "Belirli bir notun daha uzun içeriğini okumak için not ID'si."
+          },
+          "limit": {
+            "type": "INTEGER",
+            "description": "Döndürülecek en fazla kayıt (1-30, varsayılan 15)."
+          }
+        }
+      }
+    },
+    {
+      "name": "query_collection",
+      "description": "Kullanıcının film, dizi, kitap ve oyun koleksiyonunu; puanlarını, sezon puanlarını, yorumlarını, tekrar izleme/okuma geçmişini (runs), geçmişten eklenen kayıtlarını ve yıllara göre istatistiklerini sorgular. Öneri, değerlendirme, kıyaslama veya arama için kullan.",
+      "parameters": {
+        "type": "OBJECT",
+        "properties": {
+          "media_type": {
+            "type": "STRING",
+            "enum": ["movie", "series", "book", "game", "all"],
+            "description": "Eser türü filtresi (varsayılan: all)."
+          },
+          "status": {
+            "type": "STRING",
+            "enum": ["completed", "in_progress", "planned", "dropped", "all"],
+            "description": "Durum filtresi (varsayılan: all)."
+          },
+          "period": {
+            "type": "STRING",
+            "enum": ["current", "history", "all"],
+            "description": "Güncel kayıtlar veya geçmişten eklenenler (varsayılan: all)."
+          },
+          "year": {
+            "type": "STRING",
+            "description": "Belirli bir bitirme, geçmiş veya yapım yılı (örn. 2025)."
+          },
+          "year_from": {
+            "type": "STRING",
+            "description": "Yıl aralığı başlangıcı (örn. 2024)."
+          },
+          "year_to": {
+            "type": "STRING",
+            "description": "Yıl aralığı bitişi (örn. 2026)."
+          },
+          "query": {
+            "type": "STRING",
+            "description": "Başlık, yönetmen, yazar veya yorumda arama."
+          },
+          "sort_by": {
+            "type": "STRING",
+            "enum": ["rating_desc", "rating_asc", "recent", "title"],
+            "description": "Sıralama ölçütü."
+          },
+          "include_stats": {
+            "type": "BOOLEAN",
+            "description": "Tür dağılımı, ortalama puan ve yıllara göre bitirme istatistiklerini ekle."
+          },
+          "limit": {
+            "type": "INTEGER",
+            "description": "Döndürülecek en fazla eser (1-50, varsayılan 25)."
+          }
+        }
+      }
+    },
+    {
+      "name": "query_routines",
+      "description": "Ders programlarını, haftalık çalışma bloklarını ve yoklama durumunu, Pomodoro odak geçmişini, namaz vakitleri ile namaz takibini ve abonelik ödemelerini sorgular.",
+      "parameters": {
+        "type": "OBJECT",
+        "properties": {
+          "topic": {
+            "type": "STRING",
+            "enum": ["study", "pomodoro", "prayer", "subscriptions", "all"],
+            "description": "Sorgulanacak rutin alanı (varsayılan: all)."
+          },
+          "date_from": {
+            "type": "STRING",
+            "description": "Başlangıç tarihi (YYYY-MM-DD)."
+          },
+          "date_to": {
+            "type": "STRING",
+            "description": "Bitiş tarihi (YYYY-MM-DD)."
+          },
+          "query": {
+            "type": "STRING",
+            "description": "Ders, program veya abonelik adı filtresi."
+          }
+        }
+      }
+    },
+    {
+      "name": "get_live_info",
+      "description": "Canlı dış verileri getirir: hava durumu, döviz/altın/kripto/BIST kurları, yaklaşan maç ve F1 takvimi, lig puan durumu veya Altınkalem yurt yemek menüsü.",
+      "parameters": {
+        "type": "OBJECT",
+        "properties": {
+          "kind": {
+            "type": "STRING",
+            "enum": ["weather", "rates", "matches", "standings", "dorm_menu", "all"],
+            "description": "İstenen canlı veri türü."
+          },
+          "query": {
+            "type": "STRING",
+            "description": "Opsiyonel detay (ör. kadro/ilk 11 veya belirli takım)."
+          }
+        },
+        "required": ["kind"]
+      }
+    },
+    {
+      "name": "get_desktop_info",
+      "description": "Yalnızca ACKDeck Masaüstü uygulamasındaki yerel bilgileri okur: arşiv kayıtları, çalışma alanları, kısayollar, son internet hız testi, IP bilgisi, gelen kutusu veya son kullanılanlar.",
+      "parameters": {
+        "type": "OBJECT",
+        "properties": {
+          "kind": {
+            "type": "STRING",
+            "enum": ["archive", "workspaces", "shortcuts", "speed", "ip", "inbox", "recent"],
+            "description": "Okunacak masaüstü veri türü."
+          },
+          "query": {
+            "type": "STRING",
+            "description": "Arama filtresi."
+          }
+        },
+        "required": ["kind"]
+      }
+    }
+  ]
+}

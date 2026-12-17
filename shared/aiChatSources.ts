@@ -20,3 +20,17 @@ export function externalSources(text:string) {
   if (/dolar|euro|sterlin|altin|bitcoin|\bbtc\b|\beth\b|bist|doviz|borsa|\bkur(?:lar|u)?\b/.test(q)) sources.push("rates");
   return sources;
 }
+
+const chatRoutes = [
+  [/^(notlari ac|notlara git)$/, "notes"],
+  [/^(koleksiyonu ac|koleksiyona git)$/, "media"],
+  [/^(ayarlari ac|ayarlara git)$/, "settings"],
+  [/^(gorevleri ac|gorevlere git)$/, "tasks"],
+  [/^(abonelikleri ac|aboneliklere git)$/, "subscriptions"],
+  [/^(?:haftalik plan(?:i|a)?|ders program(?:i|lari|ina|ini)?|takvim(?:i|e)?) (?:ac|git)$/, "calendar"],
+] as const;
+
+export function chatDestination(text: string) {
+  const q = normalizeTurkishAiText(text).replace(/[’'.!?]/g, "").trim().replace(/\s+/g, " ");
+  return chatRoutes.find(([pattern]) => pattern.test(q))?.[1];
+}
