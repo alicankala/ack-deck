@@ -13,24 +13,21 @@ export function cloudTodayDateKey(now = new Date()): string {
   }
 }
 
-export async function recordCloudAiUsage(env: Env, model: "fast" | "powerful"): Promise<void> {
+export async function readCloudAiUsage(env:Env) {
+  const date=cloudTodayDateKey();
+  try {
+    const row=await env.DB.prepare("SELECT value FROM app_settings WHERE key='ai_cloud_usage'").first<{value:string}>();
+    const data=JSON.parse(row?.value ?? "null");
+    if (data?.date===date && Number.isSafeInteger(data.fast) && Number.isSafeInteger(data.powerful))
+      return {date,fast:Number(data.fast),powerful:Number(data.powerful)};
+  } catch {}
+  return {date,fast:0,powerful:0};
+}
+
+export async function recordCloudAiUsage(env: Env, model: "fast" | "powerful") {
   if (!env?.DB) return;
   try {
-    const today = cloudTodayDateKey();
-    let current = { date: today, fast: 0, powerful: 0 };
-    const row = await env.DB.prepare("SELECT value FROM app_settings WHERE key='ai_cloud_usage'").first<{ value: string }>();
-    if (row?.value) {
-      try {
-        const parsed = JSON.parse(row.value);
-        if (parsed && parsed.date === today) {
-          current = {
-            date: today,
-            fast: typeof parsed.fast === "number" ? parsed.fast : 0,
-            powerful: typeof parsed.powerful === "number" ? parsed.powerful : 0,
-          };
-        }
-      } catch {}
-    }
+    const current = await readCloudAiUsage(env);
     if (model === "fast") current.fast += 1;
     else current.powerful += 1;
     await env.DB.prepare(
@@ -38,7 +35,29 @@ export async function recordCloudAiUsage(env: Env, model: "fast" | "powerful"): 
     )
       .bind(JSON.stringify(current), Date.now())
       .run();
+    return current;
   } catch (err) {
     console.warn("[Cloud AI Usage Record Error]", err);
   }
+}
+
+export async function saveDesktopUsage(env:Env, data:unknown) {
+  const value=data as {date:string;fast:number;powerful:number};
+  if (!value || value.date!==cloudTodayDateKey() || ![value.fast,value.powerful].every(n=>Number.isSafeInteger(n)&&n>=0)) return;
+  try {
+    await env.DB.prepare("INSERT INTO app_settings(key,value,updated_at) VALUES('ai_desktop_usage',?,?) ON CONFLICT(key) DO UPDATE SET value=excluded.value, updated_at=excluded.updated_at")
+      .bind(JSON.stringify({date:value.date,fast:value.fast,powerful:value.powerful}),Date.now()).run();
+  } catch { /* Kota tahmini eşitlemeyi durdurmamalı. */ }
+}
+
+export async function combinedAiUsage(env:Env, cloud?:Awaited<ReturnType<typeof readCloudAiUsage>>) {
+  const result=cloud ?? await readCloudAiUsage(env);
+  try {
+    const row=await env.DB.prepare("SELECT value FROM app_settings WHERE key='ai_desktop_usage'").first<{value:string}>();
+    const desktop=JSON.parse(row?.value ?? "null");
+    if (desktop?.date===result.date && Number.isSafeInteger(desktop.fast) && Number.isSafeInteger(desktop.powerful)) {
+      return {date:result.date,fast:result.fast+desktop.fast,powerful:result.powerful+desktop.powerful};
+    }
+  } catch {}
+  return result;
 }

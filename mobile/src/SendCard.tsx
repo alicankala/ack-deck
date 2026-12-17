@@ -2,7 +2,7 @@ import { useEffect, useState } from "react";
 import { Icon } from "./Icon";
 import { prepareAudioDuration, restoreAudioStart } from "../../shared/audio";
 
-type SendKind = "text" | "link" | "ai_prompt";
+type SendKind = "text" | "link";
 type Choice = SendKind | "file" | "audio";
 
 export function SendCard({
@@ -10,7 +10,6 @@ export function SendCard({
   recording,
   audio,
   file,
-  feedback,
   onOpen,
   onSendText,
   onSelectFile,
@@ -23,7 +22,6 @@ export function SendCard({
   recording: boolean;
   audio: Blob | null;
   file: File | null;
-  feedback: string;
   onOpen?: (kind: SendKind) => void;
   onSendText?: (kind: SendKind, text: string) => Promise<boolean>;
   onSelectFile: (file: File | null) => void;
@@ -46,25 +44,18 @@ export function SendCard({
     return () => URL.revokeObjectURL(url);
   }, [audio]);
 
-  const options: [Choice, string, "note" | "link" | "files" | "mic" | "spark", string][] = [
+  const options: [Choice, string, "note" | "link" | "files" | "mic", string][] = [
     ["text", "Metin Notu", "note", "send-opt-text"],
     ["link", "Web Bağlantısı", "link", "send-opt-link"],
     ["file", "Fotoğraf / Dosya", "files", "send-opt-file"],
     ["audio", "Sesli Not", "mic", "send-opt-audio"],
-    ["ai_prompt", "ACK AI ile Otomatik İşle", "spark", "send-opt-ai"],
   ];
 
   const inlineKind: SendKind | null =
-    kind === "text" || kind === "link" || kind === "ai_prompt" ? kind : null;
+    kind === "text" || kind === "link" ? kind : null;
 
   return (
     <section className="send-card" aria-label="PC'ye Gönder">
-      {feedback && (
-        <p className="send-success" role="status">
-          ✓ {feedback}
-        </p>
-      )}
-
       <div className="send-grid">
         {options.map(([value, label, icon, extraClass]) => {
           const isSelected = kind === value;
@@ -92,7 +83,6 @@ export function SendCard({
               <div className="send-tile-info">
                 <strong>{label}</strong>
               </div>
-              {value === "ai_prompt" && <span className="send-ai-badge">🤖 Otomatik</span>}
             </button>
           );
         })}
@@ -117,20 +107,12 @@ export function SendCard({
               }}
             >
               <Icon
-                name={inlineKind === "text" ? "note" : inlineKind === "link" ? "link" : "spark"}
+                name={inlineKind === "text" ? "note" : "link"}
                 size={16}
               />
               {inlineKind === "text"
-                ? "Metin Notu İlet"
-                : inlineKind === "link"
-                ? "Web Bağlantısı İlet"
-                : "ACK AI ile Otomatik İşlem"}
+                ? "Metin Notu İlet" : "Web Bağlantısı İlet"}
             </span>
-            {inlineKind === "ai_prompt" && (
-              <span className="send-ai-badge" style={{ margin: 0 }}>
-                🤖 Otomatik
-              </span>
-            )}
           </div>
           <textarea
             value={draftText}
@@ -140,8 +122,6 @@ export function SendCard({
             placeholder={
               inlineKind === "link"
                 ? "https://... web bağlantısını yapıştır veya yaz"
-                : inlineKind === "ai_prompt"
-                ? "ACK AI'ın bilgisayarında yanıtlamasını veya işlemesini istediğin görevi yaz…"
                 : "Bilgisayarına iletmek istediğin notu veya metni yaz…"
             }
             autoComplete="off"

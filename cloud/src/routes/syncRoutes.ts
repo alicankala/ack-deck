@@ -1,3 +1,4 @@
+import {saveDesktopUsage} from "../aiUsage";
 import { validNoteOrder, type NoteOrderState } from "../../../shared/noteOrder";
 import { exact, id, object, text } from "../../../shared/phone";
 import { DESKTOP_ONLINE_THRESHOLD_MS, owner, rate, type RouteContext } from "../http";
@@ -19,6 +20,8 @@ function parseJsonSafe<T>(raw: string | null | undefined): T | null {
 
 function tableNameForKind(kind: string): string {
   switch (kind) {
+    case "scratches":
+      return "scratches";
     case "pomodoroLogs":
       return "pomodoro_logs";
     case "mediaItems":
@@ -225,11 +228,12 @@ export async function handleSyncRoutes(ctx: RouteContext, actor: Actor): Promise
           .first<RecordRow>(),
       ),
     );
-    const views = records.filter((row): row is RecordRow => !!row).map(recordView);
+    const allViews = records.filter((row): row is RecordRow => !!row).map(recordView);
     // Installed 1.0 clients have an exact task/note schema. Keep their original
     // records usable until the user opens the 1.1 desktop/PWA; never flatten a
     // recurring series into a one-shot task or return an unknown record kind.
     const schema = request.headers.get("X-ACKDeck-Schema");
+    const views = schema === "7" ? allViews : allViews.filter(row => row.kind !== "scratches");
     const stripped = views
       .filter(
         (row) =>
@@ -247,7 +251,7 @@ export async function handleSyncRoutes(ctx: RouteContext, actor: Actor): Promise
         return { ...row, data };
       });
     const compatible =
-      schema === "6"
+      schema === "7" || schema === "6"
         ? views
         : schema === "5"
           ? views.filter((row) => row.kind !== "pomodoroLogs")
@@ -278,7 +282,7 @@ export async function handleSyncRoutes(ctx: RouteContext, actor: Actor): Promise
   if (path === "/api/mutations" && request.method === "POST") {
     const schemaHeader = request.headers.get("X-ACKDeck-Schema");
     const result = await mutate(env, actor, await jsonBody(request), schemaHeader ?? "1");
-    if (!["3", "4", "5", "6"].includes(schemaHeader ?? "") && result.record?.data && ["tasks", "notes"].includes(result.record.kind)) {
+    if (!["3", "4", "5", "6", "7"].includes(schemaHeader ?? "") && result.record?.data && ["tasks", "notes"].includes(result.record.kind)) {
       const { projectId: _p, workspaceId: _w, sourceInboxId: _s, checklist: _c, reminderLeadMinutes: _r, reminderDaily: _rd, reminderTime: _rt, attachments: _a, ...data } =
         result.record.data as Record<string, unknown>;
       return reply({ ...result, record: { ...result.record, data } });
@@ -293,6 +297,7 @@ export async function handleSyncRoutes(ctx: RouteContext, actor: Actor): Promise
       await env.DB.prepare("UPDATE desktop_state SET last_seen=0 WHERE id=1").run();
       return reply({ ok: true });
     }
+    if (body && typeof body==="object" && "desktopUsage" in body) await saveDesktopUsage(env,body.desktopUsage);
     const hasPrayer = body && typeof body === "object" && "prayerConfig" in body && (body as any).prayerConfig;
     const hasStudy = body && typeof body === "object" && "studyReminders" in body && Array.isArray((body as any).studyReminders);
     const hasNotif = body && typeof body === "object" && "notificationPreferences" in body && (body as any).notificationPreferences;

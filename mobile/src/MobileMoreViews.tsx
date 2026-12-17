@@ -1,3 +1,4 @@
+import { useState } from "react";
 import type { Dispatch, SetStateAction } from "react";
 import type { CloudRecord, Mutation } from "../../shared/phone";
 import type { Subscription } from "../../shared/subscriptions";
@@ -19,7 +20,6 @@ type MobileMoreViewsProps = {
   sending: boolean;
   recording: boolean;
   audio: Blob | null;
-  sendFeedback: string;
   selectedFile: File | null;
   inboxLoaded: boolean;
   inbox: MobileInboxItem[];
@@ -48,14 +48,12 @@ type MobileMoreViewsProps = {
   onOpenSubscription: (sub: Subscription) => void;
   onDeleteSubscription: (row: CloudRecord) => void;
   onUpdateStudyReminder: (programId: string, leadMinutes: number | null) => void;
-  onToggleStudyBlock: (blockId: string, desiredStatus?: "attended" | "skipped") => void;
   onReorderNote: (id: string, direction: number) => Promise<void>;
   onSelectFile: (file: File | null) => void;
-  onSendText: (kind: "text" | "link" | "ai_prompt", text: string) => Promise<boolean>;
+  onSendText: (kind: "text" | "link", text: string) => Promise<boolean>;
   onUploadFile: (file: File | Blob, filename: string) => Promise<boolean>;
   onToggleRecord: () => void;
   onCancelAudio: () => void;
-  onClearSendFeedback: () => void;
   onNotice: (msg: string) => void;
   onError: (msg: string) => void;
 };
@@ -69,7 +67,6 @@ export function MobileMoreViews({
   sending,
   recording,
   audio,
-  sendFeedback,
   selectedFile,
   inboxLoaded,
   inbox,
@@ -93,7 +90,6 @@ export function MobileMoreViews({
   onCommit,
   onRefresh,
   onSaveMutation,
-  onToggleStudyBlock,
   onOpenForm,
   onNewTaskOnDay,
   onOpenSubscription,
@@ -105,10 +101,10 @@ export function MobileMoreViews({
   onUploadFile,
   onToggleRecord,
   onCancelAudio,
-  onClearSendFeedback,
   onNotice,
   onError,
 }: MobileMoreViewsProps) {
+  const [mediaTarget,setMediaTarget] = useState<string>();
   return (
     <>
       {page === "routine" && (
@@ -165,6 +161,8 @@ export function MobileMoreViews({
             />
           ) : (
             <MobileMediaTracker
+              initialId={mediaTarget}
+              onOpened={()=>setMediaTarget(undefined)}
               state={state}
               records={state.records}
               onSave={onSaveMutation}
@@ -192,6 +190,18 @@ export function MobileMoreViews({
 
       {page === "send" && (
         <MobileSendView
+          onNavigate={(page,id)=>{
+            const kind = page==="media" ? "mediaItems" : page;
+            const row = id ? state.records.find(r=>r.kind===kind && r.id===id && !r.deleted && r.data) : undefined;
+            if (id && !row) { onError("Kayıt artık bulunamıyor."); return; }
+            if (row && (page==="notes" || page==="tasks")) { onOpenForm(page==="tasks"?"task":"note",row); return; }
+            if (row && page==="subscriptions") { onOpenSubscription(row.data as Subscription); return; }
+            if (page==="media" || page==="subscriptions" || page==="notes") {
+              onChangePage("notes");
+              setNotesTab(page);
+              setMediaTarget(id);
+            } else onChangePage(page);
+          }}
           sendTab={sendTab}
           setSendTab={setSendTab}
           state={state}
@@ -200,7 +210,6 @@ export function MobileMoreViews({
           sending={sending}
           recording={recording}
           audio={audio}
-          sendFeedback={sendFeedback}
           selectedFile={selectedFile}
           inboxLoaded={inboxLoaded}
           inbox={inbox}
@@ -209,7 +218,6 @@ export function MobileMoreViews({
           onSelectFile={file => {
             onSelectFile(file);
             if (file) {
-              onClearSendFeedback();
               onError("");
             }
           }}
@@ -217,8 +225,6 @@ export function MobileMoreViews({
           onUploadFile={onUploadFile}
           onToggleRecord={onToggleRecord}
           onCancelAudio={onCancelAudio}
-          onSaveMutation={onSaveMutation}
-          onToggleStudyBlock={onToggleStudyBlock}
           onNotice={onNotice}
           onError={onError}
         />

@@ -1,3 +1,4 @@
+import { DesktopScratch } from "./DesktopScratch";
 import { useEffect, useRef, useState } from "react";
 import { ActionMenu } from "./ActionMenu";
 import { ConfirmDialog } from "../../shared/ConfirmDialog";
@@ -341,6 +342,7 @@ export function DashboardTasksCard({
             ))}
           </div>
           <span className="dashboard-tasks-remaining-pill">{totalRemainingCount} KALDI</span>
+          <DesktopScratch />
           <div className="task-create-split" ref={createMenuRef}>
             <button
               className="button button-primary task-create-button task-create-main"

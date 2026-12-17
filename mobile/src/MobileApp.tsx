@@ -53,8 +53,8 @@ export default function MobileApp({
     title, setTitle, content, setContent, date, setDate, time, setTime,
     reminder, setReminder, recurrence, setRecurrence, subscriptionDraft, setSubscriptionDraft,
     reminderLead, setReminderLead, reminderDaily, setReminderDaily, reminderTime, setReminderTime, undo, setUndo, routineTab, setRoutineTab, notesTab, setNotesTab, sendTab, setSendTab,
-    studyReminders, updateStudyReminder, formRequestId, sending, inboxLoaded, sendFeedback,
-    setSendFeedback, selectedFile, setSelectedFile, code, setCode, name, setName,
+    studyReminders, updateStudyReminder, formRequestId, sending, inboxLoaded,
+    selectedFile, setSelectedFile, code, setCode, name, setName,
     online, push, setPush, showPostPairPush, dismissPostPairPush, inbox, setInbox,
     attendance, toggleMobileStudyBlock, markMobileStudyAttended, commit, refresh, pair, openForm, closeForm,
     saveMutation, submit, complete, snooze, upload, handleSendText, reorderNote,
@@ -340,7 +340,6 @@ export default function MobileApp({
           sending={sending.current}
           recording={recording}
           audio={audio}
-          sendFeedback={sendFeedback}
           selectedFile={selectedFile}
           inboxLoaded={inboxLoaded}
           inbox={inbox}
@@ -364,7 +363,6 @@ export default function MobileApp({
           onCommit={commit}
           onRefresh={() => refresh()}
           onSaveMutation={saveMutation}
-          onToggleStudyBlock={toggleMobileStudyBlock}
           onOpenForm={(kind, row) => openForm(kind, row)}
           onNewTaskOnDay={day => {
             openForm("task");
@@ -390,7 +388,6 @@ export default function MobileApp({
           onUploadFile={(file, filename) => upload(file, filename)}
           onToggleRecord={() => (recording ? recorder.current?.stop() : void startRecording())}
           onCancelAudio={() => setAudio(null)}
-          onClearSendFeedback={() => setSendFeedback("")}
           onNotice={setNotice}
           onError={setError}
         />

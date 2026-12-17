@@ -171,7 +171,10 @@ export function Settings({
           await provisionMobileAi();
           syncedCloud = true;
         }
-      } catch {}
+      } catch {
+        showToast("Gemini anahtarı bilgisayara kaydedildi ancak mobil ACK AI ile eşitlenemedi. Bulut bağlantısını kontrol et.", "error");
+        return;
+      }
       showToast(
         syncedCloud
           ? "API anahtarı kaydedildi ve mobil ACK AI ile eşitlendi."

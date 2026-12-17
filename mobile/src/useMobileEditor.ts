@@ -20,7 +20,6 @@ type UseMobileEditorParams = {
   setBusy: (busy: boolean) => void;
   setError: (error: string) => void;
   setNotice: (notice: string) => void;
-  setSendFeedback: (feedback: string) => void;
   commit: (value: MobileState) => Promise<void>;
   refresh: (value?: MobileState, silent?: boolean) => Promise<void>;
   setPage: (page: string) => void;
@@ -37,12 +36,11 @@ export function useMobileEditor({
   setBusy,
   setError,
   setNotice,
-  setSendFeedback,
   commit,
   refresh,
   setPage,
 }: UseMobileEditorParams) {
-  const [form, setForm] = useState<"task" | "note" | "text" | "link" | "ai_prompt" | null>(null);
+  const [form, setForm] = useState<"task" | "note" | "text" | "link" | null>(null);
   const [editing, setEditing] = useState<CloudRecord | null>(null);
   const [title, setTitle] = useState("");
   const [content, setContent] = useState("");
@@ -57,6 +55,8 @@ export function useMobileEditor({
   const [reminderTime, setReminderTime] = useState<string | null>(null);
   const [undo, setUndo] = useState<{ row: CloudRecord; expires: number } | null>(null);
   const [notificationTask, setNotificationTask] = useState(() => new URLSearchParams(location.hash.slice(1)).get("task"));
+  const scratchSync = useRef<number | undefined>(undefined);
+  useEffect(() => () => window.clearTimeout(scratchSync.current), []);
   const formRequestId = useRef(crypto.randomUUID());
 
   useEffect(() => {
@@ -110,6 +110,12 @@ export function useMobileEditor({
       await commit(next);
     } finally {
       lockedRef.current = false;
+    }
+    if (mutation.kind === "scratches") {
+      // Save locally first and group rapid edits before taking the sync lock.
+      window.clearTimeout(scratchSync.current);
+      scratchSync.current = window.setTimeout(() => void refresh(undefined, true), mutation.deleted ? 6200 : 1200);
+      return;
     }
     setNotice(navigator.onLine ? "Kaydedildi; eşitleniyor…" : "Çevrimdışı — bağlantı gelince eşitlenecek.");
     void refresh(next);
@@ -188,7 +194,6 @@ export function useMobileEditor({
         );
         sent = true;
         setNotice("Gönderildi.");
-        setSendFeedback("İçerik bilgisayarına gönderildi.");
       }
       setForm(null);
       setEditing(null);
@@ -198,7 +203,7 @@ export function useMobileEditor({
       sendingRef.current = false;
       if (isSend) {
         setBusy(false);
-        if (sent) void refresh();
+        if (sent) void refresh(undefined, true);
       }
     }
   }

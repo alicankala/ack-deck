@@ -520,6 +520,5 @@ export async function runReminders(env: Env, send = sendNotification, now = Date
       env.DB.prepare("DELETE FROM pairing_codes WHERE expires_at<?").bind(now-86400000),
       env.DB.prepare("UPDATE remote_commands SET state='expired' WHERE state IN ('pending','claimed') AND expires_at<?").bind(now),
     ]).catch(() => {});
-    await env.DB.prepare("DELETE FROM ai_queries WHERE expires_at<?").bind(now - 300000).run().catch(() => {});
   }
 }

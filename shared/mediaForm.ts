@@ -2,6 +2,9 @@ import { lookupMetadata } from "./mediaRefresh";
 import { useEffect, useRef, useState } from "react";
 import {
   averageSeasonRating,
+  localMediaDate,
+  resumeMedia,
+  reopenMedia,
   type MediaItem,
   type MediaStatus,
   type MediaType,
@@ -16,6 +19,7 @@ export type MediaEditorUpdater = MediaItem | ((prev: MediaItem | null) => MediaI
 
 export type UseMediaFormOptions = {
   editor: MediaItem;
+  savedItem?: MediaItem;
   initialSuppressLookup: boolean;
   onChangeEditor: (updater: MediaEditorUpdater) => void;
 };
@@ -27,21 +31,41 @@ export function clampSeasonRating(value: number): number | null {
 
 export function applyMediaStatusChange(
   editor: MediaItem,
-  nextStatus: MediaStatus,
+  nextStatus: MediaStatus | "dropped",
   seasonAvg: number | undefined,
+  saved: MediaItem | null = editor,
 ): MediaItem {
+  // Only a persisted completion can start another run. Switching back before
+  // saving undoes that draft transition instead of inventing a completion.
+  if (saved?.status === "completed" && nextStatus !== "completed" && editor.status === "completed") {
+    return reopenMedia(editor, nextStatus);
+  }
+  if (saved?.status === "completed" && nextStatus === "completed" &&
+      (editor.runs?.length ?? 0) > (saved.runs?.length ?? 0)) {
+    return { ...editor, status: "completed", droppedAt: undefined, runs: saved.runs,
+      completedDate: saved.completedDate, isHistorical: saved.isHistorical, historicalYear: saved.historicalYear,
+      currentSeason: saved.currentSeason, currentEpisode: saved.currentEpisode, currentPage: saved.currentPage,
+      progress: saved.progress, rating: saved.rating };
+  }
+  if (nextStatus === "in_progress") {
+    if (editor.droppedAt || editor.status === "planned") return resumeMedia(editor);
+    return { ...editor, status: nextStatus, completedDate: undefined };
+  }
+  if (nextStatus === "dropped") {
+    return { ...editor, status: "in_progress", droppedAt: editor.droppedAt || localMediaDate(), completedDate: undefined };
+  }
   const updated: MediaItem = { ...editor, status: nextStatus };
   delete updated.droppedAt;
   if (nextStatus === "completed") {
-    if (updated.rating === undefined && seasonAvg !== undefined) {
-      updated.rating = seasonAvg;
+    if (!editor.isHistorical && editor.status !== "completed" && saved && saved.status !== "completed") {
+      updated.completedDate = localMediaDate();
     }
-  } else if (nextStatus === "planned") {
-    delete updated.rating;
-    delete updated.completedDate;
-    delete updated.seasonRatings;
-  } else if (nextStatus === "in_progress") {
-    delete updated.rating;
+    if (updated.rating === undefined && seasonAvg !== undefined) updated.rating = seasonAvg;
+  } else {
+    if (!editor.runs?.length) {
+      delete updated.rating;
+      delete updated.seasonRatings;
+    }
     delete updated.completedDate;
   }
   return updated;
@@ -49,6 +73,7 @@ export function applyMediaStatusChange(
 
 export function useMediaForm({
   editor,
+  savedItem,
   initialSuppressLookup,
   onChangeEditor,
 }: UseMediaFormOptions) {
@@ -162,8 +187,8 @@ export function useMediaForm({
     }
   };
 
-  const handleStatusChange = (nextStatus: MediaStatus) => {
-    onChangeEditor(applyMediaStatusChange(editor, nextStatus, seasonAvg));
+  const handleStatusChange = (nextStatus: MediaStatus | "dropped") => {
+    onChangeEditor(applyMediaStatusChange(editor, nextStatus, seasonAvg, savedItem ?? null));
   };
 
   const handleRatingChange = (value: number | undefined) => {

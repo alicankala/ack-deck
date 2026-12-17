@@ -468,26 +468,29 @@ test("mobileAi: merges consecutive same-role turns, redacts API key, and rejects
   assert.equal("tools" in readOnlyBodies[0], false);
   assert.ok(JSON.stringify(readOnlyBodies[0].contents).includes("todayBriefing"));
 
-  // 4. Action intent sends tools first and falls back to plain request if tool call returns empty/400
+  const requests = [];
+  await runCloudMobileAiChat(env,"Koleksiyonumu analiz et",[],"fast",async (_url,init)=>{
+    requests.push(JSON.parse(init.body));
+    return Response.json({candidates:[{content:{parts:[{text:"Analiz"}]}}]});
+  },Date.now(),null,"36 film · 37 bitiriş");
+  assert.equal(requests.length,1);
+  assert.match(JSON.stringify(requests[0].contents),/36 film · 37 bitiriş/);
+  assert.equal("tools" in requests[0],false);
+
+  // 4. Even explicit write requests get no tools. Ignore unsolicited calls.
   const actionBodies = [];
   const actionRes = await runCloudMobileAiChat(env, "Yarın saat 10:00'a ödev görevi ekle", [], "fast", async (_url, init) => {
     const parsed = JSON.parse(init.body);
     actionBodies.push(parsed);
-    if (parsed.tools) {
-      return new Response(JSON.stringify({ candidates: [{ content: { parts: [] } }] }), {
-        status: 200,
-        headers: { "Content-Type": "application/json" },
-      });
-    }
     return new Response(
-      JSON.stringify({ candidates: [{ content: { parts: [{ text: "Ödev görevini eklemek için onay gerekir." }] } }] }),
+      JSON.stringify({ candidates: [{ content: { parts: [{ functionCall: { name: "create_task", args: { text: "Ödev" } } }, { text: "Görev ekleyemem." }] } }] }),
       { status: 200, headers: { "Content-Type": "application/json" } },
     );
   });
-  assert.equal(actionBodies.length, 2);
-  assert.equal(Array.isArray(actionBodies[0].tools), true);
-  assert.equal("tools" in actionBodies[1], false);
-  assert.equal(actionRes.reply, "Ödev görevini eklemek için onay gerekir.");
+  assert.equal(actionBodies.length, 1);
+  assert.equal("tools" in actionBodies[0], false);
+  assert.equal("action" in actionRes, false);
+  assert.equal(actionRes.reply, "Görev ekleyemem.");
 });
 
 test("syncRoutes: /api/note-order, /api/heartbeat, and /api/status sync noteOrder by updatedAt without clobbering newer order", async () => {

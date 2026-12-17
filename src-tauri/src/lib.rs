@@ -6,6 +6,7 @@ mod files;
 mod footer_info;
 mod gemini;
 mod gemini_models;
+#[cfg(test)]
 mod gemini_tools;
 mod ip_info;
 mod launch_targets;

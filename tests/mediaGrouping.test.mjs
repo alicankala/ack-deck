@@ -71,6 +71,7 @@ test("buildMediaSections orders sections Devam Ediyor -> Listemde -> Bitirildi a
   assert.equal(sections[0].entries[0].kind, "series");
   assert.equal(sections[0].entries[0].items.length, 3);
   assert.equal(sections[0].totalItems, 3);
+  assert.equal(sections[0].countLabel, "1 kart");
   assert.equal(sections[1].label, "Listemde");
   assert.equal(sections[2].label, "Bitirildi");
 });
@@ -210,4 +211,13 @@ test("Yeni film ve dizi puansız başlar", () => {
     assert.equal(item.rating, undefined);
     assert.equal(applyMediaStatusChange(item, "completed").rating, undefined);
   }
+});
+
+test("Geçmiş kayıtlar sayfalamadan önce yıl ve Türkçe başlıkla sıralanır", () => {
+  const entries = [["Z", 2020], ["Ü"], ["Ç", 2020], ["C", 2020], ["A"], ["B", 2022]]
+    .map(([title, historicalYear]) => ({ title, historicalYear, id: title, isHistorical: true, status: "completed", type: "book" }));
+  entries.push({ title: "Yeni", status: "completed", type: "book" });
+  const titles = visibleCount => plain(buildMediaSections(entries, { visibleCount })[0].entries.map(e => e.item.title));
+  assert.deepEqual(titles(2), ["Yeni", "B"]);
+  assert.deepEqual(titles(), ["Yeni", "B", "C", "Ç", "Z", "A", "Ü"]);
 });

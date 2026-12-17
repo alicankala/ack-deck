@@ -111,3 +111,83 @@ test("incrementMediaProgress, toggleMediaDropped, and recordMediaRewatch preserv
   assert.equal(mediaRewatchCount(rewatch), 1);
   assert.equal(validMediaItem(rewatch), true);
 });
+
+test("Geçmiş kaydı yıl olmadan da eşitlenir, çıkış yılı ayrı kalır", () => {
+  const { validMutation } = setupModules().load("../shared/phone");
+  const data = { ...newMediaItem(), title: "Film", year: "1998", isHistorical: true, status: "completed" };
+  const mutation = { kind: "mediaItems", id: data.id, mutationId: "history-1", baseVersion: 0, deleted: false, data };
+  assert.ok(validMutation(mutation));
+  assert.ok(validMutation({ ...mutation, data: { ...data, historicalYear: 2019 } }));
+  for (const historicalYear of [2020.5, 99, "2020", new Date().getFullYear() + 1]) {
+    assert.equal(validMediaItem({ ...data, historicalYear }), false);
+  }
+  assert.equal(validMediaItem({ ...data, isHistorical: false, historicalYear: 2019 }), false);
+});
+
+test("Yeniden başlayınca önceki puan ve dönem korunur, düzeltme yeni tur oluşturmaz", () => {
+  const env = setupModules();
+  const { recordMediaRewatch, finishMediaDraft, prepareMediaSave, mediaRewatchCount, toggleMediaDropped,
+    incrementMediaProgress } = env.load("../shared/media");
+  const { validMutation, validCloudRecord } = env.load("../shared/phone");
+  const { buildMediaRecommendationPrompt } = env.load("../shared/mediaAiAssistant");
+  const { matchesPeriod } = env.load("../shared/mediaGrouping");
+  for (const type of ["movie", "book", "series", "game"]) {
+    const first = { ...newMediaItem(type), title: "Örnek", status: "completed", isHistorical: true,
+      historicalYear: 2018, rating: 6, review: "Not", progress: "Bitti",
+      ...(type === "series" ? { seasonRatings: [{ season: 1, rating: 9 }], currentSeason: 3, currentEpisode: 12 } : {}),
+      ...(type === "book" ? { currentPage: 150, totalPages: 150 } : {}) };
+    const active = recordMediaRewatch(first, new Date(2026, 4, 1));
+    assert.equal(active.runs[0].historicalYear, 2018);
+    assert.equal(first.runs, undefined);
+    assert.equal(active.runs[1].start, "2026-05-01");
+    assert.equal(mediaRewatchCount(active), 1);
+    assert.equal(matchesPeriod(active, "current"), true);
+    assert.equal(active.completedDate, undefined);
+    assert.equal(prepareMediaSave(active).rating, 6);
+    assert.match(buildMediaRecommendationPrompt([active], type, []).promptText, /Puan: 6\/10/);
+    if (type === "book") assert.equal(active.currentPage, 0);
+    if (type === "series") {
+      assert.equal(active.currentSeason, 1);
+      assert.equal(active.currentEpisode, 0);
+      assert.equal(active.seasonRatings[0].rating, 9);
+    }
+    const draft = finishMediaDraft(active);
+    assert.equal(draft.rating, 6);
+    assert.equal(draft.completedDate, localMediaDate());
+    const second = prepareMediaSave({ ...draft, rating: 8, completedDate: "2026-05-13" });
+    assert.equal(second.runs[1].end, "2026-05-13");
+    assert.equal(second.runs[0].rating, 6);
+    assert.equal(second.runs[1].rating, 8);
+    assert.equal(second.review, "Not");
+    assert.match(buildMediaRecommendationPrompt([second], type, []).promptText, /Puan: 8\/10/);
+    const updated = prepareMediaSave({ ...second, rating: 8.5 });
+    assert.equal(updated.runs.length, 2);
+    assert.equal(updated.runs[1].rating, 8.5);
+    const third = prepareMediaSave(finishMediaDraft(recordMediaRewatch(updated)));
+    assert.equal(third.runs.length, 3);
+    assert.equal(third.runs[2].rating, 8.5);
+    const data = JSON.parse(JSON.stringify(third));
+    assert.ok(validMutation({ kind: "mediaItems", mutationId: "repeat-test", id: data.id, baseVersion: 1, data, deleted: false }));
+    assert.ok(validCloudRecord({ kind: "mediaItems", id: data.id, version: 2, data, deleted: false, updatedAt: 123 }));
+    assert.equal(validMediaItem({ ...data, runs: [{ rating: 11 }] }), false);
+    assert.equal(validMediaItem({ ...data, runs: [{ historicalYear: 2020 }] }), false);
+    const resumed = toggleMediaDropped({ ...first, status: "in_progress", droppedAt: "2025-01-01" });
+    assert.equal(resumed.isHistorical, undefined);
+    assert.equal(resumed.runs, undefined);
+    const corrected = prepareMediaSave({ ...second, rating: 9 });
+    assert.equal(corrected.runs[1].rating, 9);
+    assert.equal(corrected.runs.length, 2);
+  }
+  const old = { ...newMediaItem("book"), title: "Kitap", status: "completed", isHistorical: true };
+  assert.equal(incrementMediaProgress(old).isHistorical, undefined);
+  const repeat = recordMediaRewatch(old);
+  assert.equal(repeat.runs[0].end, undefined);
+  assert.equal(repeat.runs[0].rating, undefined);
+  assert.equal(repeat.runs[0].isHistorical, true);
+  assert.equal(mediaRewatchCount(repeat), 1);
+  const full = { ...old, runs: Array.from({ length: 50 }, () => ({ rating: 7 })) };
+  const extended = recordMediaRewatch(full);
+  assert.equal(extended.runs.length, 51);
+  assert.ok(validMediaItem(extended));
+  assert.equal(extended.runs[0].rating, 7);
+});

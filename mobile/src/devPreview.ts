@@ -23,7 +23,7 @@ export function buildDevPreviewState(): MobileState {
     token: "dev-preview-local-only",
     name: "iPhone 11 (Önizleme)",
     cursor: 1,
-    syncSchema: 6,
+    syncSchema: 7,
     queue: [],
     conflicts: [],
     records: [

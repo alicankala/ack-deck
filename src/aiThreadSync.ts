@@ -1,3 +1,4 @@
+import { sanitizeSharedAiMessages } from "../shared/aiThreads";
 import {
   AI_THREAD_TOMBSTONE_MS,
   mergeAiThreads,
@@ -51,6 +52,7 @@ export function clearLocalAiThreadDelete(id: string): void {
 
 export function desktopToSharedThread(conv: Conversation): SharedAiThread | null {
   const messages: SharedAiMessage[] = conv.messages.map((m) => ({
+    ...sanitizeSharedAiMessages([m])[0],
     role: m.role,
     text: m.text,
     ...(m.attachments?.[0]?.name ? { attachmentName: m.attachments[0].name } : {}),
@@ -78,6 +80,7 @@ export function sharedToDesktopThread(
     return {
       role: msg.role,
       text: msg.text,
+      sources:msg.sources, references:msg.references,
     };
   });
   return {

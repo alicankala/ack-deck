@@ -20,6 +20,34 @@ export function sameFilm(a: MediaItem, b: MediaItem) {
     Boolean(year && year === firstYear(b.year) && titleKey(a.title) === titleKey(b.title));
 }
 
+export function sameWork(a: MediaItem, b: MediaItem): boolean {
+  if (a.type !== b.type) return false;
+  if (a.imdbId && b.imdbId) return a.imdbId === b.imdbId;
+  const title = titleKey(a.title);
+  if (!title || title !== titleKey(b.title)) return false;
+  const year = firstYear(a.year);
+  if (year && firstYear(b.year) && year !== firstYear(b.year)) return false;
+  const creator = titleKey(a.creator || a.director || "");
+  const other = titleKey(b.creator || b.director || "");
+  if (creator && other && creator !== other) return false;
+  return Boolean((year && year === firstYear(b.year)) || (creator && creator === other));
+}
+
+// A matching title alone is a hint, not proof (remakes, editions and namesakes).
+export function possibleDuplicate(items: MediaItem[], draft: MediaItem) {
+  const title = titleKey(draft.title);
+  if (!title) return undefined;
+  const saved = items.find(item => item.id === draft.id);
+  if (saved && saved.title === draft.title && saved.type === draft.type && saved.year === draft.year &&
+      saved.creator === draft.creator && saved.imdbId === draft.imdbId && saved.director === draft.director) return undefined;
+  const exact = items.find(item => item.id !== draft.id && sameWork(item, draft));
+  return exact ?? items.find(item => item.id !== draft.id && item.type === draft.type && (
+    (titleKey(item.title) === title &&
+      (!item.year || !draft.year || firstYear(item.year) === firstYear(draft.year)) &&
+      (!item.imdbId || !draft.imdbId || item.imdbId === draft.imdbId))
+  ));
+}
+
 // Keep both source records intact. Only suppress empty watchlist copies beside a completed film.
 export function collectionItems(items: MediaItem[]) {
   const finished = new Set<string>();
@@ -29,6 +57,6 @@ export function collectionItems(items: MediaItem[]) {
     if (i.type === "movie" && i.status === "completed") keys(i).forEach(key => finished.add(key));
   }
   return items.filter(i => i.type !== "movie" || i.status === "completed" || !i.imdbId ||
-    i.review?.trim() || i.progress?.trim() || i.rating !== undefined || i.completedDate || i.droppedAt ||
+    i.review?.trim() || i.progress?.trim() || i.rating !== undefined || i.isHistorical || i.completedDate || i.droppedAt ||
     i.runs?.length || i.seasonRatings?.length || !keys(i).some(key => finished.has(key)));
 }

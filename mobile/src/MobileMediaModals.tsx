@@ -1,3 +1,4 @@
+import { MediaHistory, MediaRunHistory, ExistingMediaHint } from "../../shared/MediaHistory";
 import { MediaMetadata, SeasonScores } from "../../shared/MediaEditorPanels";
 import { type FormEvent } from "react";
 import {
@@ -12,6 +13,9 @@ import { useMediaForm } from "../../shared/mediaForm";
 
 type MobileMediaFormModalProps = {
   editor: MediaItem;
+  savedItem?: MediaItem;
+  duplicate?: MediaItem;
+  onOpenExisting: (item: MediaItem) => void;
   isEditingExisting: boolean;
   initialSuppressLookup: boolean;
   onChangeEditor: (updater: MediaItem | ((prev: MediaItem | null) => MediaItem | null)) => void;
@@ -23,6 +27,9 @@ type MobileMediaFormModalProps = {
 /** Mobile Add / Edit media item modal aligned with the clean Yeni Görev sheet (no autoFocus). */
 export function MobileMediaFormModal({
   editor,
+  savedItem,
+  duplicate,
+  onOpenExisting,
   isEditingExisting,
   initialSuppressLookup,
   onChangeEditor,
@@ -30,7 +37,7 @@ export function MobileMediaFormModal({
   onSave,
   onDelete,
 }: MobileMediaFormModalProps) {
-  const form = useMediaForm({ editor, initialSuppressLookup, onChangeEditor });
+  const form = useMediaForm({ editor, savedItem, initialSuppressLookup, onChangeEditor });
   const {
     suggestions,
     searchingMeta,
@@ -46,25 +53,13 @@ export function MobileMediaFormModal({
   const todayKey = localMediaDate();
   const isDropped = Boolean(editor.droppedAt);
 
+  const historyField = <MediaHistory mobile editor={editor} onChange={onChangeEditor} seasonAvg={seasonAvg} />;
   const statusField = (
     <label className="ack-task-field">
       <span className="ack-task-label">Durum</span>
       <select
         value={isDropped ? "dropped" : editor.status}
-        onChange={(e) => {
-          const val = e.target.value;
-          if (val === "dropped") {
-            onChangeEditor({
-              ...editor,
-              status: "in_progress",
-              droppedAt: editor.droppedAt || localMediaDate(),
-              rating: undefined,
-              completedDate: undefined,
-            });
-          } else {
-            handleStatusChange(val as MediaStatus);
-          }
-        }}
+        onChange={e => handleStatusChange(e.target.value as MediaStatus | "dropped")}
       >
         <option value="planned">Listemde</option>
         <option value="in_progress">Devam Ediyor</option>
@@ -197,6 +192,7 @@ export function MobileMediaFormModal({
             )}
           </div>
 
+          {duplicate && <ExistingMediaHint draft={editor} item={duplicate} onOpen={onOpenExisting} />}
           <MediaMetadata key={editor.type} editor={editor} onChangeEditor={onChangeEditor} form={form} />
           {editor.status === "completed" ? (
             <div className="ack-task-row-2">
@@ -219,6 +215,7 @@ export function MobileMediaFormModal({
           ) : (
             <>
               {statusField}
+              {historyField}
               {editor.status === "in_progress" &&
                 (editor.type === "series" ? (
                   <div className="ack-task-field">
@@ -336,6 +333,10 @@ export function MobileMediaFormModal({
             </>
           )}
 
+          {editor.status === "completed" && historyField}
+
+          <MediaRunHistory editor={editor} />
+
           {editor.type === "series" && editor.status !== "planned" && (
             <SeasonScores editor={editor} form={form} />
           )}
@@ -352,36 +353,38 @@ export function MobileMediaFormModal({
                   maxLength={60}
                 />
               </label>
-              <div className="ack-task-field">
-                <div className="ack-task-label-row">
-                  <span className="ack-task-label">Bitirme Tarihi (opsiyonel)</span>
-                  <span className="ack-task-quick-chips">
-                    {editor.completedDate ? (
-                      <button
-                        type="button"
-                        className="ack-task-chip"
-                        onClick={() => onChangeEditor({ ...editor, completedDate: "" })}
-                      >
-                        Temizle
-                      </button>
-                    ) : (
-                      <button
-                        type="button"
-                        className={`ack-task-chip${editor.completedDate === todayKey ? " is-active" : ""}`}
-                        onClick={() => onChangeEditor({ ...editor, completedDate: todayKey })}
-                      >
-                        Bugün
-                      </button>
-                    )}
-                  </span>
+              {!editor.isHistorical && (
+                <div className="ack-task-field">
+                  <div className="ack-task-label-row">
+                    <span className="ack-task-label">Bitirme Tarihi (opsiyonel)</span>
+                    <span className="ack-task-quick-chips">
+                      {editor.completedDate ? (
+                        <button
+                          type="button"
+                          className="ack-task-chip"
+                          onClick={() => onChangeEditor({ ...editor, completedDate: "" })}
+                        >
+                          Temizle
+                        </button>
+                      ) : (
+                        <button
+                          type="button"
+                          className={`ack-task-chip${editor.completedDate === todayKey ? " is-active" : ""}`}
+                          onClick={() => onChangeEditor({ ...editor, completedDate: todayKey })}
+                        >
+                          Bugün
+                        </button>
+                      )}
+                    </span>
+                  </div>
+                  <input
+                    type="date"
+                    aria-label="Bitirme Tarihi"
+                    value={editor.completedDate ?? ""}
+                    onChange={(e) => onChangeEditor({ ...editor, completedDate: e.target.value })}
+                  />
                 </div>
-                <input
-                  type="date"
-                  aria-label="Bitirme Tarihi"
-                  value={editor.completedDate ?? ""}
-                  onChange={(e) => onChangeEditor({ ...editor, completedDate: e.target.value })}
-                />
-              </div>
+              )}
             </>
           )}
 

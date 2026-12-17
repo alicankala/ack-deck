@@ -1,3 +1,5 @@
+import { ScratchPanel } from "../../shared/ScratchPanel";
+import { validScratch } from "../../shared/phone";
 import { useState } from "react";
 import { hapticSuccess, hapticLight } from "./haptics";
 import { ActionMenu } from "../../src/components/ActionMenu";
@@ -235,6 +237,14 @@ export function MobileTasksCard({
           </div>
         </div>
         <div className="mobile-tasks-actions">
+          {onSaveMutation && <ScratchPanel mobile
+            entries={records.flatMap(r => r.kind === "scratches" && !r.deleted && validScratch(r.data) ? [r.data] : [])}
+            onOpen={() => setShowAddMenu(false)}
+            save={(id, data) => onSaveMutation({
+              kind: "scratches", mutationId: crypto.randomUUID(), id, data, deleted: !data,
+              baseVersion: records.find(r => r.kind === "scratches" && r.id === id)?.version ?? 0,
+            })}
+          />}
           <button
             className="primary-action-round"
             type="button"

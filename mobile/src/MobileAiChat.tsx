@@ -1,11 +1,9 @@
+import { chatDestination, chatSources, type ChatLink } from "../../shared/aiChatPlan";
+import { getAiQuotaUsage } from "../../shared/aiQuotaStore";
 import { useEffect, useRef, useState, useSyncExternalStore } from "react";
-import { AiActionCard } from "../../shared/AiActionCard";
 import { ConfirmDialog } from "../../shared/ConfirmDialog";
-import type { Mutation } from "../../shared/phone";
 import type { MobileState } from "./store";
 import {
-  appendMobileAiModelMessage,
-  clearPendingMobileAiAction,
   deleteMobileAiThread,
   getMobileAiSnapshot,
   refreshMobileAiStatus,
@@ -22,17 +20,15 @@ import {
   type MobileAiModel,
   type MobileAiThread,
 } from "./mobileAiClient";
-import { executeMobileAiAction } from "./mobileAiExecutor";
 import { MobileAiHistoryDrawer } from "./MobileAiHistoryDrawer";
 import { MobileMarkdown } from "./MobileMarkdown";
 
 export type { MobileAiThread };
 
+export type ChatNavigate = (page:NonNullable<ReturnType<typeof chatDestination>>,id?:string)=>void;
 type Props = {
+  onNavigate: ChatNavigate;
   state: MobileState;
-  online: boolean;
-  onSaveMutation?: (mutation: Mutation) => Promise<void>;
-  onToggleStudyBlock?: (blockId: string, desiredStatus?: "attended" | "skipped") => void;
   onNotice: (msg: string) => void;
   onError: (msg: string) => void;
   previewMessages?: ChatMsg[];
@@ -45,7 +41,7 @@ const QUICK_STARTERS = [
   "Yaklaşan abonelik ödemelerim neler?",
 ];
 
-const MAX_ATTACHMENT_BYTES = 6 * 1024 * 1024;
+const MAX_ATTACHMENT_BYTES = 8 * 1024 * 1024;
 const ALLOWED_MIMES = new Set<MobileAiAttachment["mime"]>([
   "image/png",
   "image/jpeg",
@@ -102,9 +98,10 @@ async function prepareMobileAttachment(file: File): Promise<MobileAiAttachment> 
   }
 
   if (blob.size > MAX_ATTACHMENT_BYTES) {
-    throw new Error("Ek dosya en fazla 6 MB olabilir.");
+    throw new Error("Ek dosya en fazla 8 MB olabilir.");
   }
 
+  if (finalMime==="text/plain" && blob.size>128*1024) throw new Error("Metin dosyası en fazla 128 KB olabilir.");
   const dataBase64 = await readFileAsBase64(blob);
   const previewUrl = finalMime.startsWith("image/") ? URL.createObjectURL(blob) : undefined;
   return {
@@ -116,7 +113,13 @@ async function prepareMobileAttachment(file: File): Promise<MobileAiAttachment> 
   };
 }
 
-export function MobileAiChat({ state, online, onSaveMutation, onToggleStudyBlock, onNotice, onError, previewMessages }: Props) {
+export function MobileAiChat({ onNavigate, state, onNotice, onError, previewMessages }: Props) {
+  const [quota,setQuota] = useState(getAiQuotaUsage);
+  useEffect(()=>{
+    const refresh = ()=>setQuota(getAiQuotaUsage());
+    window.addEventListener("ack-ai-quota-changed",refresh);
+    return ()=>window.removeEventListener("ack-ai-quota-changed",refresh);
+  },[]);
   const isPreview = Boolean(previewMessages && previewMessages.length > 0);
   const session = useSyncExternalStore(subscribeMobileAi, getMobileAiSnapshot);
 
@@ -138,7 +141,6 @@ export function MobileAiChat({ state, online, onSaveMutation, onToggleStudyBlock
   const [showHistory, setShowHistory] = useState(false);
   const [deleteThreadId, setDeleteThreadId] = useState<string | null>(null);
   const [copiedIdx, setCopiedIdx] = useState<number | null>(null);
-  const [actionBusy, setActionBusy] = useState(false);
   const [attachment, setAttachment] = useState<MobileAiAttachment | null>(null);
   const [attaching, setAttaching] = useState(false);
   const bottomRef = useRef<HTMLDivElement | null>(null);
@@ -161,12 +163,6 @@ export function MobileAiChat({ state, online, onSaveMutation, onToggleStudyBlock
     session.failedRequest.threadId === activeThreadId
       ? session.failedRequest
       : null;
-  const pendingActionForActive =
-    !isPreview &&
-    session.pendingAction &&
-    session.pendingAction.threadId === activeThreadId
-      ? session.pendingAction
-      : null;
 
   useEffect(() => {
     if (isPreview) return;
@@ -187,12 +183,12 @@ export function MobileAiChat({ state, online, onSaveMutation, onToggleStudyBlock
   }, [isPreview, state.token]);
 
   useEffect(() => {
-    if (messages.length > 0 || isSendingInActiveThread || pendingActionForActive) {
+    if (messages.length > 0 || isSendingInActiveThread) {
       if (bottomRef.current?.parentElement) {
         bottomRef.current.parentElement.scrollTop = bottomRef.current.parentElement.scrollHeight;
       }
     }
-  }, [messages.length, isSendingInActiveThread, pendingActionForActive]);
+  }, [messages.length, isSendingInActiveThread]);
 
   useEffect(() => {
     const el = textareaRef.current;
@@ -259,38 +255,14 @@ export function MobileAiChat({ state, online, onSaveMutation, onToggleStudyBlock
   async function handleSend(textToSend: string, isRetry = false) {
     if (isPreview) return;
     const currentAtt = isRetry ? null : attachment;
+    const destination = !currentAtt && chatDestination(textToSend);
+    if (destination) { setMobileAiDraft(""); onNavigate(destination); return; }
     if (currentAtt) clearAttachment();
     await sendMobileAiChatMessage(state, textToSend, {
       onError,
       isRetry,
       attachment: currentAtt,
     });
-  }
-
-  async function handleConfirmPendingAction() {
-    if (!pendingActionForActive || actionBusy || !onSaveMutation) return;
-    setActionBusy(true);
-    onError("");
-    try {
-      const result = await executeMobileAiAction(pendingActionForActive.action, {
-        records: state.records,
-        saveMutation: onSaveMutation,
-        toggleStudyBlock: onToggleStudyBlock,
-      });
-      appendMobileAiModelMessage(pendingActionForActive.threadId, result, state);
-      onNotice(result);
-    } catch (err) {
-      const msg = err instanceof Error ? err.message : "İşlem tamamlanamadı.";
-      onError(msg);
-      clearPendingMobileAiAction();
-    } finally {
-      setActionBusy(false);
-    }
-  }
-
-  function handleCancelPendingAction() {
-    if (!pendingActionForActive || actionBusy) return;
-    appendMobileAiModelMessage(pendingActionForActive.threadId, "İşlem iptal edildi. Değişiklik yapılmadı.", state);
   }
 
   function handleCopy(text: string, idx: number) {
@@ -326,6 +298,7 @@ export function MobileAiChat({ state, online, onSaveMutation, onToggleStudyBlock
 
         <select
           aria-label="ACK AI Modeli"
+          title="Tahmini kalan günlük istek sayısı"
           value={model}
           disabled={sending}
           onChange={(e) => {
@@ -335,8 +308,8 @@ export function MobileAiChat({ state, online, onSaveMutation, onToggleStudyBlock
           }}
           className="mobile-ai-model-select"
         >
-          <option value="fast">⚡ Hızlı</option>
-          <option value="powerful">🧠 Güçlü</option>
+          <option value="fast">⚡ Hızlı · {quota.fastRemaining}</option>
+          <option value="powerful">🧠 Güçlü · {quota.powerfulRemaining}</option>
         </select>
 
         <div className="mobile-ai-controls">
@@ -353,7 +326,10 @@ export function MobileAiChat({ state, online, onSaveMutation, onToggleStudyBlock
         </div>
       </div>
 
-      {cloudKeyConfigured === false && !online && (
+      {(model==="fast" ? quota.fastRemaining : quota.powerfulRemaining)===0 && (
+        <p className="mobile-ai-setup-hint" role="alert">Seçili modelin tahmini günlük kotası tükendi. Diğer modeli deneyebilirsin.</p>
+      )}
+      {cloudKeyConfigured === false && (
         <p className="mobile-ai-setup-hint" role="status">
           ACK AI için bilgisayarında <strong>Ayarlar › Bağlantılar › ACK AI</strong> bölümünden Gemini anahtarını ekle.
         </p>
@@ -376,7 +352,7 @@ export function MobileAiChat({ state, online, onSaveMutation, onToggleStudyBlock
           <div className="mobile-ai-empty">
             <span className="mobile-ai-hero-spark" aria-hidden="true">✦</span>
             <strong>Nereden başlayalım?</strong>
-            <p>Görev, not, ders programı, koleksiyon veya aboneliklerini sorabilir, onaylı işlem yaptırabilirsin.</p>
+            <p>Görevlerin, notların, ders programın, koleksiyonun ve aboneliklerin hakkında soru sorabilirsin.</p>
             <div className="mobile-ai-starters">
               {QUICK_STARTERS.map((q) => (
                 <button
@@ -401,6 +377,10 @@ export function MobileAiChat({ state, online, onSaveMutation, onToggleStudyBlock
                 {m.role === "model" ? (
                   <>
                     <MobileMarkdown text={m.text} />
+                    {!!m.sources?.length && <small className="chat-source-label">Kaynaklar · {m.sources.map(k=>chatSources[k]).filter(Boolean).join(", ")}</small>}
+                    {!!m.references?.length && <div className="chat-record-links">{m.references.map((ref:ChatLink)=>(
+                      <button type="button" key={ref.source+ref.id} onClick={()=>onNavigate(ref.source,ref.id)}>{ref.label}</button>
+                    ))}</div>}
                     <div className="mobile-ai-bubble-actions">
                       <button
                         type="button"
@@ -430,15 +410,6 @@ export function MobileAiChat({ state, online, onSaveMutation, onToggleStudyBlock
               {model === "powerful" ? "ACK AI derin düşünüyor…" : "ACK AI düşünüyor…"}
             </div>
           </div>
-        )}
-        {pendingActionForActive && !isSendingInActiveThread && (
-          <AiActionCard
-            actionType={pendingActionForActive.action.type}
-            question={pendingActionForActive.question}
-            busy={actionBusy}
-            onConfirm={() => void handleConfirmPendingAction()}
-            onCancel={handleCancelPendingAction}
-          />
         )}
         {failedForActive && !isSendingInActiveThread && (
           <div className="mobile-ai-retry-bar" role="alert">
@@ -495,7 +466,7 @@ export function MobileAiChat({ state, online, onSaveMutation, onToggleStudyBlock
         <button
           type="button"
           className="mobile-ai-attach-btn"
-          disabled={sending || actionBusy || attaching || Boolean(pendingActionForActive)}
+          disabled={sending || attaching}
           onClick={() => fileInputRef.current?.click()}
           aria-label="Görsel veya dosya ekle"
           title="Görsel, PDF veya TXT ekle"
@@ -506,9 +477,9 @@ export function MobileAiChat({ state, online, onSaveMutation, onToggleStudyBlock
           ref={textareaRef}
           rows={1}
           value={draft}
-          disabled={sending || actionBusy || Boolean(pendingActionForActive)}
-          maxLength={4000}
-          placeholder={pendingActionForActive ? "Önce işlemi onayla veya iptal et" : "ACK AI'a sor..."}
+          disabled={sending}
+          maxLength={8000}
+          placeholder={"ACK AI'a sor..."}
           onChange={(e) => {
             if (isPreview) setPreviewDraft(e.target.value);
             else setMobileAiDraft(e.target.value);
@@ -532,7 +503,7 @@ export function MobileAiChat({ state, online, onSaveMutation, onToggleStudyBlock
         <button
           type="submit"
           className="mobile-ai-send-circle"
-          disabled={sending || actionBusy || attaching || Boolean(pendingActionForActive) || (!draft.trim() && !attachment)}
+          disabled={sending || attaching || (!draft.trim() && !attachment)}
           aria-label="Gönder"
         >
           ↑

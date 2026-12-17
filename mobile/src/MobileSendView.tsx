@@ -1,11 +1,10 @@
 import { useState, type Dispatch, type SetStateAction } from "react";
-import { MobileAiChat } from "./MobileAiChat";
+import { MobileAiChat, type ChatNavigate } from "./MobileAiChat";
 import { MobileDeckView } from "./MobileDeckView";
 import { getMobileDevPreviewAiMessages, isDevPreviewEnabled } from "./devPreview";
 import { SendCard } from "./SendCard";
 import { api, type MobileState } from "./store";
 import { ConfirmDialog } from "../../shared/ConfirmDialog";
-import type { Mutation } from "../../shared/phone";
 
 export type MobileInboxItem = {
   id: string;
@@ -21,6 +20,7 @@ export type MobileInboxItem = {
 export type SendTabId = "send" | "deck" | "ai";
 
 interface MobileSendViewProps {
+  onNavigate:ChatNavigate;
   sendTab: SendTabId;
   setSendTab: (tab: SendTabId) => void;
   state: MobileState;
@@ -29,25 +29,23 @@ interface MobileSendViewProps {
   sending: boolean;
   recording: boolean;
   audio: Blob | null;
-  sendFeedback: string;
   selectedFile: File | null;
   inboxLoaded: boolean;
   inbox: MobileInboxItem[];
   setInbox: Dispatch<SetStateAction<MobileInboxItem[]>>;
   onOpenSettings?: () => void;
   onSelectFile: (file: File | null) => void;
-  onOpenForm?: (kind: "text" | "link" | "ai_prompt") => void;
-  onSendText?: (kind: "text" | "link" | "ai_prompt", text: string) => Promise<boolean>;
+  onOpenForm?: (kind: "text" | "link") => void;
+  onSendText?: (kind: "text" | "link", text: string) => Promise<boolean>;
   onUploadFile: (file: File | Blob, filename: string) => Promise<boolean>;
   onToggleRecord: () => void;
   onCancelAudio: () => void;
-  onSaveMutation?: (mutation: Mutation) => Promise<void>;
-  onToggleStudyBlock?: (blockId: string, desiredStatus?: "attended" | "skipped") => void;
   onNotice: (msg: string) => void;
   onError: (msg: string) => void;
 }
 
 export function MobileSendView({
+  onNavigate,
   sendTab,
   setSendTab,
   state,
@@ -56,7 +54,6 @@ export function MobileSendView({
   sending,
   recording,
   audio,
-  sendFeedback,
   selectedFile,
   inboxLoaded,
   inbox,
@@ -67,8 +64,6 @@ export function MobileSendView({
   onUploadFile,
   onToggleRecord,
   onCancelAudio,
-  onSaveMutation,
-  onToggleStudyBlock,
   onNotice,
   onError,
 }: MobileSendViewProps) {
@@ -76,7 +71,7 @@ export function MobileSendView({
   const [editingInboxText, setEditingInboxText] = useState("");
   const [deleteInboxTarget, setDeleteInboxTarget] = useState<MobileInboxItem | null>(null);
 
-  async function internalSendText(kind: "text" | "link" | "ai_prompt", text: string): Promise<boolean> {
+  async function internalSendText(kind: "text" | "link", text: string): Promise<boolean> {
     if (onSendText) {
       return onSendText(kind, text);
     }
@@ -92,7 +87,7 @@ export function MobileSendView({
       const title =
         kind === "link"
           ? trimmed.slice(0, 100)
-          : firstLine || (kind === "ai_prompt" ? "ACK AI İstemi" : "Metin Notu");
+          : firstLine || "Metin Notu";
       await api(state, "inbox", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
@@ -173,10 +168,8 @@ export function MobileSendView({
         />
       ) : sendTab === "ai" ? (
         <MobileAiChat
+          onNavigate={onNavigate}
           state={state}
-          online={online}
-          onSaveMutation={onSaveMutation}
-          onToggleStudyBlock={onToggleStudyBlock}
           onNotice={onNotice}
           onError={onError}
           previewMessages={isDevPreviewEnabled() ? getMobileDevPreviewAiMessages() : undefined}
@@ -187,7 +180,6 @@ export function MobileSendView({
             busy={busy || sending}
             recording={recording}
             audio={audio}
-            feedback={sendFeedback}
             file={selectedFile}
             onSelectFile={onSelectFile}
             onSendText={internalSendText}

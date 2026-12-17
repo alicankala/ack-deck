@@ -92,10 +92,9 @@ function formatRuns(item: MediaItem): string {
   if (!item.runs || item.runs.length === 0) return "";
   return item.runs
     .map((run) => {
-      if (run.start && run.end) return `${run.start} -> ${run.end}`;
-      if (run.start) return `${run.start} -> ...`;
-      if (run.end) return run.end;
-      return "";
+      const date = run.isHistorical ? String(run.historicalYear ?? "Geçmişte")
+        : run.start ? run.start + " -> " + (run.end || "...") : run.end || "Tarih yok";
+      return run.rating === undefined ? date : date + " · " + formatNumber(run.rating) + "/10";
     })
     .filter(Boolean)
     .join(" | ");
@@ -167,7 +166,7 @@ function buildCsv(items: MediaItem[]): string {
       formatCreator(item),
       formatDurationOrSize(item),
       formatProgress(item),
-      item.completedDate?.trim() ?? "",
+      item.isHistorical ? String(item.historicalYear ?? "Geçmişte") : item.completedDate?.trim() ?? "",
       formatRuns(item),
       item.droppedAt?.trim() ?? "",
       item.review?.trim() ?? "",
@@ -233,7 +232,8 @@ function buildMarkdown(items: MediaItem[], dateStr: string): string {
         const progress = formatProgress(item);
         if (progress) meta.push(`İlerleme: ${progress}`);
 
-        if (item.completedDate?.trim()) meta.push(`Bitiş: ${item.completedDate.trim()}`);
+        if (item.isHistorical) meta.push(item.historicalYear ? "Geçmişte · " + item.historicalYear : "Geçmişte");
+        else if (item.completedDate?.trim()) meta.push(`Bitiş: ${item.completedDate.trim()}`);
         if (item.droppedAt?.trim()) meta.push(`Bırakıldı: ${item.droppedAt.trim()}`);
 
         const runs = formatRuns(item);

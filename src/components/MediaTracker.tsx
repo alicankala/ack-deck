@@ -1,20 +1,25 @@
+import { CollectionStats } from "../../shared/CollectionStats";
+import { PeriodFilter } from "../../shared/MediaHistory";
+import { hiddenMediaNotice, matchesPeriod, type MediaPeriod } from "../../shared/mediaGrouping";
 import { useEffect, useMemo, useState, type FormEvent } from "react";
 import {
-  averageSeasonRating,
+  finishMediaDraft,
+  prepareMediaSave,
+  mediaFitsSync,
+  MEDIA_SIZE_NOTICE,
+  resumeMedia,
   incrementMediaProgress,
-  localMediaDate,
   MEDIA_STATUS_LABELS,
   MEDIA_TYPE_ICONS,
   MEDIA_TYPE_LABELS,
   newMediaItem,
-  normalizeSeasonRatings,
   recordMediaRewatch,
   toggleMediaDropped,
   type MediaItem,
   type MediaType,
 } from "../../shared/media";
 import { matchesMediaStatusFilter, type MediaFilterStatus } from "../../shared/mediaGrouping";
-import { collectionItems, sameFilm } from "../../shared/mediaIdentity";
+import { collectionItems, possibleDuplicate, sameFilm, sameWork } from "../../shared/mediaIdentity";
 import { backfillCollection, needsMediaMetadataRefresh, refreshMediaCollectionMetadata } from "../../shared/mediaRefresh";
 import { loadMedia, saveMedia } from "../mediaStore";
 import { pushDesktopToast } from "../desktopToast";
@@ -28,14 +33,18 @@ type EditorState = {
   suppressLookup: boolean;
 };
 
-export function MediaTracker() {
+export function MediaTracker({initialId}:{initialId?:string}) {
   const [mediaData, setMediaData] = useState(loadMedia);
   const [rawItems, setItems] = useState<MediaItem[]>(mediaData.entries);
   const items = useMemo(() => collectionItems(rawItems), [rawItems]);
   const [typeFilter, setTypeFilter] = useState<MediaType | "all">("all");
+  const [period, setPeriod] = useState<MediaPeriod>("all");
   const [statusFilter, setStatusFilter] = useState<MediaFilterStatus>("all");
   const [search, setSearch] = useState("");
-  const [editorState, setEditorState] = useState<EditorState | null>(null);
+  const [editorState, setEditorState] = useState<EditorState | null>(() => {
+    const item = items.find(i=>i.id===initialId);
+    return item ? {item:{...item},suppressLookup:true} : null;
+  });
   const [aiModalOpen, setAiModalOpen] = useState(false);
   const [refreshingRatings, setRefreshingRatings] = useState(false);
   const [deleteId, setDeleteId] = useState<string | null>(null);
@@ -52,44 +61,43 @@ export function MediaTracker() {
     return false;
   };
 
+  const filterNotice = (item: MediaItem) => hiddenMediaNotice(item, period, statusFilter);
+
+  const notifyIfHidden = (item: MediaItem) => {
+    const message = filterNotice(item);
+    if (message) pushDesktopToast(message);
+  };
+
   const handleQuickStart = (item: MediaItem) => {
     const updated: MediaItem = {
-      ...item,
-      status: "in_progress",
+      ...resumeMedia(item),
       progress: sanitizeMediaProgress(item.progress),
       updatedAt: Date.now(),
     };
-    commit(items.map((i) => (i.id === item.id ? updated : i)));
+    if (commit(items.map((i) => (i.id === item.id ? updated : i)))) notifyIfHidden(updated);
   };
 
   const handleQuickFinish = (item: MediaItem) => {
-    const seasonAvg = item.type === "series" ? averageSeasonRating(item.seasonRatings) : undefined;
-    setEditorState({
-      suppressLookup: true,
-      item: {
-        ...item,
-        progress: sanitizeMediaProgress(item.progress),
-        status: "completed",
-        droppedAt: undefined,
-        rating: item.rating ?? seasonAvg,
-        completedDate: item.completedDate || localMediaDate(),
-      },
-    });
+    setEditorState({ suppressLookup: true, item: finishMediaDraft(item) });
   };
 
   const handleQuickStep = (item: MediaItem) => {
     const updated = incrementMediaProgress(item);
-    commit(items.map((i) => (i.id === item.id ? updated : i)));
+    if (commit(items.map((i) => (i.id === item.id ? updated : i)))) notifyIfHidden(updated);
   };
 
   const handleToggleDropped = (item: MediaItem) => {
     const updated = toggleMediaDropped(item);
-    commit(items.map((i) => (i.id === item.id ? updated : i)));
+    if (commit(items.map((i) => (i.id === item.id ? updated : i)))) notifyIfHidden(updated);
   };
 
   const handleRewatch = (item: MediaItem) => {
     const updated = recordMediaRewatch(item);
-    commit(items.map((i) => (i.id === item.id ? updated : i)));
+    if (!mediaFitsSync(updated)) {
+      pushDesktopToast(MEDIA_SIZE_NOTICE, { kind: "error" });
+      return;
+    }
+    if (commit(items.map((i) => (i.id === item.id ? updated : i)))) notifyIfHidden(updated);
   };
 
   const handleRefreshImdbRatings = async () => {
@@ -173,7 +181,7 @@ export function MediaTracker() {
 
   useEffect(() => {
     setVisibleCount(PAGE_SIZE);
-  }, [typeFilter, statusFilter, search]);
+  }, [typeFilter, statusFilter, period, search]);
 
   const openNewItemEditor = (type?: MediaType) => {
     const initialType: MediaType = type || (typeFilter === "all" ? "movie" : typeFilter);
@@ -182,6 +190,7 @@ export function MediaTracker() {
   };
 
   const handleAddItem = (item: MediaItem) => {
+    if (items.some(existing => sameWork(existing, item))) throw new Error("Bu eser koleksiyonunda zaten var.");
     commit([item, ...items]);
   };
 
@@ -210,7 +219,7 @@ export function MediaTracker() {
   const filtered = useMemo(() => {
     return items.filter((item) => {
       if (typeFilter !== "all" && item.type !== typeFilter) return false;
-      if (!matchesMediaStatusFilter(item, statusFilter)) return false;
+      if (!matchesPeriod(item, period) || !matchesMediaStatusFilter(item, statusFilter)) return false;
       if (search.trim()) {
         const q = search.toLowerCase();
         const matchTitle = item.title.toLowerCase().includes(q);
@@ -221,47 +230,30 @@ export function MediaTracker() {
       }
       return true;
     });
-  }, [items, typeFilter, statusFilter, search]);
+  }, [items, typeFilter, statusFilter, period, search]);
 
   const handleSaveItem = (e: FormEvent) => {
     e.preventDefault();
     const editor = editorState?.item;
     if (!editor || !editor.title.trim()) return;
-    const cleanSeasons = editor.type === "series" ? normalizeSeasonRatings(editor.seasonRatings) : undefined;
-    const cleanItem: MediaItem = {
-      ...editor,
-      title: editor.title.trim(),
-      posterUrl: editor.posterUrl?.trim() || undefined,
-      year: editor.year?.trim() || undefined,
-      creator: editor.creator?.trim() || undefined,
-      progress: (editor.status === "completed" ? sanitizeMediaProgress(editor.progress) : editor.progress?.trim()) || undefined,
-      review: editor.review?.trim() || undefined,
-      completedDate: editor.status === "completed" ? (editor.completedDate?.trim() || undefined) : undefined,
-      seasonRatings: cleanSeasons,
-      updatedAt: Date.now(),
-    };
-    if (editor.status === "planned") {
-      delete cleanItem.rating;
-      delete cleanItem.completedDate;
-      delete cleanItem.seasonRatings;
-    } else if (editor.status === "in_progress") {
-      delete cleanItem.rating;
-      delete cleanItem.completedDate;
-    } else if (cleanItem.rating === undefined && cleanSeasons) {
-      cleanItem.rating = averageSeasonRating(cleanSeasons);
+    const cleanItem = prepareMediaSave(editor);
+    const duplicate = possibleDuplicate(items, cleanItem);
+    if (!mediaFitsSync(cleanItem)) {
+      pushDesktopToast(MEDIA_SIZE_NOTICE, { kind: "error" });
+      return;
     }
-    if (!cleanItem.seasonRatings) delete cleanItem.seasonRatings;
-    if (!cleanItem.completedDate) delete cleanItem.completedDate;
-    if (items.some(i => i.id !== cleanItem.id && sameFilm(i, cleanItem))) {
-      pushDesktopToast("Bu film koleksiyonunda zaten var.", { kind: "error" });
+    if (duplicate && sameWork(duplicate, cleanItem)) {
+      pushDesktopToast("Bu eser koleksiyonunda zaten var.", { kind: "error" });
       return;
     }
     const exists = items.some((i) => i.id === cleanItem.id);
     const next = exists
       ? items.map((i) => (i.id === cleanItem.id ? cleanItem : i))
       : [cleanItem, ...items];
-    commit(next);
-    setEditorState(null);
+    if (commit(next)) {
+      notifyIfHidden(cleanItem);
+      setEditorState(null);
+    }
   };
 
   const handleDeleteItem = (id: string) => {
@@ -347,6 +339,7 @@ export function MediaTracker() {
             <option value="completed">Durum: {MEDIA_STATUS_LABELS.completed}</option>
             <option value="dropped">Durum: Yarım Bıraktım</option>
           </select>
+          <PeriodFilter value={period} onChange={setPeriod} />
 
           <button
             type="button"
@@ -360,6 +353,8 @@ export function MediaTracker() {
           </button>
         </div>
       </div>
+
+      <CollectionStats items={items} />
 
       {/* Media Compact List */}
       <MediaCollectionView
@@ -390,6 +385,9 @@ export function MediaTracker() {
         <MediaFormModal
           key={editorState.item.id}
           editor={editorState.item}
+          savedItem={items.find(item => item.id === editorState.item.id)}
+          duplicate={possibleDuplicate(items, editorState.item)}
+          onOpenExisting={item => setEditorState({ item: { ...item }, suppressLookup: true })}
           isEditingExisting={items.some((i) => i.id === editorState.item.id)}
           initialSuppressLookup={editorState.suppressLookup}
           onChangeEditor={updateEditorItem}

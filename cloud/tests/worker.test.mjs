@@ -287,12 +287,28 @@ test('real desktop and mobile sync engines round-trip tasks, notes, completion, 
   const window={localStorage:{getItem:key=>values.get(key)??null,setItem:(key,value)=>values.set(key,value)},dispatchEvent:()=>{}};
   function load(rawPath){const path=rawPath.replace(/\.ts$/,'');if(modules[path])return modules[path];const exports={};modules[path]=exports;const source=readFileSync(new URL('../'+path+'.ts',root),'utf8');runInNewContext(ts.transpileModule(source,{compilerOptions:{module:ts.ModuleKind.CommonJS,target:ts.ScriptTarget.ES2022}}).outputText,{exports,window,require:name=>name==='@tauri-apps/api/core'?{invoke:async()=>{throw Error('Unexpected native call');}}:name==='adhan'?{Coordinates:class{},CalculationMethod:{Turkey:()=>({})},PrayerTimes:class{}}:load(posix.normalize(posix.join(posix.dirname(path),name))),structuredClone,crypto,URL,TextEncoder,TextDecoder,Intl,Event,Date});return exports;}
   const desktop=load('src/phoneSync'),mobile=await module('../mobile/src/store.ts');
-  const desktopRequest=async(operation,body)=>{const path=operation==='mutate'?'mutations':operation==='sync'?'sync?cursor='+body.cursor:operation;const response=await call(path,['sync'].includes(operation)?undefined:body??{},ownerSecret,operation==='sync'?'GET':'POST',{'X-ACKDeck-Schema':'5'});assert.equal(response.response.status,200,JSON.stringify({operation,data:response.data}));return response.data;};
-  const phoneRequest=async(state,path,options={})=>(await call(path,options.body?JSON.parse(options.body):undefined,state.token,options.body?'POST':'GET',{'X-ACKDeck-Schema':'5'})).data;
+  const desktopRequest=async(operation,body)=>{const path=operation==='mutate'?'mutations':operation==='sync'?'sync?cursor='+body.cursor:operation;const response=await call(path,['sync'].includes(operation)?undefined:body??{},ownerSecret,operation==='sync'?'GET':'POST',{'X-ACKDeck-Schema':'7'});assert.equal(response.response.status,200,JSON.stringify({operation,data:response.data}));return response.data;};
+  const phoneRequest=async(state,path,options={})=>(await call(path,options.body?JSON.parse(options.body):undefined,state.token,options.body?'POST':'GET',{'X-ACKDeck-Schema':'7'})).data;
   const persist=async()=>{};
   await desktop.synchronizePhone(desktopRequest);
   let state=await mobile.synchronize({...mobile.emptyState(),token},phoneRequest,persist);
   assert.equal(state.records.find(row=>row.id==='chain-task').data.text,'Masaüstü zincir görevi');assert.equal(state.records.find(row=>row.id==='chain-note').data.content,'UART');
+  const scratchStore = load('src/scratchStore');
+  const scratch = {id:'chain-scratch',text:'Kargo',updatedAt:1};
+  scratchStore.writeScratch(scratch.id, scratch);
+  await desktop.synchronizePhone(desktopRequest);
+  state = await mobile.synchronize(state,phoneRequest,persist);
+  const scratchRow = state.records.find(r => r.kind === 'scratches');
+  assert.equal(scratchRow.data.text, 'Kargo');
+  assert.ok(!(await call('sync?cursor=0',undefined,token,'GET',{'X-ACKDeck-Schema':'6'})).data.records.some(r=>r.kind==='scratches'));
+  state = mobile.enqueue(state,mutation('scratches',scratch.id,{...scratch,text:'Ara',updatedAt:2},scratchRow.version));
+  state = await mobile.synchronize(state,phoneRequest,persist);
+  await desktop.synchronizePhone(desktopRequest);
+  assert.equal(scratchStore.readScratches()[0].text, 'Ara');
+  scratchStore.writeScratch(scratch.id,null);
+  await desktop.synchronizePhone(desktopRequest);
+  state = await mobile.synchronize(state,phoneRequest,persist);
+  assert.ok(!state.records.some(r=>r.kind==='scratches'&&!r.deleted));
   const localTask={...task('Telefon zincir görevi'),reminder:false,dueAt:null,dueDate:null,dueTime:null};
   state=mobile.enqueue(state,mutation('tasks','chain-phone-task',localTask));state=mobile.enqueue(state,mutation('notes','chain-phone-note',{title:'Telefon zincir notu',content:'FAT32',updatedAt:Date.now()}));
   await assert.rejects(mobile.synchronize(state,async()=>{throw Error('Offline');},persist));assert.equal(state.queue.length,2);
@@ -395,7 +411,7 @@ test('cron delivers study program push when PC is off, skips attended blocks, an
   assert.equal(dormPush.url,'/#page=routine');
   assert.match(dormPush.body,/Mercimek Çorbası/);
 
-  // Encrypted Mobile AI key provisioning & relay queue
+  // Encrypted Mobile AI key provisioning
   const fakeKey='test-gemini-cloud-secret-value-123456';
   assert.equal((await call('ai/status',undefined,phone,'GET',headers)).data.configured,false);
   assert.equal((await call('ai/key',{apiKey:fakeKey},ownerSecret,'POST',headers)).response.status,200);
@@ -473,7 +489,7 @@ test('/api/media-rating validates IMDb IDs and serves from KV cache', async () =
   assert.equal(json.cached, true);
 });
 
-test('mobile AI relay round-trip handles TTL, pending queue, failed/done replies, and prevents overwriting completed rows', async () => {
+test('mobile AI requires cloud configuration even with a connected PC', async () => {
   const headers = { 'X-ACKDeck-Schema': '5' };
   await db.prepare('UPDATE devices SET revoked_at=NULL WHERE id=?').bind(deviceId).run();
   await call('ai/key', {}, ownerSecret, 'DELETE', headers);
@@ -486,108 +502,12 @@ test('mobile AI relay round-trip handles TTL, pending queue, failed/done replies
     headers,
   );
   assert.equal(offlineNoKeyRes.response.status, 400);
-  assert.equal(
-    offlineNoKeyRes.data.error,
-    'PC şu an kapalı ve bulut AI anahtarı kayıtlı değil. 7/24 mobil AI kullanmak için bilgisayarında ACKDeck Masaüstü › Ayarlar › Telefon ekranından etkinleştirebilirsin.',
-  );
+  assert.match(offlineNoKeyRes.data.error, /bulut anahtarı/);
 
   await call('heartbeat', {});
-
-  const history = [
-    { role: 'user', text: 'Selam' },
-    { role: 'model', text: 'Merhaba Alican!' },
-  ];
-  const relayFailInit = await call(
-    'ai/chat',
-    { prompt: 'Bugün ne yapmalıyım?', history, model: 'powerful' },
-    phone,
-    'POST',
-    headers,
-  );
-  assert.equal(relayFailInit.response.status, 200);
-  assert.equal(relayFailInit.data.ok, true);
-  assert.equal(relayFailInit.data.mode, 'relay');
-  assert.ok(relayFailInit.data.queryId);
-
-  const row1 = await db.prepare('SELECT created_at, expires_at FROM ai_queries WHERE id=?').bind(relayFailInit.data.queryId).first();
-  assert.equal(row1.expires_at - row1.created_at, 150_000);
-
-  const pending1 = await call('ai/pending', undefined, ownerSecret, 'GET', headers);
-  assert.equal(pending1.response.status, 200);
-  const item1 = pending1.data.queries.find((q) => q.id === relayFailInit.data.queryId);
-  assert.ok(item1);
-  assert.equal(item1.prompt, 'Bugün ne yapmalıyım?');
-  assert.equal(item1.history, JSON.stringify(history));
-  assert.equal(item1.model, 'powerful');
-
-  // Legacy { id, error } payload must still be rejected with 400
-  const invalidReply = await call('ai/reply', { id: item1.id, error: 'Hata' }, ownerSecret, 'POST', headers);
-  assert.equal(invalidReply.response.status, 400);
-
-  // Desktop reports failure via { id, reply, failed: true }
-  const failReply = await call(
-    'ai/reply',
-    { id: item1.id, reply: 'Masaüstünde Gemini API anahtarı ekli değil.', failed: true },
-    ownerSecret,
-    'POST',
-    headers,
-  );
-  assert.equal(failReply.response.status, 200);
-  assert.equal(failReply.data.ok, true);
-
-  const polledFail = await call('ai/query/' + item1.id, undefined, phone, 'GET', headers);
-  assert.equal(polledFail.response.status, 200);
-  assert.equal(polledFail.data.state, 'failed');
-  assert.equal(polledFail.data.reply, 'Masaüstünde Gemini API anahtarı ekli değil.');
-
-  // Late/duplicate reply must NOT overwrite already failed row
-  const lateOverwrite = await call('ai/reply', { id: item1.id, reply: 'Geçersiz üzerine yazma' }, ownerSecret, 'POST', headers);
-  assert.equal(lateOverwrite.response.status, 200);
-  const polledAfterLate = await call('ai/query/' + item1.id, undefined, phone, 'GET', headers);
-  assert.equal(polledAfterLate.data.state, 'failed');
-  assert.equal(polledAfterLate.data.reply, 'Masaüstünde Gemini API anahtarı ekli değil.');
-
-  // Second query succeeds with 'done' and also ignores late duplicate replies
-  const relayDoneInit = await call(
-    'ai/chat',
-    {
-      prompt: 'Derslerim nasıl?',
-      messages: [
-        { role: 'user', text: 'Selam' },
-        { role: 'model', text: 'Merhaba!' },
-        { role: 'user', text: 'Derslerim nasıl?' },
-      ],
-      model: 'fast',
-    },
-    phone,
-    'POST',
-    headers,
-  );
-  assert.equal(relayDoneInit.response.status, 200);
-  const qid2 = relayDoneInit.data.queryId;
-  const pending2 = await call('ai/pending', undefined, ownerSecret, 'GET', headers);
-  const item2 = pending2.data.queries.find((q) => q.id === qid2);
-  assert.ok(item2);
-  assert.equal(item2.prompt, 'Derslerim nasıl?');
-  assert.equal(item2.model, 'fast');
-  assert.deepEqual(JSON.parse(item2.history), [
-    { role: 'user', text: 'Selam' },
-    { role: 'model', text: 'Merhaba!' },
-  ]);
-
-  const okReply = await call('ai/reply', { id: qid2, reply: 'Bugün Devre 1 çalışman var.' }, ownerSecret, 'POST', headers);
-  assert.equal(okReply.response.status, 200);
-  const polledDone = await call('ai/query/' + qid2, undefined, phone, 'GET', headers);
-  assert.equal(polledDone.data.state, 'done');
-  assert.equal(polledDone.data.reply, 'Bugün Devre 1 çalışman var.');
-
-  await call('ai/reply', { id: qid2, reply: 'Geç gelen hata', failed: true }, ownerSecret, 'POST', headers);
-  const polledDoneStable = await call('ai/query/' + qid2, undefined, phone, 'GET', headers);
-  assert.equal(polledDoneStable.data.state, 'done');
-  assert.equal(polledDoneStable.data.reply, 'Bugün Devre 1 çalışman var.');
-
-  const pendingAfter = await call('ai/pending', undefined, ownerSecret, 'GET', headers);
-  assert.equal(pendingAfter.data.queries.some((q) => q.id === item1.id || q.id === qid2), false);
+  const online = await call('ai/chat', {prompt:'Merhaba'}, phone, 'POST', headers);
+  assert.equal(online.response.status, 400);
+  assert.equal(online.data.error, offlineNoKeyRes.data.error);
 });
 
 test('direct cloud AI usage records fast vs powerful modelTier accurately including fallback', async () => {
@@ -615,6 +535,11 @@ test('direct cloud AI usage records fast vs powerful modelTier accurately includ
     assert.equal(fastRes.response.status, 200);
     assert.equal(fastRes.data.mode, 'cloud');
     assert.equal(fastRes.data.modelUsed, 'gemini-3.5-flash-lite');
+    assert.equal(fastRes.data.usage.fast,1);
+    const desktopUsage={date:fastRes.data.usage.date,fast:7,powerful:2};
+    await call('heartbeat',{desktopUsage});
+    const status=await call('ai/status',undefined,phone,'GET',headers);
+    assert.deepEqual(status.data.usage,{...desktopUsage,fast:8});
 
     let usageRow = await db.prepare("SELECT value FROM app_settings WHERE key='ai_cloud_usage'").first();
     let usage = JSON.parse(usageRow.value);

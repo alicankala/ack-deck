@@ -9,6 +9,9 @@ export type SeasonRating = {
 };
 
 export type MediaRun = {
+  rating?: number;
+  isHistorical?: boolean;
+  historicalYear?: number;
   start?: string; // YYYY-MM-DD
   end?: string; // YYYY-MM-DD
 };
@@ -31,6 +34,8 @@ export type MediaItem = {
   totalPages?: number; // 1..100000
   droppedAt?: string; // YYYY-MM-DD
   runs?: MediaRun[];
+  isHistorical?: boolean;
+  historicalYear?: number;
   completedDate?: string; // YYYY-MM-DD
   posterUrl?: string;
   year?: string;
@@ -80,6 +85,8 @@ const MEDIA_ALLOWED_KEYS = new Set([
   "totalPages",
   "droppedAt",
   "runs",
+  "isHistorical",
+  "historicalYear",
   "completedDate",
   "posterUrl",
   "year",
@@ -111,6 +118,21 @@ const safeMediaText = (value: unknown, max: number, required = false): value is 
 
 const safeTimestamp = (value: unknown): value is number =>
   typeof value === "number" && Number.isSafeInteger(value) && value >= 0 && value <= 8.64e15;
+
+function validPeriod(value: Record<string, unknown>): boolean {
+  if (value.isHistorical !== undefined && typeof value.isHistorical !== "boolean") return false;
+  const year = value.historicalYear;
+  return year === undefined || (value.isHistorical === true && typeof year === "number" &&
+    Number.isInteger(year) && year >= 1000 && year <= new Date().getFullYear());
+}
+
+// Worker accepts 64 KiB per mutation. Reserve 1 KiB for its envelope and IDs.
+export function mediaFitsSync(item: object & { runs?: unknown }): boolean {
+  if (!Array.isArray(item.runs) || item.runs.length <= 50) return true;
+  return new TextEncoder().encode(JSON.stringify(item)).byteLength <= 63 * 1024;
+}
+
+export const MEDIA_SIZE_NOTICE = "Kayıt eşitleme sınırını aşıyor. Geçmişin korunuyor.";
 
 export function validMediaItem(v: unknown): v is MediaItem {
   if (!v || typeof v !== "object" || Array.isArray(v)) return false;
@@ -162,15 +184,19 @@ export function validMediaItem(v: unknown): v is MediaItem {
   if (item.totalPages !== undefined && (typeof item.totalPages !== "number" || !Number.isInteger(item.totalPages) || item.totalPages < 1 || item.totalPages > 100000)) return false;
   if (item.droppedAt !== undefined && item.droppedAt !== "" && (typeof item.droppedAt !== "string" || !/^\d{4}-\d{2}-\d{2}$/.test(item.droppedAt))) return false;
   if (item.runs !== undefined) {
-    if (!Array.isArray(item.runs) || item.runs.length > 50) return false;
+    if (!Array.isArray(item.runs)) return false;
     for (const run of item.runs) {
       if (!run || typeof run !== "object" || Array.isArray(run)) return false;
       const rec = run as Record<string, unknown>;
-      if (!Object.keys(rec).every((k) => k === "start" || k === "end")) return false;
+      if (!Object.keys(rec).every((k) => ["start", "end", "rating", "isHistorical", "historicalYear"].includes(k))) return false;
+      if (!validPeriod(rec) || (rec.isHistorical && rec.end)) return false;
+      if (rec.rating !== undefined && (typeof rec.rating !== "number" || !Number.isFinite(rec.rating) || rec.rating < 0 || rec.rating > 10)) return false;
       if (rec.start !== undefined && (typeof rec.start !== "string" || !/^\d{4}-\d{2}-\d{2}$/.test(rec.start))) return false;
       if (rec.end !== undefined && (typeof rec.end !== "string" || !/^\d{4}-\d{2}-\d{2}$/.test(rec.end))) return false;
     }
   }
+  if (!mediaFitsSync(item)) return false;
+  if (!validPeriod(item)) return false;
   if (item.completedDate !== undefined && item.completedDate !== "" && (typeof item.completedDate !== "string" || !/^\d{4}-\d{2}-\d{2}$/.test(item.completedDate))) return false;
   if (!safeHttpsPoster(item.posterUrl)) return false;
   if (item.year !== undefined && !safeMediaText(item.year, 24)) return false;
@@ -259,11 +285,15 @@ export function mediaStatusLabel(item: Pick<MediaItem, "status" | "droppedAt">):
   return item.droppedAt ? "Yarım Bıraktım" : MEDIA_STATUS_LABELS[item.status];
 }
 
-export function mediaRewatchCount(item: Pick<MediaItem, "runs">): number {
-  return Array.isArray(item.runs) && item.runs.length > 1 ? item.runs.length - 1 : 0;
+export function mediaRewatchCount(item: Pick<MediaItem, "runs"> & Partial<Pick<MediaItem, "status">>): number {
+  const runs = item.runs;
+  if (!runs?.length) return 0;
+  const pending = item.status === "planned" && !runs[runs.length - 1].start;
+  return Math.max(0, runs.length - (pending ? 2 : 1));
 }
 
 export function incrementMediaProgress(item: MediaItem, now: number = Date.now()): MediaItem {
+  if (item.type === "series" || item.type === "book") item = resumeMedia(item);
   if (item.type === "series") {
     let season = item.currentSeason;
     let episode = item.currentEpisode;
@@ -311,32 +341,116 @@ export function incrementMediaProgress(item: MediaItem, now: number = Date.now()
 export function toggleMediaDropped(item: MediaItem, now: Date = new Date()): MediaItem {
   const isDropped = Boolean(item.droppedAt);
   return {
-    ...item,
+    ...(isDropped ? resumeMedia(item) : item),
     droppedAt: isDropped ? undefined : localMediaDate(now),
     updatedAt: now.getTime(),
   };
 }
 
-export function recordMediaRewatch(item: MediaItem, now: Date = new Date()): MediaItem {
-  const today = localMediaDate(now);
-  const existingRuns: MediaRun[] =
-    item.runs && item.runs.length > 0
-      ? [...item.runs]
-      : item.completedDate
-        ? [{ end: item.completedDate }]
-        : item.status === "completed"
-          ? [{ end: today }]
-          : [];
-  const nextRuns = [...existingRuns, { start: today }].slice(-50);
+export function finishMediaDraft(item: MediaItem): MediaItem {
   return {
     ...item,
-    status: "in_progress",
+    status: "completed",
     droppedAt: undefined,
-    runs: nextRuns,
+    rating: effectiveMediaRating(item),
+    completedDate: item.isHistorical ? undefined : localMediaDate(),
+  };
+}
+
+export function prepareMediaSave(editor: MediaItem): MediaItem {
+  const progress = editor.progress?.trim();
+  const item: MediaItem = {
+    ...editor,
+    title: editor.title.trim(),
+    posterUrl: editor.posterUrl?.trim() || undefined,
+    year: editor.year?.trim() || undefined,
+    creator: editor.creator?.trim() || undefined,
+    progress: editor.status === "completed" && (progress === "Başlandı" || progress === "Yeniden başlandı")
+      ? undefined : progress || undefined,
+    review: editor.review?.trim() || undefined,
+    updatedAt: Date.now(),
+  };
+  if (item.type === "series" && (item.status !== "planned" || item.runs?.length)) item.seasonRatings = normalizeSeasonRatings(editor.seasonRatings);
+  else delete item.seasonRatings;
+  if (item.status === "completed") {
+    item.rating = effectiveMediaRating(item);
+    delete item.droppedAt;
+  } else if (item.runs?.length) {
+    item.rating = lastMediaRating(editor) ?? editor.rating;
+  } else delete item.rating;
+  if (item.isHistorical || item.status !== "completed") delete item.completedDate;
+  const saved = saveMediaRun(item);
+  if (!saved.completedDate) delete saved.completedDate;
+  return saved;
+}
+
+/** Starting or resuming an unfinished work is not a second completion. */
+export function resumeMedia(item: MediaItem): MediaItem {
+  const next: MediaItem = { ...item, status: "in_progress" };
+  delete next.isHistorical;
+  delete next.historicalYear;
+  delete next.droppedAt;
+  delete next.completedDate;
+  if (item.status === "planned" && item.runs?.length && !item.runs[item.runs.length - 1].start && !item.runs[item.runs.length - 1].end) {
+    next.runs = [...item.runs.slice(0, -1), { start: localMediaDate() }];
+  }
+  return next;
+}
+
+function completedRun(item: MediaItem, start?: string): MediaRun {
+  const run: MediaRun = {};
+  if (start) run.start = start;
+  if (item.isHistorical) {
+    run.isHistorical = true;
+    if (item.historicalYear) run.historicalYear = item.historicalYear;
+  } else if (item.completedDate) run.end = item.completedDate;
+  const rating = effectiveMediaRating(item);
+  if (rating !== undefined) run.rating = rating;
+  return run;
+}
+
+/** Only Tekrar Başla appends a run. Corrections replace the current snapshot. */
+export function mediaRuns(item: MediaItem): MediaRun[] {
+  const runs = item.runs?.slice() ?? [];
+  if (item.status === "completed") {
+    const last = runs.pop();
+    const snapshot = completedRun(item, last?.start);
+    // Older records may only carry the last completion date inside runs.
+    if (last?.end && item.completedDate === undefined && !item.isHistorical) snapshot.end = last.end;
+    runs.push(snapshot);
+  }
+  return runs;
+}
+
+export function saveMediaRun(item: MediaItem): MediaItem {
+  if (!item.runs?.length || item.status !== "completed") return item;
+  return { ...item, runs: mediaRuns(item) };
+}
+
+export function reopenMedia(item: MediaItem, status: "in_progress" | "planned" | "dropped"): MediaItem {
+  const next = recordMediaRewatch(item);
+  if (status === "planned") return { ...next, status, runs: [...next.runs!.slice(0, -1), {}] };
+  if (status === "dropped") return { ...next, droppedAt: localMediaDate() };
+  return next;
+}
+
+export function lastMediaRating(item: MediaItem): number | undefined {
+  if (item.status === "completed") return effectiveMediaRating(item);
+  const runs = item.runs;
+  if (runs && runs.length > 1) return runs[runs.length - 2].rating ?? item.rating;
+  return undefined;
+}
+
+export function recordMediaRewatch(item: MediaItem, now: Date = new Date()): MediaItem {
+  if (item.status !== "completed") return item;
+  return {
+    ...resumeMedia(item),
+    rating: effectiveMediaRating(item),
+    runs: [...mediaRuns(item), { start: localMediaDate(now) }],
     currentSeason: item.type === "series" ? 1 : item.currentSeason,
     currentEpisode: item.type === "series" ? 0 : item.currentEpisode,
     currentPage: item.type === "book" ? 0 : item.currentPage,
-    progress: item.type === "series" ? "S1 B0" : item.type === "book" ? "0. sayfa" : item.progress,
+    progress: item.type === "series" ? "S1 B0" : item.type === "book" ? "0. sayfa" : undefined,
     updatedAt: now.getTime(),
   };
 }

@@ -1,3 +1,4 @@
+import { mediaDateLabel } from "../../shared/mediaGrouping";
 import { MovieSeriesDialog, SeriesAction, SeriesCount, type SeriesSelection } from "../../shared/MovieSeriesDialog";
 import { useEffect, useState } from "react";
 import { createPortal } from "react-dom";
@@ -220,9 +221,9 @@ export function MediaCollectionView({
           {sanitizeMediaProgress(item.progress) && (
             <span className="media-progress-tag">📌 {sanitizeMediaProgress(item.progress)}</span>
           )}
-          {item.completedDate && (
+          {mediaDateLabel(item) && (
             <span className="media-date-tag">
-              🗓️ {item.completedDate.split("-").reverse().join(".")}
+              🗓️ {mediaDateLabel(item)}
             </span>
           )}
         </div>
@@ -361,7 +362,7 @@ export function MediaCollectionView({
               <div className="media-section-title-group">
                 <span className={`media-section-dot is-${section.status}`} aria-hidden="true" />
                 <h2 className="media-section-title">{section.label}</h2>
-                <span className="media-section-count">{section.totalItems}</span>
+                <span className="media-section-count">{section.countLabel}</span>
               </div>
               <span className="media-section-chevron">{isCollapsed ? "▸" : "▾"}</span>
             </button>

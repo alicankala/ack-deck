@@ -563,3 +563,12 @@ body.ios-keyboard-open .mobile-app.ai-page {
   opacity: 0.45;
   cursor: default;
 }
+
+.chat-source-label { display:block; margin-top:10px; opacity:.8; overflow-wrap:anywhere; }
+.chat-record-links { display:flex; flex-wrap:wrap; gap:6px; margin-top:8px; }
+.chat-record-links button {
+  min-height:40px; max-width:100%; padding:6px 10px;
+  border:1px solid var(--app-border); border-radius:10px;
+  background:var(--app-control); color:var(--app-text);
+  text-align:left; white-space:normal; overflow-wrap:anywhere;
+}

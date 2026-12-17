@@ -25,7 +25,7 @@ const sampleProgram = {
   ],
 };
 
-test('study programs validate, generate weekly blocks, detect conflicts, and parse AI markdown schedules', () => {
+test('study programs validate, generate weekly blocks, and detect conflicts', () => {
   const env = setupModules();
   const study = env.load('../shared/studyPrograms');
   const store = env.load('studyProgramStore');
@@ -45,51 +45,21 @@ test('study programs validate, generate weekly blocks, detect conflicts, and par
   assert.equal(store.saveStudyPrograms([sampleProgram]), true);
   assert.deepEqual(plain(store.loadStudyPrograms().entries), [sampleProgram]);
 
-  const draft = study.extractStudyProgramDraft(
-    '## 7 Kasım Vize Çizelgesi\n- Pazartesi, Çarşamba 19:00 - 20:00 | Devre 1 | Tevenin ve Norton\n- Salı, Perşembe 20:00 (50 dk) | Elektronik 2 | BJT yükselteçler\n- Cumartesi 14:00 - 15:30 | EMD | Sınır koşulları',
-    new Date('2026-10-20T12:00:00'),
-  );
-  assert.equal(draft.name, '7 Kasım Vize Çizelgesi');
-  assert.equal(draft.endDate, '2026-11-07');
-  assert.equal(draft.sessions.length, 3);
-  assert.deepEqual(plain(draft.sessions[0].weekdays), [1, 3]);
-  assert.equal(draft.sessions[0].subject, 'Devre 1');
-  assert.equal(draft.sessions[0].minutes, 60);
-  assert.equal(study.validStudyProgram(draft), true);
 });
 
-test('ACK AI creates, updates, and deletes study programs on Weekly Plan with confirmation and context', async () => {
+test('ACK AI reads manual study programs without modifying them', async () => {
   const env = setupModules();
-  const actions = env.load('ackActions');
   const integration = env.load('ackIntegration');
   const store = env.load('studyProgramStore');
 
-  const proposal = actions.proposalFromTool(
-    {
-      name: 'create_study_program',
-      args: {
-        name: 'Güz Vize Planı',
+  assert.ok(store.saveStudyPrograms([{
+        id: 'manual-plan', startDate: '2026-10-20', endDate: '2026-11-07',
+        timezone: 'Europe/Istanbul', active: true, updatedAt: 1, name: 'Güz Vize Planı',
         sessions: [
-          { subject: 'Devre 1', topic: 'Çevre akımları', weekdays: [1, 3, 5], time: '19:00', minutes: 60 },
-          { subject: 'Elektronik 2', topic: 'Op-Amp', weekdays: [2, 4], time: '20:30', minutes: 50 },
+          { id: 'devre', subject: 'Devre 1', topic: 'Çevre akımları', weekdays: [1, 3, 5], time: '19:00', minutes: 60 },
+          { id: 'elektronik', subject: 'Elektronik 2', topic: 'Op-Amp', weekdays: [2, 4], time: '20:30', minutes: 50 },
         ],
-      },
-    },
-    '7 Kasıma kadar Devre 1 ve Elektronik 2 ders programı oluştur ve haftalık plana ekle',
-    new Date('2026-10-20T12:00:00'),
-  );
-
-  assert.equal(proposal.action.type, 'create_study_program');
-  assert.equal(proposal.action.endDate, '2026-11-07');
-  assert.match(proposal.question, /Haftalık Plan'a eklensin mi/);
-  assert.match(proposal.question, /Devre 1/);
-
-  let navigated = null;
-  await assert.rejects(() => actions.executeAckAction(proposal.action, false), /onay/i);
-  const result = await actions.executeAckAction(proposal.action, true, async () => {}, target => { navigated = target; }, proposal.expected);
-  assert.match(result, /Haftalık Plan'a eklendi/);
-  assert.deepEqual(plain(navigated), { page: 'calendar' });
-
+  }], store.loadStudyPrograms()));
   const saved = store.loadStudyPrograms().entries;
   assert.equal(saved.length, 1);
   assert.equal(saved[0].name, 'Güz Vize Planı');
@@ -98,13 +68,9 @@ test('ACK AI creates, updates, and deletes study programs on Weekly Plan with co
   const ctx = await integration.collectAckContext('ders programım nedir');
   assert.equal(ctx.context.some(c => c.source === 'studyprograms' && c.data.includes('Güz Vize Planı')), true);
   assert.equal(integration.contextReferences(ctx.context)[0].source, 'calendar');
+  assert.deepEqual(store.loadStudyPrograms().entries, saved);
+  assert.equal('executeAckAction' in integration, false);
 
-  const updateProp = actions.proposalFromTool(
-    { name: 'update_study_program', args: { programId: saved[0].id, active: false } },
-    'programı duraklat',
-  );
-  await actions.executeAckAction(updateProp.action, true, async () => {}, undefined, updateProp.expected);
-  assert.equal(store.loadStudyPrograms().entries[0].active, false);
 });
 
 test('tasks, notes, backups, and privacy boundaries keep local data safe and credential-free', async () => {
@@ -363,7 +329,6 @@ test('unlimited storage proxy bypasses 5MB localStorage quota, 3-way note merge 
   const studyLib = env.load('../shared/studyPrograms');
   const attendanceLib = env.load('../shared/studyAttendance');
   const integration = env.load('ackIntegration');
-  const actions = env.load('ackActions');
 
   // 1. Unlimited storage proxy handles >6MB writes even when raw localStorage throws QuotaExceededError
   const persisted = new Map();
@@ -430,15 +395,6 @@ test('unlimited storage proxy bypasses 5MB localStorage quota, 3-way note merge 
   const studyCtx = await integration.collectAckContext('Hangi derslere çalışmadım?');
   assert.equal(studyCtx.context.some(c => c.source === 'studyprograms' && c.data.includes('skipped')), true);
 
-  const mediaProp = actions.proposalFromTool(
-    { name: 'create_media_item', args: { mediaType: 'movie', title: 'Dune: Part Two', mediaStatus: 'planned', year: '2024' } },
-    'Dune Part Two filmini koleksiyonuma ekle',
-  );
-  assert.equal(mediaProp.action.type, 'create_media_item');
-  let targetPage = null;
-  await actions.executeAckAction(mediaProp.action, true, async () => {}, t => { targetPage = t; });
-  assert.deepEqual(plain(targetPage), { page: 'media' });
-  assert.equal(mediaStore.loadMedia().entries.some(m => m.title === 'Dune: Part Two'), true);
 });
 
 
@@ -945,125 +901,6 @@ test('desktop Notes redesign preserves persistence/shortcuts contract and uses m
   assert.equal(desktopLayoutCss.includes('.notes-layout'), false);
 });
 
-test('desktop mobileRelay parses history/messages safely, sends failed:true on missing key or errors, and App cleans processingAiIds in finally', async () => {
-  const env = setupModules();
-  const relay = env.load('mobileRelay');
-
-  // 1. Parses Worker { prompt, history } JSON string and appends prompt
-  const parsed1 = relay.parseRelayMessages({
-    id: 'q1',
-    prompt: 'Bugün ne var?',
-    history: JSON.stringify([
-      { role: 'user', text: 'Selam' },
-      { role: 'model', text: 'Merhaba!' },
-      { role: 'system', text: 'ignore me' },
-      { role: 'user', text: '   ' },
-    ]),
-    model: 'fast',
-  });
-  assert.deepEqual(plain(parsed1), [
-    { role: 'user', text: 'Selam' },
-    { role: 'model', text: 'Merhaba!' },
-    { role: 'user', text: 'Bugün ne var?' },
-  ]);
-
-  // 2. Malformed history JSON does not throw and preserves prompt
-  const parsed2 = relay.parseRelayMessages({
-    id: 'q2',
-    prompt: 'Tek soru',
-    history: '{broken-json',
-    model: 'fast',
-  });
-  assert.deepEqual(plain(parsed2), [{ role: 'user', text: 'Tek soru' }]);
-
-  // 3. Valid q.messages overrides history; empty/invalid q.messages falls back to prompt
-  const parsed3 = relay.parseRelayMessages({
-    id: 'q3',
-    prompt: 'Yedek soru',
-    messages: [{ role: 'user', text: 'Mesaj 1' }, { role: 'model', text: 'Cevap 1' }],
-  });
-  assert.deepEqual(plain(parsed3), [
-    { role: 'user', text: 'Mesaj 1' },
-    { role: 'model', text: 'Cevap 1' },
-  ]);
-  const parsed4 = relay.parseRelayMessages({
-    id: 'q4',
-    prompt: 'Yedek soru',
-    messages: [{ role: 'system', text: 'bad' }],
-  });
-  assert.deepEqual(plain(parsed4), [{ role: 'user', text: 'Yedek soru' }]);
-
-  // 4. executeRelayQuery handles missing key, valid reply, empty reply, and thrown errors with redaction + failed: true
-  const replies = [];
-  await relay.executeRelayQuery(
-    { id: 'q-nokey', prompt: 'Soru', history: '[]', model: 'fast' },
-    {
-      hasKey: false,
-      collectContext: async () => { throw new Error('Should not collect context'); },
-      sendMessage: async () => { throw new Error('Should not call Gemini'); },
-      sendReply: async (payload) => replies.push(payload),
-    },
-  );
-  assert.equal(replies.length, 1);
-  assert.equal(replies[0].id, 'q-nokey');
-  assert.equal(replies[0].failed, true);
-  assert.match(replies[0].reply, /Gemini API anahtarı/);
-
-  let seenModel = null;
-  let seenMessages = null;
-  await relay.executeRelayQuery(
-    { id: 'q-ok', prompt: 'Derslerim?', history: JSON.stringify([{ role: 'user', text: 'Merhaba' }]), model: 'powerful' },
-    {
-      hasKey: true,
-      collectContext: async () => ({ context: [] }),
-      sendMessage: async (msgs, model) => {
-        seenMessages = msgs;
-        seenModel = model;
-        return { text: 'Yanıt ' + 'AIza' + 'SyDummySecretValue123456789012345' };
-      },
-      sendReply: async (payload) => replies.push(payload),
-    },
-  );
-  assert.equal(seenModel, 'powerful');
-  assert.equal(seenMessages.length, 2);
-  assert.equal(replies[1].id, 'q-ok');
-  assert.equal(replies[1].failed, undefined);
-  assert.equal(replies[1].reply.includes('AIza'), false);
-
-  await relay.executeRelayQuery(
-    { id: 'q-empty', prompt: 'Boş', history: '[]', model: 'fast' },
-    {
-      hasKey: true,
-      collectContext: async () => ({ context: [] }),
-      sendMessage: async () => ({ text: '   ' }),
-      sendReply: async (payload) => replies.push(payload),
-    },
-  );
-  assert.equal(replies[2].id, 'q-empty');
-  assert.equal(replies[2].failed, true);
-  assert.ok(replies[2].reply.length > 0);
-
-  await relay.executeRelayQuery(
-    { id: 'q-err', prompt: 'Hata', history: '[]', model: 'fast' },
-    {
-      hasKey: true,
-      collectContext: async () => ({ context: [] }),
-      sendMessage: async () => { throw new Error('Hata ' + 'AIza' + 'SyDummySecretValue123456789012345 ' + 'x'.repeat(1200)); },
-      sendReply: async (payload) => replies.push(payload),
-    },
-  );
-  assert.equal(replies[3].id, 'q-err');
-  assert.equal(replies[3].failed, true);
-  assert.equal(replies[3].reply.includes('AIza'), false);
-  assert.ok(replies[3].reply.length <= 1000);
-
-  // 5. src/App.tsx uses executeRelayQuery / finally cleanup and never sends { error: ... }
-  const appTsx = readFileSync(new URL('../src/App.tsx', import.meta.url), 'utf8');
-  assert.equal(appTsx.includes('executeRelayQuery'), true);
-  assert.equal(/phoneRequest\("ai_reply",\s*\{\s*id:\s*q\.id,\s*error:/.test(appTsx), false);
-  assert.equal((appTsx.match(/finally\s*\{[\s\S]{0,120}processingAiIds\.current\.delete\(/g) || []).length >= 2, true);
-});
-
 test('preferences normalizeStartPage and loadPreferences handle legacy and all 8 modern start pages', () => {
   const env = setupModules();
   const prefs = env.load('preferences');
@@ -1546,7 +1383,7 @@ test('backupStore removes runtime palette IPC while preserving legacy paletteSho
   assert.equal(env.storage.getItem('ack-deck.restore-journal.v1'), null);
 });
 
-test('hubLaunch.openRegisteredProject and ackActions work standalone after dead palette modules are removed', async () => {
+test('hubLaunch.openRegisteredProject works standalone after dead palette modules are removed', async () => {
   const deadFiles = [
     '../src/commandPalette.ts',
     '../src/paletteActions.ts',
@@ -1568,7 +1405,6 @@ test('hubLaunch.openRegisteredProject and ackActions work standalone after dead 
     ])],
   ]);
   const hubLaunch = env.load('hubLaunch');
-  const actions = env.load('ackActions');
 
   assert.equal(typeof hubLaunch.openRegisteredProject, 'function');
   assert.equal(typeof hubLaunch.launchProject, 'function');
@@ -1591,13 +1427,6 @@ test('hubLaunch.openRegisteredProject and ackActions work standalone after dead 
     /Proje açılamadı/,
   );
 
-  const actionResult = await actions.executeAckAction(
-    { type: 'open_project', projectId: 'proj-1', mode: 'vscode' },
-    true,
-    mockNative,
-  );
-  assert.equal(actionResult, "Kayıtlı proje VS Code'da açıldı.");
-  assert.equal(launched[2].command, 'open_project_in_vscode');
 });
 
 function createTask8Vm(options = {}) {
@@ -2251,6 +2080,7 @@ test('Task 10 Fix Round 1: MediaFormModal suppresses initial lookup across Stric
           return formExports;
         }
         if (id === './MediaPoster') return { MediaPoster: () => null };
+        if (id === '../../shared/MediaHistory') return { MediaHistory: () => null, MediaRunHistory: () => null, ExistingMediaHint: () => null };
         if (id === '../../shared/MediaEditorPanels') return { MediaMetadata: () => null, SeasonScores: () => null };
         throw new Error('Unexpected import: ' + id);
       },
@@ -2398,14 +2228,9 @@ test('stepDisplayScale steps by 5% within 75..150 bounds and clamps cleanly', ()
   assert.equal(scaleStore.isDisplayScale(123), false);
 });
 
-test('ACK AI plans new read sources and executes extended actions (media, subscriptions, prayer, study attendance, pomodoro)', async () => {
+test('ACK AI plans new read sources for read-only queries (media, subscriptions, prayer, study attendance, pomodoro)', async () => {
   const env = setupModules();
   const integration = env.load('ackIntegration');
-  const actions = env.load('ackActions');
-  const mediaStore = env.load('mediaStore');
-  const subStore = env.load('subscriptionStore');
-  const prayerStore = env.load('prayerStore');
-  const attendanceStore = env.load('../shared/studyAttendance');
 
   assert.ok(integration.planAckSources('bugün namaz vakitleri kaçta?').includes('prayer'));
   assert.ok(integration.planAckSources('bugün yurtta yemekte ne var?').includes('dorm_menu'));
@@ -2415,52 +2240,6 @@ test('ACK AI plans new read sources and executes extended actions (media, subscr
   assert.ok(integration.planAckSources('süper lig puan durumu kaçıncı sıra?').includes('standings'));
   assert.ok(integration.planAckSources('sonraki F1 yarışı ne zaman?').includes('matches'));
 
-  // Create + update + delete subscription via ACK AI actions
-  const createSubProposal = actions.prepareAckProposal({
-    type: 'create_subscription',
-    name: 'Spotify',
-    amount: 59.99,
-    currency: 'TRY',
-    cycle: 'monthly',
-    nextPayment: '2026-12-20',
-  });
-  assert.match(createSubProposal.question, /Spotify/);
-  await actions.executeAckAction(createSubProposal.action, true);
-  let subs = subStore.loadSubscriptions().entries;
-  assert.equal(subs.length, 1);
-  assert.equal(subs[0].name, 'Spotify');
-
-  await actions.executeAckAction({ type: 'update_subscription', subscriptionId: subs[0].id, amount: 79.99, subStatus: 'paused' }, true);
-  subs = subStore.loadSubscriptions().entries;
-  assert.equal(subs[0].amount, 79.99);
-  assert.equal(subs[0].status, 'paused');
-
-  await actions.executeAckAction({ type: 'delete_subscription', subscriptionId: subs[0].id }, true);
-  assert.equal(subStore.loadSubscriptions().entries.length, 0);
-
-  // Create + update + delete media item via ACK AI actions
-  await actions.executeAckAction({ type: 'create_media_item', mediaType: 'movie', title: 'Inception', mediaStatus: 'planned' }, true);
-  let media = mediaStore.loadMedia().entries;
-  assert.equal(media.length, 1);
-  await actions.executeAckAction({ type: 'update_media_item', mediaId: media[0].id, mediaStatus: 'completed', rating: 9 }, true);
-  media = mediaStore.loadMedia().entries;
-  assert.equal(media[0].status, 'completed');
-  assert.equal(media[0].rating, 9);
-  await actions.executeAckAction({ type: 'delete_media_item', mediaId: media[0].id }, true);
-  assert.equal(mediaStore.loadMedia().entries.length, 0);
-
-  // Mark prayer
-  await actions.executeAckAction({ type: 'mark_prayer', prayerName: 'maghrib', prayerStatus: 'prayed', date: '2026-12-07' }, true);
-  const prayerLogs = prayerStore.loadPrayerLogs().entries;
-  assert.equal(prayerLogs.find((d) => d.date === '2026-12-07')?.prayers.maghrib, 'prayed');
-
-  // Mark study attendance
-  await actions.executeAckAction({ type: 'mark_study_attendance', blockId: 'prog1:s1:2026-12-07', attendanceStatus: 'attended' }, true);
-  assert.equal(attendanceStore.loadStudyAttendance()['prog1:s1:2026-12-07']?.status, 'attended');
-
-  // Control pomodoro
-  const pomoMsg = await actions.executeAckAction({ type: 'control_pomodoro', pomodoroAction: 'start', minutes: 30 }, true);
-  assert.match(pomoMsg, /30 dk/);
 });
 
 test('daily countdown and custom-clock task reminders schedule, advance, format, and validate cleanly', () => {
@@ -2555,14 +2334,6 @@ test('daily countdown and custom-clock task reminders schedule, advance, format,
   assert.equal(syncedExam.lastCompletedAt, completedAt);
   assert.equal(phone.validTask(syncedExam), true);
 
-  // Navigation regexes must not hijack questions containing "kaç" ("ac" substring)
-  const actions = load('ackActions');
-  assert.equal(actions.proposeAckAction('koleksiyona eklediğim chernobyl kaç dakika'), null);
-  assert.equal(actions.proposeAckAction('takvimde kaç sınav var'), null);
-  assert.equal(actions.proposeAckAction('qr kodu kaç piksel'), null);
-  assert.equal(actions.proposeAckAction('ana sayfada kaç görev var'), null);
-  assert.equal(actions.proposeAckAction('koleksiyonu aç')?.action.type, 'navigate');
-  assert.equal(actions.proposeAckAction('koleksiyonu aç')?.action.page, 'media');
 });
 
 test('shared/mealCalories estimates Turkish dorm dishes, sanitizes AI output, and protects AI cache from estimate overwrite', () => {
@@ -2624,6 +2395,12 @@ test('buildRecentContentCard prioritizes in-progress media, fresh 7d notes, upco
     status: 'in_progress',
     updatedAt: nowMs - 1000,
   };
+
+  const archived = { ...inProgressMedia, id: "archive", title: "Geçmiş film", isHistorical: true, updatedAt: nowMs };
+  assert.equal(overview.buildRecentContentCard([archived], [freshNote], nowMs).title, freshNote.title);
+  const latest = overview.buildRecentContentCard([{ ...archived, status: "completed" },
+    { ...inProgressMedia, status: "completed" }], [], nowMs);
+  assert.match(latest.title, /Dune/);
 
   // 1. In-progress media wins over everything
   const c1 = overview.buildRecentContentCard([inProgressMedia], [freshNote, oldNote], nowMs, [quizTask], todayStr);

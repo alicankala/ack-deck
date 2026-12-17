@@ -1,9 +1,12 @@
+import {chatSources, type ChatLink, type ChatSource} from "./aiChatSources";
 export type SharedAiModel = "fast" | "powerful";
 
 export type SharedAiMessage = {
   role: "user" | "model";
   text: string;
   attachmentName?: string;
+  sources?:ChatSource[];
+  references?:ChatLink[];
 };
 
 export type SharedAiThread = {
@@ -50,7 +53,15 @@ export function sanitizeSharedAiMessages(input: unknown): SharedAiMessage[] {
       typeof item.attachmentName === "string" && item.attachmentName.trim()
         ? scrubAiThreadText(item.attachmentName.trim()).slice(0, 180)
         : undefined;
+    const sources = item.role==="model" && Array.isArray(item.sources)
+      ? item.sources.filter((k):k is ChatSource=>typeof k==="string" && Object.prototype.hasOwnProperty.call(chatSources,k)).slice(0,16) : [];
+    const references = item.role==="model" && Array.isArray(item.references)
+      ? item.references.filter((r):r is ChatLink=>r && ["media","tasks","notes","subscriptions"].includes(r.source)
+        && isValidAiThreadId(r.id) && typeof r.label==="string").slice(0,5)
+        .map(r=>({source:r.source,id:r.id,label:scrubAiThreadText(r.label).slice(0,90)})) : [];
     out.push({
+      ...(sources.length ? {sources} : {}),
+      ...(references.length ? {references} : {}),
       role: item.role,
       text: cleanText,
       ...(attachmentName ? { attachmentName } : {}),

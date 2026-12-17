@@ -1,7 +1,8 @@
 import { exactCandidate } from "./mediaIdentity";
 import { useEffect, useMemo, useRef, useState } from "react";
 import {
-  effectiveMediaRating,
+  lastMediaRating,
+  resumeMedia,
   MEDIA_TYPE_LABELS,
   newMediaItem,
   type MediaItem,
@@ -159,8 +160,8 @@ export function buildMediaRecommendationPrompt(
   }
 
   const completedHighRated = items
-    .map((item) => ({ item, score: effectiveMediaRating(item) ?? 0 }))
-    .filter(({ item, score }) => item.status === "completed" && score >= minRating)
+    .map((item) => ({ item, score: lastMediaRating(item) ?? 0 }))
+    .filter(({ item, score }) => score >= minRating && (item.status === "completed" || (item.runs?.length ?? 0) > 1))
     .sort(
       (a, b) =>
         b.score - a.score ||
@@ -450,8 +451,7 @@ export function useMediaAiAssistant({
     if (startedItemId === item.id) return;
     try {
       await onUpdateItem({
-        ...item,
-        status: "in_progress",
+        ...resumeMedia(item),
         progress: item.progress || "Başlandı",
         updatedAt: Date.now(),
       });

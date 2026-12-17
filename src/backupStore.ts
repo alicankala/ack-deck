@@ -1,3 +1,4 @@
+import { validScratch } from "../shared/phone";
 import { validStudyReminder } from "./studyReminderStore";
 import { flushStorage } from "./unlimitedStorage";
 import { validGeminiModels, type GeminiModels } from "../shared/geminiModels";
@@ -32,6 +33,7 @@ export const HUB_BACKUP_KEYS = {
   studyReminders: "ack-deck.study-reminders.v1",
   studyPrograms: "ack-deck.study-programs.v1",
   prayerLogs: "ack-deck.prayer-logs.v1",
+  scratches: "ack-deck.scratches.v1",
   mediaItems: "ack-deck.media-entries.v1",
   studyAttendance: "ack-deck.study-attendance.v1",
   activity: "ack-deck.activity.v1",
@@ -129,6 +131,7 @@ function validData(data: unknown): boolean {
   if(data.studyReminders!==undefined&&!array(data.studyReminders,validStudyReminder))return false;
   if(data.studyPrograms!==undefined&&(!array(data.studyPrograms,validStudyProgram)||(data.studyPrograms as unknown[]).length>100))return false;
   if(data.prayerLogs!==undefined&&(!array(data.prayerLogs,validPrayerLog)||(data.prayerLogs as unknown[]).length>50000))return false;
+  if(data.scratches !== undefined && !array(data.scratches, validScratch)) return false;
   if(data.mediaItems!==undefined&&(!array(data.mediaItems,validMediaItem)||(data.mediaItems as unknown[]).length>10000))return false;
   if(data.studyAttendance!==undefined&&(!object(data.studyAttendance)||Object.entries(data.studyAttendance).length>100000||!Object.entries(data.studyAttendance).every(([k,v])=>/^[a-zA-Z0-9_.:-]{1,300}$/.test(k)&&validAttendanceEntry(v))))return false;
   if(data.subscriptions!==undefined&&!array(data.subscriptions,validSubscription))return false;

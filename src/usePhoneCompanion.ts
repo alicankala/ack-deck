@@ -13,7 +13,7 @@ import { loadPrayerConfig, applyRemotePrayerConfig } from "./prayerStore";
 import { loadNoteOrder, applyRemoteNoteOrder } from "./noteOrderStore";
 import { loadStudyReminders } from "./studyReminderStore";
 import { loadNotificationPreferences } from "./notificationStore";
-import { syncCloudAiUsage } from "./aiQuotaStore";
+import { desktopAiUsage, syncCloudAiUsage } from "./aiQuotaStore";
 import { pollAndProcessDeck, resetDeckPushCache } from "./deckClient";
 import { DESKTOP_SYNC_REFRESH_EVENT, type DesktopRefreshDetail } from "./desktopRefresh";
 
@@ -73,12 +73,13 @@ export function usePhoneCompanion(paused:boolean,onError:(message:string)=>void,
         const studyRem = loadStudyReminders();
         const notif = loadNotificationPreferences();
         const noteOrder = loadNoteOrder();
-        const payloadStr = JSON.stringify({ prayer, study: !studyRem.locked ? studyRem.entries : null, notif, noteOrder });
+        const desktopUsage = desktopAiUsage();
+        const payloadStr = JSON.stringify({ desktopUsage, prayer, study: !studyRem.locked ? studyRem.entries : null, notif, noteOrder });
 
         let body: Record<string, unknown>;
         if (forceFull || payloadStr !== lastSentConfigHash) {
           body = {
-            prayerConfig: prayer,
+            desktopUsage, prayerConfig: prayer,
             ...(!studyRem.locked ? { studyReminders: studyRem.entries } : {}),
             notificationPreferences: notif,
             ...(noteOrder ? { noteOrder } : {}),

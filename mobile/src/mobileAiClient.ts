@@ -1,9 +1,9 @@
+import {getSavedAiModel,saveAiModel} from "../../shared/aiModelPreference";
+import { boundedConversation } from "../../shared/conversationContext";
+import { syncCloudAiUsage } from "../../shared/aiQuotaStore";
+import type { ChatLink, ChatSource } from "../../shared/aiChatPlan";
+import { mobileRecordQuery } from "./mobileAiRecords";
 import { api, json, type MobileState } from "./store";
-import {
-  decodeRelayEnvelope,
-  formatSharedActionQuestion,
-  type SharedAiAction,
-} from "../../shared/aiActions";
 import {
   AI_THREAD_TOMBSTONE_MS,
   mergeAiThreads,
@@ -23,6 +23,8 @@ export type ChatMsg = {
   role: "user" | "model";
   text: string;
   attachmentName?: string;
+  sources?:ChatSource[];
+  references?:ChatLink[];
 };
 
 export type MobileAiModel = "fast" | "powerful";
@@ -38,14 +40,11 @@ export type MobileAiThread = {
 
 export type MobileAiStatus = {
   configured: boolean;
-  desktopOnline: boolean;
 };
 
 export type MobileAiPromptResult = {
-  mode: "cloud" | "relay";
+  mode: "cloud";
   reply: string;
-  action?: SharedAiAction;
-  question?: string;
 };
 
 export const MOBILE_AI_TIMEOUT_MS: Record<MobileAiModel, number> = {
@@ -57,7 +56,7 @@ const THREADS_STORAGE_KEY = "ack-deck.mobile-ai-threads.v1";
 const THREADS_DELETED_KEY = "ack-deck.mobile-ai-threads-deleted.v1";
 const MAX_THREADS = 50;
 const MAX_MESSAGES_PER_THREAD = 120;
-const API_HISTORY_LIMIT = 10;
+const API_HISTORY_LIMIT = 19;
 
 function readDeletedThreadMap(): Record<string, number> {
   try {
@@ -206,13 +205,13 @@ export async function fetchMobileAiStatus(
   state: MobileState,
   request: ApiRequestFn = api,
 ): Promise<MobileAiStatus> {
-  const res = await request<{ configured?: boolean; desktopOnline?: boolean }>(
+  const res = await request<{ configured?: boolean; usage?: {date:string;fast:number;powerful:number} }>(
     state,
     "ai/status",
   );
+  if (res.usage) syncCloudAiUsage(res.usage);
   return {
     configured: Boolean(res.configured),
-    desktopOnline: Boolean(res.desktopOnline),
   };
 }
 
@@ -224,29 +223,26 @@ export async function sendMobileAiPrompt(
     model?: MobileAiModel;
     attachment?: MobileAiAttachment | null;
     request?: ApiRequestFn;
-    pollIntervalMs?: number;
+    evidence?: string;
   },
 ): Promise<MobileAiPromptResult> {
   const request = options.request ?? api;
   const model: MobileAiModel = options.model === "powerful" ? "powerful" : "fast";
   const prompt = options.prompt.trim();
   const history = (options.history ?? []).slice(-API_HISTORY_LIMIT);
-  const pollIntervalMs = options.pollIntervalMs ?? 1200;
 
   const res = await request<{
     ok?: boolean;
-    mode: "cloud" | "relay";
+    mode: "cloud";
     reply?: string;
-    action?: SharedAiAction;
-    question?: string;
-    queryId?: string;
+    usage?: {date:string;fast:number;powerful:number};
   }>(
     state,
     "ai/chat",
     json({
       prompt,
-      history,
-      messages: [...history, { role: "user" as const, text: prompt }],
+      ...(options.evidence ? { evidence: options.evidence } : {}),
+      messages: boundedConversation([...history, {role:"user",text:prompt}]),
       model,
       ...(options.attachment
         ? {
@@ -261,68 +257,16 @@ export async function sendMobileAiPrompt(
     MOBILE_AI_TIMEOUT_MS[model],
   );
 
-  if (res.mode === "cloud" && ((typeof res.reply === "string" && res.reply.trim().length > 0) || res.action)) {
+  if (res.mode === "cloud" && typeof res.reply === "string" && res.reply.trim().length > 0) {
+    if (res.usage) syncCloudAiUsage(res.usage);
     return {
       mode: "cloud",
       reply: typeof res.reply === "string" ? res.reply : "",
-      ...(res.action
-        ? {
-            action: res.action,
-            question: res.question || formatSharedActionQuestion(res.action),
-          }
-        : {}),
     };
-  }
-
-  if (res.mode === "relay" && res.queryId) {
-    const deadline = Date.now() + (model === "powerful" ? 140_000 : 55_000);
-    while (Date.now() < deadline) {
-      if (pollIntervalMs > 0 && typeof setTimeout === "function") {
-        await new Promise((r) => setTimeout(r, pollIntervalMs));
-      } else {
-        await Promise.resolve();
-      }
-      const poll = await request<{
-        state: "pending" | "done" | "failed";
-        reply?: string | null;
-      }>(state, "ai/query/" + encodeURIComponent(res.queryId));
-      if (poll.state === "done") {
-        if (typeof poll.reply === "string" && poll.reply.trim().length > 0) {
-          const decoded = decodeRelayEnvelope(poll.reply);
-          if (decoded.reply.trim().length > 0 || decoded.action) {
-            return {
-              mode: "relay",
-              reply: decoded.reply,
-              ...(decoded.action
-                ? {
-                    action: decoded.action,
-                    question: decoded.question || formatSharedActionQuestion(decoded.action),
-                  }
-                : {}),
-            };
-          }
-        }
-        throw new Error("Masaüstü ACK AI yanıt üretemedi.");
-      }
-      if (poll.state === "failed") {
-        throw new Error(
-          poll.reply?.trim() || "Masaüstü ACK AI yanıt üretemedi.",
-        );
-      }
-    }
-    throw new Error(
-      "Masaüstü zamanında yanıt vermedi. 7/24 kullanım için bilgisayarında ACKDeck Masaüstü › Ayarlar › Bağlantılar › Telefon Eşitleme bölümünden 7/24 Mobil ACK AI'yı etkinleştirebilirsin.",
-    );
   }
 
   throw new Error("ACK AI yanıt üretemedi.");
 }
-
-export type MobileAiPendingAction = {
-  threadId: string;
-  action: SharedAiAction;
-  question: string;
-};
 
 export type MobileAiSessionSnapshot = {
   threads: MobileAiThread[];
@@ -331,7 +275,6 @@ export type MobileAiSessionSnapshot = {
   model: MobileAiModel;
   sending: boolean;
   pendingThreadId: string | null;
-  pendingAction: MobileAiPendingAction | null;
   cloudKeyConfigured: boolean | null;
   failedRequest: { threadId: string; prompt: string; error: string } | null;
 };
@@ -340,10 +283,9 @@ let session: MobileAiSessionSnapshot = {
   threads: loadMobileThreads(),
   activeThreadId: null,
   draft: "",
-  model: "fast",
+  model: getSavedAiModel(),
   sending: false,
   pendingThreadId: null,
-  pendingAction: null,
   cloudKeyConfigured: null,
   failedRequest: null,
 };
@@ -374,30 +316,6 @@ export function setMobileAiDraft(draft: string): void {
   updateSession({ draft });
 }
 
-export function clearPendingMobileAiAction(): void {
-  updateSession({ pendingAction: null });
-}
-
-export function appendMobileAiModelMessage(
-  threadId: string,
-  text: string,
-  state?: MobileState | null,
-): void {
-  const clean = text.trim();
-  if (!clean) return;
-  const existing = session.threads.find((t) => t.id === threadId);
-  if (!existing) return;
-  const updated: MobileAiThread = {
-    ...existing,
-    updatedAt: Date.now(),
-    messages: [...existing.messages, { role: "model" as const, text: clean }].slice(-MAX_MESSAGES_PER_THREAD),
-  };
-  const nextThreads = [updated, ...session.threads.filter((t) => t.id !== threadId)];
-  saveMobileThreads(nextThreads);
-  updateSession({ threads: nextThreads, pendingAction: null });
-  void pushThreadToCloud(state, updated);
-}
-
 export function renameMobileAiThread(
   id: string,
   title: string,
@@ -419,6 +337,7 @@ export function renameMobileAiThread(
 }
 
 export function setMobileAiModel(model: MobileAiModel): void {
+  saveAiModel(model);
   updateSession({ model });
 }
 
@@ -468,9 +387,7 @@ export async function refreshMobileAiStatus(
     updateSession({ cloudKeyConfigured: status.configured });
     return status.configured;
   } catch {
-    if (session.cloudKeyConfigured === null) {
-      updateSession({ cloudKeyConfigured: false });
-    }
+    // A network failure does not imply that the cloud key is missing.
     return Boolean(session.cloudKeyConfigured);
   }
 }
@@ -486,7 +403,20 @@ export async function sendMobileAiChatMessage(
 ): Promise<void> {
   const clean = textToSend.trim() || (callbacks.attachment ? "Bu ekteki içeriği incele." : "");
   if (!clean || session.sending) return;
-  if (typeof navigator !== "undefined" && !navigator.onLine) {
+  let records;
+  try {
+    const thread = session.threads.find(t=>t.id===session.activeThreadId);
+    const previous = thread?.messages.slice(0,callbacks.isRetry ? -1 : undefined).reverse().find(m=>m.role==="user")?.text;
+    records = mobileRecordQuery(clean, state.records,previous);
+  } catch {
+    callbacks.onError("Kayıtlar okunamadı. Eşitlemeyi kontrol et.");
+    return;
+  }
+  if (records && state.pullIncomplete) {
+    callbacks.onError("Kayıtlar henüz tam eşitlenmedi. Eşitleme tamamlandığında yeniden sor.");
+    return;
+  }
+  if ((callbacks.attachment || !records?.answer) && typeof navigator !== "undefined" && !navigator.onLine) {
     callbacks.onError("ACK AI sohbeti için internet bağlantısı gerekir.");
     return;
   }
@@ -570,7 +500,8 @@ export async function sendMobileAiChatMessage(
   }
 
   try {
-    const res = await sendMobileAiPrompt(state, {
+    const res = !callbacks.attachment && records?.answer ? {reply: records.answer} : await sendMobileAiPrompt(state, {
+      evidence: records?.evidence || "Bu soru için eşleşen kişisel kayıt seçilmedi.",
       prompt: clean,
       history: historyForApi,
       model,
@@ -578,16 +509,8 @@ export async function sendMobileAiChatMessage(
     });
     const trimmedReply = res.reply.trim();
     const finalMessages: ChatMsg[] = trimmedReply
-      ? [...messagesAfterUser, { role: "model" as const, text: trimmedReply }].slice(-MAX_MESSAGES_PER_THREAD)
+      ? [...messagesAfterUser, { role: "model" as const, text: trimmedReply, sources:records?.sources, references:records?.references }].slice(-MAX_MESSAGES_PER_THREAD)
       : messagesAfterUser;
-    const nextPendingAction: MobileAiPendingAction | null = res.action
-      ? {
-          threadId: curThreadId,
-          action: res.action,
-          question: res.question || formatSharedActionQuestion(res.action),
-        }
-      : null;
-
     const existing = session.threads.find((t) => t.id === curThreadId);
     if (existing) {
       const updated: MobileAiThread = {
@@ -604,7 +527,6 @@ export async function sendMobileAiChatMessage(
         threads: nextThreads,
         sending: false,
         pendingThreadId: null,
-        pendingAction: nextPendingAction,
         failedRequest: null,
       });
       void pushThreadToCloud(state, updated);
@@ -612,7 +534,6 @@ export async function sendMobileAiChatMessage(
       updateSession({
         sending: false,
         pendingThreadId: null,
-        pendingAction: nextPendingAction,
         failedRequest: null,
       });
     }

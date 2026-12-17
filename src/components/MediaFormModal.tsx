@@ -1,3 +1,4 @@
+import { MediaHistory, MediaRunHistory, ExistingMediaHint } from "../../shared/MediaHistory";
 import { MediaMetadata, SeasonScores } from "../../shared/MediaEditorPanels";
 import { type FormEvent } from "react";
 import {
@@ -12,6 +13,9 @@ import { MediaPoster } from "./MediaPoster";
 
 type MediaFormModalProps = {
   editor: MediaItem;
+  savedItem?: MediaItem;
+  duplicate?: MediaItem;
+  onOpenExisting: (item: MediaItem) => void;
   isEditingExisting: boolean;
   initialSuppressLookup: boolean;
   onChangeEditor: (updater: MediaItem | ((prev: MediaItem | null) => MediaItem | null)) => void;
@@ -22,13 +26,16 @@ type MediaFormModalProps = {
 /** Desktop Add / Edit media item modal with catalog metadata & IMDb lookup. */
 export function MediaFormModal({
   editor,
+  savedItem,
+  duplicate,
+  onOpenExisting,
   isEditingExisting,
   initialSuppressLookup,
   onChangeEditor,
   onClose,
   onSave,
 }: MediaFormModalProps) {
-  const form = useMediaForm({ editor, initialSuppressLookup, onChangeEditor });
+  const form = useMediaForm({ editor, savedItem, initialSuppressLookup, onChangeEditor });
   const {
     suggestions,
     searchingMeta,
@@ -154,26 +161,14 @@ export function MediaFormModal({
             )}
           </div>
 
+          {duplicate && <ExistingMediaHint draft={editor} item={duplicate} onOpen={onOpenExisting} />}
           <MediaMetadata key={editor.type} editor={editor} onChangeEditor={onChangeEditor} form={form} />
           <div className="editor-row">
             <label className="editor-field">
               <span>Durum</span>
               <select
                 value={editor.droppedAt ? "dropped" : editor.status}
-                onChange={(e) => {
-                  const val = e.target.value;
-                  if (val === "dropped") {
-                    onChangeEditor({
-                      ...editor,
-                      status: "in_progress",
-                      droppedAt: editor.droppedAt || localMediaDate(),
-                      rating: undefined,
-                      completedDate: undefined,
-                    });
-                  } else {
-                    handleStatusChange(val as MediaStatus);
-                  }
-                }}
+                onChange={e => handleStatusChange(e.target.value as MediaStatus | "dropped")}
               >
                 <option value="planned">Listemde</option>
                 <option value="in_progress">Devam Ediyor</option>
@@ -299,6 +294,10 @@ export function MediaFormModal({
             )}
           </div>
 
+          <MediaHistory editor={editor} onChange={onChangeEditor} seasonAvg={seasonAvg} />
+
+          <MediaRunHistory editor={editor} />
+
           {editor.type === "series" && editor.status !== "planned" && (
             <SeasonScores editor={editor} form={form} />
           )}
@@ -316,35 +315,37 @@ export function MediaFormModal({
                 />
               </label>
 
-              <label className="editor-field">
-                <span>Bitirme Tarihi (opsiyonel)</span>
-                <div className="media-date-input-row">
-                  <input
-                    type="date"
-                    value={editor.completedDate ?? ""}
-                    onChange={(e) => onChangeEditor({ ...editor, completedDate: e.target.value })}
-                  />
-                  {editor.completedDate ? (
-                    <button
-                      type="button"
-                      className="media-date-quick-btn is-clear"
-                      onClick={() => onChangeEditor({ ...editor, completedDate: "" })}
-                      title="Bitirme tarihini temizle"
-                    >
-                      Temizle
-                    </button>
-                  ) : (
-                    <button
-                      type="button"
-                      className="media-date-quick-btn"
-                      onClick={() => onChangeEditor({ ...editor, completedDate: localMediaDate() })}
-                      title="Bugünün yerel tarihini yaz"
-                    >
-                      Bugün
-                    </button>
-                  )}
-                </div>
-              </label>
+              {!editor.isHistorical && (
+                <label className="editor-field">
+                  <span>Bitirme Tarihi (opsiyonel)</span>
+                  <div className="media-date-input-row">
+                    <input
+                      type="date"
+                      value={editor.completedDate ?? ""}
+                      onChange={(e) => onChangeEditor({ ...editor, completedDate: e.target.value })}
+                    />
+                    {editor.completedDate ? (
+                      <button
+                        type="button"
+                        className="media-date-quick-btn is-clear"
+                        onClick={() => onChangeEditor({ ...editor, completedDate: "" })}
+                        title="Bitirme tarihini temizle"
+                      >
+                        Temizle
+                      </button>
+                    ) : (
+                      <button
+                        type="button"
+                        className="media-date-quick-btn"
+                        onClick={() => onChangeEditor({ ...editor, completedDate: localMediaDate() })}
+                        title="Bugünün yerel tarihini yaz"
+                      >
+                        Bugün
+                      </button>
+                    )}
+                  </div>
+                </label>
+              )}
             </div>
           )}
 

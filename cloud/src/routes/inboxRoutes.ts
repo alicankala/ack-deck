@@ -136,7 +136,7 @@ export async function handleInboxRoutes(ctx: RouteContext, actor: Actor): Promis
       !object(body) ||
       !exact(body, ["id", "kind", "title", "content"]) ||
       !id(body.id) ||
-      !["text", "link", "ai_prompt"].includes(String(body.kind)) ||
+      !["text", "link"].includes(String(body.kind)) ||
       !text(body.title, 180, true) ||
       !text(body.content, 20000, true) ||
       (body.kind === "link" && !validUrl(body.content))

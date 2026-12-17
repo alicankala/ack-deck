@@ -39,13 +39,7 @@ const MediaTracker = lazy(loadMediaTracker);
 import { useAutoBackup } from "./useAutoBackup";
 import { loadPreferences } from "./preferences";
 import { invoke, isTauri } from "@tauri-apps/api/core";
-import { collectAckContext } from "./ackIntegration";
-import { sendGeminiMessage, getGeminiKeyStatus, type AiMessage } from "./geminiClient";
-import { redactSecrets } from "./privacy";
-import { saveConversation, type Conversation } from "./conversationStore";
 import { phoneRequest } from "./phoneClient";
-import { executeRelayQuery, type RelayPendingQuery } from "./mobileRelay";
-import { recordActivity } from "./activityStore";
 import { saveInboxIndex, loadInboxIndex, type InboxReference } from "./productIntelligence";
 
 import { loadProjectSnapshot, saveProjects, type Project } from "./projectStore";
@@ -209,69 +203,7 @@ function App() {
   const desktopInitialized = useRef(false);
   if (desktop.visible) desktopInitialized.current = true;
 
-  const processingAiIds = useRef<Set<string>>(new Set());
   const notifiedPhoneItems = useRef<Set<string>>(new Set());
-
-  const processMobileAiPrompt = async (item: InboxReference) => {
-    if (processingAiIds.current.has(item.id)) return;
-    processingAiIds.current.add(item.id);
-
-    try {
-      const hasKey = await getGeminiKeyStatus().catch(() => false);
-      if (!hasKey) {
-        setNotice("Gemini API anahtarı ekli olmadığı için mobil not işlenemedi.");
-        return;
-      }
-
-      const noteContent = item.content?.trim() || item.title || "Mobil İstek";
-      const userPrompt = noteContent.trim();
-
-      setNotice(`📲 Mobilden gelen not ACK AI ile işleniyor: "${userPrompt.slice(0, 40)}"`);
-
-      const { context } = await collectAckContext(userPrompt);
-      const userMsg: AiMessage = { role: "user", text: redactSecrets(userPrompt) };
-      const reply = await sendGeminiMessage([userMsg], "fast", context, false, []);
-      const cleanReply = redactSecrets(reply.text.trim());
-      const modelMsg: AiMessage = {
-        role: "model",
-        text: cleanReply,
-        sources: [...new Set(context.map(c => c.source))],
-      };
-
-      const threadId = crypto.randomUUID();
-      const now = Date.now();
-      const newThread: Conversation = {
-        id: threadId,
-        title: "📲 " + userPrompt.slice(0, 50),
-        createdAt: now,
-        updatedAt: now,
-        messages: [userMsg, modelMsg],
-        model: "fast",
-      };
-
-      await saveConversation(newThread);
-      window.dispatchEvent(new CustomEvent("ack-conversations-changed", { detail: { selectId: threadId } }));
-
-      await phoneRequest("handled", { id: item.id }).catch(() => {});
-      const currentList = loadInboxIndex() ?? [];
-      saveInboxIndex(currentList.map(i => i.id === item.id ? { ...i, handled: 1 } : i));
-      recordActivity({
-        source: "inbox",
-        recordId: item.id,
-        label: userPrompt,
-        kind: "processed",
-      });
-      window.dispatchEvent(new Event("ack-data-changed"));
-
-      const shortSummary = cleanReply.slice(0, 120).replace(/\s+/g, " ");
-      showDesktopNotification("ACK AI: Mobilden notun işlendi", `"${userPrompt.slice(0, 35)}": ${shortSummary}`, `ai:${threadId}`);
-      setNotice(`🤖 ACK AI: Mobilden attığın "${userPrompt.slice(0, 35)}" işlendi! Çıktı sohbette hazır.`);
-    } catch (err) {
-      setNotice(`ACK AI mobil notunu işleyemedi: ${err instanceof Error ? err.message : "Hata oluştu"}`);
-    } finally {
-      processingAiIds.current.delete(item.id);
-    }
-  };
 
   useEffect(() => {
     if (typeof Notification !== "undefined" && Notification.permission === "default") {
@@ -282,15 +214,8 @@ function App() {
       const inboxList = overrideList || loadInboxIndex();
       if (!inboxList) return;
 
-      // 1. Unhandled AI Prompts: Process in background and notify with output
-      const unhandledAi = inboxList.find(item => !item.handled && item.kind === "ai_prompt" && !processingAiIds.current.has(item.id));
-      if (unhandledAi) {
-        void processMobileAiPrompt(unhandledAi);
-      }
-
-      // 2. Unhandled other incoming items (text, link, audio, image, file): Notify on PC open / sync
-      const unhandledNonAi = inboxList.filter(item => !item.handled && item.kind !== "ai_prompt" && !notifiedPhoneItems.current.has(item.id));
-      for (const item of unhandledNonAi) {
+      const unhandled = inboxList.filter(item => !item.handled && !notifiedPhoneItems.current.has(item.id));
+      for (const item of unhandled) {
         notifiedPhoneItems.current.add(item.id);
         const kindLabels: Record<string, string> = {
           text: "Metin Notu",
@@ -306,43 +231,14 @@ function App() {
       }
     };
 
-    let phoneOnline = false;
-    const processMobileRelayQueries = async () => {
-      if (!phoneOnline) return;
-      try {
-        const res = await phoneRequest<{ queries: RelayPendingQuery[] }>("ai_pending");
-        if (!res?.queries?.length) return;
-        const hasKey = await getGeminiKeyStatus().catch(() => false);
-        for (const q of res.queries) {
-          if (processingAiIds.current.has(q.id)) continue;
-          processingAiIds.current.add(q.id);
-          void (async () => {
-            try {
-              await executeRelayQuery(q, {
-                hasKey,
-                collectContext: (query, previousUserText) => collectAckContext(query, undefined, previousUserText),
-                sendMessage: sendGeminiMessage,
-                sendReply: (payload) => phoneRequest("ai_reply", payload),
-              });
-            } finally {
-              processingAiIds.current.delete(q.id);
-            }
-          })();
-        }
-      } catch {}
-    };
-
     const refreshInboxNow = async () => {
       try {
         const res = await phoneRequest<{ items: InboxReference[] }>("inbox");
-        phoneOnline = true;
         if (res?.items && Array.isArray(res.items)) {
           saveInboxIndex(res.items);
           checkIncomingItems(res.items);
         }
-        void processMobileRelayQueries();
       } catch {
-        phoneOnline = false;
       }
     };
 
@@ -352,14 +248,12 @@ function App() {
     window.addEventListener("ack-inbox-updated", onChanged);
     const initialTimer = window.setTimeout(refreshInboxNow, 2000);
     const pollInterval = window.setInterval(refreshInboxNow, 25000);
-    const relayInterval = window.setInterval(processMobileRelayQueries, 12000);
 
     return () => {
       window.removeEventListener("ack-data-changed", onChanged);
       window.removeEventListener("ack-inbox-updated", onChanged);
       window.clearTimeout(initialTimer);
       window.clearInterval(pollInterval);
-      window.clearInterval(relayInterval);
     };
   }, []);
 
@@ -453,7 +347,7 @@ function App() {
     tasks: dashboardView,
     projects: projectsView,
     notes: <Notes initialId={page === "notes" ? route.target.id : undefined} createNew={page === "notes" && route.target.intent === "new-note"} />,
-    media: <MediaTracker />,
+    media: <MediaTracker initialId={page==="media" ? route.target.id : undefined} />,
   };
 
   const pageFallback = (

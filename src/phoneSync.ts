@@ -1,3 +1,5 @@
+import { readScratches, writeScratch } from "./scratchStore";
+import type { Scratch } from "../shared/phone";
 import { loadPrayerConfig, applyRemotePrayerConfig } from "./prayerStore";
 import { type PrayerLogDay } from "../shared/prayerTimes";
 import { loadPrayerLogs, savePrayerLogs } from "./prayerStore";
@@ -33,15 +35,15 @@ import { loadWorkspaces } from "./workHubStore";
 import { phoneRequest } from "./phoneClient";
 import { validCloudRecord, validMutation, validNote, validTask, type CloudRecord, type Kind, type Mutation, type PhoneTask, type PhoneNote } from "../shared/phone";
 export const PHONE_SYNC_KEY = "ack-deck.phone-sync.v1";
-export type SyncState = {syncSchema?:2|3|4|5|6;cursor:number;base:Record<string,{version:number;local:string|null}>;queue:Mutation[];conflicts:{local:Mutation;server:CloudRecord|null}[];lastSync:number;workspaceFingerprint?:string};
+export type SyncState = {syncSchema?:2|3|4|5|6|7;cursor:number;base:Record<string,{version:number;local:string|null}>;queue:Mutation[];conflicts:{local:Mutation;server:CloudRecord|null}[];lastSync:number;workspaceFingerprint?:string};
 const key = (kind:Kind,id:string) => `${kind}:${id}`;
 export function readPhoneSync():SyncState {
   const raw=window.localStorage.getItem(PHONE_SYNC_KEY);
-  if(raw===null)return{syncSchema:6,cursor:0,base:{},queue:[],conflicts:[],lastSync:0};
+  if(raw===null)return{syncSchema:7,cursor:0,base:{},queue:[],conflicts:[],lastSync:0};
   const value=JSON.parse(raw) as SyncState;
-  if((value.syncSchema!==undefined&&![2,3,4,5,6].includes(value.syncSchema))||!Number.isSafeInteger(value.cursor)||value.cursor<0||!value.base||typeof value.base!=="object"||!Array.isArray(value.queue)||!value.queue.every(validMutation)||!Array.isArray(value.conflicts)||!Number.isFinite(value.lastSync))throw new Error("Telefon eşitleme kaydı okunamadı. Mevcut veriler korunuyor.");
-  if(Array.isArray(value.base)||!Object.entries(value.base).every(([reference,row])=>/^(tasks|notes|subscriptions|projects|studyPrograms|prayerLogs|mediaItems|studyAttendance|pomodoroLogs):[a-zA-Z0-9_.-]{1,128}$/.test(reference)&&row&&Number.isSafeInteger(row.version)&&row.version>=0&&(row.local===null||typeof row.local==="string"))||!value.conflicts.every(row=>row&&validMutation(row.local)&&(row.server===null||validCloudRecord(row.server))))throw new Error("Telefon eşitleme kaydı okunamadı. Mevcut veriler korunuyor.");
-  if(value.syncSchema!==6){value.cursor=0;value.syncSchema=6;}
+  if((value.syncSchema!==undefined&&![2,3,4,5,6,7].includes(value.syncSchema))||!Number.isSafeInteger(value.cursor)||value.cursor<0||!value.base||typeof value.base!=="object"||!Array.isArray(value.queue)||!value.queue.every(validMutation)||!Array.isArray(value.conflicts)||!Number.isFinite(value.lastSync))throw new Error("Telefon eşitleme kaydı okunamadı. Mevcut veriler korunuyor.");
+  if(Array.isArray(value.base)||!Object.entries(value.base).every(([reference,row])=>/^(tasks|notes|subscriptions|projects|studyPrograms|prayerLogs|mediaItems|studyAttendance|pomodoroLogs|scratches):[a-zA-Z0-9_.-]{1,128}$/.test(reference)&&row&&Number.isSafeInteger(row.version)&&row.version>=0&&(row.local===null||typeof row.local==="string"))||!value.conflicts.every(row=>row&&validMutation(row.local)&&(row.server===null||validCloudRecord(row.server))))throw new Error("Telefon eşitleme kaydı okunamadı. Mevcut veriler korunuyor.");
+  if(value.syncSchema!==7){value.cursor=0;value.syncSchema=7;}
   return value;
 }
 function save(state:SyncState){window.localStorage.setItem(PHONE_SYNC_KEY,JSON.stringify(state));}
@@ -51,7 +53,7 @@ function localTask(record:CloudRecord):Task {
   if(data.dueAt!==null&&!data.recurrence){const local=new Date(data.dueAt);date=localDateKey(local);time=`${String(local.getHours()).padStart(2,"0")}:${String(local.getMinutes()).padStart(2,"0")}`;}
   return{...productMetadata(data),id:record.id,text:data.text,completed:data.completed,dueDate:date,dueTime:time,priority:data.priority,reminder:data.reminder,timezone:data.recurrence?data.timezone:Intl.DateTimeFormat().resolvedOptions().timeZone,...(data.lastCompletedAt!=null?{lastCompletedAt:data.lastCompletedAt}:{}),...(data.recurrence!==undefined?{recurrence:data.recurrence,occurrenceAt:data.occurrenceAt??null,lastCompletedAt:data.lastCompletedAt??null,snoozedUntil:data.snoozedUntil??null}:{})};
 }
-type SnapshotData = PhoneTask|PhoneNote|Subscription|PhoneProject|StudyProgram|PrayerLogDay|MediaItem|StudyAttendanceDay|PomodoroLogDay;
+type SnapshotData = Scratch|PhoneTask|PhoneNote|Subscription|PhoneProject|StudyProgram|PrayerLogDay|MediaItem|StudyAttendanceDay|PomodoroLogDay;
 type SnapshotItem = {kind:Kind;id:string;data:SnapshotData};
 const safeText=(s:string)=>/(?:\b[A-Za-z]:[\\/]|\\\\)/.test(s)?"":s;
 const projectSnapshotData=(p:{name:string;description:string;nextStep?:string;workspaceId?:string|null;inboxIds?:string[]}):PhoneProject=>({name:safeText(p.name)||"Proje",description:safeText(p.description),nextStep:safeText(p.nextStep??""),workspaceId:p.workspaceId??null,inboxIds:p.inboxIds??[]});
@@ -59,7 +61,7 @@ const noteSnapshotData=(note:{title:string;content:string;updatedAt:number;attac
 function snapshot():Map<string, SnapshotItem> {
   const tasks=loadTasks(),notes=loadNotes(),subscriptions=loadSubscriptions(),projects=loadProjectSnapshot(),programs=loadStudyPrograms(),prayerLogs=loadPrayerLogs(),media=loadMedia(),attendance=loadStudyAttendanceSnapshot(),pomodoroLogs=loadPomodoroLogs();if(pomodoroLogs.locked||media.locked||attendance.locked||prayerLogs.locked||programs.locked||tasks.locked||notes.error||subscriptions.locked||projects.locked)throw new Error("Görev veya not kayıtları okunamadı; eşitleme durduruldu.");
   const attendanceDays=groupStudyAttendanceByDay(attendance.map);
-  return new Map([...pomodoroLogs.entries.map(data=>({kind:"pomodoroLogs" as const,id:data.id,data})),...media.entries.map(data=>({kind:"mediaItems" as const,id:data.id,data})),...attendanceDays.map(data=>({kind:"studyAttendance" as const,id:data.id,data})),...prayerLogs.entries.map(data=>({kind:"prayerLogs" as const,id:data.id,data})),...programs.entries.map(data=>({kind:"studyPrograms" as const,id:data.id,data})),...projects.entries.map(p=>({kind:"projects" as const,id:p.id,data:projectSnapshotData(p)})),...tasks.entries.map(task=>({kind:"tasks" as const,id:task.id,data:phoneTask(task)})),...subscriptions.entries.map(data=>({kind:"subscriptions" as const,id:data.id,data})),...notes.notes.map(note=>({kind:"notes" as const,id:note.id,data:noteSnapshotData(note)}))].map(item=>[key(item.kind,item.id),{...item,data:scrubSync(item.data)}]));
+  return new Map([...readScratches().map(data=>({kind:"scratches" as const,id:data.id,data})),...pomodoroLogs.entries.map(data=>({kind:"pomodoroLogs" as const,id:data.id,data})),...media.entries.map(data=>({kind:"mediaItems" as const,id:data.id,data})),...attendanceDays.map(data=>({kind:"studyAttendance" as const,id:data.id,data})),...prayerLogs.entries.map(data=>({kind:"prayerLogs" as const,id:data.id,data})),...programs.entries.map(data=>({kind:"studyPrograms" as const,id:data.id,data})),...projects.entries.map(p=>({kind:"projects" as const,id:p.id,data:projectSnapshotData(p)})),...tasks.entries.map(task=>({kind:"tasks" as const,id:task.id,data:phoneTask(task)})),...subscriptions.entries.map(data=>({kind:"subscriptions" as const,id:data.id,data})),...notes.notes.map(note=>({kind:"notes" as const,id:note.id,data:noteSnapshotData(note)}))].map(item=>[key(item.kind,item.id),{...item,data:scrubSync(item.data)}]));
 }
 function fingerprint(record:CloudRecord){
   if(record.deleted)return null;
@@ -72,6 +74,11 @@ function replaceRecord<T extends {id:string}>(entries:T[],id:string,next:T|null)
   return entries.some(item=>item.id===id)?entries.map(item=>item.id===id?next:item):[...entries,next];
 }
 function apply(record:CloudRecord):SnapshotItem|null {
+  if(record.kind==="scratches"){
+    const next = record.deleted ? null : record.data as Scratch;
+    writeScratch(record.id, next);
+    return next ? {kind:record.kind,id:record.id,data:scrubSync(next)} : null;
+  }
   if(record.kind==="pomodoroLogs"){
     const loaded=loadPomodoroLogs(),next=record.deleted?null:record.data as PomodoroLogDay;
     if(!savePomodoroLogs(replaceRecord(loaded.entries,record.id,next),loaded))throw new Error("Pomodoro geçmiş kaydı eşitlenemedi; mevcut kayıtlar korunuyor.");
@@ -142,6 +149,7 @@ const KIND_LABELS: Record<Kind, string> = {
   prayerLogs: "Namaz",
   mediaItems: "Koleksiyon",
   studyAttendance: "Ders Katılımı",
+  scratches: "Karalama",
   pomodoroLogs: "Pomodoro",
 };
 function describeSkippedMutation(row: Mutation): string {

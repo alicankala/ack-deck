@@ -2,7 +2,7 @@ import { scrubSync } from "../../shared/privacy";
 import { tryMergeNoteRecords } from "../../shared/textMerge";
 import { mergePomodoroLogDay, type PomodoroLogDay } from "../../shared/pomodoroHistory";
 import { validCloudRecord, validMutation, type CloudRecord, type Mutation, type PhoneNote } from "../../shared/phone";
-export type MobileState = { taskOrder?: string[]; noteOrder?: string[]; noteOrderUpdatedAt?: number; noteOrderPending?: boolean; baseNotes?: Record<string, PhoneNote>; syncSchema?: 2 | 3 | 4 | 5 | 6; token: string | null; name: string; cursor: number; records: CloudRecord[]; queue: Mutation[]; conflicts: { mutation: Mutation; server: CloudRecord | null }[] };
+export type MobileState = { pullIncomplete?: boolean; taskOrder?: string[]; noteOrder?: string[]; noteOrderUpdatedAt?: number; noteOrderPending?: boolean; baseNotes?: Record<string, PhoneNote>; syncSchema?: 2 | 3 | 4 | 5 | 6 | 7; token: string | null; name: string; cursor: number; records: CloudRecord[]; queue: Mutation[]; conflicts: { mutation: Mutation; server: CloudRecord | null }[] };
 export const emptyState = (): MobileState => ({token:null,name:"iPhone",cursor:0,records:[],queue:[],conflicts:[]});
 function open(): Promise<IDBDatabase> { return new Promise((resolve,reject) => { const request = indexedDB.open("ack-deck-mobile-v1",1); request.onupgradeneeded = () => request.result.createObjectStore("state"); request.onsuccess = () => resolve(request.result); request.onerror = () => reject(new Error("Telefon kayıtlarına erişilemedi.")); }); }
 export async function readState(): Promise<MobileState> { const db = await open(); try { const result = await new Promise<MobileState>((resolve,reject) => { const tx = db.transaction("state","readonly"), request = tx.objectStore("state").get("current"); request.onsuccess = () => {const value=request.result??emptyState();if(!value||!Array.isArray(value.records)||!value.records.every(validCloudRecord)||!Array.isArray(value.queue)||!value.queue.every(validMutation)||!Array.isArray(value.conflicts)||!value.conflicts.every((row:MobileState["conflicts"][number])=>row&&validMutation(row.mutation)&&(row.server===null||validCloudRecord(row.server)))||typeof value.name!=="string"||!Number.isSafeInteger(value.cursor)||value.cursor<0||(value.token!==null&&typeof value.token!=="string")||(value.baseNotes!==undefined&&(typeof value.baseNotes!=="object"||value.baseNotes===null||Array.isArray(value.baseNotes)))){reject(new Error("Telefon kayıtları okunamadı. Mevcut veriler korunuyor."));return;}resolve(value);}; request.onerror = () => reject(new Error("Telefon kayıtları okunamadı.")); }); lastCachedState = result; return result; } finally { db.close(); } }
@@ -66,7 +66,7 @@ export function revokedState(state: MobileState): MobileState {
 }
 export async function api<T>(state: MobileState, path: string, options: RequestInit = {}, timeoutMs = 20000): Promise<T> {
   const headers = new Headers(options.headers); if (state.token) headers.set("Authorization",`Bearer ${state.token}`);
-  headers.set("X-ACKDeck-Schema","6");
+  headers.set("X-ACKDeck-Schema","7");
   let response:Response;try{response=await fetch(`/api/${path}`,{...options,headers,cache:"no-store",signal:AbortSignal.timeout(timeoutMs)});}catch{throw new Error("Sunucuya ulaşılamadı. İnternet bağlantısını kontrol edin.");}
   let result:T & {error?:string};try{result=await response.json();}catch{throw new Error("Sunucu yanıtı alınamadı. Daha sonra tekrar deneyin.");}
   if (!response.ok) {
@@ -82,7 +82,7 @@ export async function synchronize(initial: MobileState, request = api, persist =
   if (!state.token) return state;
   // Re-read previously skipped 1.1 kinds on upgrade, retaining queued edits and
   // their versions. This does not clear or replace the paired device token.
-  if(state.syncSchema!==6){state.cursor=0;state.syncSchema=6;}
+  if(state.syncSchema!==7){state.cursor=0;state.syncSchema=7;}
   let attempts = 0;
   const mergedKeys = new Set<string>();
   while (state.queue.length && attempts++ < 80) {
@@ -187,7 +187,9 @@ export async function synchronize(initial: MobileState, request = api, persist =
       if(conflict){conflict.server=record;continue;}
       state.records = upsertRecord(state.records, record);
     }
-    state.cursor = result.cursor; more = result.more; await persist(state);
+    state.cursor = result.cursor; more = result.more;
+    if (more) state.pullIncomplete = true; else delete state.pullIncomplete;
+    await persist(state);
   }
   if (more) throw new Error("Eşitleme henüz bitmedi. Kalan kayıtlar tekrar alınacak.");
   return state;

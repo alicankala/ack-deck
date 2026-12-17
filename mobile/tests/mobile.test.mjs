@@ -12,7 +12,7 @@ const task={text:'SD kart al',completed:false,dueDate:null,dueTime:null,priority
 const mutation=(kind,id,data,version=0)=>({mutationId:crypto.randomUUID(),kind,id,baseVersion:version,data,deleted:false});
 test('80 işlemden sonra kalan yerel değişiklik sunucu verisiyle ezilmez ve yeniden açılışta devam eder', async () => {
   const env = runtime(), store = env.load('mobile/src/store');
-  let state = { ...store.emptyState(), token: 'paired', cursor: 7, syncSchema: 6 };
+  let state = { ...store.emptyState(), token: 'paired', cursor: 7, syncSchema: 7 };
   for (let i = 1; i <= 81; i++) {
     state = store.enqueue(state, mutation('tasks', 't', { ...task, text: String(i) }));
   }
@@ -40,7 +40,7 @@ test('80 işlemden sonra kalan yerel değişiklik sunucu verisiyle ezilmez ve ye
 
 test('Yetki kaybından sonra yalnızca bekleyen işlemler ve çözülmemiş değişiklikler yeniden eşleştirilir', async () => {
   const env = runtime(), store = env.load('mobile/src/store');
-  let state = { ...store.emptyState(), token: 'old', cursor: 9, syncSchema: 6 };
+  let state = { ...store.emptyState(), token: 'old', cursor: 9, syncSchema: 7 };
   for (const id of ['done', 'conflict', 'pending']) state = store.enqueue(state, mutation('tasks', id, task));
   await store.saveState(state);
   await assert.rejects(store.synchronize(state, async (_, path, options) => {
@@ -69,7 +69,7 @@ test('study programs survive offline creation, queued edits, restart and a schem
  let state={...store.emptyState(),token:'paired',syncSchema:3,cursor:90};state=store.enqueue(state,mutation('studyPrograms',program.id,program));state=store.enqueue(state,mutation('studyPrograms',program.id,{...program,name:'Güncel program'},1));await store.saveState(state);
  const saved=await store.readState();assert.equal(saved.queue.length,2);assert.equal(saved.token,'paired');assert.equal(saved.records.some(r=>r.kind==='tasks'),false);
  const calls=[],records=[];const synced=await store.synchronize(saved,async(_state,path,options)=>{calls.push(path);if(path==='mutations'){const m=JSON.parse(options.body),record={kind:m.kind,id:m.id,version:m.baseVersion+1,data:m.data,deleted:m.deleted,updatedAt:1};records.splice(0,records.length,record);return{record};}return{records,cursor:2,more:false};});
- assert.equal(synced.syncSchema,6);assert.ok(calls.includes('sync?cursor=0'));assert.equal(synced.queue.length,0);assert.equal(synced.records[0].data.name,'Güncel program');assert.equal(synced.records[0].data.sessions.length,1);assert.equal(synced.token,'paired');
+ assert.equal(synced.syncSchema,7);assert.ok(calls.includes('sync?cursor=0'));assert.equal(synced.queue.length,0);assert.equal(synced.records[0].data.name,'Güncel program');assert.equal(synced.records[0].data.sessions.length,1);assert.equal(synced.token,'paired');
 });
 test('schema upgrade preserves offline linked tasks, checklists, project next step and note attachment references',async()=>{
   const env=runtime(),store=env.load('mobile/src/store');
@@ -82,7 +82,7 @@ test('schema upgrade preserves offline linked tasks, checklists, project next st
   const reopened=await runtime(env.database).load('mobile/src/store').readState();assert.equal(reopened.token,'existing-pairing');assert.equal(reopened.queue.length,3);
   const calls=[],records=[];
   const synced=await store.synchronize(reopened,async(_state,path,options)=>{calls.push(path);if(path==='mutations'){const m=JSON.parse(options.body),record={kind:m.kind,id:m.id,data:m.data,version:m.baseVersion+1,deleted:m.deleted,updatedAt:1};records.push(record);return{record};}return{records,cursor:3,more:false};});
-  assert.ok(calls.includes('sync?cursor=0'));assert.equal(synced.syncSchema,6);assert.equal(synced.queue.length,0);assert.equal(synced.records.find(r=>r.id==='p').data.nextStep,'Telefon testi');assert.equal(synced.records.find(r=>r.id==='t').data.checklist[0].id,'step');assert.equal(synced.records.find(r=>r.id==='n').data.attachments[0].id,'i');
+  assert.ok(calls.includes('sync?cursor=0'));assert.equal(synced.syncSchema,7);assert.equal(synced.queue.length,0);assert.equal(synced.records.find(r=>r.id==='p').data.nextStep,'Telefon testi');assert.equal(synced.records.find(r=>r.id==='t').data.checklist[0].id,'step');assert.equal(synced.records.find(r=>r.id==='n').data.attachments[0].id,'i');
   const deleted=store.enqueue(synced,{...mutation('projects','p',null,1),deleted:true});await store.saveState(deleted);assert.equal((await store.readState()).records.find(r=>r.id==='p').deleted,true);assert.equal((await store.readState()).records.find(r=>r.id==='t').data.projectId,'p');
 });
 test('custom phone task order survives offline capture and restart without changing record data',async()=>{
@@ -275,39 +275,15 @@ function mountMobileAiChat({ apiImpl }) {
     encodeURIComponent,
   };
 
-  const aiActionsExports = {};
-  runInNewContext(transpile('../../shared/aiActions.ts'), {
-    ...sandboxGlobals,
-    exports: aiActionsExports,
-    require: (id) => {
-      throw new Error('Unexpected import in aiActions: ' + id);
-    },
-  });
-
-  const aiActionCardExports = {};
-  runInNewContext(transpile('../../shared/AiActionCard.tsx'), {
-    ...sandboxGlobals,
-    exports: aiActionCardExports,
-    require: (id) => {
-      if (id === 'react') return hooks;
-      if (id === './aiActions') return aiActionsExports;
-      if (id.endsWith('.css')) return {};
-      throw new Error('Unexpected import in AiActionCard: ' + id);
-    },
-  });
-
   const aiClientExports = {};
   runInNewContext(transpile('../src/mobileAiClient.ts'), {
     ...sandboxGlobals,
     exports: aiClientExports,
     require: (id) => {
+      if (id.startsWith('../../shared/')) return runtime().load(id.slice(6));
+      if (id === './mobileAiRecords') return runtime().load('mobile/src/mobileAiRecords');
       if (id === './store') return storeMock;
-      if (id === '../../shared/aiActions') return aiActionsExports;
-      if (id === '../../shared/aiThreads') {
-        const exp = {};
-        runInNewContext(transpile('../../shared/aiThreads.ts'), { ...sandboxGlobals, exports: exp });
-        return exp;
-      }
+
       throw new Error('Unexpected import in mobileAiClient: ' + id);
     },
   });
@@ -339,12 +315,11 @@ function mountMobileAiChat({ apiImpl }) {
     require: (id) => {
       if (id === 'react') return hooks;
       if (id === './store') return storeMock;
+      if (id === '../../shared/aiChatPlan' || id === '../../shared/aiQuotaStore') return runtime().load(id.slice(6));
       if (id === './mobileAiClient') return aiClientExports;
       if (id === './MobileMarkdown') return mdExports;
       if (id === './MobileAiHistoryDrawer') return { MobileAiHistoryDrawer: () => null };
-      if (id === '../../shared/AiActionCard') return aiActionCardExports;
       if (id === '../../shared/ConfirmDialog') return { ConfirmDialog: () => null };
-      if (id === './mobileAiExecutor') return { executeMobileAiAction: async () => 'Uygulandı.' };
       throw new Error('Unexpected import: ' + id);
     },
   });
@@ -385,87 +360,6 @@ function mountMobileAiChat({ apiImpl }) {
 
   return { render, sendViaStarter, errors, notices, storageMap, getElapsed: () => fakeNow - startNow };
 }
-
-test('MobileAiChat relay polling handles state=done, state=failed, and 55s/140s deadlines', async () => {
-  // 1. Fast relay resolves on poll.state === "done"
-  let pollCount1 = 0;
-  const chat1 = mountMobileAiChat({
-    apiImpl: async (_state, path) => {
-      if (path === 'ai/status') return { configured: false };
-      if (path === 'ai/chat') return { ok: true, mode: 'relay', queryId: 'q-done-1' };
-      if (path === 'ai/query/q-done-1') {
-        pollCount1++;
-        if (pollCount1 < 2) return { state: 'pending', reply: null };
-        return { state: 'done', reply: 'PC canlı yanıtı geldi.' };
-      }
-      throw new Error('Unexpected path: ' + path);
-    },
-  });
-  await chat1.sendViaStarter('fast');
-  assert.equal(chat1.errors.filter(Boolean).length, 0);
-  const threads1 = JSON.parse(chat1.storageMap.get('ack-deck.mobile-ai-threads.v1'));
-  assert.equal(threads1[0].messages.at(-1).role, 'model');
-  assert.equal(threads1[0].messages.at(-1).text, 'PC canlı yanıtı geldi.');
-
-  // 2. Relay failure propagates poll.reply on poll.state === "failed"
-  const chat2 = mountMobileAiChat({
-    apiImpl: async (_state, path) => {
-      if (path === 'ai/status') return { configured: false };
-      if (path === 'ai/chat') return { ok: true, mode: 'relay', queryId: 'q-fail-1' };
-      if (path === 'ai/query/q-fail-1') {
-        return { state: 'failed', reply: 'Masaüstünde Gemini API anahtarı ekli değil.' };
-      }
-      throw new Error('Unexpected path: ' + path);
-    },
-  });
-  await chat2.sendViaStarter('fast');
-  assert.equal(chat2.errors.at(-1), 'Masaüstünde Gemini API anahtarı ekli değil.');
-
-  // 3. Powerful relay waits up to 140s (succeeds at ~96s without premature 36s timeout)
-  let pollCount3 = 0;
-  const chat3 = mountMobileAiChat({
-    apiImpl: async (_state, path) => {
-      if (path === 'ai/status') return { configured: false };
-      if (path === 'ai/chat') return { ok: true, mode: 'relay', queryId: 'q-pow-1' };
-      if (path === 'ai/query/q-pow-1') {
-        pollCount3++;
-        if (pollCount3 < 80) return { state: 'pending', reply: null }; // 80 * 1200ms = 96,000ms
-        return { state: 'done', reply: 'Güçlü model yanıtı' };
-      }
-      throw new Error('Unexpected path: ' + path);
-    },
-  });
-  const res3 = await chat3.sendViaStarter('powerful');
-  assert.equal(chat3.errors.filter(Boolean).length, 0);
-  assert.ok(res3.elapsedMs >= 90000);
-  const threads3 = JSON.parse(chat3.storageMap.get('ack-deck.mobile-ai-threads.v1'));
-  assert.equal(threads3[0].messages.at(-1).text, 'Güçlü model yanıtı');
-
-  // 4. Fast relay times out at ~55s (not 36s), Powerful relay times out at ~140s
-  const chat4 = mountMobileAiChat({
-    apiImpl: async (_state, path) => {
-      if (path === 'ai/status') return { configured: false };
-      if (path === 'ai/chat') return { ok: true, mode: 'relay', queryId: 'q-timeout-fast' };
-      if (path === 'ai/query/q-timeout-fast') return { state: 'pending', reply: null };
-      throw new Error('Unexpected path: ' + path);
-    },
-  });
-  const res4 = await chat4.sendViaStarter('fast');
-  assert.ok(res4.elapsedMs >= 55000 && res4.elapsedMs < 60000, `Expected ~55s fast timeout, got ${res4.elapsedMs}`);
-  assert.match(chat4.errors.at(-1), /Masaüstü zamanında yanıt vermedi/);
-
-  const chat5 = mountMobileAiChat({
-    apiImpl: async (_state, path) => {
-      if (path === 'ai/status') return { configured: false };
-      if (path === 'ai/chat') return { ok: true, mode: 'relay', queryId: 'q-timeout-pow' };
-      if (path === 'ai/query/q-timeout-pow') return { state: 'pending', reply: null };
-      throw new Error('Unexpected path: ' + path);
-    },
-  });
-  const res5 = await chat5.sendViaStarter('powerful');
-  assert.ok(res5.elapsedMs >= 140000 && res5.elapsedMs < 145000, `Expected ~140s powerful timeout, got ${res5.elapsedMs}`);
-  assert.match(chat5.errors.at(-1), /Masaüstü zamanında yanıt vermedi/);
-});
 
 function createLockTestEnv({ biometricsAvailable = false, authResult = false } = {}) {
   const localMap = new Map();
@@ -1086,7 +980,7 @@ test('Task 9 Part B: Mobile settings, media, and SendCard remove dark-only inlin
   assert.match(mediaAiCss, /\.mobile-ai-history-drawer\s*\{[^}]*var\(--app-(control|surface-elevated)/);
 });
 
-test('Task 9 Part B: MobileAiChat removes phone-side api/ai/key forms and shows compact hint only when unconfigured and offline', async () => {
+test('Task 9 Part B: MobileAiChat removes phone-side api/ai/key forms and shows compact hint when unconfigured', async () => {
   const chatSrc = readFileSync(new URL('../src/MobileAiChat.tsx', import.meta.url), 'utf8');
   const clientSrc = readFileSync(new URL('../src/mobileAiClient.ts', import.meta.url), 'utf8');
   assert.doesNotMatch(chatSrc, /"ai\/key"|'ai\/key'/);
@@ -1251,6 +1145,7 @@ test('Task 10 Fix Round 1: useMobileAppController splits cleanly under size limi
         if (id === 'react') return hooks;
         if (id === '../../shared/media' || id === './media') return mediaStub;
         if (id === '../../shared/mediaSearch' || id === './mediaSearch') return mediaSearchStub;
+        if (id === '../../shared/MediaHistory') return { MediaHistory: () => null, MediaRunHistory: () => null, ExistingMediaHint: () => null };
         if (id === '../../shared/MediaEditorPanels') return { MediaMetadata: () => null, SeasonScores: () => null };
         if (id === '../../shared/mediaForm') {
           const formSrc = readFileSync(new URL('../../shared/mediaForm.ts', import.meta.url), 'utf8');
@@ -1416,7 +1311,7 @@ test('mobile weekly timeline evaluates recurring tasks against each selected day
   }
 });
 
-test('mobile ACK AI uses model-aware timeouts, shared cloud/relay client, markdown, retry, and desktop 7/24 auto-sync', async () => {
+test('mobile ACK AI uses model-aware timeouts, cloud-only client, markdown, retry, and desktop 7/24 auto-sync', async () => {
   const aiClient = runtime().load('mobile/src/mobileAiClient');
   const fakeState = { token: 'tok', name: 'iPhone', cursor: 0, records: [], queue: [], conflicts: [] };
 
@@ -1436,30 +1331,15 @@ test('mobile ACK AI uses model-aware timeouts, shared cloud/relay client, markdo
 
   await aiClient.sendMobileAiPrompt(fakeState, {
     prompt: 'Derin analiz yap',
+    history: Array.from({length:18},(_,i)=>({role:i%2?'model':'user',text:'Mesaj '+i})),
     model: 'powerful',
     request: async (_s, _path, _opts, timeoutMs) => {
       seenTimeouts.push(timeoutMs);
+      assert.equal(JSON.parse(_opts.body).messages.length,19);
       return { ok: true, mode: 'cloud', reply: 'Güçlü yanıt' };
     },
   });
   assert.deepEqual(seenTimeouts, [55_000, 135_000]);
-
-  // 2. Relay mode polls ai/query/:id until done
-  let pollCount = 0;
-  const relayRes = await aiClient.sendMobileAiPrompt(fakeState, {
-    prompt: 'PC yanıtla',
-    model: 'fast',
-    pollIntervalMs: 0,
-    request: async (_s, path) => {
-      if (path === 'ai/chat') return { ok: true, mode: 'relay', queryId: 'q-123' };
-      assert.equal(path, 'ai/query/q-123');
-      pollCount++;
-      return pollCount < 2 ? { state: 'pending' } : { state: 'done', reply: 'PC cevabı' };
-    },
-  });
-  assert.equal(relayRes.mode, 'relay');
-  assert.equal(relayRes.reply, 'PC cevabı');
-  assert.equal(pollCount, 2);
 
   // 3. Structural wiring across mobile chat, media assistant, send view, and desktop 7/24 sync
   const chatSrc = readFileSync(new URL('../src/MobileAiChat.tsx', import.meta.url), 'utf8');
@@ -1486,7 +1366,7 @@ test('editing or syncing a note on mobile preserves its position in place instea
     ...store.emptyState(),
     token: 'paired',
     cursor: 3,
-    syncSchema: 6,
+    syncSchema: 7,
     records: [
       { kind: 'notes', id: 'n1', version: 1, data: { title: 'İlk', content: 'A', updatedAt: 1 }, deleted: false, updatedAt: 1 },
       { kind: 'notes', id: 'n2', version: 1, data: { title: 'İkinci', content: 'B', updatedAt: 2 }, deleted: false, updatedAt: 2 },
@@ -1530,7 +1410,7 @@ test('mobile noteOrder, noteOrderUpdatedAt, and noteOrderPending persist across 
     ...store.emptyState(),
     token: 'paired',
     cursor: 2,
-    syncSchema: 6,
+    syncSchema: 7,
     noteOrder: ['n2', 'n1'],
     noteOrderUpdatedAt: 1700000005000,
     noteOrderPending: true,
@@ -1549,4 +1429,17 @@ test('mobile noteOrder, noteOrderUpdatedAt, and noteOrderPending persist across 
   assert.deepEqual(Array.from(synced.noteOrder), ['n2', 'n1']);
   assert.equal(synced.noteOrderUpdatedAt, 1700000005000);
   assert.equal(synced.noteOrderPending, true);
+});
+
+test('Kayıt sorgusu telefonda Gemini olmadan yanıtlanır, eksik eşitlemede yanlış toplam verilmez',async()=>{
+  const env = runtime();
+  const client = env.load('mobile/src/mobileAiClient');
+  const state = {...env.load('mobile/src/store').emptyState(), records:[{kind:'tasks', id:'t', data:task}]};
+  const errors = [];
+  const callbacks = {onError:m=>errors.push(m)};
+  await client.sendMobileAiChatMessage({...state,pullIncomplete:true},'Kaç görevim var?',callbacks);
+  assert.match(errors.at(-1), /eşitlenmedi/);
+  await client.sendMobileAiChatMessage(state,'Kaç görevim var?',callbacks);
+  assert.match(client.getMobileAiSnapshot().threads[0].messages.at(-1).text,/1 görev/);
+  assert.equal(client.getMobileAiSnapshot().sending,false);
 });

@@ -6,7 +6,7 @@ import { zonedAt } from "../../shared/recurrence";
 import "../../shared/taskEditor.css";
 import type { CloudRecord, Mutation, PhoneTask } from "../../shared/phone";
 
-export type MobileFormKind = "task" | "link" | "ai_prompt" | "text";
+export type MobileFormKind = "task" | "link" | "text";
 
 type MobileFormModalProps = {
   editorRef: MutableRefObject<HTMLElement | null>;
@@ -149,8 +149,6 @@ export function MobileFormModal({
                 : "Yeni Görev"
               : form === "link"
               ? "Link Gönder"
-              : form === "ai_prompt"
-              ? "ACK AI'a Mesaj Bırak"
               : "Metin Gönder"}
           </h2>
           <button type="button" aria-label="Düzenleyiciyi kapat" disabled={busy} onClick={onClose}>

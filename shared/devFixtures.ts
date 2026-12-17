@@ -40,6 +40,8 @@ export type DevFixtureNote = {
 };
 
 export type DevFixtureAiMessage = {
+  sources?:import("./aiChatSources").ChatSource[];
+  references?:import("./aiChatSources").ChatLink[];
   role: "user" | "model";
   text: string;
 };
@@ -163,6 +165,10 @@ export function buildDevFixtureBundle(now: number = Date.now()): DevFixtureBundl
   ];
 
   const mediaItems: MediaItem[] = [
+    { id: "preview-history-book", type: "book", title: "Kürk Mantolu Madonna", year: "1943",
+      status: "completed", isHistorical: true, historicalYear: 2019, rating: 9, createdAt: now, updatedAt: now },
+    { id: "preview-history-game", type: "game", title: "Portal", year: "2007",
+      status: "completed", isHistorical: true, createdAt: now, updatedAt: now },
     {
       id: "preview-media-dune-1",
       type: "movie",
@@ -256,8 +262,8 @@ export function buildDevFixtureBundle(now: number = Date.now()): DevFixtureBundl
       rating: 9.5,
       completedDate: offsetFixtureDate(-12, baseDate),
       runs: [
-        { end: offsetFixtureDate(-400, baseDate) },
-        { end: offsetFixtureDate(-12, baseDate) },
+        { end: offsetFixtureDate(-400, baseDate), rating: 7 },
+        { end: offsetFixtureDate(-12, baseDate), rating: 9.5 },
       ],
       review: "İkinci izleyişte detaylar daha net oturuyor.",
       createdAt: now - 2000,
@@ -375,6 +381,8 @@ export function buildDevFixtureBundle(now: number = Date.now()): DevFixtureBundl
     },
     {
       role: "model",
+      sources:["tasks","media"],
+      references:[{source:"media",id:"preview-media-severance",label:"Severance"},{source:"tasks",id:tasks[0].id,label:tasks[0].text}],
       text: "Bugün için **Sayısal Analiz ödevini tamamla** (18:00, 1/3 alt görev bitti) öncelikli görünüyor. Akşam 20:30'da haftalık abonelik kontrolün var.\n\nKoleksiyonunda **Severance** (S2 B4) ve **Dune** serisi aktif; **Lost** ise yarım bırakılanlar bölümünde.",
     },
   ];

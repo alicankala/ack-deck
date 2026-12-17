@@ -262,7 +262,8 @@ export function buildRecentContentCard(
   tasks: Task[] = [],
   todayDateStr?: string,
 ): OverviewRecentCard {
-  const mediaSections = buildMediaSections(media, { groupSeries: true });
+  const currentMedia = media.filter(item => !item.isHistorical);
+  const mediaSections = buildMediaSections(currentMedia, { groupSeries: true });
   const inProgressSection = mediaSections.find(s => s.status === "in_progress");
   const activeEntry = inProgressSection?.entries[0];
 
@@ -343,7 +344,7 @@ export function buildRecentContentCard(
     };
   }
 
-  const latestMedia = media.slice().sort((a, b) => b.updatedAt - a.updatedAt)[0];
+  const latestMedia = currentMedia.sort((a, b) => b.updatedAt - a.updatedAt)[0];
   if (latestMedia) {
     const detailParts = [MEDIA_STATUS_LABELS[latestMedia.status]];
     if (latestMedia.rating) detailParts.push(`★ ${latestMedia.rating}/10`);

@@ -1,0 +1,168 @@
+.collection-history {
+  display: grid;
+  gap: 8px;
+}
+:is(.collection-history, .collection-existing) .collection-history-toggle {
+  display: inline-flex;
+  flex-direction: row;
+  align-items: center;
+  gap: 9px;
+  width: fit-content;
+  min-height: 34px;
+  cursor: pointer;
+  color: var(--app-text);
+  font-size: 0.9rem;
+  font-weight: 500;
+}
+:is(.collection-history, .collection-existing) .collection-history-toggle input[type="checkbox"] {
+  width: 18px;
+  height: 18px;
+  min-height: 0;
+  margin: 0;
+  padding: 0;
+  appearance: auto;
+  accent-color: var(--app-accent);
+  cursor: pointer;
+}
+.media-editor-form .collection-history {
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 0.85rem;
+  align-items: end;
+}
+.media-editor-form .collection-history-toggle {
+  min-height: 40px;
+}
+.mobile-media-filter-pair {
+  display: grid;
+  grid-template-columns: minmax(0, 1.1fr) minmax(0, 1fr);
+  gap: 8px;
+}
+.mobile-media-filter-pair select {
+  min-width: 0;
+  min-height: 42px;
+}
+
+.media-editor-form .editor-row > .editor-field:only-child {
+  grid-column: 1 / -1;
+}
+.is-media-modal .ack-task-form label.ack-task-field,
+.is-media-modal .collection-history label {
+  margin: 0;
+}
+.is-media-modal :is(.collection-history, .collection-existing) .collection-history-toggle {
+  min-height: 40px;
+  gap: 9px;
+}
+
+.collection-runs, .collection-existing {
+  min-width: 0;
+  font-size: 0.84rem;
+  color: var(--app-text);
+  border: 1px solid var(--app-border);
+  border-radius: 12px;
+  background: var(--app-field);
+}
+.collection-runs summary {
+  padding: 12px;
+  cursor: pointer;
+  font-weight: 600;
+}
+.collection-runs ol {
+  margin: 0;
+  padding: 0 12px;
+  max-height: 210px;
+  overflow: auto;
+}
+.collection-runs li {
+  display: grid;
+  grid-template-columns: 1fr 1.35fr auto;
+  align-items: center;
+  gap: 6px;
+  padding: 10px 0;
+  border-top: 1px solid var(--app-border);
+  font-variant-numeric: tabular-nums;
+}
+.collection-runs li span:nth-child(2) {
+  color: var(--app-muted);
+}
+.collection-runs strong {
+  white-space: nowrap;
+  font-weight: 600;
+}
+.collection-existing {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px;
+  padding: 10px 12px;
+  overflow-wrap: anywhere;
+}
+.collection-existing button {
+  color: var(--app-text);
+  background: var(--app-control);
+  border: 1px solid var(--app-border);
+  border-radius: 8px;
+  padding: 8px 10px;
+  cursor: pointer;
+}
+
+.collection-stats {
+  min-width: 0;
+  margin: 10px 0;
+  color: var(--app-text);
+  font-size: 0.85rem;
+  border: 1px solid var(--app-border);
+  border-radius: 12px;
+  background: var(--app-surface);
+}
+.collection-stats summary, .collection-stats-body > div {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 10px 18px;
+}
+.collection-stats summary {
+  padding: 12px 14px;
+  cursor: pointer;
+  list-style: none;
+}
+.collection-stats summary::-webkit-details-marker { display: none; }
+.collection-stats summary::after { content: "▾"; }
+.collection-stats[open] summary::after { transform: rotate(180deg); }
+.collection-stats summary strong { margin-right: auto; }
+.collection-stats summary span, .collection-stats-body small { color: var(--app-muted); }
+.collection-stats b { margin-left: 3px; color: var(--app-text); }
+.collection-stats-body {
+  display: grid;
+  gap: 12px;
+  padding: 14px;
+  border-top: 1px solid var(--app-border);
+}
+.collection-stats-body select {
+  font: inherit;
+  padding: 8px;
+  color: var(--app-text);
+  border: 1px solid var(--app-border);
+  background: var(--app-field);
+  border-radius: 9px;
+}
+.collection-stats-body small { font-size: 0.8rem; line-height: 1.45; }
+.mobile-media-page .collection-stats-body select { font-size: 16px !important; }
+.mobile-media-page .collection-stats-body .collection-stats-types {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+}
+
+@media (min-width: 1000px) {
+  .media-tracker-page .collection-stats-body {
+    grid-template-columns: auto minmax(0, 1fr) auto;
+    align-items: center;
+    column-gap: 32px;
+  }
+  .media-tracker-page .collection-stats-types {
+    justify-content: space-evenly;
+  }
+  .media-tracker-page .collection-stats-body small {
+    grid-column: 1 / -1;
+  }
+}

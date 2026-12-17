@@ -1,11 +1,10 @@
+import {externalSources} from "../shared/aiChatSources";
 import { buildIntelligenceContext, loadInboxIndex } from "./productIntelligence";
 import { loadSubscriptions } from "./subscriptionStore";
 import { loadActivity } from "./activityStore";
 import { paymentOccurrence } from "../shared/subscriptions";
 import { redactSecrets, safeAiContext } from "./privacy";
 export { redactSecrets } from "./privacy";
-export { proposeAckAction, executeAckAction } from "./ackActions";
-export type { AckAction, AckProposal } from "./ackActions";
 import { withAiTimeout } from "./aiTimeout";
 import { invoke } from "@tauri-apps/api/core";
 import { filterTasks, localDateKey, loadTasks } from "./taskStore";
@@ -39,7 +38,7 @@ import {
   selectUpcomingSubscriptions,
 } from "../shared/dailyBriefing";
 
-export type AckSource = "tasks" | "projects" | "notes" | "archive" | "files" | "speed" | "ip" | "settings" | "workspaces" | "shortcuts" | "recent" | "pinned" | "inbox" | "subscriptions" | "activity" | "studyprograms" | "media" | "matches" | "standings" | "prayer" | "dorm_menu" | "pomodoro" | "weather" | "rates";
+export type AckSource = "scratches" | "tasks" | "projects" | "notes" | "archive" | "files" | "speed" | "ip" | "settings" | "workspaces" | "shortcuts" | "recent" | "pinned" | "inbox" | "subscriptions" | "activity" | "studyprograms" | "media" | "matches" | "standings" | "prayer" | "dorm_menu" | "pomodoro" | "weather" | "rates";
 export type AckContext = { source: AckSource; data: string };
 export function contextReferences(context: AckContext[]): { source: string; id: string; label: string }[] {
   const result: { source: string; id: string; label: string }[] = [];
@@ -61,7 +60,7 @@ export function contextReferences(context: AckContext[]): { source: string; id: 
   }
   return result;
 }
-export const SOURCE_LABELS: Record<AckSource, string> = { tasks: "Görevler", projects: "Projeler", notes: "Notlar", archive: "Arşiv", files: "Dosya bilgileri", speed: "Son hız testi", ip: "IP bilgileri", settings: "Yerel tercihler", workspaces: "Çalışma Alanları", shortcuts: "Kısayollar", recent: "Son Kullanılanlar", pinned: "Sabitlenenler", inbox:"Gelenler",subscriptions:"Abonelikler",activity:"Çalışma geçmişi ve plan",studyprograms:"Ders Programları",media:"Koleksiyon",matches:"Maç ve yarış takvimi",standings:"Puan durumu",prayer:"Namaz vakitleri ve takibi",dorm_menu:"Yurt yemek menüsü",pomodoro:"Pomodoro odak geçmişi",weather:"Hava durumu",rates:"Döviz ve piyasa kurları" };
+export const SOURCE_LABELS: Record<AckSource, string> = { scratches:"Karalamalar", tasks: "Görevler", projects: "Projeler", notes: "Notlar", archive: "Arşiv", files: "Dosya bilgileri", speed: "Son hız testi", ip: "IP bilgileri", settings: "Yerel tercihler", workspaces: "Çalışma Alanları", shortcuts: "Kısayollar", recent: "Son Kullanılanlar", pinned: "Sabitlenenler", inbox:"Gelenler",subscriptions:"Abonelikler",activity:"Çalışma geçmişi ve plan",studyprograms:"Ders Programları",media:"Koleksiyon",matches:"Maç ve yarış takvimi",standings:"Puan durumu",prayer:"Namaz vakitleri ve takibi",dorm_menu:"Yurt yemek menüsü",pomodoro:"Pomodoro odak geçmişi",weather:"Hava durumu",rates:"Döviz ve piyasa kurları" };
 export const normalizeAckText = (text: string) => text.toLocaleLowerCase("tr-TR").normalize("NFD").replace(/\p{Diacritic}/gu, "").replace(/ı/g, "i");
 
 export function planAckSources(text: string): AckSource[] {
@@ -346,7 +345,26 @@ async function collectDailyBriefingData(): Promise<Record<string, unknown>> {
   };
 }
 
-export async function collectAckContext(text: string, tools: ReadTools = ackReadTools, previousUserText?: string): Promise<{ context: AckContext[]; warnings: string[] }> {
+export async function collectAckContext(text: string, tools: ReadTools = ackReadTools, previousUserText?: string, evidence?: string): Promise<{ context: AckContext[]; warnings: string[] }> {
+  if (evidence) {
+    const sources = planAckSources(text);
+    const source = sources.find(s => ["media","tasks","notes","projects","subscriptions","studyprograms","prayer","pomodoro"].includes(s)) ?? "activity";
+    let data = JSON.stringify({ sorguSonucu: evidence });
+    while (new TextEncoder().encode(data).length > 16000) {
+      evidence = evidence.slice(0, Math.floor(evidence.length * 0.8));
+      data = JSON.stringify({ sorguSonucu: evidence, kisaltildi: true });
+    }
+    const context: AckContext[] = [{ source, data }];
+    const warnings: string[] = [];
+    for (const source of externalSources(text)) {
+      try {
+        const data = source==="weather" ? await tools.get_weather() : source==="rates" ? await tools.get_rates()
+          : source==="matches" ? await tools.get_matches(text) : source==="standings" ? await tools.get_standings() : await tools.get_dorm_menu();
+        context.push({ source, data: redactSecrets(JSON.stringify(data??null)).slice(0,3600) });
+      } catch { warnings.push(SOURCE_LABELS[source] + " alınamadı."); }
+    }
+    return { context, warnings };
+  }
   if (tools === ackReadTools && isDailyBriefingQuery(text)) {
     const briefing = await collectDailyBriefingData();
     const serialized = redactSecrets(JSON.stringify(safeAiContext(briefing)));

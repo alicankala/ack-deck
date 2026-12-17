@@ -5,8 +5,8 @@ import {
   sanitizeSharedAiThread,
   type SharedAiThread,
 } from "../../../shared/aiThreads";
-import { DESKTOP_ONLINE_THRESHOLD_MS, owner, rate, type RouteContext } from "../http";
-import { recordCloudAiUsage } from "../aiUsage";
+import { owner, rate, type RouteContext } from "../http";
+import { combinedAiUsage, recordCloudAiUsage } from "../aiUsage";
 import {
   clearEncryptedGeminiKey,
   hasEncryptedGeminiKey,
@@ -22,9 +22,8 @@ export async function handleAiRoutes(ctx: RouteContext, actor: Actor): Promise<R
   const { request, path, now, env } = ctx;
 
   if (path === "/api/ai/status" && request.method === "GET") {
-    const pc = await env.DB.prepare("SELECT last_seen FROM desktop_state WHERE id=1").first<{ last_seen: number }>();
     const configured = await hasEncryptedGeminiKey(env);
-    return reply({ configured, desktopOnline: now - (pc?.last_seen ?? 0) < DESKTOP_ONLINE_THRESHOLD_MS });
+    return reply({ configured,usage:await combinedAiUsage(env) });
   }
 
   if (path === "/api/ai/key" && request.method === "GET") {
@@ -55,7 +54,7 @@ export async function handleAiRoutes(ctx: RouteContext, actor: Actor): Promise<R
     if (actor.owner) throw new ApiError(403, "Bu özellik mobil sohbet içindir.");
     await ensureSyncTables(env);
     await rate(env, `ai-chat:${actor.id}`, 20, 60);
-    const body = await jsonBody(request, 9_500_000);
+    const body = await jsonBody(request, 12_000_000);
     if (!object(body)) throw new ApiError(400, "İstek geçersiz.");
 
     let prompt = typeof body.prompt === "string" ? body.prompt.trim() : "";
@@ -68,14 +67,14 @@ export async function handleAiRoutes(ctx: RouteContext, actor: Actor): Promise<R
       const lastUser = [...msgs].reverse().find((m: any) => m.role === "user");
       if (lastUser && !prompt) prompt = lastUser.text.trim();
       const lastIdx = msgs.lastIndexOf(lastUser);
-      history = (lastIdx >= 0 ? msgs.slice(0, lastIdx) : msgs).slice(-10);
+      history = (lastIdx >= 0 ? msgs.slice(0, lastIdx) : msgs).slice(-19);
     } else if (Array.isArray(body.history)) {
       history = body.history
         .filter((m: any) => object(m) && (m.role === "user" || m.role === "model") && typeof m.text === "string")
-        .slice(-10);
+        .slice(-19);
     }
 
-    if (!prompt || prompt.length > 4000) {
+    if (!prompt || prompt.length > 8000 || new TextEncoder().encode(prompt).length > 8000) {
       throw new ApiError(400, "Mesaj metni geçersiz.");
     }
 
@@ -99,10 +98,11 @@ export async function handleAiRoutes(ctx: RouteContext, actor: Actor): Promise<R
         !attName ||
         !ALLOWED_ATTACHMENT_MIMES.has(attMime as CloudAiAttachment["mime"]) ||
         !attData ||
-        attData.length > 8_500_000 ||
-        !/^[A-Za-z0-9+/=]+$/.test(attData)
+        attData.length > 11_184_812 || attData.length % 4 !== 0 ||
+        (attData.length / 4 * 3 - (attData.endsWith("==") ? 2 : attData.endsWith("=") ? 1 : 0)) > (attMime==="text/plain" ? 128*1024 : 8*1024*1024) ||
+        !/^[A-Za-z0-9+/]+={0,2}$/.test(attData)
       ) {
-        throw new ApiError(400, "Yalnızca PNG, JPEG, WebP, PDF veya TXT (maks 6 MB) eklenebilir.");
+        throw new ApiError(400, "Yalnızca PNG, JPEG, WebP, PDF veya TXT (görsel ve PDF 8 MB, TXT 128 KB) eklenebilir.");
       }
       attachment = {
         name: attName,
@@ -112,74 +112,19 @@ export async function handleAiRoutes(ctx: RouteContext, actor: Actor): Promise<R
     }
 
     const modelChoice: "fast" | "powerful" = body.model === "powerful" ? "powerful" : "fast";
-    const direct = await runCloudMobileAiChat(env, prompt, history, modelChoice, fetch, now, attachment);
+    const evidence = typeof body.evidence === "string" ? body.evidence.slice(0, 12000) : undefined;
+    const direct = await runCloudMobileAiChat(env, prompt, history, modelChoice, fetch, now, attachment, evidence);
     if (direct) {
-      await recordCloudAiUsage(env, direct.modelTier);
+      const usage = await recordCloudAiUsage(env, direct.modelTier);
       return reply({
         ok: true,
         mode: "cloud",
         reply: direct.reply,
-        ...(direct.action ? { action: direct.action, question: direct.question } : {}),
-        modelUsed: direct.modelUsed,
+        modelUsed: direct.modelUsed, usage: await combinedAiUsage(env,usage),
       });
     }
 
-    if (attachment) {
-      throw new ApiError(
-        400,
-        "Dosya/görsel eki için masaüstünde ACKDeck › Ayarlar › Bağlantılar › Telefon Eşitleme bölümünden 7/24 Mobil ACK AI'yı etkinleştirin.",
-      );
-    }
-
-    const pc = await env.DB.prepare("SELECT last_seen FROM desktop_state WHERE id=1").first<{ last_seen: number }>();
-    const desktopOnline = now - (pc?.last_seen ?? 0) < DESKTOP_ONLINE_THRESHOLD_MS;
-    if (!desktopOnline) {
-      throw new ApiError(
-        400,
-        "PC şu an kapalı ve bulut AI anahtarı kayıtlı değil. 7/24 mobil AI kullanmak için bilgisayarında ACKDeck Masaüstü › Ayarlar › Telefon ekranından etkinleştirebilirsin.",
-      );
-    }
-
-    const queryId = crypto.randomUUID();
-    await env.DB.prepare(
-      "INSERT INTO ai_queries(id, device_id, prompt, history, model, state, created_at, expires_at) VALUES(?, ?, ?, ?, ?, 'pending', ?, ?)",
-    )
-      .bind(queryId, actor.id, prompt, JSON.stringify(history), modelChoice, now, now + 150_000)
-      .run();
-    return reply({ ok: true, mode: "relay", queryId });
-  }
-
-  const aiQueryMatch = path.match(/^\/api\/ai\/query\/([\w.-]{1,128})$/);
-  if (aiQueryMatch && request.method === "GET") {
-    const row = await env.DB.prepare("SELECT state, reply, device_id FROM ai_queries WHERE id=?")
-      .bind(aiQueryMatch[1])
-      .first<{ state: string; reply: string | null; device_id: string }>();
-    if (!row || (!actor.owner && row.device_id !== actor.id)) throw new ApiError(404, "Sorgu bulunamadı.");
-    return reply({ state: row.state, reply: row.reply });
-  }
-
-  if (path === "/api/ai/pending" && request.method === "GET") {
-    owner(actor);
-    const rows = await env.DB.prepare(
-      "SELECT id, prompt, history, model FROM ai_queries WHERE state='pending' AND expires_at>? ORDER BY created_at ASC LIMIT 3",
-    )
-      .bind(now)
-      .all<{ id: string; prompt: string; history: string; model: string }>();
-    return reply({ queries: rows.results });
-  }
-
-  if (path === "/api/ai/reply" && request.method === "POST") {
-    owner(actor);
-    await ensureSyncTables(env);
-    const body = await jsonBody(request);
-    if (!object(body) || !id(body.id) || typeof body.reply !== "string" || body.reply.length > 20000) {
-      throw new ApiError(400, "Yanıt bilgileri geçersiz.");
-    }
-    const nextState = body.failed === true ? "failed" : "done";
-    await env.DB.prepare("UPDATE ai_queries SET state=?, reply=? WHERE id=? AND state='pending'")
-      .bind(nextState, body.reply, body.id)
-      .run();
-    return reply({ ok: true });
+    throw new ApiError(400, "Mobil ACK AI için bulut anahtarı bulunamadı. Masaüstünde Gemini anahtarını ve bulut bağlantısını kontrol et.");
   }
 
   if (path === "/api/ai/threads" && request.method === "GET") {

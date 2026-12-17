@@ -26,21 +26,6 @@ export function isDailyBriefingQuery(text: string): boolean {
   );
 }
 
-/**
- * Determines whether a user message likely requests a state-changing action
- * (create/update/delete/complete/mark/plan). Keeping read-only questions
- * tool-free prevents lightweight models from emitting spurious or empty
- * function calls on simple queries like "görevlerim neler".
- */
-export function isAiActionIntent(text: string): boolean {
-  const q = normalizeTurkishAiText(text);
-  return (
-    /\b(ekle|olustur|kaydet|sil|kaldir|tamamla|bitir|isaretle|guncelle|degistir|duzenle|tasi|ertele|baslat|durdur|ac|git|kildim|kilindi|kaza|calistim|calismadim|izledim|bitirdim|okudum|oynadim|hazirla|yapalim)\b/.test(q) ||
-    /ders\s*program\w*.*(?:olustur|hazirla|ekle|guncelle|duzenle|sil|yap)|calisma\s*(?:plan|program)\w*.*(?:olustur|hazirla|ekle|yap)|cizelge.*(?:olustur|hazirla|ekle|yap)/.test(q) ||
-    /gorev.*cikar|arsiv.*taslak/.test(q)
-  );
-}
-
 const WEEKDAY_NAMES_TR = [
   "Pazar",
   "Pazartesi",

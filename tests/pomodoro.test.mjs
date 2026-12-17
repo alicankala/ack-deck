@@ -436,7 +436,9 @@ test("pomodoroHistory records sessions, merges desktop/mobile logs without loss,
   assert.equal(hist.formatFocusDuration(0), "0 dk");
 });
 
-test("Pomodoro targetMinutes syncs additively across devices, logs partial focus exits, and resumes remaining study time", () => {
+test("Pomodoro targetMinutes syncs additively across devices, logs partial focus exits, and resumes remaining study time", (t) => {
+  // Keep the simulated ten-minute session inside one local day.
+  t.mock.timers.enable({ apis: ["Date"], now: new Date(2026, 9, 20, 12).getTime() });
   const env = setupModules([], { react: reactStub });
   const hist = env.load("../shared/pomodoroHistory");
   const pomodoro = env.load("pomodoroStore");

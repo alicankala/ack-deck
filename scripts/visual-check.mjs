@@ -92,12 +92,19 @@ async function captureTarget(cdp, { name, url, width, height, deviceScaleFactor,
   if (clickLabel) {
     await cdp.send("Runtime.evaluate", {
       expression: `(() => {
-        const btn = document.querySelector('button[aria-label=' + ${JSON.stringify(clickLabel)} + ']');
+        const btn = document.querySelector('button[aria-label=' + JSON.stringify(${JSON.stringify(clickLabel)}) + ']');
         if (btn) btn.click();
       })()`,
       awaitPromise: false,
     });
     await new Promise((r) => setTimeout(r, 450));
+  }
+
+  if (clickLabel === "ACK AI") {
+    await waitForSelector(cdp, "#ai-prompt");
+    if (!await cdp.evalJson('return Boolean(document.querySelector("#ai-prompt"));')) {
+      throw new Error("ACK AI ekranı açılamadı.");
+    }
   }
 
   if (theme) {

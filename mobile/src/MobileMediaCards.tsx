@@ -1,3 +1,4 @@
+import { mediaDateLabel } from "../../shared/mediaGrouping";
 import { MovieSeriesDialog, SeriesAction, SeriesCount, type SeriesSelection } from "../../shared/MovieSeriesDialog";
 import { useEffect, useMemo, useState } from "react";
 import { createPortal } from "react-dom";
@@ -136,6 +137,7 @@ export function MobileMediaCards({
     const secondaryCredit =
       item.type === "movie" || item.type === "series" ? item.director : item.creator;
     const hasMetrics =
+      Boolean(mediaDateLabel(item)) ||
       hasImdb ||
       userRating !== undefined ||
       Boolean(cleanProgress) ||
@@ -206,6 +208,7 @@ export function MobileMediaCards({
                     <span className="rating-max">/10</span>
                   </span>
                 )}
+                {mediaDateLabel(item) && <span>{mediaDateLabel(item)}</span>}
                 {item.droppedAt && (
                   <span className="status-badge is-dropped">{mediaStatusLabel(item)}</span>
                 )}
@@ -321,7 +324,7 @@ export function MobileMediaCards({
               <div className="mobile-media-section-title-group">
                 <span className={`mobile-media-section-dot is-${section.status}`} aria-hidden="true" />
                 <span className="mobile-media-section-title">{section.label}</span>
-                <span className="mobile-media-section-count">{section.totalItems}</span>
+                <span className="mobile-media-section-count">{section.countLabel}</span>
               </div>
               <span className="mobile-media-section-chevron">{isCollapsed ? "▸" : "▾"}</span>
             </button>

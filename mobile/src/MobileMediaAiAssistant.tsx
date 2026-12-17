@@ -66,6 +66,7 @@ export function MobileMediaAiAssistant({
     requestRecommendations: async (promptText) => {
       const res = await sendMobileAiPrompt(state, {
         prompt: promptText,
+        evidence: "Koleksiyon bilgileri kullanıcının iletisinde.",
         model: "fast",
       });
       return res.reply;

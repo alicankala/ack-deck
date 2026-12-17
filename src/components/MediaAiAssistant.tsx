@@ -63,7 +63,6 @@ export function MediaAiAssistant({ items, onAddItem, onUpdateItem, onClose }: Pr
         [{ role: "user", text: promptText }],
         "fast",
         [],
-        false,
         [],
       );
       return reply.text;

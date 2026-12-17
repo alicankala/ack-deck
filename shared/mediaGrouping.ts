@@ -20,6 +20,7 @@ export type MediaStatusSection = {
   label: string;
   entries: MediaCollectionEntry[];
   totalItems: number;
+  countLabel: string;
 };
 
 const SECTION_ORDER: Array<{ status: MediaSectionStatus; label: string }> = [
@@ -186,16 +187,42 @@ function resolveEntryStatus(entry: MediaCollectionEntry): MediaSectionStatus {
   return "in_progress";
 }
 
+export type MediaPeriod = "all" | "current" | "history";
+
+export function matchesPeriod(item: MediaItem, period: MediaPeriod) {
+  return period === "all" || Boolean(item.isHistorical) === (period === "history");
+}
+
+export function hiddenMediaNotice(item: MediaItem, period: MediaPeriod, status: MediaFilterStatus) {
+  if (!matchesPeriod(item, period)) return item.isHistorical
+    ? "Kayıt Geçmişten listesine taşındı."
+    : "Kayıt Güncel listesine taşındı.";
+  if (!matchesMediaStatusFilter(item, status)) return "Kayıt güncellendi. Durum filtresi nedeniyle görünmüyor.";
+  return "";
+}
+
+export function mediaDateLabel(item: MediaItem) {
+  if (item.isHistorical) return item.historicalYear?.toString() ?? "Geçmişte";
+  return item.completedDate?.split("-").reverse().join(".");
+}
+
+function historyOrder(a: MediaItem, b: MediaItem) {
+  if (!a.isHistorical || !b.isHistorical) return Number(!!a.isHistorical) - Number(!!b.isHistorical);
+  return (b.historicalYear ?? 0) - (a.historicalYear ?? 0) ||
+    a.title.localeCompare(b.title, "tr", { sensitivity: "base", numeric: true }) || a.id.localeCompare(b.id);
+}
+
 function newestCompletedFirst(a: MediaItem, b: MediaItem): number {
-  return (b.completedDate || "").localeCompare(a.completedDate || "");
+  return historyOrder(a, b) || (b.completedDate || "").localeCompare(a.completedDate || "");
 }
 
 // Sort before pagination without moving items from other sections.
 function visibleMediaItems(items: MediaItem[], visibleCount?: number): MediaItem[] {
   const isCompleted = (item: MediaItem) => matchesMediaStatusFilter(item, "completed");
-  const completed = items.filter(isCompleted).sort(newestCompletedFirst);
+  const ordered = items.some(item => item.isHistorical) ? items.slice().sort(historyOrder) : items;
+  const completed = ordered.filter(isCompleted).sort(newestCompletedFirst);
   let next = 0;
-  return items.slice(0, visibleCount).map((item) => isCompleted(item) ? completed[next++] : item);
+  return ordered.slice(0, visibleCount).map((item) => isCompleted(item) ? completed[next++] : item);
 }
 
 /**
@@ -232,6 +259,7 @@ export function buildMediaSections(
       label,
       entries,
       totalItems,
+      countLabel: entries.length === totalItems ? String(totalItems) : entries.length + " kart",
     });
   }
 

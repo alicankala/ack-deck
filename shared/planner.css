@@ -143,16 +143,7 @@
 .study-programs > .planner-error { margin-inline: 0; }
 .planner-primary:disabled, .planner-secondary:disabled, .study-dialog button:disabled { opacity: .5; cursor: default; }
 .plan-calendar button:focus-visible, .study-programs button:focus-visible, .study-dialog :is(button,input):focus-visible { outline: 2px solid var(--app-accent); outline-offset: 3px; }
-.ai-program-draft { width: 100%; margin-top: .65rem; padding: 1rem; background: var(--app-surface); border: 1px solid var(--app-border-strong); border-radius: .85rem; display: grid; gap: .85rem; }
-.ai-program-draft > p { margin: 0; font-size: .85rem; color: var(--app-secondary); font-weight: 550; }
-.ai-program-meta { display: grid; grid-template-columns: 1.6fr 1fr 1fr; gap: .65rem; }
-.ai-program-meta label { display: grid; gap: .3rem; font-size: .78rem; color: var(--app-secondary); }
-.ai-program-meta input, .ai-program-session-top input { width: 100%; min-width: 0; padding: .45rem .65rem; border: 1px solid var(--app-border-strong); border-radius: .5rem; background: var(--app-field); color: var(--app-text); font-size: .82rem; }
-.ai-program-sessions { display: grid; gap: .65rem; }
-.ai-program-session-row { display: grid; gap: .45rem; padding: .75rem; background: var(--app-surface-elevated); border: 1px solid var(--app-border); border-radius: .65rem; }
-.ai-program-session-top { display: grid; grid-template-columns: 1.4fr .8fr .6fr 1.6fr auto; gap: .45rem; align-items: center; }
-.ai-program-actions { display: flex; flex-wrap: wrap; gap: .55rem; align-items: center; }
-@container (max-width: 54rem) { .study-timetable { grid-template-columns: repeat(2, minmax(0, 1fr)); } .ai-program-meta, .ai-program-session-top { grid-template-columns: minmax(0, 1fr); } }
+@container (max-width: 54rem) { .study-timetable { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
 @container (max-width: 32rem) { .study-timetable { grid-template-columns: repeat(2, minmax(0, 1fr)); } .study-timetable-day:not(.has-sessions) { display: none; } .study-section-heading { flex-direction: column; align-items: start; } .study-section-actions { width: 100%; display: grid; grid-template-columns: repeat(auto-fit, minmax(10rem, 1fr)); } }
 @media (max-width: 600px) {
   .calendar-toolbar {

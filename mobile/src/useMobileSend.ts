@@ -16,7 +16,7 @@ type UseMobileSendParams = {
   refresh: (value?: MobileState, silent?: boolean) => Promise<void>;
 };
 
-/** Quick-send attachment/voice upload and text/link/AI-prompt inbox relay flows. */
+/** Quick-send attachment/voice upload and text/link inbox flows. */
 export function useMobileSend({
   audio,
   setAudio,
@@ -29,7 +29,6 @@ export function useMobileSend({
   setNotice,
   refresh,
 }: UseMobileSendParams) {
-  const [sendFeedback, setSendFeedback] = useState("");
   const [selectedFile, setSelectedFile] = useState<File | null>(null);
   const attachmentSender = useRef<ReturnType<typeof createAttachmentSender> | null>(null);
 
@@ -59,7 +58,6 @@ export function useMobileSend({
       success = await attachmentSender.current!(blob, fileName);
       if (success) {
         setNotice("Dosya gönderildi.");
-        setSendFeedback("Dosya bilgisayarına gönderildi. Bulutta 30 gün saklanır.");
         if (blob === audio) setAudio(null);
       }
     } catch (e) {
@@ -68,11 +66,11 @@ export function useMobileSend({
       sendingRef.current = false;
       setBusy(false);
     }
-    if (success) void refresh();
+    if (success) void refresh(undefined, true);
     return success;
   }
 
-  async function handleSendText(kind: "text" | "link" | "ai_prompt", text: string): Promise<boolean> {
+  async function handleSendText(kind: "text" | "link", text: string): Promise<boolean> {
     const trimmed = text.trim();
     if (!trimmed) return false;
     if (!navigator.onLine) {
@@ -89,17 +87,12 @@ export function useMobileSend({
       const itemTitle =
         kind === "link"
           ? trimmed.slice(0, 100)
-          : firstLine || (kind === "ai_prompt" ? "ACK AI İstemi" : "Metin Notu");
+          : firstLine || "Metin Notu";
       await api(stateRef.current, "inbox", json({ id, kind, title: itemTitle, content: trimmed }));
-      setNotice("Gönderildi.");
-      setSendFeedback(
-        kind === "ai_prompt"
-          ? "ACK AI görevi bilgisayarına gönderildi."
-          : kind === "link"
-          ? "Bağlantı bilgisayarına gönderildi."
-          : "Metin bilgisayarına gönderildi."
+      setNotice(
+        kind === "link" ? "Bağlantı gönderildi." : "Metin notu gönderildi."
       );
-      void refresh();
+      void refresh(undefined, true);
       return true;
     } catch (e) {
       setError(e instanceof Error ? e.message : "Gönderilemedi.");
@@ -111,8 +104,6 @@ export function useMobileSend({
   }
 
   return {
-    sendFeedback,
-    setSendFeedback,
     selectedFile,
     setSelectedFile,
     upload,

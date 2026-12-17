@@ -116,6 +116,85 @@ async function checkCollection(cdp, port, mobile) {
     await clickSelector(cdp, '.ack-task-form button[type="submit"]');
     await waitFor(cdp, 'document.body.innerText.includes("E2E Mobil Film") && !document.querySelector(".ack-task-form")', "Mobil film kaydı");
   }
+  if (mobile) await clickSelector(cdp, ".mobile-media-add-btn");
+  else await clickButtonText(cdp, "Yeni Kayıt Ekle");
+  const form = mobile ? ".ack-task-form" : ".media-editor-modal";
+  await fillControl(cdp, form + " input[required]", "Geçmiş film örneği");
+  await clickSelector(cdp, ".collection-history-toggle input");
+  await waitFor(cdp, `document.querySelector("${form} select").value === "completed" &&
+    !document.querySelector('${form} input[type=date]')`, "Geçmişte Bitirildi seçildi");
+  await fillControl(cdp, ".collection-history-year", "2018");
+  const ratingField = form + ' input[max="10"]';
+  await fillControl(cdp, ratingField, "6");
+  await clickSelector(cdp, form + ' button[type="submit"]');
+  await waitFor(cdp, '!document.querySelector(".collection-history")', "Geçmiş kayıt kaydedildi");
+  const setChoice = async (selector, value) => {
+    await cdp.evalJson(`
+      const el = document.querySelector(${JSON.stringify(selector)});
+      el.value = ${JSON.stringify(value)};
+      el.dispatchEvent(new Event("change", { bubbles: true }));
+      return true;
+    `);
+    await sleep(160);
+  };
+  await clickSelector(cdp, ".collection-stats summary");
+  await setChoice(".collection-stats select", "2018");
+  await waitFor(cdp, 'document.querySelector(".collection-stats-body strong")?.innerText.includes("1 bitirme")', "Geçmiş yıl sayacı");
+  await clickSelector(cdp, ".collection-stats summary");
+  for (const period of ["history", "current", "all", "history"]) {
+    await cdp.evalJson(`
+      const el = document.querySelector('select[aria-label="Dönem filtresi"]');
+      el.value = "${period}";
+      el.dispatchEvent(new Event("change", { bubbles: true }));
+      return true;
+    `);
+    await waitFor(cdp, `Array.from(document.querySelectorAll(".media-list-row, .mobile-media-row-item"))
+      .some(row => row.innerText.includes("Geçmiş film örneği") && row.innerText.includes("2018")) === ${period !== "current"}`, "Dönem filtresi " + period);
+  }
+  const filmRow = 'Array.from(document.querySelectorAll(".media-list-row, .mobile-media-row-item")).find(row => row.innerText.includes("Geçmiş film örneği"))';
+  async function filmMenu(label) {
+    await cdp.evalJson(filmRow + '.scrollIntoView({block:"center", behavior:"instant"});');
+    await sleep(160);
+    await cdp.evalJson(filmRow + '.querySelector(".media-more-btn, .mobile-media-more-btn").click();');
+    await sleep(180);
+    await clickButtonText(cdp, label, mobile ? ".mobile-media-sheet" : ".media-row-menu");
+  }
+  await filmMenu("Tekrar Başla");
+  await waitFor(cdp, 'document.body.innerText.includes("Güncel listesine taşındı")', "Gizlenen kaydın bildirimi");
+  await setChoice('select[aria-label="Dönem filtresi"]', "all");
+  await waitFor(cdp, filmRow + '?.innerText.includes("2018") === false', "Yeni izleyiş başladı");
+  if (mobile) await filmMenu("Bitir");
+  else await cdp.evalJson(filmRow + '.querySelector(".is-finish").click();');
+  await waitFor(cdp, 'document.querySelector(".collection-runs") && document.querySelector("input[type=date]")?.value && !document.querySelector(".collection-history-year")', "Güncel bitirme tarihi");
+  await waitFor(cdp, "document.querySelector(" + JSON.stringify(ratingField) + ")?.value === '6'", "Önceki puan hazır");
+  await fillControl(cdp, ratingField, "8");
+  await clickSelector(cdp, form + ' button[type="submit"]');
+  await waitFor(cdp, '!document.querySelector(".collection-runs")', "Yeni puan kaydedildi");
+  await filmMenu("Düzenle");
+  await clickSelector(cdp, ".collection-runs summary");
+  await waitFor(cdp, `Array.from(document.querySelectorAll(".collection-runs li")).map(el => el.innerText).every((t,i) =>
+    i === 0 ? t.includes("2018") && t.includes("6/10") : t.includes("8/10")) &&
+    document.querySelectorAll(".collection-runs li").length === 2`, "İki izleyiş ve puanları korundu");
+  await setChoice(form + " select", "in_progress");
+  await waitFor(cdp, 'document.querySelectorAll(".collection-runs li").length === 3', "Durum menüsünden yeni tur");
+  await clickSelector(cdp, form + ' button[type="submit"]');
+  await waitFor(cdp, '!document.querySelector(".collection-runs")', "Yeni tur kaydedildi");
+  await filmMenu("Düzenle");
+  await setChoice(form + " select", "completed");
+  await waitFor(cdp, "document.querySelector(" + JSON.stringify(ratingField) + ")?.value === '8'", "İkinci puan korundu");
+  await fillControl(cdp, ratingField, "9");
+  await clickSelector(cdp, form + ' button[type="submit"]');
+  await waitFor(cdp, '!document.querySelector(".collection-runs")', "Üçüncü tur kaydedildi");
+  await filmMenu("Düzenle");
+  await waitFor(cdp, 'Array.from(document.querySelectorAll(".collection-runs li strong")).map(el => el.textContent).join(",") === "★ 6/10,★ 8/10,★ 9/10"', "Üç puan korundu");
+  await clickButtonText(cdp, "Vazgeç", form);
+  if (mobile) await clickSelector(cdp, ".mobile-media-add-btn");
+  else await clickButtonText(cdp, "Yeni Kayıt Ekle");
+  await fillControl(cdp, form + " input[required]", "Geçmiş film örneği");
+  await waitFor(cdp, 'document.querySelector(".collection-existing input")?.validity.valueMissing', "Aynı adlı esere açık onay");
+  await clickSelector(cdp, ".collection-existing button");
+  await waitFor(cdp, 'document.querySelector(".collection-runs li")', "Benzer kayıttan mevcut geçmişe geçiş");
+  await clickButtonText(cdp, "Vazgeç", form);
   const actions = mobile ? ".mobile-media-row-item.is-type-series .collection-quick" : ".media-list-row.is-type-series .media-list-actions";
   await clickButtonText(cdp, "+1 Bölüm", actions);
   await clickButtonText(cdp, "Bitir", actions);
@@ -165,14 +244,46 @@ async function checkCollection(cdp, port, mobile) {
   await waitFor(cdp, `document.querySelector(${JSON.stringify(score)})?.value === "9.5"`, "Kişisel puan korundu");
   await waitFor(cdp, 'document.querySelector(".collection-facts").innerText.includes("2022-2026") && document.querySelector("#season-score-1").value === "8"', "Dizi bilgileri korundu");
   await clickButtonText(cdp, "Vazgeç", "form:has(.collection-summary)");
-  await clickSelector(cdp, mobile ? ".mobile-series-card" : ".media-series-card");
+  await cdp.evalJson('document.querySelector(".mobile-series-count-badge, .media-series-count-badge")?.scrollIntoView({block:"center", behavior:"instant"}); return true;');
   await waitFor(cdp, 'document.querySelector(".mobile-series-count-badge, .media-series-count-badge")?.innerText.includes("1/3")', "Eksik film dahil seri sayısı");
+  await clickSelector(cdp, mobile ? ".mobile-series-card" : ".media-series-card");
   await clickSelector(cdp, ".collection-open-series");
   await waitFor(cdp, 'document.querySelectorAll(".collection-movies button").length === 1', "Tek eksik film");
   await clickSelector(cdp, ".collection-movies button");
   await waitFor(cdp, 'document.querySelector(".collection-dialog [role=status]")?.innerText.includes("eklendi") && !document.querySelector(".collection-movies button")', "İzleme listesine kayıt");
   await clickSelector(cdp, ".collection-dialog .collection-heading button");
   await waitFor(cdp, '!document.querySelector(".collection-open-series")', "Tam seride ekleme gizli");
+}
+
+async function scratchFlow(cdp) {
+  const click = selector => clickSelector(cdp, ".scratch-panel " + selector);
+  await waitFor(cdp, 'document.querySelector(".scratch-trigger")', "Karalama düğmesi");
+  await cdp.evalJson('document.querySelector(".scratch-trigger").scrollIntoView({block:"center"}); return true;');
+  await sleep(300);
+  const top = await cdp.evalJson('return document.querySelector(".scratch-trigger").getBoundingClientRect().top');
+  await clickSelector(cdp, ".scratch-trigger");
+  await waitFor(cdp, 'document.querySelector(".scratch-panel[open]")', "Karalama paneli");
+  const layout = await cdp.evalJson(`
+    const trigger = document.querySelector(".scratch-trigger");
+    const a = trigger.getBoundingClientRect(), b = trigger.nextElementSibling.getBoundingClientRect();
+    const panel = document.querySelector(".scratch-panel");
+    return Math.abs(a.top - ${top}) < 2 && b.left - a.right >= 4 && panel.scrollWidth <= panel.clientWidth + 1;
+  `);
+  if (!layout) throw Error("Karalama açılınca yerleşim değişti veya düğmeler sıkıştı.");
+  await fillControl(cdp, ".scratch-panel input", "Kargo");
+  await click("button[type=submit]");
+  await click(".scratch-text");
+  await fillControl(cdp, ".scratch-panel input", "Kargoyu al");
+  await click("button[type=submit]");
+  await waitFor(cdp, 'document.querySelector(".scratch-text")?.textContent === "Kargoyu al"', "Karalama düzenleme");
+  await click('[aria-label="Karalamayı sil"]');
+  await waitFor(cdp, '!document.querySelector(".scratch-dot")', "Karalama silme");
+  await click(".scratch-feedback button");
+  await click(".scratch-top button");
+  await waitFor(cdp, 'document.querySelector(".scratch-dot")', "Karalama göstergesi");
+  await clickSelector(cdp, ".scratch-trigger");
+  await waitFor(cdp, 'document.querySelector(".scratch-text")?.textContent === "Kargoyu al"', "Karalama geri alma");
+  await click(".scratch-top button");
 }
 
 async function runDesktopFlows(cdp, port) {
@@ -186,7 +297,7 @@ async function runDesktopFlows(cdp, port) {
   await waitFor(cdp, `document.querySelector('button[aria-label="Ana Sayfa"]')`, "desktop sidebar");
   await sleep(300);
 
-  const results = [];
+  const results = [await runFlow(cdp, "desktop-scratch", () => scratchFlow(cdp))];
 
   results.push(
     await runFlow(cdp, "desktop-task-create-and-complete", async () => {
@@ -296,6 +407,14 @@ async function runDesktopFlows(cdp, port) {
       for (const label of ["Koleksiyon", "ACK AI", "Atölye", "Ayarlar", "Ana Sayfa"]) {
         await clickSelector(cdp, `button[aria-label=${JSON.stringify(label)}]`, `sekme: ${label}`);
         await sleep(220);
+        if (label === "ACK AI") {
+          await fillControl(cdp, "#ai-prompt", "Koleksiyonumda E2E Film var mı?");
+          await clickSelector(cdp, ".ai-capsule-send-btn", "Koleksiyon sorgusu");
+          await waitFor(cdp, 'document.body.innerText.includes("Koleksiyonunda eşleşme var")', "ACK AI yeni filmi buldu");
+          await clickButtonText(cdp, "E2E Film", ".ai-record-links");
+          await waitFor(cdp, 'document.querySelector(".media-editor-modal input[required]")?.value==="E2E Film"', "Sohbetten doğru film açıldı");
+          await clickButtonText(cdp,"Vazgeç",".media-editor-modal");
+        }
       }
       await clickSelector(cdp, 'button[aria-label="Ayarlar"]', "Ayarlar sekmesi");
       await clickButtonText(cdp, "Açık");
@@ -320,7 +439,7 @@ async function runMobileFlows(cdp, port) {
   await waitFor(cdp, `document.querySelector(".mobile-nav")`, "mobil alt menü");
   await sleep(300);
 
-  const results = [];
+  const results = [await runFlow(cdp, "mobile-scratch", () => scratchFlow(cdp))];
 
   results.push(
     await runFlow(cdp, "mobile-nav-tabs", async () => {
@@ -464,7 +583,26 @@ async function runMobileFlows(cdp, port) {
       );
       await clickButtonText(cdp, "Motor", ".mobile-nav");
       await clickButtonText(cdp, "ACK AI", ".mobile-segmented-bar");
+      await clickButtonText(cdp, "Severance", ".chat-record-links");
+      await waitFor(cdp, 'Array.from(document.querySelectorAll("input")).some(i=>i.value==="Severance")', "Mobil sohbetten doğru dizi açıldı");
+      await clickButtonText(cdp,"Vazgeç","form:has(.collection-summary)");
+      await clickButtonText(cdp, "Motor", ".mobile-nav");
       await clickButtonText(cdp, "Gönder", ".mobile-segmented-bar");
+      await clickSelector(cdp, ".send-opt-text", "Metin notu");
+      await fillControl(cdp, ".send-inline-textarea", "Deneme notu");
+      const gridTop = await cdp.evalJson(`
+        const original = window.fetch;
+        window.fetch = (url, opts) => {
+          if (url !== "/api/inbox" || opts?.method !== "POST") return original(url, opts);
+          window.fetch = original;
+          return Promise.resolve(Response.json({ ok: true }));
+        };
+        return document.querySelector(".send-grid").offsetTop;
+      `);
+      await clickSelector(cdp, ".send-inline-panel .mobile-button-primary", "Notu gönder");
+      await waitFor(cdp, `document.querySelector(".mobile-toast")?.textContent.includes("Metin notu gönderildi.") &&
+        getComputedStyle(document.querySelector(".mobile-toast")).position === "fixed" &&
+        document.querySelector(".send-grid").offsetTop === ${gridTop}`, "Bildirim gönderim kartlarını kaydırmadı");
       await clickSelector(cdp, 'button[aria-label="Ayarlar"], button[title="Ayarlar"]', "Mobil Ayarlar butonu");
       await waitFor(cdp, `document.querySelector(".back-to-send-btn")`, "Ayarlar sayfası açıldı");
       await clickSelector(cdp, ".back-to-send-btn", "Gönder'e dön butonu");

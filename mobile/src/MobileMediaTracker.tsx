@@ -1,18 +1,23 @@
-import { useEffect, useRef, useState, type FormEvent } from "react";
+import { CollectionStats } from "../../shared/CollectionStats";
+import { PeriodFilter } from "../../shared/MediaHistory";
+import { hiddenMediaNotice, matchesPeriod, type MediaPeriod } from "../../shared/mediaGrouping";
+import { useEffect, useMemo, useRef, useState, type FormEvent } from "react";
 import {
-  averageSeasonRating,
+  finishMediaDraft,
+  prepareMediaSave,
+  mediaFitsSync,
+  MEDIA_SIZE_NOTICE,
+  resumeMedia,
   incrementMediaProgress,
-  localMediaDate,
   MEDIA_STATUS_LABELS,  MEDIA_TYPE_LABELS,
   newMediaItem,
-  normalizeSeasonRatings,
   recordMediaRewatch,
   toggleMediaDropped,
   type MediaItem,
   type MediaType,
 } from "../../shared/media";
 import { matchesMediaStatusFilter, type MediaFilterStatus } from "../../shared/mediaGrouping";
-import { collectionItems, sameFilm } from "../../shared/mediaIdentity";
+import { collectionItems, possibleDuplicate, sameFilm, sameWork } from "../../shared/mediaIdentity";
 import { backfillCollection, needsMediaMetadataRefresh, refreshMediaCollectionMetadata } from "../../shared/mediaRefresh";
 import type { CloudRecord, Mutation } from "../../shared/phone";
 import { MobileMediaAiAssistant } from "./MobileMediaAiAssistant";
@@ -36,6 +41,7 @@ type EditorState = {
 };
 
 export function MobileMediaTracker({
+  initialId, onOpened,
   state,
   records,
   onSave,
@@ -43,6 +49,7 @@ export function MobileMediaTracker({
   onNotice,
   onError,
 }: {
+  initialId?:string; onOpened?:()=>void;
   state: MobileState;
   records: CloudRecord[];
   onSave: (mutation: Mutation) => Promise<void>;
@@ -51,6 +58,7 @@ export function MobileMediaTracker({
   onError?: (text: string) => void;
 }) {
   const [typeFilter, setTypeFilter] = useState<MediaType | "all">("all");
+  const [period, setPeriod] = useState<MediaPeriod>("all");
   const [statusFilter, setStatusFilter] = useState<MediaFilterStatus>("all");
   const [search, setSearch] = useState("");
   const [editorState, setEditorState] = useState<EditorState | null>(null);
@@ -64,12 +72,19 @@ export function MobileMediaTracker({
     current.kind === row.kind && current.id === row.id && !current.deleted &&
     current.version === row.version && current.updatedAt === row.updatedAt);
 
-  const rawItems = records
+  const rawItems = useMemo(() => records
     .filter((r) => r.kind === "mediaItems" && !r.deleted && r.data)
     .map((r) => r.data as MediaItem)
-    .sort((a, b) => (b.createdAt || 0) - (a.createdAt || 0));
+    .sort((a, b) => (b.createdAt || 0) - (a.createdAt || 0)), [records]);
 
-  const items = collectionItems(rawItems);
+  const items = useMemo(() => collectionItems(rawItems), [rawItems]);
+  useEffect(()=>{
+    if (!initialId) return;
+    const item = items.find(i=>i.id===initialId);
+    if (item) setEditorState({item:{...item},suppressLookup:true});
+    else onError?.("Kayıt artık bulunamıyor.");
+    onOpened?.();
+  },[initialId,items,onOpened,onError]);
   const hasActiveSeries = items.some((i) => i.type === "series" && i.status !== "completed" && !i.droppedAt);
   useEffect(() => {
     if (!hasActiveSeries || !state.token) return;
@@ -89,7 +104,7 @@ export function MobileMediaTracker({
 
   useEffect(() => {
     setVisibleCount(PAGE_SIZE);
-  }, [typeFilter, statusFilter, search]);
+  }, [typeFilter, statusFilter, period, search]);
 
   const saveMediaItem = async (updated: MediaItem) => {
     const existingRow = records.find((r) => r.kind === "mediaItems" && r.id === updated.id);
@@ -103,6 +118,8 @@ export function MobileMediaTracker({
     });
   };
 
+  const filterNotice = (item: MediaItem) => hiddenMediaNotice(item, period, statusFilter);
+
   const handleQuickStart = async (item: MediaItem) => {
     try {
       const existingRow = records.find((r) => r.kind === "mediaItems" && r.id === item.id);
@@ -113,37 +130,26 @@ export function MobileMediaTracker({
         baseVersion: existingRow?.version ?? 0,
         deleted: false,
         data: {
-          ...item,
-          status: "in_progress",
+          ...resumeMedia(item),
           progress: sanitizeMediaProgress(item.progress),
           updatedAt: Date.now(),
         },
       });
-      onNotice("Eser 'Devam Ediyor' durumuna alındı.");
+      onNotice(filterNotice(resumeMedia(item)) || "Eser 'Devam Ediyor' durumuna alındı.");
     } catch (err) {
       onError?.(err instanceof Error ? err.message : "Durum güncellenemedi.");
     }
   };
 
   const handleQuickFinish = (item: MediaItem) => {
-    const seasonAvg = item.type === "series" ? averageSeasonRating(item.seasonRatings) : undefined;
-    setEditorState({
-      suppressLookup: true,
-      item: {
-        ...item,
-        status: "completed",
-        droppedAt: undefined,
-        rating: item.rating ?? seasonAvg,
-        completedDate: item.completedDate || localMediaDate(),
-      },
-    });
+    setEditorState({ suppressLookup: true, item: finishMediaDraft(item) });
   };
 
   const handleQuickStep = async (item: MediaItem) => {
     const updated = incrementMediaProgress(item);
     try {
       await saveMediaItem(updated);
-      onNotice(updated.progress ? `İlerleme güncellendi: ${updated.progress}` : "İlerleme güncellendi.");
+      onNotice(filterNotice(updated) || (updated.progress ? `İlerleme güncellendi: ${updated.progress}` : "İlerleme güncellendi."));
     } catch (err) {
       onError?.(err instanceof Error ? err.message : "İlerleme güncellenemedi.");
     }
@@ -153,7 +159,7 @@ export function MobileMediaTracker({
     const updated = toggleMediaDropped(item);
     try {
       await saveMediaItem(updated);
-      onNotice(updated.droppedAt ? "Yarım bırakıldı olarak işaretlendi." : "Tekrar devam ediyor durumuna alındı.");
+      onNotice(filterNotice(updated) || (updated.droppedAt ? "Yarım bırakıldı olarak işaretlendi." : "Tekrar devam ediyor durumuna alındı."));
     } catch (err) {
       onError?.(err instanceof Error ? err.message : "Durum güncellenemedi.");
     }
@@ -161,9 +167,13 @@ export function MobileMediaTracker({
 
   const handleRewatch = async (item: MediaItem) => {
     const updated = recordMediaRewatch(item);
+    if (!mediaFitsSync(updated)) {
+      onNotice(MEDIA_SIZE_NOTICE);
+      return;
+    }
     try {
       await saveMediaItem(updated);
-      onNotice("Tekrar izleme/okuma başlatıldı.");
+      onNotice(filterNotice(updated) || "Yeni tur başladı.");
     } catch (err) {
       onError?.(err instanceof Error ? err.message : "İşlem kaydedilemedi.");
     }
@@ -219,6 +229,7 @@ export function MobileMediaTracker({
   }, []);
 
   const handleAddItemFromAi = async (item: MediaItem) => {
+    if (items.some(existing => sameWork(existing, item))) throw new Error("Bu eser koleksiyonunda zaten var.");
     await onSave({
       mutationId: crypto.randomUUID(),
       kind: "mediaItems",
@@ -264,7 +275,7 @@ export function MobileMediaTracker({
 
   const filtered = items.filter((item) => {
     if (typeFilter !== "all" && item.type !== typeFilter) return false;
-    if (!matchesMediaStatusFilter(item, statusFilter)) return false;
+    if (!matchesPeriod(item, period) || !matchesMediaStatusFilter(item, statusFilter)) return false;
     if (search.trim()) {
       const q = search.toLowerCase();
       const matchTitle = item.title.toLowerCase().includes(q);
@@ -280,33 +291,14 @@ export function MobileMediaTracker({
     e.preventDefault();
     const editor = editorState?.item;
     if (!editor || !editor.title.trim() || disabled) return;
-    const cleanSeasons = editor.type === "series" ? normalizeSeasonRatings(editor.seasonRatings) : undefined;
-    const cleanItem: MediaItem = {
-      ...editor,
-      title: editor.title.trim(),
-      posterUrl: editor.posterUrl?.trim() || undefined,
-      year: editor.year?.trim() || undefined,
-      creator: editor.creator?.trim() || undefined,
-      progress: (editor.status === "completed" ? sanitizeMediaProgress(editor.progress) : editor.progress?.trim()) || undefined,
-      review: editor.review?.trim() || undefined,
-      completedDate: editor.status === "completed" ? (editor.completedDate?.trim() || undefined) : undefined,
-      seasonRatings: cleanSeasons,
-      updatedAt: Date.now(),
-    };
-    if (editor.status === "planned") {
-      delete cleanItem.rating;
-      delete cleanItem.completedDate;
-      delete cleanItem.seasonRatings;
-    } else if (editor.status === "in_progress") {
-      delete cleanItem.rating;
-      delete cleanItem.completedDate;
-    } else if (cleanItem.rating === undefined && cleanSeasons) {
-      cleanItem.rating = averageSeasonRating(cleanSeasons);
+    const cleanItem = prepareMediaSave(editor);
+    const duplicate = possibleDuplicate(items, cleanItem);
+    if (!mediaFitsSync(cleanItem)) {
+      onNotice(MEDIA_SIZE_NOTICE);
+      return;
     }
-    if (!cleanItem.seasonRatings) delete cleanItem.seasonRatings;
-    if (!cleanItem.completedDate) delete cleanItem.completedDate;
-    if (items.some(i => i.id !== cleanItem.id && sameFilm(i, cleanItem))) {
-      onNotice("Bu film koleksiyonunda zaten var.");
+    if (duplicate && sameWork(duplicate, cleanItem)) {
+      onNotice("Bu eser koleksiyonunda zaten var.");
       return;
     }
     const existingRow = records.find((r) => r.kind === "mediaItems" && r.id === cleanItem.id);
@@ -320,7 +312,7 @@ export function MobileMediaTracker({
         deleted: false,
         data: cleanItem,
       });
-      onNotice(exists ? "Kayıt güncellendi." : "Yeni kayıt eklendi.");
+      onNotice(filterNotice(cleanItem) || (exists ? "Kayıt güncellendi." : "Yeni kayıt eklendi."));
       setEditorState(null);
     } catch (err) {
       onError?.(err instanceof Error ? err.message : "Kayıt kaydedilemedi.");
@@ -353,7 +345,7 @@ export function MobileMediaTracker({
     }
   };
 
-  const inProgressCount = items.filter((item) => item.status === "in_progress").length;
+  const inProgressCount = items.filter((item) => item.status === "in_progress" && !item.droppedAt).length;
 
   return (
     <div className="mobile-media-page">
@@ -408,7 +400,7 @@ export function MobileMediaTracker({
           );
         })}
       </div>
-      {/* Two-row Search + Refresh and Full-Width Status Select */}
+      {/* Arama ve filtreler */}
       <div className="mobile-media-subbar">
         <div className="mobile-media-search-row">
           <input
@@ -430,19 +422,24 @@ export function MobileMediaTracker({
             {refreshingRatings ? "⏳" : "↻"}
           </button>
         </div>
-        <select
-          className="mobile-media-status-select"
-          aria-label="Durum Filtresi"
-          value={statusFilter}
-          onChange={(e) => setStatusFilter(e.target.value as MediaFilterStatus)}
-        >
-          <option value="all">Durum: Tümü</option>
-          <option value="in_progress">Durum: {MEDIA_STATUS_LABELS.in_progress}</option>
-          <option value="planned">Durum: {MEDIA_STATUS_LABELS.planned}</option>
-          <option value="completed">Durum: {MEDIA_STATUS_LABELS.completed}</option>
-          <option value="dropped">Durum: Yarım Bıraktım</option>
-        </select>
+        <div className="mobile-media-filter-pair">
+          <select
+            className="mobile-media-status-select"
+            aria-label="Durum Filtresi"
+            value={statusFilter}
+            onChange={(e) => setStatusFilter(e.target.value as MediaFilterStatus)}
+          >
+            <option value="all">Durum: Tümü</option>
+            <option value="in_progress">{MEDIA_STATUS_LABELS.in_progress}</option>
+            <option value="planned">{MEDIA_STATUS_LABELS.planned}</option>
+            <option value="completed">{MEDIA_STATUS_LABELS.completed}</option>
+            <option value="dropped">Yarım Bıraktım</option>
+          </select>
+          <PeriodFilter mobile value={period} onChange={setPeriod} />
+        </div>
       </div>
+
+      <CollectionStats items={items} />
 
       {/* Upcoming Episode Releases Strip */}
       {releases.length > 0 && (
@@ -502,6 +499,9 @@ export function MobileMediaTracker({
         <MobileMediaFormModal
           key={editorState.item.id}
           editor={editorState.item}
+          savedItem={items.find(item => item.id === editorState.item.id)}
+          duplicate={possibleDuplicate(items, editorState.item)}
+          onOpenExisting={item => setEditorState({ item: { ...item }, suppressLookup: true })}
           isEditingExisting={items.some((i) => i.id === editorState.item.id)}
           initialSuppressLookup={editorState.suppressLookup}
           onChangeEditor={updateEditorItem}

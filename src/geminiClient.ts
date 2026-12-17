@@ -5,7 +5,7 @@ import { recordAiUsage } from "./aiQuotaStore";
 
 export type AiMessage = { role: "user" | "model"; text: string; sources?: AckSource[]; references?: {source:string;id:string;label:string}[]; attachments?: { name: string; mime: string; size: number }[] };
 export type AiModel = "fast" | "powerful";
-export type AiReply = { text: string; action?: { name: string; args: unknown } | null };
+export type AiReply = { text: string };
 
 const safeErrors = new Set([
   "Geçerli bir Gemini model adı girin.",
@@ -38,7 +38,6 @@ const safeErrors = new Set([
   "Gemini yanıtı okunamadı.",
   "Gemini bu mesaja yanıt üretemedi.",
   "ACKDeck bağlamı çok uzun. Daha dar bir soru sorun.",
-  "AI işlem taslağı geçersiz. Hiçbir işlem yapılmadı.",
 ]);
 
 export function aiErrorMessage(error: unknown): string {
@@ -58,14 +57,12 @@ export const sendGeminiMessage = async (
   messages: AiMessage[],
   model: AiModel,
   context: AckContext[] = [],
-  allowActions = false,
   attachmentIds: string[] = []
 ): Promise<AiReply> => {
   const reply = await invoke<AiReply>("gemini_chat", {
     messages: boundedConversation(messages),
     model,
     context,
-    allowActions,
     attachmentIds,
     localTime: new Date().toLocaleString("sv-SE") + " · UTC offset " + (-new Date().getTimezoneOffset()) + " dakika",
   });
