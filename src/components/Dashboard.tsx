@@ -289,22 +289,9 @@ export function Dashboard({ onNavigate, targetId, taskInitialId, taskFocusNew, t
           </button>
         </div>
 
-        {/* Sol Ana Sütun: Görevler + Haftalık Çizelge + (Pomodoro & Günün Yemek Menüsü) */}
+        {/* Sol ana sütun */}
         <div className="dashboard-main-stack">
           {feedback && <p className="tool-feedback error" role="alert">{feedback}</p>}
-
-          <DashboardTasksCard
-            todayDateStr={todayDateStr}
-            tasksLoad={data.tasks}
-            todayStudyBlocks={todayStudyBlocks}
-            allBlocks={allBlocks}
-            attendance={attendance}
-            onToggleStudyBlock={toggleStudyBlock}
-            onError={setFeedback}
-            initialId={taskInitialId}
-            focusNew={taskFocusNew}
-            initialDate={taskInitialDate}
-          />
 
           {/* Haftalık Çizelge */}
           <section className="dashboard-weekly-preview surface" aria-labelledby="dashboard-weekly-heading">
@@ -412,6 +399,19 @@ export function Dashboard({ onNavigate, targetId, taskInitialId, taskFocusNew, t
               </div>
             </div>
           </section>
+
+          <DashboardTasksCard
+            todayDateStr={todayDateStr}
+            tasksLoad={data.tasks}
+            todayStudyBlocks={todayStudyBlocks}
+            allBlocks={allBlocks}
+            attendance={attendance}
+            onToggleStudyBlock={toggleStudyBlock}
+            onError={setFeedback}
+            initialId={taskInitialId}
+            focusNew={taskFocusNew}
+            initialDate={taskInitialDate}
+          />
 
           <div className="dashboard-focus-dorm-row">
             <PomodoroTimer />
