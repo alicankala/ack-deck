@@ -2,7 +2,7 @@ use serde::{Deserialize, Serialize};
 use std::{
     fs,
     sync::{
-        atomic::{AtomicU8, Ordering},
+        atomic::{AtomicBool, AtomicU8, Ordering},
         Mutex,
     },
 };
@@ -16,6 +16,31 @@ use tauri_plugin_autostart::ManagerExt;
 const MEMORY_LEVEL_UNSET: u8 = 0;
 const MEMORY_LEVEL_NORMAL: u8 = 1;
 const MEMORY_LEVEL_LOW: u8 = 2;
+static EXIT_LISTENER_READY: AtomicBool = AtomicBool::new(false);
+static EXIT_PENDING: AtomicBool = AtomicBool::new(false);
+
+fn request_exit(app: &tauri::AppHandle) {
+    if EXIT_LISTENER_READY.load(Ordering::Acquire) {
+        if app.emit_to("main", "ack-prepare-exit", ()).is_err() {
+            show_window(app, None);
+            return;
+        }
+        if !EXIT_PENDING.swap(true, Ordering::AcqRel) {
+            let handle = app.clone();
+            std::thread::spawn(move || {
+                std::thread::sleep(std::time::Duration::from_millis(2500));
+                if EXIT_PENDING.swap(false, Ordering::AcqRel) {
+                    crate::phone::send_offline_beacon(&handle);
+                    handle.exit(0);
+                }
+            });
+        }
+    } else {
+        // Startup failed before the application could accept edits.
+        app.exit(0);
+    }
+}
+
 static LAST_WEBVIEW_MEMORY_LEVEL: AtomicU8 = AtomicU8::new(MEMORY_LEVEL_UNSET);
 
 pub fn should_use_low_memory(visible: bool) -> bool {
@@ -122,6 +147,7 @@ pub fn show_window_on_relaunch(app: &tauri::AppHandle) {
 }
 #[tauri::command]
 pub fn show_main_window(app: tauri::AppHandle, target: Option<String>) {
+    EXIT_PENDING.store(false, Ordering::Release);
     show_window(&app, target.as_deref());
 }
 pub fn clear_windows_notifications(app_id: &str) {
@@ -209,8 +235,7 @@ pub fn setup(app: &mut tauri::App) -> Result<(), Box<dyn std::error::Error>> {
         .show_menu_on_left_click(false)
         .on_menu_event(|app, event| match event.id.as_ref() {
             "quit" => {
-                crate::phone::send_offline_beacon(app);
-                app.exit(0);
+                request_exit(app);
             }
             "open" => show_window(app, Some("home")),
             _ => {}
@@ -277,8 +302,8 @@ pub fn window_event(window: &tauri::Window, event: &tauri::WindowEvent) {
                     return;
                 }
             }
-            crate::phone::send_offline_beacon(&window.app_handle());
-            window.app_handle().exit(0);
+            api.prevent_close();
+            request_exit(window.app_handle());
         }
         tauri::WindowEvent::Resized(_) | tauri::WindowEvent::Focused(true) => {
             let visible =
@@ -321,6 +346,7 @@ pub fn desktop_status(
 }
 #[tauri::command]
 pub fn desktop_ready(state: tauri::State<DesktopState>) -> Option<String> {
+    EXIT_LISTENER_READY.store(true, Ordering::Release);
     state.pending_page.lock().ok()?.take()
 }
 #[tauri::command]
@@ -405,9 +431,16 @@ pub fn window_toggle_maximize(window: tauri::WebviewWindow) -> Result<bool, Stri
 
 #[tauri::command]
 pub fn window_close(
+    flushed: Option<bool>,
     window: tauri::WebviewWindow,
     state: tauri::State<'_, DesktopState>,
 ) -> Result<(), String> {
+    if flushed == Some(true) {
+        EXIT_PENDING.store(false, Ordering::Release);
+        crate::phone::send_offline_beacon(window.app_handle());
+        window.app_handle().exit(0);
+        return Ok(());
+    }
     if state.tray_ready
         && state
             .preferences
@@ -421,8 +454,7 @@ pub fn window_close(
             return Ok(());
         }
     }
-    crate::phone::send_offline_beacon(&window.app_handle());
-    window.app_handle().exit(0);
+    request_exit(window.app_handle());
     Ok(())
 }
 

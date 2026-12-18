@@ -72,6 +72,7 @@ export function IpTool() {
 
   async function killPort(item: ListeningPort) {
     if (killingPid !== null) return;
+    if (!window.confirm(`PID ${item.pid} ve alt süreçleri zorla durdurulsun mu? Kaydedilmemiş değişiklikler kaybolabilir.`)) return;
     setKillingPid(item.pid);
     setPortError("");
     try {

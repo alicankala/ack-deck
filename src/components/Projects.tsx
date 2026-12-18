@@ -1,7 +1,7 @@
 import type { NavigationTarget, ProjectTool } from "../navigation";
-import { moveBy } from "../reorder";
+import { moveBy } from "../../shared/reorder";
 import { EditorDialog } from "./EditorDialog";
-import { ActionMenu } from "./ActionMenu";
+import { ActionMenu } from "../../shared/ActionMenu";
 import { ConfirmDialog } from "../../shared/ConfirmDialog";
 import { useEffect, useRef, useState, lazy, Suspense, type FormEvent } from "react";
 import { invoke } from "@tauri-apps/api/core";

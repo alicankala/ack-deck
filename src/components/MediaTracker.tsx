@@ -1,7 +1,6 @@
-import { matchesTitle } from "../../shared/movieNames";
 import { CollectionStats } from "../../shared/CollectionStats";
 import { PeriodFilter } from "../../shared/MediaHistory";
-import { hiddenMediaNotice, matchesPeriod, type MediaPeriod } from "../../shared/mediaGrouping";
+import { hiddenMediaNotice, type MediaPeriod } from "../../shared/mediaGrouping";
 import { useEffect, useMemo, useState, type FormEvent } from "react";
 import {
   finishMediaDraft,
@@ -19,7 +18,7 @@ import {
   type MediaItem,
   type MediaType,
 } from "../../shared/media";
-import { matchesMediaStatusFilter, type MediaFilterStatus } from "../../shared/mediaGrouping";
+import { mediaView, type MediaFilterStatus } from "../../shared/mediaGrouping";
 import { collectionItems, possibleDuplicate, sameFilm, sameWork } from "../../shared/mediaIdentity";
 import { backfillCollection, refreshSummary, needsMediaMetadataRefresh, refreshMediaCollectionMetadata } from "../../shared/mediaRefresh";
 import { loadMedia, saveMedia } from "../mediaStore";
@@ -53,12 +52,13 @@ export function MediaTracker({initialId}:{initialId?:string}) {
   const PAGE_SIZE = 36;
   const [visibleCount, setVisibleCount] = useState(PAGE_SIZE);
 
-  const commit = (next: MediaItem[]) => {
+  const commit = (next: MediaItem[], reportFailure = true) => {
     const preserved = [...next, ...rawItems.filter(i => !items.includes(i))];
     if (saveMedia(preserved, mediaData)) {
       setItems(preserved);
       return true;
     }
+    if (reportFailure) pushDesktopToast("Koleksiyon kaydedilemedi. Depolama alanını kontrol et.", { kind: "error" });
     return false;
   };
 
@@ -185,11 +185,11 @@ export function MediaTracker({initialId}:{initialId?:string}) {
 
   const handleAddItem = (item: MediaItem) => {
     if (items.some(existing => sameWork(existing, item))) throw new Error("Bu eser koleksiyonunda zaten var.");
-    commit([item, ...items]);
+    if (!commit([item, ...items], false)) throw new Error("Kayıt eklenemedi.");
   };
 
   const handleUpdateItem = (item: MediaItem) => {
-    commit(items.map((i) => (i.id === item.id ? item : i)));
+    if (!commit(items.map((i) => (i.id === item.id ? item : i)), false)) throw new Error("Kayıt güncellenemedi.");
   };
 
   const updateEditorItem = (updater: MediaItem | ((prev: MediaItem | null) => MediaItem | null)) => {
@@ -200,31 +200,10 @@ export function MediaTracker({initialId}:{initialId?:string}) {
     });
   };
 
-  const counts = useMemo(
-    () => ({
-      movie: items.filter((i) => i.type === "movie").length,
-      series: items.filter((i) => i.type === "series").length,
-      book: items.filter((i) => i.type === "book").length,
-      game: items.filter((i) => i.type === "game").length,
-    }),
-    [items]
+  const { counts, filtered } = useMemo(
+    () => mediaView(items, typeFilter, statusFilter, period, search),
+    [items, typeFilter, statusFilter, period, search],
   );
-
-  const filtered = useMemo(() => {
-    return items.filter((item) => {
-      if (typeFilter !== "all" && item.type !== typeFilter) return false;
-      if (!matchesPeriod(item, period) || !matchesMediaStatusFilter(item, statusFilter)) return false;
-      if (search.trim()) {
-        const q = search.toLowerCase();
-        const matchTitle = matchesTitle(item, q);
-        const matchReview = item.review?.toLowerCase().includes(q);
-        const matchProgress = item.progress?.toLowerCase().includes(q);
-        const matchCreator = item.creator?.toLowerCase().includes(q);
-        if (!matchTitle && !matchReview && !matchProgress && !matchCreator) return false;
-      }
-      return true;
-    });
-  }, [items, typeFilter, statusFilter, period, search]);
 
   const handleSaveItem = (e: FormEvent) => {
     e.preventDefault();
@@ -251,8 +230,7 @@ export function MediaTracker({initialId}:{initialId?:string}) {
   };
 
   const handleDeleteItem = (id: string) => {
-    commit(items.filter((i) => i.id !== id));
-    setDeleteId(null);
+    if (commit(items.filter((i) => i.id !== id))) setDeleteId(null);
   };
 
   return (

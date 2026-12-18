@@ -7,7 +7,7 @@ import {
   shiftYearMonth,
   type PrayerLogDay,
   type TrackedPrayerName,
-} from "../../shared/prayerTimes";
+} from "./prayerTimes";
 import "./prayerMonthModal.css";
 
 const WEEKDAY_HEADERS = ["Pzt", "Sal", "Çar", "Per", "Cum", "Cmt", "Paz"];

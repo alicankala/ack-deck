@@ -2,7 +2,7 @@ import { ScratchPanel } from "../../shared/ScratchPanel";
 import { validScratch } from "../../shared/phone";
 import { useState } from "react";
 import { hapticSuccess, hapticLight } from "./haptics";
-import { ActionMenu } from "../../src/components/ActionMenu";
+import { ActionMenu } from "../../shared/ActionMenu";
 import { ConfirmDialog } from "../../shared/ConfirmDialog";
 import { ExamDialog, formatExamTaskText } from "../../shared/ExamDialog";
 import { StudyProgramsModal } from "../../shared/StudyProgramPanel";

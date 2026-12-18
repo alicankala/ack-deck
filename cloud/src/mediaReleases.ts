@@ -1,3 +1,4 @@
+import { ensureSyncTables } from "./sync";
 import type { MediaItem } from "../../shared/media";
 import type { Env } from "./types";
 
@@ -101,10 +102,15 @@ export async function collectUpcomingMediaReleases(
   fetcher: typeof fetch = fetch,
   now = Date.now(),
 ): Promise<UpcomingMediaRelease[]> {
-  const rows = await env.DB.prepare(
-    "SELECT id, data FROM records WHERE kind='media' AND deleted=0 ORDER BY updated_at DESC LIMIT 60",
+  const query = () => env.DB.prepare(
+    "SELECT id, data FROM media_items WHERE kind='mediaItems' AND deleted=0 AND json_valid(data) AND json_extract(data,'$.type')='series' AND json_extract(data,'$.status')!='completed' AND json_extract(data,'$.droppedAt') IS NULL ORDER BY updated_at DESC LIMIT 60",
   ).all<{ id: string; data: string }>();
 
+  const rows = await query().catch(async error => {
+    if (!String(error).includes("no such table: media_items")) throw error;
+    await ensureSyncTables(env);
+    return query();
+  });
   const activeSeries: MediaItem[] = [];
   for (const row of rows.results) {
     try {

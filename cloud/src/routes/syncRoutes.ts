@@ -1,3 +1,4 @@
+import { mergeStudyReminders, mergeNotificationSettings, validStudyReminders, matchFields } from "../../../shared/reminderSync";
 import {saveDesktopUsage} from "../aiUsage";
 import { validNoteOrder, type NoteOrderState } from "../../../shared/noteOrder";
 import { exact, id, object, text } from "../../../shared/phone";
@@ -357,47 +358,57 @@ export async function handleSyncRoutes(ctx: RouteContext, actor: Actor): Promise
       }
     }
 
-    const rawStudy = hasStudy ? (body as { studyReminders: unknown[] }).studyReminders : null;
-    const studyReminders = rawStudy && rawStudy.length <= 200 ? JSON.stringify(rawStudy) : null;
-    const rawNotif =
-      hasNotif && typeof (body as any).notificationPreferences === "object"
-        ? JSON.stringify((body as any).notificationPreferences)
-        : null;
-
-    if (!prayerConfigToWrite && !studyReminders && !rawNotif) {
-      // Lightweight keepalive: zero config rewriting, minimal single-cell last_seen update
-      await env.DB.prepare("UPDATE desktop_state SET last_seen=? WHERE id=1").bind(now).run();
+    if (prayerConfigToWrite) {
+      await env.DB.prepare("UPDATE desktop_state SET last_seen=?, prayer_config=? WHERE id=1").bind(now, prayerConfigToWrite).run();
     } else {
-      try {
-        if (prayerConfigToWrite && studyReminders) {
-          await env.DB.prepare("UPDATE desktop_state SET last_seen=?, prayer_config=?, study_reminders=? WHERE id=1")
-            .bind(now, prayerConfigToWrite, studyReminders)
-            .run();
-        } else if (prayerConfigToWrite) {
-          await env.DB.prepare("UPDATE desktop_state SET last_seen=?, prayer_config=? WHERE id=1")
-            .bind(now, prayerConfigToWrite)
-            .run();
-        } else if (studyReminders) {
-          await env.DB.prepare("UPDATE desktop_state SET last_seen=?, study_reminders=? WHERE id=1")
-            .bind(now, studyReminders)
-            .run();
-        } else {
-          await env.DB.prepare("UPDATE desktop_state SET last_seen=? WHERE id=1").bind(now).run();
-        }
-      } catch {
-        if (prayerConfigToWrite) {
-          await env.DB.prepare("UPDATE desktop_state SET last_seen=?, prayer_config=? WHERE id=1")
-            .bind(now, prayerConfigToWrite)
-            .run();
-        } else {
-          await env.DB.prepare("UPDATE desktop_state SET last_seen=? WHERE id=1").bind(now).run();
+      await env.DB.prepare("UPDATE desktop_state SET last_seen=? WHERE id=1").bind(now).run();
+    }
+    const preferences = object(body) ? body : {};
+    const base = object(preferences.preferenceBase) ? preferences.preferenceBase : {};
+    let effectiveStudy: unknown;
+    let effectiveNotif: unknown;
+    // Compare the exact D1 values before writing. A simultaneous phone edit wins.
+    for (let attempt = 0; attempt < 3; attempt++) {
+      const readPreferences = () => env.DB.prepare("SELECT study_reminders, notification_preferences FROM desktop_state WHERE id=1")
+        .first<{ study_reminders: string | null; notification_preferences: string | null }>();
+      const stored = await readPreferences().catch(async error => {
+        if (!String(error).includes("no such column: notification_preferences")) throw error;
+        await ensureSyncTables(env);
+        return readPreferences();
+      });
+      if (!stored) break;
+      const study = parseJsonSafe(stored.study_reminders);
+      const notif = parseJsonSafe(stored.notification_preferences);
+      effectiveStudy = study;
+      effectiveNotif = notif;
+      if (hasStudy && validStudyReminders(preferences.studyReminders)) {
+        const merged = validStudyReminders(study)
+          ? mergeStudyReminders(preferences.studyReminders, study, base.studyReminders)
+          : preferences.studyReminders;
+        if (merged.length > 200) throw new ApiError(409, "Ders hatırlatma sınırı aşıldı.");
+        if (JSON.stringify(merged) !== stored.study_reminders) {
+          const result = await env.DB.prepare("UPDATE desktop_state SET study_reminders=? WHERE id=1 AND study_reminders IS ?")
+            .bind(JSON.stringify(merged), stored.study_reminders ?? null).run();
+          if (result.meta?.changes === 0) {
+            if (attempt === 2) throw new ApiError(409, "Tercihler değişti. Eşitlemeyi tekrar deneyin.");
+            continue;
+          }
+          effectiveStudy = merged;
         }
       }
-      if (rawNotif) {
-        try {
-          await env.DB.prepare("UPDATE desktop_state SET notification_preferences=? WHERE id=1").bind(rawNotif).run();
-        } catch {}
+      if (hasNotif && object(preferences.notificationPreferences)) {
+        const merged = mergeNotificationSettings(preferences.notificationPreferences, object(notif) ? notif : {}, base.notificationPreferences);
+        if (JSON.stringify(merged) !== stored.notification_preferences) {
+          const result = await env.DB.prepare("UPDATE desktop_state SET notification_preferences=? WHERE id=1 AND notification_preferences IS ?")
+            .bind(JSON.stringify(merged), stored.notification_preferences ?? null).run();
+          if (result.meta?.changes === 0) {
+            if (attempt === 2) throw new ApiError(409, "Tercihler değişti. Eşitlemeyi tekrar deneyin.");
+            continue;
+          }
+          effectiveNotif = merged;
+        }
       }
+      break;
     }
     if (noteOrderToWrite) {
       try {
@@ -419,6 +430,7 @@ export async function handleSyncRoutes(ctx: RouteContext, actor: Actor): Promise
       ok: true,
       deckActive,
       cloudAiUsage,
+      studyReminders: effectiveStudy, notificationPreferences: effectiveNotif,
       ...(effectivePrayerObj ? { prayerConfig: effectivePrayerObj } : {}),
       ...(effectiveNoteOrder ? { noteOrder: effectiveNoteOrder } : {}),
     });
@@ -429,9 +441,7 @@ export async function handleSyncRoutes(ctx: RouteContext, actor: Actor): Promise
     if (!object(body) || !exact(body, ["studyReminders"]) || !Array.isArray(body.studyReminders) || body.studyReminders.length > 200) {
       throw new ApiError(400, "Ders hatırlatma ayarları geçersiz.");
     }
-    const valid = body.studyReminders.every(
-      (r: unknown) => object(r) && id(r.id) && (r.leadMinutes === null || [0, 15, 30, 60].includes(Number(r.leadMinutes))),
-    );
+    const valid = validStudyReminders(body.studyReminders);
     if (!valid) throw new ApiError(400, "Ders hatırlatma ayarları geçersiz.");
     await env.DB.prepare("UPDATE desktop_state SET study_reminders=? WHERE id=1").bind(JSON.stringify(body.studyReminders)).run();
     return reply({ ok: true });
@@ -490,7 +500,7 @@ export async function handleSyncRoutes(ctx: RouteContext, actor: Actor): Promise
   if (path === "/api/match-preferences" && request.method === "POST") {
     const body = await jsonBody(request);
     if (!object(body)) throw new ApiError(400, "Maç bildirim tercihleri geçersiz.");
-    const allowedKeys = ["mobileMatches", "matchTeamGalatasaray", "matchTeamTurkey", "matchTeamF1", "matchLeadMinutes"];
+    const allowedKeys: readonly string[] = matchFields;
     if (!Object.keys(body).every((k) => allowedKeys.includes(k))) throw new ApiError(400, "Geçersiz tercih alanı.");
     if (body.mobileMatches !== undefined && typeof body.mobileMatches !== "boolean") throw new ApiError(400, "Geçersiz değer.");
     if (body.matchTeamGalatasaray !== undefined && typeof body.matchTeamGalatasaray !== "boolean") throw new ApiError(400, "Geçersiz değer.");

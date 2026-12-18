@@ -2,14 +2,8 @@ import { api, json, type MobileState } from "./store";
 
 export const STUDY_REMINDERS_KEY = "ack-deck.study-reminders.v1";
 export const STUDY_REMINDERS_PENDING_KEY = "ack-deck.study-reminders.pending.v1";
-export type StudyReminderPreference = { id: string; leadMinutes: number | null };
-
-export function validStudyReminders(value: unknown): value is StudyReminderPreference[] {
-  return Array.isArray(value) && value.length <= 200 && value.every((item) =>
-    item && typeof item === "object" && typeof item.id === "string" && item.id.length > 0 && item.id.length <= 128 &&
-    (item.leadMinutes === null || [0, 15, 30, 60].includes(item.leadMinutes)),
-  );
-}
+import { validStudyReminders, type StudyReminderPreference } from "../../shared/reminderSync";
+export { validStudyReminders, type StudyReminderPreference };
 
 export function readStudyReminders(): StudyReminderPreference[] {
   try {

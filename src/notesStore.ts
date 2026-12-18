@@ -46,3 +46,13 @@ export function saveNotes(notes: Note[]): boolean {
     return false;
   }
 }
+
+/** Keep both versions if the phone changed or removed the note during editing. */
+export function saveDraftVersion(notes: Note[], base: Note, title: string, content: string, updatedAt: number) {
+  const current = notes.find(note => note.id === base.id);
+  const copy = !current || current.title !== base.title || current.content !== base.content;
+  const saved: Note = copy
+    ? { ...base, id: crypto.randomUUID(), title: title.length <= 112 ? "Kopya – " + title : title, content, updatedAt }
+    : { ...current, title, content, updatedAt };
+  return { saved, copy, next: copy ? [saved, ...notes] : notes.map(note => note.id === saved.id ? saved : note) };
+}

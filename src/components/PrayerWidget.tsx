@@ -12,13 +12,13 @@ import {
   type TrackedPrayerName,
   type PrayerStatus,
 } from "../../shared/prayerTimes";
-import { PrayerGuideModal } from "./PrayerGuideModal";
+import { PrayerGuideModal } from "../../shared/PrayerGuideModal";
 import { resolveInitialPrayerId } from "../../shared/prayerGuideHelpers";
-import { PrayerMonthModal } from "./PrayerMonthModal";
+import { PrayerMonthModal } from "../../shared/PrayerMonthModal";
 import "./prayerTimes.css";
 import "./prayerGuideModal.css";
 import "./prayerGuideContent.css";
-import "./prayerMonthModal.css";
+import "../../shared/prayerMonthModal.css";
 
 function shiftDate(dateStr: string, deltaDays: number): string {
   const d = new Date(dateStr + "T12:00:00");

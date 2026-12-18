@@ -223,3 +223,9 @@ test("İkinci turdaki Hızlı geçişi son yanıta taşınır, yeni soru Güçl�
   await ask();
   assert.equal(steps[3].forcedModel, undefined);
 });
+
+test("UTC günü bitmeden İstanbul'daki yeni günün özeti verilir", async () => {
+  const result = await executeReadTool({name:"get_overview",args:{}},
+    makeEnv({}, { now: new Date("2026-12-17T21:15:00Z") }));
+  assert.equal(result.response.today,"2026-12-18");
+});

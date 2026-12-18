@@ -1,6 +1,6 @@
 import toolDefs from "./aiReadToolDefs.json";
 import type { ChatLink, ChatSource } from "./aiChatSources";
-import { localMediaDate, type MediaItem } from "./media";
+import { type MediaItem } from "./media";
 import {
   formatIstanbulNow,
   normalizeTurkishAiText,
@@ -157,8 +157,8 @@ export async function executeReadTool(call: AiToolCall, env: AiToolEnv): Promise
 
   const now = env.now ?? new Date();
   const nowMs = now.getTime();
-  const today = localMediaDate(now);
   const istNow = formatIstanbulNow(nowMs);
+  const today = istNow.date;
   const sources = new Set<ChatSource>();
   const references: ChatLink[] = [];
   const warnings: string[] = [];

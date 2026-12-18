@@ -270,7 +270,13 @@ async function checkCollection(cdp, port, mobile) {
     card.scrollIntoView({block:"center", behavior:"instant"});
     return true;
   `);
-  await waitFor(cdp, 'document.querySelector("[data-test-dune]")?.innerText.includes("1/3")', "Eksik film dahil seri sayısı");
+  await waitFor(cdp, `(() => {
+    const card = [...document.querySelectorAll(".mobile-series-card,.media-series-card")].find(el => el.textContent.includes("Dune") && el.innerText.includes("1/3"));
+    if (!card) return false;
+    document.querySelector("[data-test-dune]")?.removeAttribute("data-test-dune");
+    card.setAttribute("data-test-dune", "true");
+    return true;
+  })()`, "Eksik film dahil seri sayısı");
   await clickSelector(cdp, "[data-test-dune]");
   await clickSelector(cdp, ".collection-open-series");
   await waitFor(cdp, 'document.querySelectorAll(".collection-movies button").length === 1', "Tek eksik film");
@@ -419,6 +425,20 @@ async function runDesktopFlows(cdp, port) {
       await clickSelector(cdp, '.exam-dialog-modal button[type="submit"]', "Quiz kaydet");
       await waitFor(cdp, `!document.querySelector(".exam-dialog-modal")`, "Sınav Ekle modalı kapanması");
       await waitFor(cdp, `document.body.innerText.includes("[Quiz] E2E Quiz Dersi") && !document.body.innerText.includes("🎓 [Quiz] E2E Quiz Dersi") && document.body.innerText.includes("son 1 hafta")`, "yeni quiz ve günlük hatırlatma görünürlüğü");
+    }),
+  );
+
+  results.push(
+    await runFlow(cdp, "desktop-calendar-exam-save", async () => {
+      await clickSelector(cdp, '.live-overview-card.tone-progress', "Aylık plan");
+      await clickSelector(cdp, ".calendar-exam-btn", "Takvimden sınav ekle");
+      await fillControl(cdp, ".exam-dialog-modal input[required]", "Takvim E2E");
+      await clickSelector(cdp, '.exam-dialog-modal button[type="submit"]', "Takvim sınavını kaydet");
+      await waitFor(cdp, 'document.querySelector(".plan-calendar")?.innerText.includes("Takvim E2E")', "Takvim sınavı kaydı");
+      await clickSelector(cdp, ".calendar-programs-btn", "Ders programı");
+      await waitFor(cdp, 'document.querySelector(".sp-modal-list")', "Program listesi");
+      await clickSelector(cdp, '.sp-modal-list button[aria-label="Kapat"]', "Program listesini kapat");
+
     }),
   );
 
@@ -629,6 +649,20 @@ async function runMobileFlows(cdp, port) {
       await waitFor(cdp, `!document.querySelector(".exam-dialog-modal")`, "Mobil Sınav Ekle modalı kapanması");
       await waitFor(cdp, `document.body.style.position !== "fixed"`, "Mobil Sınav Ekle sonrası gövde kilidi açılması");
       await waitFor(cdp, `document.body.innerText.includes("Mobil E2E Quiz") && document.body.innerText.includes("Son 1 hafta her gün")`, "yeni mobil quiz ve günlük hatırlatma görünürlüğü");
+    }),
+  );
+
+  results.push(
+    await runFlow(cdp, "mobile-calendar-exam-save", async () => {
+      await clickSelector(cdp, 'button[title="Tüm Haftalık Plan"]', "Aylık plan");
+      await clickSelector(cdp, ".calendar-exam-btn", "Takvimden sınav ekle");
+      await fillControl(cdp, ".exam-dialog-modal input[required]", "Takvim E2E");
+      await clickSelector(cdp, '.exam-dialog-modal button[type="submit"]', "Takvim sınavını kaydet");
+      await waitFor(cdp, 'document.querySelector(".plan-calendar")?.innerText.includes("Takvim E2E")', "Takvim sınavı kaydı");
+      await clickSelector(cdp, ".calendar-programs-btn", "Ders programı");
+      await waitFor(cdp, 'document.querySelector(".sp-modal-list")', "Program listesi");
+      await clickSelector(cdp, '.sp-modal-list button[aria-label="Kapat"]', "Program listesini kapat");
+      await clickSelector(cdp, ".mobile-plan-back-btn", "Plana dön");
     }),
   );
 

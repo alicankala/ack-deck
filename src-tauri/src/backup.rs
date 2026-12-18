@@ -1,6 +1,6 @@
 use std::io::Write;
 use tauri_plugin_dialog::DialogExt;
-const MAX_BACKUP_BYTES: usize = 100 * 1024 * 1024;
+pub(crate) const MAX_BACKUP_BYTES: usize = 100 * 1024 * 1024;
 // Local mirror of browser storage (same data IndexedDB already holds); only shape/size are checked.
 pub(crate) fn valid_unlimited_store(content: &str) -> bool {
     if content.len() > MAX_BACKUP_BYTES {

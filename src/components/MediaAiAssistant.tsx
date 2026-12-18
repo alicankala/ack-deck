@@ -1,3 +1,4 @@
+import { pushDesktopToast } from "../desktopToast";
 import { displayTitle, displayYear } from "../../shared/movieNames";
 import { useEffect, useState } from "react";
 import {
@@ -59,6 +60,7 @@ export function MediaAiAssistant({ items, onAddItem, onUpdateItem, onClose }: Pr
     items,
     onAddItem,
     onUpdateItem,
+    onError: message => pushDesktopToast(message, { kind: "error" }),
     requestRecommendations: async (promptText) => {
       const reply = await sendGeminiMessage(
         [{ role: "user", text: promptText }],

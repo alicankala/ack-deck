@@ -29,6 +29,11 @@ ACKDeck; tek kişilik, yerel öncelikli (local-first), gizlilik odaklı Windows 
 
 ## 3. Kod Kalitesi, CSS & Dürüstlük Disiplini
 
+- Önce [özellik haritasından](PROJECT_MAP.md) ilgili akışı bul, güncel çağıranları ve testleri koddan doğrula. Giriş noktası değişirse haritayı aynı işte güncelle.
+- Orta ve büyük işlerde değişecek davranışı, korunacak davranışı ve uç durumları kısaca belirt. Açık istekte ilerle, sonucu değiştirecek belirsizlikte sor.
+- Hata düzeltirken mümkünse önce hatayı gösteren bir regresyon testi yaz. Ortak iş kuralları için iki platformu ve eski kayıtları kontrol et.
+- Aynı kapsamda kal. İlgisiz temizlik, tasarım değişikliği veya veri dönüşümü yapma.
+
 > [!WARNING]
 > - **Dosya Satır Tavanları:** `.ts`/`.tsx` **~600**, `.css` **~700** (tek dosya = tek özellik/ekran), `.rs` **~800** (testler dahil). Saf statik veri ve test dosyaları hariçtir. Tavana yaklaşan dosyaya yeni özellik yığmadan önce modüllere böl.
 > - **CSS & `!important` Disiplini:** Yeni UI/buton eklerken sıfırdan stil yazmak yerine mevcut ortak sınıfları ve CSS değişkenlerini (`var(--app-*)`) kullan; iOS `16px` zoom kuralı dışında yeni `!important` ekleme.

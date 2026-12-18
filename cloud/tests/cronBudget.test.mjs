@@ -154,7 +154,7 @@ function createCountingEnv({
       if (s.startsWith("SELECT p.device_id, p.subscription FROM push_subscriptions")) {
         return { results: activeDevices };
       }
-      if (s.startsWith("SELECT id, data FROM records WHERE kind='media'")) {
+      if (s.startsWith("SELECT id, data FROM media_items WHERE kind='mediaItems'")) {
         return { results: seriesRows };
       }
       if (s.startsWith("SELECT r.*,t.data FROM reminders r")) {

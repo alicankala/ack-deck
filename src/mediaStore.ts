@@ -10,7 +10,7 @@ export type LoadedMedia = {
   warning?: string;
 };
 
-function coerceLegacyMedia(row: unknown): unknown {
+export function coerceLegacyMedia(row: unknown): unknown {
   if (!row || typeof row !== "object" || Array.isArray(row)) return row;
   const obj = row as Record<string, unknown>;
   const now = Date.now();

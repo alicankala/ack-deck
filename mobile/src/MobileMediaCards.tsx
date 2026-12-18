@@ -1,3 +1,4 @@
+import { mediaActions } from "../../shared/mediaGrouping";
 import { displayTitle, displayYear } from "../../shared/movieNames";
 import { useMovieGroups } from "../../shared/useMovieGroups";
 import { mediaDateLabel } from "../../shared/mediaGrouping";
@@ -150,7 +151,7 @@ export function MobileMediaCards({
       Boolean(cleanProgress) ||
       Boolean(item.droppedAt) ||
       rewatchCount > 0;
-    const showQuickSeries = item.status === "in_progress" && !item.droppedAt && item.type === "series";
+    const showQuickSeries = mediaActions(item).mobileFinish;
     const hasExtra = showQuickSeries || Boolean(item.review);
 
     return (
@@ -383,7 +384,7 @@ export function MobileMediaCards({
                 ▶ Başla
               </button>
             )}
-            {menuItem.status === "in_progress" && !menuItem.droppedAt && onQuickStep && menuItem.type === "book" && (
+            {mediaActions(menuItem).canStep && onQuickStep && menuItem.type === "book" && (
               <button
                 type="button"
                 className="mobile-media-sheet-btn is-primary"
@@ -396,7 +397,7 @@ export function MobileMediaCards({
                 +10 Sayfa İlerle
               </button>
             )}
-            {menuItem.status === "in_progress" && (menuItem.type !== "series" || menuItem.droppedAt) && (
+            {mediaActions(menuItem).canFinish && !mediaActions(menuItem).mobileFinish && (
               <button
                 type="button"
                 className="mobile-media-sheet-btn"
@@ -419,7 +420,7 @@ export function MobileMediaCards({
                   onToggleDropped(target);
                 }}
               >
-                {menuItem.droppedAt ? "↩ Devam Et" : "⏸ Yarım Bıraktım"}
+                {mediaActions(menuItem).toggleLabel}
               </button>
             )}
             {menuItem.status === "completed" && onRewatch && (

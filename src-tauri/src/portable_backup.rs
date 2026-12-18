@@ -11,7 +11,7 @@ use tauri::Manager;
 use tauri_plugin_dialog::DialogExt;
 const MAX_FILE: u64 = 100 * 1024 * 1024;
 const MAX_TOTAL: u64 = 512 * 1024 * 1024;
-const MAX_RECORDS: u64 = 10 * 1024 * 1024;
+const MAX_RECORDS: u64 = crate::backup::MAX_BACKUP_BYTES as u64;
 #[derive(Clone, Deserialize, Serialize, PartialEq)]
 #[serde(rename_all = "camelCase", deny_unknown_fields)]
 struct PackedFile {

@@ -1,5 +1,5 @@
 import { TrashSettings } from "./TrashSettings";
-import { ActionMenu } from "./ActionMenu";
+import { ActionMenu } from "../../shared/ActionMenu";
 import { ConfirmDialog } from "../../shared/ConfirmDialog";
 import { pushDesktopToast } from "../desktopToast";
 import { useEffect, useRef, useState, type FormEvent } from "react";

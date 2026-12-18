@@ -11,7 +11,7 @@ export function loadNotificationPreferences(): NotificationPreferences {
     const raw = window.localStorage.getItem(NOTIFICATION_PREFERENCES_KEY);
     if (!raw) return { ...DEFAULT_NOTIFICATION_PREFERENCES };
     const parsed = JSON.parse(raw);
-    if (validNotificationPreferences(parsed)) return { ...parsed, matchLeadMinutes: 30 };
+    if (validNotificationPreferences(parsed)) return { ...parsed, matchLeadMinutes: parsed.matchLeadMinutes ?? 30 };
     if (parsed && typeof parsed === "object") {
       return {
         ...DEFAULT_NOTIFICATION_PREFERENCES,

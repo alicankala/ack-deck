@@ -171,7 +171,9 @@ export function BackupSettings({ desktop }: { desktop: DesktopStatus | null }) {
         content: JSON.stringify(backup),
       });
       notify(
-        res.fileCount > 0
+        Array.isArray(backup.data.recoveryRows) && backup.data.recoveryRows.length
+          ? `Yedek oluşturuldu. Okunamayan ${backup.data.recoveryRows.length} kayıt kurtarma bölümünde saklandı.`
+          : res.fileCount > 0
           ? `Yedek başarıyla oluşturuldu: ${res.fileName} (${res.fileCount} ek dosya dahil)`
           : `Yedek başarıyla oluşturuldu: ${res.fileName}`
       );
@@ -227,7 +229,9 @@ export function BackupSettings({ desktop }: { desktop: DesktopStatus | null }) {
       if (token) await invoke("finish_portable_restore", { token, keep: true });
       setPending(null);
       setToken(null);
-      notify(token ? "Yedek başarıyla geri yüklendi." : "JSON yedeği geri yüklendi.");
+      notify(Array.isArray(backup.data.recoveryRows) && backup.data.recoveryRows.length
+        ? "Yedek geri yüklendi. Okunamayan kayıtlar ayrı tutuldu ve listelere eklenmedi."
+        : token ? "Yedek başarıyla geri yüklendi." : "JSON yedeği geri yüklendi.");
     } catch (error) {
       if (token) await invoke("finish_portable_restore", { token, keep: restoring }).catch(() => {});
       setPending(null);

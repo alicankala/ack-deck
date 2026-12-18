@@ -195,7 +195,10 @@ pub async fn open_saved_target(app: tauri::AppHandle, id: String) -> Result<(), 
             }
             "application" => {
                 let path = Path::new(&item.target);
-                if !executable(path) || fs::canonicalize(path).ok().as_deref() != Some(path) {
+                if !executable(path) || !path.is_absolute()
+                    || !fs::canonicalize(path).is_ok_and(|canonical| {
+                        clean_display_path(&canonical) == clean_display_path(path)
+                    }) {
                     return Err("Kayıtlı uygulama bulunamadı veya konumu değişmiş.".into());
                 }
                 std::process::Command::new(path)

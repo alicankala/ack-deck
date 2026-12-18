@@ -1,4 +1,4 @@
-import { dormMenuMissingCooldownMs, findMenuForDate, turkeyDateKey, type DormMenuRecord } from "../../../shared/dormMenu";
+import { readDormMenu } from "../dormMenuCache";
 import { getDormMenuCaloriesWithCache } from "../dormCalories";
 import { exact, object, text } from "../../../shared/phone";
 import { lookupTurkeyCity } from "../../../shared/prayerTimes";
@@ -38,73 +38,10 @@ async function handleDormMenu(ctx: RouteContext): Promise<Response> {
     if (err instanceof ApiError) return corsReply({ ok: false, error: err.message }, err.status);
     throw err;
   }
-  try {
-    const cached = (await env.ATTACHMENTS.get("dorm-menu:cache", "json")) as {
-      fetchedAt: number;
-      records: any[];
-    } | null;
-
-    // 3-hour cache TTL when today's menu is present; tiered cooldown when missing (stops after 18:00)
-    const todayKey = turkeyDateKey(new Date(now));
-    const cachedMenu =
-      cached && Array.isArray(cached.records)
-        ? findMenuForDate(cached.records as DormMenuRecord[], todayKey)
-        : null;
-    const hasTodayMenu = Boolean(
-      cachedMenu &&
-        !cachedMenu.isFallback &&
-        cachedMenu.date?.trim().startsWith(todayKey) &&
-        cachedMenu.dinnerDishes.length > 0,
-    );
-    const cacheTtlMs = hasTodayMenu
-      ? 3 * 3600 * 1000
-      : dormMenuMissingCooldownMs(todayKey, now, cached?.fetchedAt ?? 0);
-
-    if (
-      !force &&
-      cached &&
-      Array.isArray(cached.records) &&
-      cached.records.length > 0 &&
-      now - cached.fetchedAt < cacheTtlMs
-    ) {
-      const calories = await getDormMenuCaloriesWithCache(env, cached.records as DormMenuRecord[], now);
-      return corsReply({ ok: true, records: cached.records, cached: true, ...(calories ? { calories } : {}) });
-    }
-
-    const res = await fetch("https://altinkalemkarabuk.com/icerik/icerik.json", {
-      headers: { "User-Agent": "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36" },
-    });
-    if (res.ok) {
-      const json = (await res.json()) as any;
-      const records = json?.records ?? json?.menu?.kayitlar ?? [];
-      if (records.length > 0) {
-        try {
-          await env.ATTACHMENTS.put(
-            "dorm-menu:cache",
-            JSON.stringify({ fetchedAt: now, records }),
-            { expirationTtl: 86400 },
-          );
-        } catch {}
-      }
-      const calories = await getDormMenuCaloriesWithCache(env, records as DormMenuRecord[], now);
-      return corsReply({ ok: true, records, ...(calories ? { calories } : {}) });
-    } else if (cached && Array.isArray(cached.records) && cached.records.length > 0) {
-      const calories = await getDormMenuCaloriesWithCache(env, cached.records as DormMenuRecord[], now);
-      return corsReply({ ok: true, records: cached.records, cached: true, ...(calories ? { calories } : {}) });
-    }
-  } catch {
-    try {
-      const cached = (await env.ATTACHMENTS.get("dorm-menu:cache", "json")) as {
-        fetchedAt: number;
-        records: any[];
-      } | null;
-      if (cached && Array.isArray(cached.records) && cached.records.length > 0) {
-        const calories = await getDormMenuCaloriesWithCache(env, cached.records as DormMenuRecord[], now);
-        return corsReply({ ok: true, records: cached.records, cached: true, ...(calories ? { calories } : {}) });
-      }
-    } catch {}
-  }
-  return corsReply({ ok: false, records: [] });
+  const { records, cached } = await readDormMenu(env, now, force);
+  if (!records.length) return corsReply({ ok: false, records: [] });
+  const calories = await getDormMenuCaloriesWithCache(env, records, now).catch(() => null);
+  return corsReply({ ok: true, records, ...(cached ? { cached } : {}), ...(calories ? { calories } : {}) });
 }
 
 async function handleMovieSeries({ request, url, env }: RouteContext): Promise<Response> {

@@ -1,4 +1,4 @@
-import { ActionMenu } from "./ActionMenu";
+import { ActionMenu } from "../../shared/ActionMenu";
 import { ConfirmDialog } from "../../shared/ConfirmDialog";
 import { SubscriptionLogo } from "../../shared/SubscriptionLogo";
 import { useEffect, useState } from "react";

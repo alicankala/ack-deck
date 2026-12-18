@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState, type FormEvent } from "react";
-import { moveBy } from "../../src/reorder";
+import { moveBy } from "../../shared/reorder";
 import { applyNoteOrderToList } from "../../shared/noteOrder";
 import type { CloudRecord, Mutation, PhoneNote, PhoneTask } from "../../shared/phone";
 import { productMetadata } from "../../shared/productivity";

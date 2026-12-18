@@ -1,7 +1,7 @@
-import { matchesTitle, displayTitle } from "../../shared/movieNames";
+import { displayTitle } from "../../shared/movieNames";
 import { CollectionStats } from "../../shared/CollectionStats";
 import { PeriodFilter } from "../../shared/MediaHistory";
-import { hiddenMediaNotice, matchesPeriod, type MediaPeriod } from "../../shared/mediaGrouping";
+import { hiddenMediaNotice, type MediaPeriod } from "../../shared/mediaGrouping";
 import { useEffect, useMemo, useRef, useState, type FormEvent } from "react";
 import {
   finishMediaDraft,
@@ -17,7 +17,7 @@ import {
   type MediaItem,
   type MediaType,
 } from "../../shared/media";
-import { matchesMediaStatusFilter, type MediaFilterStatus } from "../../shared/mediaGrouping";
+import { mediaView, type MediaFilterStatus } from "../../shared/mediaGrouping";
 import { collectionItems, possibleDuplicate, sameFilm, sameWork } from "../../shared/mediaIdentity";
 import { backfillCollection, refreshSummary, needsMediaMetadataRefresh, refreshMediaCollectionMetadata } from "../../shared/mediaRefresh";
 import type { CloudRecord, Mutation } from "../../shared/phone";
@@ -263,26 +263,10 @@ export function MobileMediaTracker({
     });
   };
 
-  const counts = {
-    movie: items.filter((i) => i.type === "movie").length,
-    series: items.filter((i) => i.type === "series").length,
-    book: items.filter((i) => i.type === "book").length,
-    game: items.filter((i) => i.type === "game").length,
-  };
-
-  const filtered = items.filter((item) => {
-    if (typeFilter !== "all" && item.type !== typeFilter) return false;
-    if (!matchesPeriod(item, period) || !matchesMediaStatusFilter(item, statusFilter)) return false;
-    if (search.trim()) {
-      const q = search.toLowerCase();
-      const matchTitle = matchesTitle(item, q);
-      const matchReview = item.review?.toLowerCase().includes(q);
-      const matchProgress = item.progress?.toLowerCase().includes(q);
-      const matchCreator = item.creator?.toLowerCase().includes(q);
-      if (!matchTitle && !matchReview && !matchProgress && !matchCreator) return false;
-    }
-    return true;
-  });
+  const { counts, filtered, inProgressCount } = useMemo(
+    () => mediaView(items, typeFilter, statusFilter, period, search),
+    [items, typeFilter, statusFilter, period, search],
+  );
 
   const handleSave = async (e: FormEvent) => {
     e.preventDefault();
@@ -342,7 +326,6 @@ export function MobileMediaTracker({
     }
   };
 
-  const inProgressCount = items.filter((item) => item.status === "in_progress" && !item.droppedAt).length;
 
   return (
     <div className="mobile-media-page">

@@ -13,9 +13,9 @@ import {
   type TrackedPrayerName,
   type PrayerStatus,
 } from "../../shared/prayerTimes";
-import { PrayerGuideModal } from "../../src/components/PrayerGuideModal";
+import { PrayerGuideModal } from "../../shared/PrayerGuideModal";
 import { resolveInitialPrayerId } from "../../shared/prayerGuideHelpers";
-import { PrayerMonthModal } from "../../src/components/PrayerMonthModal";
+import { PrayerMonthModal } from "../../shared/PrayerMonthModal";
 import type { CloudRecord, Mutation } from "../../shared/phone";
 
 const dateKey = (date = new Date()) =>

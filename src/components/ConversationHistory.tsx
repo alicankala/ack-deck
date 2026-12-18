@@ -1,5 +1,5 @@
 import { EditorDialog } from "./EditorDialog";
-import { ActionMenu } from "./ActionMenu";
+import { ActionMenu } from "../../shared/ActionMenu";
 import { ConfirmDialog } from "../../shared/ConfirmDialog";
 import { useState } from "react";
 import { searchConversations } from "../conversationStore";

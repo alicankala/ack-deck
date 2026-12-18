@@ -5,13 +5,13 @@ import {
   TESBIHAT_INFO,
   ZAMMI_SURELER,
   type PrayerGuideItem,
-} from "../../shared/prayerGuideData";
+} from "./prayerGuideData";
 import {
   formatPrayerSummaryLine,
   groupPrayerSections,
   resolveReaderEntry,
   type GuideReadingRef,
-} from "../../shared/prayerGuideHelpers";
+} from "./prayerGuideHelpers";
 
 export type ReadingMode = "reading" | "meaning" | "arabic";
 

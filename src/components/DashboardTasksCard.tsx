@@ -1,8 +1,8 @@
 import { DesktopScratch } from "./DesktopScratch";
 import { useEffect, useRef, useState } from "react";
-import { ActionMenu } from "./ActionMenu";
+import { ActionMenu } from "../../shared/ActionMenu";
 import { ConfirmDialog } from "../../shared/ConfirmDialog";
-import { ExamDialog } from "../../shared/ExamDialog";
+import { ExamDialog, examTaskData } from "../../shared/ExamDialog";
 import { StudyProgramsModal } from "../../shared/StudyProgramPanel";
 import { cleanTaskTitle, formatShortTaskDate, formatTaskReminderBadge } from "../../shared/taskReminders";
 import { Icon } from "./Icon";
@@ -504,21 +504,7 @@ export function DashboardTasksCard({
           onClose={() => setShowExamModal(false)}
           onSave={async (exam) => {
             const currentLoaded = loadTasks();
-            const text = `[${exam.type}] ${exam.course}${exam.room ? ` (${exam.room})` : ""}${exam.notes ? ` - ${exam.notes}` : ""}`;
-            const newTaskItem: Task = {
-              id: crypto.randomUUID(),
-              text,
-              completed: false,
-              dueDate: exam.date,
-              dueTime: exam.time,
-              priority: "important",
-              reminder: exam.reminder,
-              reminderLeadMinutes: exam.leadMinutes,
-              ...(exam.reminderDaily ? { reminderDaily: true } : {}),
-              ...(exam.reminderTime ? { reminderTime: exam.reminderTime } : {}),
-              timezone: Intl.DateTimeFormat().resolvedOptions().timeZone,
-              dueAt: null,
-            };
+            const newTaskItem: Task = { id: crypto.randomUUID(), ...examTaskData(exam) };
             if (!saveTasks([newTaskItem, ...currentLoaded.entries], currentLoaded)) {
               throw Error("Sınav kaydedilemedi.");
             }

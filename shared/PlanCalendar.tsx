@@ -104,7 +104,7 @@ export function PlanCalendar({
             <span className="tasks">Görev</span>
             <span className="subscriptions">Ödeme</span>
           </div>
-          {!mobile && (onSaveExam || onSaveProgram) && (
+          {(onSaveExam || onSaveProgram) && (
             <div className="calendar-action-buttons">
               {onSaveExam && (
                 <button

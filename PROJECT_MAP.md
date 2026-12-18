@@ -1,0 +1,37 @@
+# ACKDeck özellik haritası
+
+İlgili satırdan başla. Bir simgenin gerçek çağıranlarını bulmak için örneğin `git grep -n mediaView -- shared src mobile/src` çalıştır.
+Tablodaki klasörler sütun başlığındaki dizine göredir. Dosya uzantıları arama kolaylığı için kısaltıldı.
+
+| Özellik | Ortak kurallar (shared/) | Masaüstü (src/) | Mobil (mobile/src/) | Bulut (cloud/src/) |
+| --- | --- | --- | --- | --- |
+| Uygulama ve gezinme | ActionMenu | App, navigation, useDesktop | MobileApp, MobileNav, useMobileAppController | index |
+| Görev ve tekrar | phone, recurrence, taskReminders | taskStore, components/DashboardTasksCard | mobileAppHelpers, useMobileEditor, MobileTasksCard | sync, reminders |
+| Aylık plan ve sınav | PlanCalendar, ExamDialog, weeklyPlan | components/WeeklyPlan | ProductViews, MobilePlanView | sync |
+| Ders ve katılım | studyPrograms, StudyProgramPanel, studyAttendance | studyProgramStore, studyReminderStore | attendanceSync, studyReminderSync | routes/syncRoutes, reminders |
+| Not ve sıralama | phone, noteOrder, reorder | notesStore, components/Notes, noteOrderStore | NoteEditor, useMobileEditor, noteOrderSync | sync |
+| Koleksiyon | media, mediaGrouping, mediaIdentity, mediaForm | mediaStore, components/MediaTracker, components/MediaCollectionView | MobileMediaTracker, MobileMediaCards | mediaReleases |
+| Film serileri | movieNames, movieSeries, useMovieGroups, MovieSeriesDialog | components/MediaTracker | MobileMediaTracker | movieSeries, routes/publicRoutes |
+| Abonelik | subscriptions | subscriptionStore, components/Subscriptions | MobilePlanView | reminders |
+| Namaz | prayerTimes, PrayerGuideModal, PrayerMonthModal | prayerStore, components/PrayerWidget | MobilePrayerCard | reminders |
+| Pomodoro | pomodoroHistory | pomodoroStore | mobilePomodoroStore, useMobilePomodoroSync | sync |
+| Maç ve yemek | matches, matchDetails, dormMenu | useMatchReminder, dormMenuDesktop | MobileMatchCard, MobileDormMenuCard | matches, matchDetails, dormMenuCache |
+| ACK AI | aiReadToolDefs.json, aiReadTools, aiSystem.json | components/AckAi, desktopAiTools, geminiClient | MobileAiChat, mobileAiClient | mobileAi, mobileAiTools |
+| Telefon ve çakışma | phone, reminderSync, notificationPreferences | phoneSync, usePhoneCompanion, phoneClient | useMobileSync, store | routes/syncRoutes, sync |
+| Yedek ve geri alma | privacy | backupStore, unlimitedStorage, conversationStore, safeExit, trashStore | — | — |
+| Geliştirme verisi | devFixtures | devPreview | devPreview | — |
+
+## Kritik yollar
+
+- Masaüstü bileşenleri `src/components/` altında. Ortak kod ve mobil, masaüstünden içe aktarma yapmaz.
+- Yeni eşitlenen alanı kullanıcı girişinden başlayarak kayıt, doğrulama, kuyruk, Worker ve karşı cihaz okumasına kadar izle. D1 tabloları `cloud/migrations/` altında.
+- Geri yükleme sırasında kurtarma kaydını koru. Eşitleme tekrar açılınca önce bulut kayıtları okunur. Eski silme kuyruğu yeniden gönderilmez.
+- Yerel komutlarda `src-tauri/src/lib.rs`, `src-tauri/build.rs` ve `src-tauri/permissions/desktop.toml` birlikte kontrol edilir. Yeni izin için ihtiyaç ve pencere kapsamını doğrula.
+- Rust tarafında yedekler `backup.rs` ve `portable_backup.rs`, çıkış `desktop.rs`, telefon `phone.rs`, model `gemini.rs` üzerinden yürür.
+
+## Test seçimi
+
+- Veri kaybı için `tests/backupSafety.test.mjs`, `tests/storageReliability.test.mjs` ve `tests/trash.test.mjs`.
+- Koleksiyon için `tests/media*.test.mjs`, ACK AI için `tests/aiRecordQuery.test.mjs`, katman ve izinler için `tests/architecture.test.mjs`.
+- Mobil için `mobile/tests/`, bulut için `cloud/tests/edgeCases.test.mjs`, `cloud/tests/worker.test.mjs` ve `cloud/tests/cronBudget.test.mjs`.
+- Platform testleri, görsel kontroller, kayıt akışları ve yayın kuralları için [AGENTS.md](AGENTS.md) geçerlidir.

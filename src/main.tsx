@@ -1,3 +1,4 @@
+import { registerSafeExit } from "./safeExit";
 import React from "react";
 import ReactDOM from "react-dom/client";
 import App from "./App";
@@ -13,7 +14,7 @@ const isDevPreview =
 
 const boot = isDevPreview
   ? import("./devPreview").then(({ installDesktopDevPreview }) => installDesktopDevPreview())
-  : initUnlimitedStorage().then(() => recoverPendingRestore());
+  : initUnlimitedStorage().then(() => recoverPendingRestore()).then(registerSafeExit);
 
 void boot
   .then(() => root.render(<React.StrictMode><DisplayScaleProvider><App /></DisplayScaleProvider></React.StrictMode>))

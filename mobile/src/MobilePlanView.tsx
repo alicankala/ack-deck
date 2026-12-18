@@ -1,7 +1,7 @@
 import { useState } from "react";
 import { ConfirmDialog } from "../../shared/ConfirmDialog";
 import { SubscriptionLogo } from "../../shared/SubscriptionLogo";
-import { ActionMenu } from "../../src/components/ActionMenu";
+import { ActionMenu } from "../../shared/ActionMenu";
 import { MobileWeek } from "./ProductViews";
 import { newSubscription } from "../../shared/SubscriptionForm";
 import {

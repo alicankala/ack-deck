@@ -798,7 +798,7 @@ test('monthly prayer summary computes weekday offset, leap years, elapsed counts
 
   const desktopPrayerSrc = readFileSync(new URL('../src/components/PrayerWidget.tsx', import.meta.url), 'utf8');
   const mobilePrayerSrc = readFileSync(new URL('../mobile/src/MobilePrayerCard.tsx', import.meta.url), 'utf8');
-  const monthModalSrc = readFileSync(new URL('../src/components/PrayerMonthModal.tsx', import.meta.url), 'utf8');
+  const monthModalSrc = readFileSync(new URL('../shared/PrayerMonthModal.tsx', import.meta.url), 'utf8');
 
   assert.equal(desktopPrayerSrc.includes('prayer-date-modal-trigger'), true);
   assert.equal(desktopPrayerSrc.includes('<PrayerMonthModal'), true);

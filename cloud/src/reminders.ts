@@ -83,14 +83,16 @@ export async function runReminders(env: Env, send = sendNotification, now = Date
   const matchTeamGalatasaray = notifPrefs.matchTeamGalatasaray !== false;
   const matchTeamTurkey = notifPrefs.matchTeamTurkey !== false;
   const matchTeamF1 = notifPrefs.matchTeamF1 !== false;
-  const matchLeadMinutes = 30;
+  const matchLeadMinutes = [15, 30, 60].includes(Number(notifPrefs.matchLeadMinutes)) ? Number(notifPrefs.matchLeadMinutes) : 30;
 
   const rows = await env.DB.prepare(`SELECT r.task_id,r.generation,r.due_at,r.kind,t.data,p.device_id,p.subscription FROM reminders r
     JOIN (SELECT kind,id,data,deleted FROM records UNION ALL SELECT kind,'subscription:'||id AS id,data,deleted FROM subscriptions) t ON t.kind=r.kind AND t.id=r.task_id AND t.deleted=0
     JOIN push_subscriptions p ON p.active=1 JOIN devices d ON d.id=p.device_id AND d.revoked_at IS NULL
     LEFT JOIN reminder_deliveries l ON l.generation=r.generation AND l.device_id=p.device_id
     WHERE r.active=1 AND r.due_at<=? AND (l.generation IS NULL OR (l.state='retry' AND l.retry_at<=? AND l.attempts<3))
-    ORDER BY r.due_at LIMIT 5`).bind(now,now).all<{task_id:string;kind:string;generation:string;due_at:number;data:string;device_id:string;subscription:string}>();
+      AND ((r.kind='tasks' AND ?=1 AND COALESCE(json_extract(t.data,'$.completed'),0)=0)
+        OR (r.kind='subscriptions' AND ?=1 AND json_extract(t.data,'$.status')='active'))
+    ORDER BY r.due_at LIMIT 5`).bind(now,now,Number(mobileMaster && mobileTasks),Number(mobileMaster && mobileSubs)).all<{task_id:string;kind:string;generation:string;due_at:number;data:string;device_id:string;subscription:string}>();
   const dailyAdvanceCandidates = new Map<string, { taskId: string; generation: string; dueAt: number; task: any }>();
   for (const row of rows.results) {
     if (!mobileMaster) continue;

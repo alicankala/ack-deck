@@ -341,3 +341,16 @@ test("Tekrarlanan yıllar tek yıl gösterilir, gerçek aralık korunur", () => 
   for(const year of ["2026-2026","2026 – 2026","2026—2026"]) assert.equal(displayYear(year),"2026");
   assert.equal(displayYear("2022-2026"),"2022-2026");
 });
+
+test("Koleksiyon yönetmen araması ve yarım bırakılan kartlar iki platformda aynı kurala uyar",()=>{
+  const {mediaView,mediaActions}=setupModules().load("../shared/mediaGrouping");
+  const a={id:"a",type:"series",title:"Test",director:"İlker",status:"in_progress",createdAt:1};
+  const b={...a,id:"b",createdAt:2,droppedAt:3};
+  const result=mediaView([a,b],"all","all","all"," ilker ");
+  assert.deepEqual(plain(result.filtered.map(x=>x.id)),["b","a"]);
+  assert.equal(result.inProgressCount,1);
+  assert.equal(result.counts.series,2);
+  assert.equal(mediaActions(b).canStep,false);
+  assert.equal(mediaActions(b).mobileFinish,false);
+  assert.equal(mediaActions(a).desktopFinish,true);
+});

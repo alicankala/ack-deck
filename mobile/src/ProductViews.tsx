@@ -4,7 +4,7 @@ import { useState } from "react";
 import type { CloudRecord, Mutation, PhoneTask, PhoneNote, PhoneProject } from "../../shared/phone";
 import { todaySummary, weeklyPlan, monthlyPlan } from "../../shared/weeklyPlan";
 import { formatReminderLead } from "../../shared/productivity";
-import { zonedAt } from "../../shared/recurrence";
+import { examTaskData } from "../../shared/ExamDialog";
 import type { Subscription } from "../../shared/subscriptions";
 export function MobileTodaySummary({ records, inbox, onPage }: {
     records: CloudRecord[];
@@ -38,28 +38,13 @@ export function MobileWeek({ records, onOpen, onNew, onSave, disabled = false, g
     onNew={onNew}
     onSaveExam={async exam => {
       const draftId = crypto.randomUUID();
-      const text = `[${exam.type}] ${exam.course}${exam.room ? ` (${exam.room})` : ""}${exam.notes ? ` - ${exam.notes}` : ""}`;
-      const timezone = Intl.DateTimeFormat().resolvedOptions().timeZone || "Europe/Istanbul";
-      const dueTime = exam.time || "10:00";
       await onSave({
         mutationId: draftId,
         kind: "tasks",
         id: draftId,
         baseVersion: 0,
         deleted: false,
-        data: {
-          text,
-          completed: false,
-          dueDate: exam.date,
-          dueTime,
-          priority: "important",
-          reminder: exam.reminder,
-          reminderLeadMinutes: exam.leadMinutes,
-          ...(exam.reminderDaily ? { reminderDaily: true } : {}),
-          ...(exam.reminderTime ? { reminderTime: exam.reminderTime } : {}),
-          dueAt: zonedAt(exam.date, dueTime, timezone),
-          timezone,
-        },
+        data: examTaskData(exam),
       });
     }}
     onEvent={e=>{const row=records.find(r=>r.id===e.id&&r.kind===e.source);if(row)onOpen(row);}}

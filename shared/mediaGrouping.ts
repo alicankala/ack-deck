@@ -1,4 +1,4 @@
-import { displayTitle, familyName } from "./movieNames";
+import { displayTitle, familyName, matchesTitle } from "./movieNames";
 import type { MediaItem, MediaStatus, MediaType } from "./media";
 
 export type MediaCollectionEntry =
@@ -37,6 +37,34 @@ export function matchesMediaStatusFilter(item: MediaItem, filter: MediaFilterSta
   if (filter === "dropped") return Boolean(item.droppedAt);
   if (filter === "in_progress") return item.status === "in_progress" && !item.droppedAt;
   return item.status === filter && !item.droppedAt;
+}
+
+export function mediaActions(item: MediaItem) {
+  const active = matchesMediaStatusFilter(item, "in_progress");
+  const canFinish = item.status === "in_progress";
+  return {
+    canFinish,
+    canStep: active && (item.type === "series" || item.type === "book"),
+    desktopFinish: active && item.type !== "book",
+    mobileFinish: active && item.type === "series",
+    toggleLabel: item.droppedAt ? "↩ Devam Et" : "⏸ Yarım Bıraktım",
+  };
+}
+
+export function mediaView(items: MediaItem[], type: MediaType | "all", status: MediaFilterStatus, period: MediaPeriod, search: string) {
+  const counts = { movie: 0, series: 0, book: 0, game: 0 };
+  let inProgressCount = 0;
+  const query = search.trim().toLocaleLowerCase("tr-TR");
+  const filtered = items.filter(item => {
+    counts[item.type]++;
+    if (matchesMediaStatusFilter(item, "in_progress")) inProgressCount++;
+    if (type !== "all" && item.type !== type) return false;
+    if (!matchesPeriod(item, period) || !matchesMediaStatusFilter(item, status)) return false;
+    return !query || matchesTitle(item, search.trim()) ||
+      [item.review, item.progress, item.creator, item.director].some(value =>
+        value?.toLocaleLowerCase("tr-TR").includes(query) || value?.toLowerCase().includes(search.trim().toLowerCase()));
+  }).sort((a,b) => b.createdAt - a.createdAt || a.id.localeCompare(b.id));
+  return { counts, filtered, inProgressCount };
 }
 
 function normalizeTitleKey(value: string): string {

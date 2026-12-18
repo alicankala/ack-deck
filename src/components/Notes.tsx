@@ -1,12 +1,13 @@
-import { ActionMenu } from "./ActionMenu";
+import { NOTE_CONTENT_LIMIT } from "../../shared/phone";
+import { ActionMenu } from "../../shared/ActionMenu";
 import { ConfirmDialog } from "../../shared/ConfirmDialog";
 import { offerUndo } from "../recordUndo";
 import { useEffect, useMemo, useRef, useState } from "react";
-import { loadNotes, saveNotes, type Note } from "../notesStore";
+import { loadNotes, saveNotes, saveDraftVersion, type Note } from "../notesStore";
 import { saveNoteOrder } from "../noteOrderStore";
 import { Icon } from "./Icon";
 import { recordRecent } from "../recentStore";
-import { moveBy } from "../reorder";
+import { moveBy } from "../../shared/reorder";
 import {
   countNoteMetrics,
   noteDateFormatter,
@@ -33,6 +34,7 @@ export function Notes({ initialId, createNew = false }: { initialId?: string; cr
   const [initial] = useState(loadNotes);
   const [notes, setNotes] = useState<Note[]>(initial.notes);
   const firstNote = initial.notes.find((n) => n.id === initialId) ?? initial.notes[0] ?? null;
+  const [draftBase, setDraftBase] = useState<Note | null>(firstNote);
   const [selectedId, setSelectedId] = useState<string | null>(firstNote?.id ?? null);
   const [isNewDraft, setIsNewDraft] = useState(false);
   const [draftTitle, setDraftTitle] = useState(firstNote?.title ?? "");
@@ -47,7 +49,7 @@ export function Notes({ initialId, createNew = false }: { initialId?: string; cr
   const hasDraftText = Boolean(draftTitle.trim() || draftContent.trim());
   const isDirty = isNewDraft
     ? hasDraftText
-    : Boolean(selected && (draftTitle !== selected.title || draftContent !== selected.content));
+    : Boolean(draftBase && (draftTitle !== draftBase.title || draftContent !== draftBase.content));
 
   const isDirtyRef = useRef(isDirty);
   isDirtyRef.current = isDirty;
@@ -58,6 +60,7 @@ export function Notes({ initialId, createNew = false }: { initialId?: string; cr
 
   function loadNoteIntoDraft(note: Note | null) {
     setIsNewDraft(false);
+    setDraftBase(note);
     setSelectedId(note?.id ?? null);
     setDraftTitle(note?.title ?? "");
     setDraftContent(note?.content ?? "");
@@ -95,6 +98,7 @@ export function Notes({ initialId, createNew = false }: { initialId?: string; cr
       setNotes(loaded.notes);
       if (!isNewDraftRef.current && !isDirtyRef.current) {
         const cur = loaded.notes.find((n) => n.id === selectedIdRef.current) ?? loaded.notes[0] ?? null;
+        setDraftBase(cur);
         setSelectedId(cur?.id ?? null);
         setDraftTitle(cur?.title ?? "");
         setDraftContent(cur?.content ?? "");
@@ -163,6 +167,7 @@ export function Notes({ initialId, createNew = false }: { initialId?: string; cr
       if (!commit(next)) return false;
       editedNote.current = { id: note.id, usedAt: updatedAt };
       setIsNewDraft(false);
+      setDraftBase(note);
       setSelectedId(note.id);
       setDraftTitle(note.title);
       setDraftContent(note.content);
@@ -170,18 +175,12 @@ export function Notes({ initialId, createNew = false }: { initialId?: string; cr
       return true;
     }
 
-    if (!selected) return false;
-    if (!current.notes.some((n) => n.id === selected.id)) {
-      setError("Not başka bir cihazda değişti veya okunamıyor. Güncel kayıtları kontrol et.");
-      return false;
-    }
-    const next = current.notes.map((note) =>
-      note.id === selected.id
-        ? { ...note, title: draftTitle, content: cleanContent, updatedAt }
-        : note,
-    );
+    if (!draftBase) return false;
+    const { saved, copy, next } = saveDraftVersion(current.notes, draftBase, cleanTitle || "Başlıksız Not", cleanContent, updatedAt);
     if (!commit(next)) return false;
-    editedNote.current = { id: selected.id, usedAt: updatedAt };
+    loadNoteIntoDraft(saved);
+    if (copy) setError("Not başka bir cihazda değişti veya silindi. Taslağın ayrı bir kopyaya kaydedildi.");
+    editedNote.current = { id: saved.id, usedAt: updatedAt };
     setPendingSwitchId(null);
     return true;
   }
@@ -191,12 +190,7 @@ export function Notes({ initialId, createNew = false }: { initialId?: string; cr
       loadNoteIntoDraft(notes[0] ?? null);
       return;
     }
-    if (selected) {
-      setDraftTitle(selected.title);
-      setDraftContent(selected.content);
-      setPendingSwitchId(null);
-      setError(null);
-    }
+    loadNoteIntoDraft(selected ?? notes[0] ?? null);
   }
 
   function requestSelectNote(targetId: string) {
@@ -255,7 +249,7 @@ export function Notes({ initialId, createNew = false }: { initialId?: string; cr
     }
   }
 
-  const hasOpenEditor = Boolean(isNewDraft || selected);
+  const hasOpenEditor = Boolean(isNewDraft || selected || isDirty);
   const metrics = hasOpenEditor ? countNoteMetrics(draftContent) : null;
   const canSave = !initial.error && hasDraftText && (isNewDraft || isDirty);
   const canCancel = !initial.error && (isNewDraft || isDirty);
@@ -499,7 +493,7 @@ export function Notes({ initialId, createNew = false }: { initialId?: string; cr
                     className="notes-content"
                     value={draftContent}
                     onChange={(event) => setDraftContent(event.target.value)}
-                    maxLength={30000}
+                    maxLength={NOTE_CONTENT_LIMIT}
                     placeholder="Notunu buraya yaz..."
                     disabled={!!initial.error}
                   />

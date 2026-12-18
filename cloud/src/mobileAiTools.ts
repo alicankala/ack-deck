@@ -1,3 +1,4 @@
+import { readDormMenu } from "./dormMenuCache";
 import {
   type AiRecords,
   type AiReadOptions,
@@ -5,10 +6,11 @@ import {
   type AiToolEnv,
   type LiveInfoKind,
 } from "../../shared/aiReadTools";
-import { findMenuForDate, type DormMenuRecord } from "../../shared/dormMenu";
+import { findMenuForDate } from "../../shared/dormMenu";
 import { formatIstanbulNow } from "../../shared/dailyBriefing";
-import { formatMatchChannels, formatMatchWhen, upcomingMatches, type MatchesPayload } from "../../shared/matches";
-import type { StandingsPayload } from "../../shared/matchDetails";
+import { formatMatchChannels, formatMatchWhen, upcomingMatches } from "../../shared/matches";
+import { isLineupWindowOpen } from "../../shared/matchDetails";
+import { getMatchLineupWithCache, getStandingsWithCache } from "./matchDetails";
 import { lookupTurkeyCity } from "../../shared/prayerTimes";
 import { weatherDescription } from "../../shared/weather";
 import { getMatchesWithCache } from "./matches";
@@ -137,7 +139,7 @@ export async function createCloudToolEnv(
     return promise;
   };
 
-  const live = async (kind: LiveInfoKind): Promise<unknown> => {
+  const live = async (kind: LiveInfoKind, query = ""): Promise<unknown> => {
     if (kind === "weather") {
       return fetchLiveWeather(prayerConfig, fetcher);
     }
@@ -154,12 +156,15 @@ export async function createCloudToolEnv(
       };
     }
     if (kind === "matches") {
-      const cached = (await env.ATTACHMENTS.get("matches:cache", "json").catch(() => null)) as MatchesPayload | null;
-      const data =
-        cached && Array.isArray(cached.matches)
-          ? cached
-          : await getMatchesWithCache(env.ATTACHMENTS, false, nowMs).catch(() => null);
-      return upcomingMatches(data?.matches ?? [], nowMs, 8).map((m) => ({
+      const data = await getMatchesWithCache(env.ATTACHMENTS, false, nowMs).catch(() => null);
+      const lineupRequested = /ilk\s*(11|on bir)|kadro/i.test(query.toLocaleLowerCase("tr-TR"));
+      return Promise.all(upcomingMatches(data?.matches ?? [], nowMs, 8).map(async m => {
+        const lineup = lineupRequested && m.team !== "f1" && isLineupWindowOpen(m.timestampMs, nowMs)
+          ? await getMatchLineupWithCache(env.ATTACHMENTS, { matchId: m.id, team: m.team, dateKey: m.dateKey, timestampMs: m.timestampMs }, false, nowMs).catch(() => null)
+          : null;
+        return {
+        ...(lineup?.status === "confirmed" ? { lineup: [lineup.home, lineup.away].map(side =>
+          side ? { team: side.teamName, formation: side.formation, players: side.players.map(p => p.name) } : null) } : {}),
         team: m.team === "galatasaray" ? "Galatasaray" : m.team === "f1" ? "Formula 1" : "Türkiye A Milli",
         match: m.away ? `${m.home} - ${m.away}` : m.home,
         when: formatMatchWhen(m, nowMs),
@@ -167,10 +172,11 @@ export async function createCloudToolEnv(
         time: m.time,
         league: m.league,
         channels: formatMatchChannels(m),
+        };
       }));
     }
     if (kind === "standings") {
-      const cached = (await env.ATTACHMENTS.get("standings:cache", "json").catch(() => null)) as StandingsPayload | null;
+      const cached = await getStandingsWithCache(env.ATTACHMENTS, false, nowMs).catch(() => null);
       return cached?.tables
         ? cached.tables.map((t) => ({
             league: t.title,
@@ -178,11 +184,7 @@ export async function createCloudToolEnv(
           }))
         : null;
     }
-    const cachedDorm = (await env.ATTACHMENTS.get("dorm-menu:cache", "json").catch(() => null)) as
-      | { records?: DormMenuRecord[] }
-      | DormMenuRecord[]
-      | null;
-    const records = Array.isArray(cachedDorm) ? cachedDorm : Array.isArray(cachedDorm?.records) ? cachedDorm.records : [];
+    const { records } = await readDormMenu(env, nowMs);
     const menu = records.length > 0 ? findMenuForDate(records, today) : null;
     return menu
       ? { date: menu.date, isFallback: menu.isFallback, breakfast: menu.breakfastDishes, dinner: menu.dinnerDishes }

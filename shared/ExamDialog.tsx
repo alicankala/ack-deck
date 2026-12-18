@@ -1,3 +1,4 @@
+import { zonedAt } from "./recurrence";
 import { useState, useRef, useEffect, type FormEvent } from "react";
 import { ReminderFields, type ReminderConfig } from "./ReminderFields";
 import "./planner.css";
@@ -19,6 +20,18 @@ export type ExamDraft = {
 
 export function formatExamTaskText(exam: Pick<ExamDraft, "type" | "course" | "room" | "notes">): string {
   return `[${exam.type}] ${exam.course}${exam.room ? ` (${exam.room})` : ""}${exam.notes ? ` - ${exam.notes}` : ""}`;
+}
+
+export function examTaskData(exam: ExamDraft) {
+  const timezone = Intl.DateTimeFormat().resolvedOptions().timeZone || "Europe/Istanbul";
+  const dueTime = exam.time || "10:00";
+  return {
+    text: formatExamTaskText(exam), completed: false, dueDate: exam.date, dueTime,
+    priority: "important" as const, reminder: exam.reminder, reminderLeadMinutes: exam.leadMinutes,
+    ...(exam.reminderDaily ? { reminderDaily: true } : {}),
+    ...(exam.reminderTime ? { reminderTime: exam.reminderTime } : {}),
+    dueAt: zonedAt(exam.date, dueTime, timezone), timezone,
+  };
 }
 
 export function parseExamTask(task: {

@@ -71,7 +71,7 @@ export function useAutoBackup() {
           desktop.version || fallbackVersion
         );
 
-        const content = JSON.stringify(backup, null, 2);
+        const content = JSON.stringify(backup);
         const fileName = await invoke<string>("save_auto_backup", { content });
         const completedAt = Date.now();
 

@@ -5,7 +5,7 @@ import {
   PRAYER_GUIDE_ITEMS,
   TESBIHAT_INFO,
   ZAMMI_SURELER,
-} from "../../shared/prayerGuideData";
+} from "./prayerGuideData";
 import {
   getGuidePrayerById,
   matchesGuideSearch,
@@ -13,7 +13,7 @@ import {
   resolveReaderEntry,
   type GuidePrayerId,
   type GuideReadingRef,
-} from "../../shared/prayerGuideHelpers";
+} from "./prayerGuideHelpers";
 import {
   BackArrowIcon,
   GuideItemList,

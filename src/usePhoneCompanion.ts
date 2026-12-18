@@ -1,3 +1,5 @@
+import { validStudyReminders } from "../shared/reminderSync";
+import { validNotificationPreferences } from "../shared/notificationPreferences";
 import { useEffect } from "react";
 import {
   configurePhone,
@@ -11,8 +13,8 @@ import { synchronizePhone, pausePhoneSync, isPhoneSyncRunning } from "./phoneSyn
 import { saveInboxIndex, type InboxReference } from "./productIntelligence";
 import { loadPrayerConfig, applyRemotePrayerConfig } from "./prayerStore";
 import { loadNoteOrder, applyRemoteNoteOrder } from "./noteOrderStore";
-import { loadStudyReminders } from "./studyReminderStore";
-import { loadNotificationPreferences } from "./notificationStore";
+import { loadStudyReminders, STUDY_REMINDER_KEY } from "./studyReminderStore";
+import { loadNotificationPreferences, saveNotificationPreferences } from "./notificationStore";
 import { desktopAiUsage, syncCloudAiUsage } from "./aiQuotaStore";
 import { pollAndProcessDeck, resetDeckPushCache } from "./deckClient";
 import { DESKTOP_SYNC_REFRESH_EVENT, type DesktopRefreshDetail } from "./desktopRefresh";
@@ -23,7 +25,8 @@ export function usePhoneCompanion(paused:boolean,onError:(message:string)=>void,
   useEffect(()=>{
     let active=true,enabled=false,timer:ReturnType<typeof setInterval>|undefined,heartbeatTimer:ReturnType<typeof setInterval>|undefined,deckTimer:ReturnType<typeof setInterval>|undefined,deckIdleTimer:ReturnType<typeof setInterval>|undefined,changeTimer:ReturnType<typeof setTimeout>|undefined;
     let inFlight=false,deckInFlight=false,lastErrorAlert=0,consecutiveFailures=0;
-    let lastSentConfigHash = "";
+    let lastSentConfigHash = "", heartbeatId = 0;
+    const preferenceKey = "ack-deck.phone-preference-base.v1";
 
     function stopDeckLoop(){
       clearInterval(deckTimer);
@@ -69,6 +72,7 @@ export function usePhoneCompanion(paused:boolean,onError:(message:string)=>void,
         return;
       }
       try{
+        const id = ++heartbeatId;
         const prayer = loadPrayerConfig();
         const studyRem = loadStudyReminders();
         const notif = loadNotificationPreferences();
@@ -82,14 +86,32 @@ export function usePhoneCompanion(paused:boolean,onError:(message:string)=>void,
             desktopUsage, prayerConfig: prayer,
             ...(!studyRem.locked ? { studyReminders: studyRem.entries } : {}),
             notificationPreferences: notif,
+            preferenceBase: JSON.parse(window.localStorage.getItem(preferenceKey) ?? "{}"),
             ...(noteOrder ? { noteOrder } : {}),
           };
-          lastSentConfigHash = payloadStr;
+
         } else {
           body = { keepalive: true };
         }
 
-        const res = await phoneRequest<{ ok: boolean; deckActive?: boolean; cloudAiUsage?: { date: string; fast: number; powerful: number }; prayerConfig?: unknown; noteOrder?: unknown }>("heartbeat", body);
+        const res = await phoneRequest<{ ok: boolean; studyReminders?: unknown; notificationPreferences?: unknown; deckActive?: boolean; cloudAiUsage?: { date: string; fast: number; powerful: number }; prayerConfig?: unknown; noteOrder?: unknown }>("heartbeat", body);
+        if (!active || !enabled || paused || id !== heartbeatId || window.localStorage.getItem("ack-deck.restore-journal.v1")) return;
+        const currentStudy = loadStudyReminders();
+        if (res?.ok && !currentStudy.locked && !studyRem.locked &&
+          JSON.stringify(currentStudy.entries) === JSON.stringify(studyRem.entries) &&
+          JSON.stringify(loadNotificationPreferences()) === JSON.stringify(notif) &&
+          validStudyReminders(res.studyReminders) && validNotificationPreferences(res.notificationPreferences)) {
+          if (JSON.stringify(studyRem.entries) !== JSON.stringify(res.studyReminders)) {
+            window.localStorage.setItem(STUDY_REMINDER_KEY, JSON.stringify(res.studyReminders));
+            window.dispatchEvent(new Event("ack-data-changed"));
+          }
+          if (JSON.stringify(notif) !== JSON.stringify(res.notificationPreferences) &&
+              !saveNotificationPreferences(res.notificationPreferences)) throw new Error("Bildirim tercihleri kaydedilemedi.");
+          window.localStorage.setItem(preferenceKey, JSON.stringify({
+            studyReminders: res.studyReminders, notificationPreferences: res.notificationPreferences,
+          }));
+          lastSentConfigHash = payloadStr;
+        }
         if (res?.deckActive) {
           ensureDeckLoop();
         }
@@ -111,7 +133,9 @@ export function usePhoneCompanion(paused:boolean,onError:(message:string)=>void,
       if(!active||!enabled||paused||inFlight)return null;
       inFlight=true;
       try{
-        await synchronizePhone();
+        let syncError: unknown;
+        try { await synchronizePhone(); } catch (error) { syncError = error; }
+        if (!active || !enabled || paused || window.localStorage.getItem("ack-deck.restore-journal.v1")) return null;
         const result=await phoneRequest<{commands:unknown[]}>("commands");
         if(active&&result.commands.length)window.dispatchEvent(new CustomEvent("ack-phone-commands",{detail:result.commands}));
         const inboxRes=await phoneRequest<{items:unknown[]}>("inbox").catch(()=>null);
@@ -119,6 +143,7 @@ export function usePhoneCompanion(paused:boolean,onError:(message:string)=>void,
           saveInboxIndex(inboxRes.items as InboxReference[]);
           window.dispatchEvent(new Event("ack-inbox-updated"));
         }
+        if (syncError) throw syncError;
         consecutiveFailures=0;
         return null;
       }catch(err){

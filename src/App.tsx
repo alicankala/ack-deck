@@ -39,8 +39,7 @@ const MediaTracker = lazy(loadMediaTracker);
 import { useAutoBackup } from "./useAutoBackup";
 import { loadPreferences } from "./preferences";
 import { invoke, isTauri } from "@tauri-apps/api/core";
-import { phoneRequest } from "./phoneClient";
-import { saveInboxIndex, loadInboxIndex, type InboxReference } from "./productIntelligence";
+import { loadInboxIndex, type InboxReference } from "./productIntelligence";
 
 import { loadProjectSnapshot, saveProjects, type Project } from "./projectStore";
 import "./App.css";
@@ -153,9 +152,17 @@ function App() {
   const [storageError, setStorageError] = useState(storageWarning);
   useEffect(() => {
     const update = () => setStorageError(storageWarning());
+    const onAutoBackupFailed = (event: Event) => {
+      const msg = (event as CustomEvent<{ message?: string }>).detail?.message;
+      setNotice(msg ? `Otomatik yedekleme başarısız: ${msg}` : "Otomatik yedekleme tamamlanamadı.");
+    };
     window.addEventListener("ack-storage-status", update);
+    window.addEventListener("ack-auto-backup-failed", onAutoBackupFailed);
     update();
-    return () => window.removeEventListener("ack-storage-status", update);
+    return () => {
+      window.removeEventListener("ack-storage-status", update);
+      window.removeEventListener("ack-auto-backup-failed", onAutoBackupFailed);
+    };
   }, []);
   useEffect(() => { const refresh = () => { const value = loadProjectSnapshot(); setProjectStorage(value); setProjects(value.entries); }; window.addEventListener("ack-data-changed", refresh); return () => window.removeEventListener("ack-data-changed", refresh); }, []);
   useReminders(setNotice);
@@ -231,29 +238,14 @@ function App() {
       }
     };
 
-    const refreshInboxNow = async () => {
-      try {
-        const res = await phoneRequest<{ items: InboxReference[] }>("inbox");
-        if (res?.items && Array.isArray(res.items)) {
-          saveInboxIndex(res.items);
-          checkIncomingItems(res.items);
-        }
-      } catch {
-      }
-    };
-
     const onChanged = () => checkIncomingItems();
-    void refreshInboxNow();
     window.addEventListener("ack-data-changed", onChanged);
     window.addEventListener("ack-inbox-updated", onChanged);
-    const initialTimer = window.setTimeout(refreshInboxNow, 2000);
-    const pollInterval = window.setInterval(refreshInboxNow, 25000);
+
 
     return () => {
       window.removeEventListener("ack-data-changed", onChanged);
       window.removeEventListener("ack-inbox-updated", onChanged);
-      window.clearTimeout(initialTimer);
-      window.clearInterval(pollInterval);
     };
   }, []);
 

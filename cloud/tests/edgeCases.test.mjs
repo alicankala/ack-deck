@@ -591,3 +591,22 @@ test("Mobil AI eski kayıtları, Türkçe aramayı, silinmiş satırları ve D1 
     assert.equal(failed.response.notes, undefined);
   } finally { db.close(); }
 });
+
+test("Masaüstü bağlantısı mobil ders ve maç ayarlarını ezmez, farklı dersleri birleştirir", async () => {
+  const { handleSyncRoutes } = await loadCloudModule("src/routes/syncRoutes.ts");
+  const { state, DB } = createSyncMockDb();
+  const env = { DB, MEDIA: createMemoryKv(), OWNER_SECRET: "secret-" + "x".repeat(40) };
+  const local = [{id:"a",leadMinutes:15},{id:"b",leadMinutes:30}];
+  const remote = [{id:"a",leadMinutes:60},{id:"b",leadMinutes:15}];
+  state.desktopState.study_reminders=JSON.stringify(remote);
+  state.desktopState.notification_preferences=JSON.stringify({mobileMatches:false});
+  const body = { studyReminders:local, notificationPreferences:{mobileMatches:true,mobileStudy:true},
+    preferenceBase:{studyReminders:[local[0],remote[1]],notificationPreferences:{mobileMatches:true}} };
+  const request = new Request("https://ack.example/api/heartbeat",{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify(body)});
+  const res = await handleSyncRoutes({request,url:new URL(request.url),path:"/api/heartbeat",now:1700000000000,env},{owner:true,id:"owner"});
+  const data=await res.json();
+  assert.deepEqual(data.studyReminders,[remote[0],local[1]]);
+  assert.equal(data.notificationPreferences.mobileMatches,false);
+  assert.equal(data.notificationPreferences.mobileStudy,true);
+  assert.deepEqual(JSON.parse(state.desktopState.study_reminders),data.studyReminders);
+});

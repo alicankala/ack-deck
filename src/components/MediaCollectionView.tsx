@@ -1,3 +1,4 @@
+import { mediaActions } from "../../shared/mediaGrouping";
 import { displayTitle, displayYear } from "../../shared/movieNames";
 import { useMovieGroups } from "../../shared/useMovieGroups";
 import { mediaDateLabel } from "../../shared/mediaGrouping";
@@ -255,7 +256,7 @@ export function MediaCollectionView({
               ▶ Başla
             </button>
           )}
-          {item.status === "in_progress" && !item.droppedAt && onQuickStep && (item.type === "series" || item.type === "book") && (
+          {mediaActions(item).canStep && onQuickStep && (
             <button
               type="button"
               className="media-action-btn is-start"
@@ -265,7 +266,7 @@ export function MediaCollectionView({
               {item.type === "series" ? "+1 Bölüm" : "+10 s."}
             </button>
           )}
-          {item.status === "in_progress" && !item.droppedAt && (item.type === "movie" || item.type === "game" || item.type === "series") && (
+          {mediaActions(item).desktopFinish && (
             <button
               type="button"
               className="media-action-btn is-finish"
@@ -416,8 +417,7 @@ export function MediaCollectionView({
           key={openMenu.item.id}
           ref={menuRef}
         >
-          {openMenu.item.status === "in_progress" &&
-            (openMenu.item.type === "book" || Boolean(openMenu.item.droppedAt)) && (
+          {mediaActions(openMenu.item).canFinish && !mediaActions(openMenu.item).desktopFinish && (
               <button
                 type="button"
                 role="menuitem"
@@ -442,7 +442,7 @@ export function MediaCollectionView({
                 onToggleDropped(target);
               }}
             >
-              {openMenu.item.droppedAt ? "↩ Devam Et" : "⏸ Yarım Bıraktım"}
+              {mediaActions(openMenu.item).toggleLabel}
             </button>
           )}
           {openMenu.item.status === "completed" && onRewatch && (
