@@ -1,3 +1,4 @@
+import { emitAppEvent } from "../events";
 import { TrashSettings } from "./TrashSettings";
 import { ActionMenu } from "../../shared/ActionMenu";
 import { ConfirmDialog } from "../../shared/ConfirmDialog";
@@ -139,7 +140,7 @@ export function Settings({
       } catch {}
       const updated = await phoneStatus();
       setPhoneState(updated);
-      window.dispatchEvent(new Event("ack-phone-configured"));
+      emitAppEvent("ack-phone-configured");
       await phoneRequest("status");
       showToast("Sunucu ve sahip anahtarı doğrulandı, telefon eşitleme hazır.");
     } catch (error) {

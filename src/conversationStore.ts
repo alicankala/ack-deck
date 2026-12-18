@@ -1,3 +1,4 @@
+import { emitAppEvent } from "./events";
 import { chatSources } from "../shared/aiChatSources";
 import { validReference } from "../shared/productivity";
 import type { AiMessage, AiModel } from "./geminiClient";
@@ -27,7 +28,7 @@ export function isConversationTrashItem(value: unknown): value is ConversationTr
   return typeof item.id === "string" && !!item.id && typeof item.deletedAt === "number" && Number.isSafeInteger(item.deletedAt) && item.deletedAt >= 0 && item.deletedAt <= 8.64e15 && isConversation(item.conversation);
 }
 function notifyTrashChanged(): void {
-  if (typeof window !== "undefined" && typeof Event !== "undefined") window.dispatchEvent(new Event("ack-trash-changed"));
+  if (typeof window !== "undefined" && typeof Event !== "undefined") emitAppEvent("ack-trash-changed");
 }
 async function database(): Promise<IDBDatabase> {
   return new Promise((resolve, reject) => {
@@ -134,8 +135,8 @@ export async function restoreConversationTrash(id: string, now = Date.now()): Pr
   }
   if (restored) {
     if (typeof window !== "undefined" && typeof Event !== "undefined") {
-      window.dispatchEvent(new Event("ack-conversations-changed"));
-      window.dispatchEvent(new Event("ack-data-changed"));
+      emitAppEvent("ack-conversations-changed");
+      emitAppEvent("ack-data-changed");
     }
     notifyTrashChanged();
   }

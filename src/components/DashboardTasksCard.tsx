@@ -1,3 +1,4 @@
+import { onAppEvent } from "../events";
 import { DesktopScratch } from "./DesktopScratch";
 import { useEffect, useRef, useState } from "react";
 import { ActionMenu } from "../../shared/ActionMenu";
@@ -85,8 +86,7 @@ export function DashboardTasksCard({
 
   useEffect(() => {
     const refreshPrograms = () => setStudyData(loadStudyPrograms());
-    window.addEventListener("ack-data-changed", refreshPrograms);
-    return () => window.removeEventListener("ack-data-changed", refreshPrograms);
+    return onAppEvent("ack-data-changed", () => refreshPrograms());
   }, []);
 
   useEffect(() => {

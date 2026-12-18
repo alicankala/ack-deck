@@ -1,110 +1,90 @@
 import { useState } from "react";
-import type { Dispatch, SetStateAction } from "react";
-import type { CloudRecord, Mutation } from "../../shared/phone";
+import type { CloudRecord } from "../../shared/phone";
 import type { Subscription } from "../../shared/subscriptions";
 import type { AttendanceEntry } from "../../shared/studyAttendance";
 import type { StudyBlock } from "../../shared/studyPrograms";
 import { MobileMediaTracker } from "./MobileMediaTracker";
 import { MobileCalendarView, MobileSubscriptionsView } from "./MobilePlanView";
 import { MobileRoutineView, type RoutineTabId } from "./MobileRoutineView";
-import { MobileSendView, type MobileInboxItem } from "./MobileSendView";
+import { MobileSendView } from "./MobileSendView";
 import { MobileSettings } from "./MobileSettings";
+import { useMobileSyncContext } from "./MobileSyncContext";
 import { NotesList } from "./NotesList";
-import type { MobileState } from "./store";
 
-type MobileMoreViewsProps = {
+export type MobileMoreViewsProps = {
   page: string;
-  state: MobileState;
-  online: boolean;
-  busy: boolean;
-  sending: boolean;
-  recording: boolean;
-  audio: Blob | null;
-  selectedFile: File | null;
-  inboxLoaded: boolean;
-  inbox: MobileInboxItem[];
-  setInbox: Dispatch<SetStateAction<MobileInboxItem[]>>;
-  routineTab: RoutineTabId;
-  setRoutineTab: (tab: RoutineTabId) => void;
-  todayStudyBlocks: StudyBlock[];
-  attendance: Record<string, AttendanceEntry>;
-  notesTab: "notes" | "subscriptions" | "media";
-  setNotesTab: (tab: "notes" | "subscriptions" | "media") => void;
-  sendTab: "deck" | "send" | "ai";
-  setSendTab: (tab: "deck" | "send" | "ai") => void;
-  name: string;
-  setName: (name: string) => void;
-  push: boolean;
-  setPush: (push: boolean) => void;
-  tasksCount: number;
-  notesCount: number;
-  studyReminders: { id: string; leadMinutes: number | null }[];
   onChangePage: (next: string) => void;
-  onCommit: (next: MobileState) => Promise<void>;
-  onRefresh: () => Promise<void>;
-  onSaveMutation: (mutation: Mutation) => Promise<void>;
-  onOpenForm: (kind: "task" | "note", row?: CloudRecord | null) => void;
-  onNewTaskOnDay: (day: string) => void;
-  onOpenSubscription: (sub: Subscription) => void;
-  onDeleteSubscription: (row: CloudRecord) => void;
-  onUpdateStudyReminder: (programId: string, leadMinutes: number | null) => void;
-  onReorderNote: (id: string, direction: number) => Promise<void>;
-  onSelectFile: (file: File | null) => void;
-  onSendText: (kind: "text" | "link", text: string) => Promise<boolean>;
-  onUploadFile: (file: File | Blob, filename: string) => Promise<boolean>;
-  onToggleRecord: () => void;
-  onCancelAudio: () => void;
-  onNotice: (msg: string) => void;
-  onError: (msg: string) => void;
+  tabs: {
+    routineTab: RoutineTabId;
+    setRoutineTab: (tab: RoutineTabId) => void;
+    notesTab: "notes" | "subscriptions" | "media";
+    setNotesTab: (tab: "notes" | "subscriptions" | "media") => void;
+    sendTab: "deck" | "send" | "ai";
+    setSendTab: (tab: "deck" | "send" | "ai") => void;
+  };
+  study: {
+    todayStudyBlocks: StudyBlock[];
+    attendance: Record<string, AttendanceEntry>;
+  };
+  counts: {
+    tasksCount: number;
+    notesCount: number;
+  };
+  actions: {
+    onOpenForm: (kind: "task" | "note", row?: CloudRecord | null) => void;
+    onNewTaskOnDay: (day: string) => void;
+    onOpenSubscription: (sub: Subscription) => void;
+    onDeleteSubscription: (row: CloudRecord) => void;
+    onReorderNote: (id: string, direction: number) => Promise<void>;
+  };
+  send: {
+    recording: boolean;
+    audio: Blob | null;
+    selectedFile: File | null;
+    onSelectFile: (file: File | null) => void;
+    onSendText: (kind: "text" | "link", text: string) => Promise<boolean>;
+    onUploadFile: (file: File | Blob, filename: string) => Promise<boolean>;
+    onToggleRecord: () => void;
+    onCancelAudio: () => void;
+  };
 };
 
 /** Secondary mobile tab views: Notes, Plan/Subscriptions, Media Collection, AI/Send, and Settings. */
 export function MobileMoreViews({
   page,
-  state,
-  online,
-  busy,
-  sending,
-  recording,
-  audio,
-  selectedFile,
-  inboxLoaded,
-  inbox,
-  setInbox,
-  routineTab,
-  setRoutineTab,
-  todayStudyBlocks,
-  attendance,
-  notesTab,
-  setNotesTab,
-  sendTab,
-  setSendTab,
-  name,
-  setName,
-  push,
-  setPush,
-  tasksCount,
-  notesCount,
-  studyReminders,
   onChangePage,
-  onCommit,
-  onRefresh,
-  onSaveMutation,
-  onOpenForm,
-  onNewTaskOnDay,
-  onOpenSubscription,
-  onDeleteSubscription,
-  onUpdateStudyReminder,
-  onReorderNote,
-  onSelectFile,
-  onSendText,
-  onUploadFile,
-  onToggleRecord,
-  onCancelAudio,
-  onNotice,
-  onError,
+  tabs,
+  study,
+  counts,
+  actions,
+  send,
 }: MobileMoreViewsProps) {
-  const [mediaTarget,setMediaTarget] = useState<string>();
+  const {
+    state,
+    online,
+    busy,
+    sending,
+    inboxLoaded,
+    inbox,
+    setInbox,
+    name,
+    setName,
+    push,
+    setPush,
+    studyReminders,
+    commit: onCommit,
+    refresh: onRefresh,
+    saveMutation: onSaveMutation,
+    updateStudyReminder: onUpdateStudyReminder,
+    onNotice,
+    onError,
+  } = useMobileSyncContext();
+  const { routineTab, setRoutineTab, notesTab, setNotesTab, sendTab, setSendTab } = tabs;
+  const { todayStudyBlocks, attendance } = study;
+  const { tasksCount, notesCount } = counts;
+  const { onOpenForm, onNewTaskOnDay, onOpenSubscription, onDeleteSubscription, onReorderNote } = actions;
+  const { recording, audio, selectedFile, onSelectFile, onSendText, onUploadFile, onToggleRecord, onCancelAudio } = send;
+  const [mediaTarget, setMediaTarget] = useState<string>();
   return (
     <>
       {page === "routine" && (

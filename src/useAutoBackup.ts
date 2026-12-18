@@ -1,3 +1,4 @@
+import { emitAppEvent } from "./events";
 import { useEffect, useRef } from "react";
 import { invoke, isTauri } from "@tauri-apps/api/core";
 import { listen } from "@tauri-apps/api/event";
@@ -80,9 +81,7 @@ export function useAutoBackup() {
           JSON.stringify({ lastTime: completedAt, lastFile: fileName })
         );
 
-        window.dispatchEvent(
-          new CustomEvent("ack-auto-backup-completed", { detail: { fileName, time: completedAt } })
-        );
+        emitAppEvent("ack-auto-backup-completed", { fileName, time: completedAt });
       } catch (err) {
         console.warn("[AutoBackup] Otomatik yerel yedekleme atlandı:", err);
         const rawMessage =
@@ -94,9 +93,7 @@ export function useAutoBackup() {
             ? err.message
             : "";
         const message = rawMessage.trim() || "Otomatik yedekleme tamamlanamadı.";
-        window.dispatchEvent(
-          new CustomEvent("ack-auto-backup-failed", { detail: { message } })
-        );
+        emitAppEvent("ack-auto-backup-failed", { message });
       } finally {
         inFlight.current = false;
       }

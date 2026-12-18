@@ -1,3 +1,4 @@
+import { onAppEvent } from "../events";
 import { NOTE_CONTENT_LIMIT } from "../../shared/phone";
 import { ActionMenu } from "../../shared/ActionMenu";
 import { ConfirmDialog } from "../../shared/ConfirmDialog";
@@ -104,8 +105,7 @@ export function Notes({ initialId, createNew = false }: { initialId?: string; cr
         setDraftContent(cur?.content ?? "");
       }
     };
-    window.addEventListener("ack-data-changed", refresh);
-    return () => window.removeEventListener("ack-data-changed", refresh);
+    return onAppEvent("ack-data-changed", () => refresh());
   }, []);
 
   const search = query.trim().toLocaleLowerCase("tr-TR");

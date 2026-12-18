@@ -5,7 +5,7 @@ Tablodaki klasörler sütun başlığındaki dizine göredir. Dosya uzantıları
 
 | Özellik | Ortak kurallar (shared/) | Masaüstü (src/) | Mobil (mobile/src/) | Bulut (cloud/src/) |
 | --- | --- | --- | --- | --- |
-| Uygulama ve gezinme | ActionMenu | App, navigation, useDesktop | MobileApp, MobileNav, useMobileAppController | index |
+| Uygulama ve gezinme | ActionMenu | App, navigation, events, useDesktop | MobileApp, MobileNav, useMobileAppController, MobileSyncContext | index |
 | Görev ve tekrar | phone, recurrence, taskReminders | taskStore, components/DashboardTasksCard | mobileAppHelpers, useMobileEditor, MobileTasksCard | sync, reminders |
 | Aylık plan ve sınav | PlanCalendar, ExamDialog, weeklyPlan | components/WeeklyPlan | ProductViews, MobilePlanView | sync |
 | Ders ve katılım | studyPrograms, StudyProgramPanel, studyAttendance | studyProgramStore, studyReminderStore | attendanceSync, studyReminderSync | routes/syncRoutes, reminders |
@@ -18,7 +18,7 @@ Tablodaki klasörler sütun başlığındaki dizine göredir. Dosya uzantıları
 | Maç ve yemek | matches, matchDetails, dormMenu | useMatchReminder, dormMenuDesktop | MobileMatchCard, MobileDormMenuCard | matches, matchDetails, dormMenuCache |
 | ACK AI | aiReadToolDefs.json, aiReadTools, aiSystem.json | components/AckAi, desktopAiTools, geminiClient | MobileAiChat, mobileAiClient | mobileAi, mobileAiTools |
 | Telefon ve çakışma | phone, reminderSync, notificationPreferences | phoneSync, usePhoneCompanion, phoneClient | useMobileSync, store | routes/syncRoutes, sync |
-| Yedek ve geri alma | privacy | backupStore, unlimitedStorage, conversationStore, safeExit, trashStore | — | — |
+| Yedek ve geri alma | privacy | backupStore, unlimitedStorage, conversationStore, safeExit, trashStore, trashCapture, trashRestore | — | — |
 | Geliştirme verisi | devFixtures | devPreview | devPreview | — |
 
 ## Kritik yollar

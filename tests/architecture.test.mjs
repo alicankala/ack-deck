@@ -48,3 +48,22 @@ test('Özellik haritasındaki giriş noktaları mevcut',()=>{
     }
   }
 });
+
+test('trashCapture yaprak modülü hiçbir alan store dosyasını import etmez',()=>{
+  const src=read('src/trashCapture.ts');
+  const forbidden=[
+    'taskStore',
+    'notesStore',
+    'archiveStore',
+    'workHubStore',
+    'subscriptionStore',
+    'mediaStore',
+    'studyProgramStore',
+    'projectStore',
+    'trashRestore',
+    'trashStore',
+  ];
+  for(const mod of forbidden){
+    assert.doesNotMatch(src,new RegExp(`from\\s+["']\\./${mod}["']`),mod);
+  }
+});

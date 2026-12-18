@@ -1,3 +1,4 @@
+import { emitAppEvent } from "./events";
 import { validScratch, type Scratch } from "../shared/phone";
 
 const key = "ack-deck.scratches.v1";
@@ -17,6 +18,6 @@ export function writeScratch(id: string, data: Scratch | null) {
     rows.push(data);
   }
   window.localStorage.setItem(key, JSON.stringify(rows));
-  window.dispatchEvent(new Event("ack-scratches-changed"));
-  window.dispatchEvent(new Event("ack-data-changed"));
+  emitAppEvent("ack-scratches-changed");
+  emitAppEvent("ack-data-changed");
 }

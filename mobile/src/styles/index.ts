@@ -8,6 +8,7 @@ import "./mobile-timeline.css";
 import "./mobile-settings.css";
 import "./cards-dorm-weather.css";
 import "./mobile-media-filters.css";
+import "./mobile-media-tabs.css";
 import "./mobile-ai.css";
 import "./mobile-ai-drawer.css";
 import "./mobile-deck.css";

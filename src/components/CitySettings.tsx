@@ -1,3 +1,4 @@
+import {emitAppEvent, onAppEvent } from "../events";
 import { useState, useEffect } from "react";
 import { TURKEY_CITIES, type PrayerTimesConfig } from "../../shared/prayerTimes";
 import { loadPrayerConfig, savePrayerConfig } from "../prayerStore";
@@ -22,18 +23,13 @@ export function CitySettings() {
       const cfg = loadPrayerConfig();
       setPrayerConfig(cfg);
     };
-    window.addEventListener("ack-prayer-config-changed", handlePrayerChange);
-    return () => window.removeEventListener("ack-prayer-config-changed", handlePrayerChange);
+    return onAppEvent("ack-prayer-config-changed", () => handlePrayerChange());
   }, []);
 
   function updatePrayerSettings(nextPrayer: PrayerTimesConfig, toastText: string) {
     setPrayerConfig(nextPrayer);
     savePrayerConfig(nextPrayer);
-    window.dispatchEvent(
-      new CustomEvent("ack-settings-toast", {
-        detail: toastText,
-      })
-    );
+    emitAppEvent("ack-settings-toast", toastText,);
   }
 
   function handleCityChange(selectedCityName: string) {

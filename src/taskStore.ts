@@ -1,4 +1,5 @@
-import { captureDeleted } from "./trashStore";
+import { emitAppEvent } from "./events";
+import { captureDeleted } from "./trashCapture";
 import { recordChanges } from "./activityStore";
 import { validLinks, validChecklist, type ChecklistItem, type RecordLinks } from "../shared/productivity";
 import { computeNextTaskReminder, validReminderTime } from "../shared/taskReminders";
@@ -42,7 +43,7 @@ export function loadTasks(): TaskLoad {
 }
 export function saveTasks(entries: Task[], loaded: TaskLoad): boolean {
   if (loaded.locked || !entries.every(isTask) || new Set(entries.map((task) => task.id)).size !== entries.length) return false;
-  try { if (!captureDeleted("tasks", loaded.entries, entries)) return false; window.localStorage.setItem(KEY, JSON.stringify([...entries, ...loaded.preserved])); recordChanges("tasks", loaded.entries, entries); if (typeof Event !== "undefined") window.dispatchEvent?.(new Event("ack-data-changed")); return true; } catch { return false; }
+  try { if (!captureDeleted("tasks", loaded.entries, entries)) return false; window.localStorage.setItem(KEY, JSON.stringify([...entries, ...loaded.preserved])); recordChanges("tasks", loaded.entries, entries); if (typeof Event !== "undefined") emitAppEvent("ack-data-changed"); return true; } catch { return false; }
 }
 export function localDateKey(date = new Date()): string { return `${date.getFullYear()}-${String(date.getMonth() + 1).padStart(2, "0")}-${String(date.getDate()).padStart(2, "0")}`; }
 export function taskDueAt(task: Task): number | null {

@@ -1,3 +1,4 @@
+import { onAppEvent } from "../events";
 import { MarkdownText } from "./MarkdownText";
 import { useEffect, useRef, useState, type Dispatch, type FormEvent, type KeyboardEvent, type SetStateAction } from "react";
 import { getSavedAiModel, saveAiModel } from "../aiModelPreference";
@@ -51,8 +52,7 @@ export function AckAi({ messages, onMessagesChange, onOpenSettings, onNavigate, 
   const [quota, setQuota] = useState<QuotaInfo>(getAiQuotaUsage);
   useEffect(() => {
     const updateQuota = () => setQuota(getAiQuotaUsage());
-    window.addEventListener("ack-ai-quota-changed", updateQuota);
-    return () => window.removeEventListener("ack-ai-quota-changed", updateQuota);
+    return onAppEvent("ack-ai-quota-changed", () => updateQuota());
   }, []);
   const attachmentRef = useRef<AiAttachment | null>(null);
   attachmentRef.current = attachment;

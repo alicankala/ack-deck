@@ -1,3 +1,4 @@
+import { emitAppEvent } from "./events";
 import { loadProjectSnapshot, type Project } from "./projectStore";
 import { loadTasks, taskDueAt, type Task } from "./taskStore";
 import { loadNotes, type Note } from "./notesStore";
@@ -34,7 +35,7 @@ export function saveInboxIndex(items: InboxReference[]) { try {
     const previous = window.localStorage.getItem(INBOX_INDEX_KEY);
     if (previous === raw) return;
     window.localStorage.setItem(INBOX_INDEX_KEY, raw);
-    window.dispatchEvent?.(new Event("ack-inbox-updated"));
+    emitAppEvent("ack-inbox-updated");
 }
 catch { } }
 export type IntelligenceData = {

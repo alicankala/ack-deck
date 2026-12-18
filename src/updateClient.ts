@@ -1,3 +1,4 @@
+import { emitAppEvent } from "./events";
 import { recordActivity } from "./activityStore";
 import { invoke, isTauri } from "@tauri-apps/api/core";
 import { listen } from "@tauri-apps/api/event";
@@ -276,7 +277,7 @@ export async function installUpdate() {
   const version = status.version;
   const checkedAt = status.checkedAt;
   publish({ phase: "installing", version, checkedAt });
-  window.dispatchEvent(new CustomEvent("ack-restore-active", { detail: true }));
+  emitAppEvent("ack-restore-active", true);
   try {
     const desktop = await getDesktopStatus();
     const backup = await createFullBackup({ ...desktop.preferences, autoStart: desktop.autoStart }, desktop.version);
@@ -289,6 +290,6 @@ export async function installUpdate() {
       message: safeUpdateError(error) || "Yedekleme veya kurulum tamamlanamadı. Güncelleme kurulmadı; tekrar deneyebilirsiniz.",
     });
   } finally {
-    window.dispatchEvent(new CustomEvent("ack-restore-active", { detail: false }));
+    emitAppEvent("ack-restore-active", false);
   }
 }

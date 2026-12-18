@@ -15,14 +15,11 @@ pub async fn geocode_city(city: String) -> Result<GeoLocation, String> {
     if city.is_empty() || city.chars().count() > 80 || city.chars().any(char::is_control) {
         return Err("Geçerli bir şehir girin.".into());
     }
-    let client = reqwest::Client::builder()
-        .user_agent(concat!("ACKDeck/", env!("CARGO_PKG_VERSION"), " (Windows)"))
-        .timeout(Duration::from_secs(10))
-        .build()
-        .map_err(|_| "Bağlantı kurulamadı.".to_string())?;
+    let client = crate::http_client::shared_client()?;
 
     let geo: Value = client
         .get("https://geocoding-api.open-meteo.com/v1/search")
+        .timeout(Duration::from_secs(10))
         .query(&[("name", city), ("count", "1"), ("language", "tr")])
         .send()
         .await

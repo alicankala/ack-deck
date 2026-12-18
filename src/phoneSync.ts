@@ -1,3 +1,4 @@
+import { emitAppEvent } from "./events";
 import { readScratches, writeScratch } from "./scratchStore";
 import type { Scratch } from "../shared/phone";
 import { loadPrayerConfig, applyRemotePrayerConfig } from "./prayerStore";
@@ -270,7 +271,7 @@ async function sync(request:typeof phoneRequest):Promise<SyncState> {
   guard();
   if (hb?.prayerConfig) applyRemotePrayerConfig(hb.prayerConfig);
   if (hb?.noteOrder) applyRemoteNoteOrder(hb.noteOrder);
-  guard();state.lastSync=Date.now();save(state);window.dispatchEvent(new Event("ack-phone-sync-status"));
+  guard();state.lastSync=Date.now();save(state);emitAppEvent("ack-phone-sync-status");
   if (skippedInvalid.length > 0) {
     const sample = skippedInvalid.slice(0, 3).map(describeSkippedMutation).join(", ");
     const moreText = skippedInvalid.length > 3 ? ` (+${skippedInvalid.length - 3} kayıt daha)` : "";

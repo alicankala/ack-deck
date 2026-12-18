@@ -71,11 +71,13 @@ pub fn local_ip_info() -> LocalIpInfo {
 
 #[tauri::command]
 pub async fn public_ip_info() -> Option<String> {
-    let client = reqwest::Client::builder()
+    let client = crate::http_client::shared_client().ok()?;
+    let response = client
+        .get("https://api.ipify.org")
         .timeout(Duration::from_secs(5))
-        .build()
+        .send()
+        .await
         .ok()?;
-    let response = client.get("https://api.ipify.org").send().await.ok()?;
     if !response.status().is_success() {
         return None;
     }
@@ -193,8 +195,7 @@ pub fn parse_netstat_listening(
     by_port.into_values().collect()
 }
 
-#[tauri::command]
-pub fn list_listening_ports() -> Vec<ListeningPort> {
+fn list_listening_ports_blocking() -> Vec<ListeningPort> {
     let output = match Command::new("netstat")
         .args(["-ano", "-p", "TCP"])
         .creation_flags(CREATE_NO_WINDOW)
@@ -209,24 +210,35 @@ pub fn list_listening_ports() -> Vec<ListeningPort> {
 }
 
 #[tauri::command]
-pub fn kill_port_process(pid: u32) -> Result<(), String> {
+pub async fn list_listening_ports() -> Vec<ListeningPort> {
+    tauri::async_runtime::spawn_blocking(list_listening_ports_blocking)
+        .await
+        .unwrap_or_default()
+}
+
+#[tauri::command]
+pub async fn kill_port_process(pid: u32) -> Result<(), String> {
     if pid <= 4 || pid == std::process::id() {
         return Err("Bu sistem süreci kapatılamaz.".to_string());
     }
-    let active = list_listening_ports();
-    if !active.iter().any(|item| item.pid == pid) {
-        return Err("Geçerli bir yerel port süreci bulunamadı.".to_string());
-    }
-    let status = Command::new("taskkill")
-        .args(["/PID", &pid.to_string(), "/T", "/F"])
-        .creation_flags(CREATE_NO_WINDOW)
-        .status()
-        .map_err(|_| "Süreç durdurulamadı.".to_string())?;
-    if status.success() {
-        Ok(())
-    } else {
-        Err("Süreç durdurulamadı (yetki gerekebilir).".to_string())
-    }
+    tauri::async_runtime::spawn_blocking(move || {
+        let active = list_listening_ports_blocking();
+        if !active.iter().any(|item| item.pid == pid) {
+            return Err("Geçerli bir yerel port süreci bulunamadı.".to_string());
+        }
+        let status = Command::new("taskkill")
+            .args(["/PID", &pid.to_string(), "/T", "/F"])
+            .creation_flags(CREATE_NO_WINDOW)
+            .status()
+            .map_err(|_| "Süreç durdurulamadı.".to_string())?;
+        if status.success() {
+            Ok(())
+        } else {
+            Err("Süreç durdurulamadı (yetki gerekebilir).".to_string())
+        }
+    })
+    .await
+    .map_err(|_| "Süreç durdurulamadı.".to_string())?
 }
 
 #[cfg(test)]

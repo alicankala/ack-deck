@@ -1,3 +1,4 @@
+import { emitAppEvent } from "./events";
 import { invoke, isTauri } from "@tauri-apps/api/core";
 
 const IDB_NAME = "ack-deck.unlimited-kv.v1";
@@ -104,7 +105,7 @@ export function storageWarning() { return warning; }
 function reportWarning(message: string) {
   if (warning === message) return;
   warning = message;
-  window.dispatchEvent(new Event("ack-storage-status"));
+  emitAppEvent("ack-storage-status");
 }
 
 export function createUnlimitedStorageProxy(

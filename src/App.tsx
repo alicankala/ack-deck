@@ -1,4 +1,5 @@
 import { nativeNavigation } from "./nativeNavigation";
+import { onAppEvent } from "./events";
 import { TitleBar } from "./components/TitleBar";
 import { FooterTicker } from "./components/FooterTicker";
 import { UpdateNotice } from "./components/UpdateNotice";
@@ -101,16 +102,11 @@ function App() {
       }
     } catch {}
   }, [route.target]);
-  useEffect(() => {
-    const handleNavigate = (event: Event) => {
-      const detail = (event as CustomEvent).detail;
-      if (detail && typeof detail.page === "string") {
-        navigate(normalizeRoute(detail as NavigationTarget));
-      }
-    };
-    window.addEventListener("ack-navigate", handleNavigate);
-    return () => window.removeEventListener("ack-navigate", handleNavigate);
-  }, [navigate]);
+  useEffect(() => onAppEvent("ack-navigate", (detail) => {
+    if (detail && typeof (detail as { page?: unknown }).page === "string") {
+      navigate(normalizeRoute(detail as NavigationTarget));
+    }
+  }), [navigate]);
   useAutoBackup();
 
   useEffect(() => {
@@ -125,8 +121,8 @@ function App() {
   }, []);
   const [restoring, setRestoring] = useState(false);
   const [restoreBlocked, setRestoreBlocked] = useState(false);
-  useEffect(() => { const blocked = () => { setRestoreBlocked(true); setRestoring(true); }; window.addEventListener("ack-restore-blocked", blocked); return () => window.removeEventListener("ack-restore-blocked", blocked); }, []);
-  useEffect(() => { const active = (event: Event) => { setRestoring((event as CustomEvent).detail === true); }; window.addEventListener("ack-restore-active", active); return () => window.removeEventListener("ack-restore-active", active); }, []);
+  useEffect(() => onAppEvent("ack-restore-blocked", () => { setRestoreBlocked(true); setRestoring(true); }), []);
+  useEffect(() => onAppEvent("ack-restore-active", (active) => { setRestoring(active === true); }), []);
   const navigateNative = useCallback((target: string) => {
     const next = nativeNavigation(target); if (next) navigate(next);
   }, [navigate]);
@@ -145,31 +141,30 @@ function App() {
   const [aiPrompt, setAiPrompt] = useState<AiPromptHandoff>();
   const consumeAiPrompt = useCallback((id: string) => setAiPrompt(current => current?.id === id ? undefined : current), []);
   const askAi = (text: string) => { setAiPrompt({ id: crypto.randomUUID(), text }); navigate({ page: "ai" }); };
-  useEffect(() => { const question = (event: Event) => { const text = (event as CustomEvent).detail; if (typeof text === "string" && text.length <= 200) { setAiPrompt({ id: crypto.randomUUID(), text }); navigate({ page: "ai" }); } }; window.addEventListener("ack-ai-question", question); return () => window.removeEventListener("ack-ai-question", question); }, [navigate]);
+  useEffect(() => onAppEvent("ack-ai-question", (text) => { if (typeof text === "string" && text.length <= 200) { setAiPrompt({ id: crypto.randomUUID(), text }); navigate({ page: "ai" }); } }), [navigate]);
   const [projectStorage, setProjectStorage] = useState(loadProjectSnapshot);
   const [projects, setProjects] = useState<Project[]>(projectStorage.entries);
   const [notice, setNotice] = useState(projectStorage.warning ?? "");
   const [storageError, setStorageError] = useState(storageWarning);
   useEffect(() => {
     const update = () => setStorageError(storageWarning());
-    const onAutoBackupFailed = (event: Event) => {
-      const msg = (event as CustomEvent<{ message?: string }>).detail?.message;
+    const offStorage = onAppEvent("ack-storage-status", update);
+    const offBackupFail = onAppEvent("ack-auto-backup-failed", (detail) => {
+      const msg = detail?.message;
       setNotice(msg ? `Otomatik yedekleme başarısız: ${msg}` : "Otomatik yedekleme tamamlanamadı.");
-    };
-    window.addEventListener("ack-storage-status", update);
-    window.addEventListener("ack-auto-backup-failed", onAutoBackupFailed);
+    });
     update();
     return () => {
-      window.removeEventListener("ack-storage-status", update);
-      window.removeEventListener("ack-auto-backup-failed", onAutoBackupFailed);
+      offStorage();
+      offBackupFail();
     };
   }, []);
-  useEffect(() => { const refresh = () => { const value = loadProjectSnapshot(); setProjectStorage(value); setProjects(value.entries); }; window.addEventListener("ack-data-changed", refresh); return () => window.removeEventListener("ack-data-changed", refresh); }, []);
+  useEffect(() => onAppEvent("ack-data-changed", () => { const value = loadProjectSnapshot(); setProjectStorage(value); setProjects(value.entries); }), []);
   useReminders(setNotice);
   useDormMealReminder(setNotice);
   useMatchReminder(setNotice);
   usePhoneCompanion(restoring, setNotice, desktop.visible);
-  useEffect(() => { const restored = (event: Event) => { const value = loadProjectSnapshot(); setProjectStorage(value); setProjects(value.entries); setPreferences(loadPreferences()); setAiPrompt(undefined); navigate({ page: "settings" }); void getDesktopStatus().then(desktop.setStatus).catch(() => {}); setNotice((event as CustomEvent).detail === "rollback" ? "Geri yükleme tamamlanamadı; önceki kayıtlar geri getirildi." : "Yedek başarıyla geri yüklendi."); }; window.addEventListener("ack-data-restored", restored); return () => window.removeEventListener("ack-data-restored", restored); }, [navigate, desktop.setStatus]);
+  useEffect(() => onAppEvent("ack-data-restored", (outcome) => { const value = loadProjectSnapshot(); setProjectStorage(value); setProjects(value.entries); setPreferences(loadPreferences()); setAiPrompt(undefined); navigate({ page: "settings" }); void getDesktopStatus().then(desktop.setStatus).catch(() => {}); setNotice(outcome === "rollback" ? "Geri yükleme tamamlanamadı; önceki kayıtlar geri getirildi." : "Yedek başarıyla geri yüklendi."); }), [navigate, desktop.setStatus]);
   function changeProjects(next: Project[]) {
     if (!saveProjects(next, loadProjectSnapshot())) { setNotice("Projeler kaydedilemedi. Mevcut veriler korunuyor."); return false; }
     setProjects(next); return true;
@@ -239,13 +234,12 @@ function App() {
     };
 
     const onChanged = () => checkIncomingItems();
-    window.addEventListener("ack-data-changed", onChanged);
-    window.addEventListener("ack-inbox-updated", onChanged);
-
+    const offData = onAppEvent("ack-data-changed", onChanged);
+    const offInbox = onAppEvent("ack-inbox-updated", onChanged);
 
     return () => {
-      window.removeEventListener("ack-data-changed", onChanged);
-      window.removeEventListener("ack-inbox-updated", onChanged);
+      offData();
+      offInbox();
     };
   }, []);
 

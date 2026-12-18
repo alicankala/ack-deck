@@ -1,3 +1,4 @@
+import { onAppEvent } from "../events";
 import { useEffect, useState } from "react";
 import { getAiQuotaUsage, type QuotaInfo } from "../aiQuotaStore";
 
@@ -6,8 +7,7 @@ export function AiQuotaMeter() {
 
   useEffect(() => {
     const updateQuota = () => setQuota(getAiQuotaUsage());
-    window.addEventListener("ack-ai-quota-changed", updateQuota);
-    return () => window.removeEventListener("ack-ai-quota-changed", updateQuota);
+    return onAppEvent("ack-ai-quota-changed", () => updateQuota());
   }, []);
 
   return (

@@ -1,3 +1,4 @@
+import { onAppEvent } from "../events";
 import { useEffect, useRef, useState } from "react";
 import { WeatherHourlyChart } from "../../shared/WeatherHourlyChart";
 import {
@@ -26,8 +27,7 @@ export function WeatherWidget() {
     const handleCityChanged = () => {
       setCity(loadWeatherCity());
     };
-    window.addEventListener("ack-weather-city-changed", handleCityChanged);
-    return () => window.removeEventListener("ack-weather-city-changed", handleCityChanged);
+    return onAppEvent("ack-weather-city-changed", () => handleCityChanged());
   }, []);
 
   useEffect(() => {

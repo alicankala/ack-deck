@@ -1,4 +1,5 @@
-import { captureDeleted } from "./trashStore";
+import { emitAppEvent } from "./events";
+import { captureDeleted } from "./trashCapture";
 import { invoke } from "@tauri-apps/api/core";
 import { loadFiles } from "./fileStore";
 export type SavedTarget = { id: string; kind: "file" | "folder" | "url" | "application"; target: string; name: string };
@@ -19,7 +20,7 @@ export const isShortcut = (v: unknown): v is Shortcut => object(v) && fields(v, 
 export type HubSnapshot<T> = { entries: T[]; locked: boolean; error: string | null };
 function read<T extends { id: string }>(key: string, valid: (v: unknown) => v is T): HubSnapshot<T> { try { const raw = window.localStorage.getItem(key); if (raw === null) return { entries: [], locked: false, error: null }; const value: unknown = JSON.parse(raw); if (!Array.isArray(value) || !value.every(valid) || new Set(value.map(v => v.id)).size !== value.length) throw new Error(); return { entries: value, locked: false, error: null }; } catch { return { entries: [], locked: true, error: "Kayıtlar okunamadı. Mevcut veriler korunuyor; kaydetme kapatıldı." }; } }
 function write<T extends { id: string }>(key: string, entries: T[], valid: (v: unknown) => v is T): boolean { if (read(key, valid).locked || !entries.every(valid) || new Set(entries.map(v => v.id)).size !== entries.length) return false; try { if (key === WORKSPACE_KEY && !captureDeleted("workspaces", read(WORKSPACE_KEY, isWorkspace).entries, entries)) return false; window.localStorage.setItem(key, JSON.stringify(entries)); changed(); return true; } catch { return false; } }
-export function changed() { if (typeof Event !== "undefined") window.dispatchEvent?.(new Event("ack-data-changed")); }
+export function changed() { if (typeof Event !== "undefined") emitAppEvent("ack-data-changed"); }
 export const loadWorkspaces = () => read(WORKSPACE_KEY, isWorkspace);
 export const saveWorkspaces = (entries: Workspace[]) => write(WORKSPACE_KEY, entries, isWorkspace);
 export type ShortcutData = { entries: Shortcut[]; hiddenLegacyIds: string[] };

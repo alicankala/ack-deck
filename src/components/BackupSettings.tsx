@@ -1,3 +1,4 @@
+import { emitAppEvent } from "../events";
 import { useId, useRef, useState, useEffect } from "react";
 import { invoke } from "@tauri-apps/api/core";
 import { createFullBackup, parseBackup, restoreBackup, type Backup } from "../backupStore";
@@ -48,7 +49,7 @@ export function BackupSettings({ desktop }: { desktop: DesktopStatus | null }) {
         .then((exists) => {
           if (!cancelled && exists === false) {
             setAutoBackup({ lastTime: null, lastFile: null });
-            window.dispatchEvent(new Event("ack-auto-backup-recheck"));
+            emitAppEvent("ack-auto-backup-recheck");
           }
         })
         .catch(() => {});
@@ -158,7 +159,7 @@ export function BackupSettings({ desktop }: { desktop: DesktopStatus | null }) {
   }
 
   function notify(msg: string) {
-    window.dispatchEvent(new CustomEvent("ack-settings-toast", { detail: msg }));
+    emitAppEvent("ack-settings-toast", msg);
   }
 
   async function exportBackup() {

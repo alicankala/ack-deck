@@ -1,27 +1,6 @@
+@import "../shared/tokens.css";
+
 :root {
-  --app-bg: #070708;
-  --app-sidebar: #111114;
-  --app-surface: #131317;
-  --app-surface-elevated: #19191f;
-  --app-surface-hover: #212128;
-  --app-control: #1a1a20;
-  --app-field: #0b0b0d;
-  --app-border: rgba(255, 255, 255, 0.08);
-  --app-border-subtle: rgba(255, 255, 255, 0.06);
-  --app-border-strong: rgba(255, 255, 255, 0.14);
-  --app-text: #ffffff;
-  --app-secondary: #c8c9d0;
-  --app-muted: #a6a8b3;
-  --app-text-muted: #a6a8b3;
-  --app-accent: #2f71e3;
-  --app-accent-hover: #4281ee;
-  --app-accent-soft: rgba(47, 113, 227, 0.16);
-  --app-accent-border: rgba(47, 113, 227, 0.38);
-  --app-on-accent: #ffffff;
-  --app-hover: #22222a;
-  --app-success: #7aae66;
-  --app-warning: #f3c949;
-  --app-danger: #de5555;
   --ui-unit: calc(1rem / 15);
   --ui-scale: 1;
   --content-max: 100%;

@@ -2,14 +2,6 @@ use serde::Serialize;
 use serde_json::Value;
 use std::time::Duration;
 
-fn client() -> Result<reqwest::Client, String> {
-    reqwest::Client::builder()
-        .user_agent(concat!("ACKDeck/", env!("CARGO_PKG_VERSION"), " (Windows)"))
-        .timeout(Duration::from_secs(10))
-        .build()
-        .map_err(|_| "Bağlantı kurulamadı.".into())
-}
-
 #[derive(Serialize)]
 #[serde(rename_all = "camelCase")]
 pub struct HourlyForecast {
@@ -39,9 +31,10 @@ pub async fn footer_weather(city: String) -> Result<Weather, String> {
     if city.is_empty() || city.chars().count() > 80 || city.chars().any(char::is_control) {
         return Err("Geçerli bir şehir girin.".into());
     }
-    let client = client()?;
+    let client = crate::http_client::shared_client()?;
     let geo: Value = client
         .get("https://geocoding-api.open-meteo.com/v1/search")
+        .timeout(Duration::from_secs(10))
         .query(&[("name", city), ("count", "1"), ("language", "tr")])
         .send()
         .await
@@ -59,6 +52,7 @@ pub async fn footer_weather(city: String) -> Result<Weather, String> {
     let lon = location["longitude"].as_f64().ok_or("Şehir bulunamadı.")?;
     let data: Value = client
         .get("https://api.open-meteo.com/v1/forecast")
+        .timeout(Duration::from_secs(10))
         .query(&[
             ("latitude", lat.to_string()),
             ("longitude", lon.to_string()),

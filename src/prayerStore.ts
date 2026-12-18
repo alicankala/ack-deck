@@ -1,3 +1,4 @@
+import { emitAppEvent } from "./events";
 import { invoke } from "@tauri-apps/api/core";
 import {
   type PrayerTimesConfig,
@@ -32,8 +33,8 @@ export function savePrayerLogs(entries: PrayerLogDay[], loaded = loadPrayerLogs(
   if (loaded.locked || entries.length > 50000 || !entries.every(validPrayerLog) || new Set(entries.map(p => p.id)).size !== entries.length) return false;
   try {
     window.localStorage.setItem(PRAYER_LOGS_KEY, JSON.stringify([...entries, ...loaded.preserved]));
-    window.dispatchEvent(new Event("ack-data-changed"));
-    window.dispatchEvent(new Event("ack-prayer-logs-changed"));
+    emitAppEvent("ack-data-changed");
+    emitAppEvent("ack-prayer-logs-changed");
     return true;
   } catch {
     return false;
@@ -77,7 +78,7 @@ export function savePrayerConfig(
       updatedAt: options?.preserveUpdatedAt && typeof config.updatedAt === "number" ? config.updatedAt : Date.now(),
     };
     window.localStorage.setItem(STORAGE_KEY, JSON.stringify(nextConfig));
-    window.dispatchEvent(new Event("ack-prayer-config-changed"));
+    emitAppEvent("ack-prayer-config-changed");
     if (options?.syncRemote !== false) {
       void invoke("phone_request", { operation: "heartbeat", body: { prayerConfig: nextConfig } }).catch(() => {});
     }

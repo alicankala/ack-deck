@@ -4,17 +4,12 @@ import { ReminderFields } from "../../shared/ReminderFields";
 import { ConfirmDialog } from "../../shared/ConfirmDialog";
 import { zonedAt } from "../../shared/recurrence";
 import "../../shared/taskEditor.css";
-import type { CloudRecord, Mutation, PhoneTask } from "../../shared/phone";
+import type { CloudRecord, PhoneTask } from "../../shared/phone";
+import { useMobileSyncContext } from "./MobileSyncContext";
 
 export type MobileFormKind = "task" | "link" | "text";
 
-type MobileFormModalProps = {
-  editorRef: MutableRefObject<HTMLElement | null>;
-  form: MobileFormKind;
-  editing: CloudRecord | null;
-  busy: boolean;
-  sending: boolean;
-  error: string;
+export type MobileFormDraftProps = {
   title: string;
   setTitle: (value: string) => void;
   content: string;
@@ -33,12 +28,17 @@ type MobileFormModalProps = {
   setReminderTime: (value: string | null) => void;
   hasRecurrence: boolean;
   recurrenceSection: ReactNode;
+};
+
+type MobileFormModalProps = {
+  editorRef: MutableRefObject<HTMLElement | null>;
+  form: MobileFormKind;
+  editing: CloudRecord | null;
+  draft: MobileFormDraftProps;
   onResetFormRequestId: () => void;
   onSubmit: (event: FormEvent) => void;
   onClose: () => void;
-  onSaveMutation: (mutation: Mutation) => Promise<void>;
   onDeleted: (row: CloudRecord) => void;
-  onError: (message: string) => void;
 };
 
 function mobileDateKey(offsetDays = 0): string {
@@ -52,34 +52,33 @@ export function MobileFormModal({
   editorRef,
   form,
   editing,
-  busy,
-  sending,
-  error,
-  title,
-  setTitle,
-  content,
-  setContent,
-  date,
-  setDate,
-  time,
-  setTime,
-  reminder,
-  setReminder,
-  reminderLead,
-  setReminderLead,
-  reminderDaily,
-  setReminderDaily,
-  reminderTime,
-  setReminderTime,
-  hasRecurrence,
-  recurrenceSection,
+  draft,
   onResetFormRequestId,
   onSubmit,
   onClose,
-  onSaveMutation,
   onDeleted,
-  onError,
 }: MobileFormModalProps) {
+  const { busy, sending, error, saveMutation: onSaveMutation, onError } = useMobileSyncContext();
+  const {
+    title,
+    setTitle,
+    content,
+    setContent,
+    date,
+    setDate,
+    time,
+    setTime,
+    reminder,
+    setReminder,
+    reminderLead,
+    setReminderLead,
+    reminderDaily,
+    setReminderDaily,
+    reminderTime,
+    setReminderTime,
+    hasRecurrence,
+    recurrenceSection,
+  } = draft;
   const [confirmDelete, setConfirmDelete] = useState(false);
   const isTask = form === "task";
   const todayKey = mobileDateKey(0);

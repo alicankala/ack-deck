@@ -1,3 +1,4 @@
+import { onAppEvent } from "../events";
 import { ActionMenu } from "../../shared/ActionMenu";
 import { ConfirmDialog } from "../../shared/ConfirmDialog";
 import { SubscriptionLogo } from "../../shared/SubscriptionLogo";
@@ -33,8 +34,7 @@ export function Subscriptions({ compact = false, onOpen, initialId }: { compact?
 
   useEffect(() => {
     const refresh = () => setLoaded(loadSubscriptions());
-    window.addEventListener("ack-data-changed", refresh);
-    return () => window.removeEventListener("ack-data-changed", refresh);
+    return onAppEvent("ack-data-changed", () => refresh());
   }, []);
 
   useEffect(() => {

@@ -465,10 +465,7 @@ pub fn window_start_dragging(window: tauri::WebviewWindow) -> Result<(), String>
 
 #[tauri::command]
 pub async fn fetch_dorm_menu(force: Option<bool>) -> Result<String, String> {
-    let client = reqwest::Client::builder()
-        .timeout(std::time::Duration::from_secs(8))
-        .build()
-        .map_err(|e| e.to_string())?;
+    let client = crate::http_client::shared_client()?;
 
     let urls = [
         "https://ack-deck-phone.ack-deck-cloud.workers.dev/api/dorm-menu",
@@ -483,6 +480,7 @@ pub async fn fetch_dorm_menu(force: Option<bool>) -> Result<String, String> {
         };
         if let Ok(resp) = client
             .get(&target)
+            .timeout(std::time::Duration::from_secs(8))
             .header(
                 "User-Agent",
                 "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/120.0.0.0 Safari/537.36",

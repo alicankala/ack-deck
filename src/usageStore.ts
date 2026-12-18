@@ -1,3 +1,4 @@
+import { emitAppEvent } from "./events";
 export type UsageSource = "projects" | "notes" | "files" | "archive" | "workspaces" | "shortcuts";
 export type Usage = { source: UsageSource; id: string; pinned: boolean; lastUsedAt: number; useCount: number };
 export const USAGE_KEY = "ack-deck.usage.v1";
@@ -8,7 +9,7 @@ export function updateUsage(source: UsageSource, id: string, pinned?: boolean, n
   const loaded = loadUsage(); if (loaded.locked) return false;
   const previous = usageFor(source, id), item = { ...previous, ...(pinned === undefined ? { lastUsedAt: now, useCount: previous.useCount + 1 } : { pinned }) }; if (!isUsage(item)) return false;
   const entries = [item, ...loaded.entries.filter(v => v.source !== source || v.id !== id)].sort((a, b) => Number(b.pinned) - Number(a.pinned) || b.lastUsedAt - a.lastUsedAt); if (entries.filter(v => v.pinned).length > 500) return false;
-  try { window.localStorage.setItem(USAGE_KEY, JSON.stringify(entries.slice(0, 500))); if (typeof Event !== "undefined") window.dispatchEvent?.(new Event("ack-data-changed")); return true; } catch { return false; }
+  try { window.localStorage.setItem(USAGE_KEY, JSON.stringify(entries.slice(0, 500))); if (typeof Event !== "undefined") emitAppEvent("ack-data-changed"); return true; } catch { return false; }
 }
 export const normalizeHub = (v: string) => v.toLocaleLowerCase("tr-TR").normalize("NFD").replace(/\p{Diacritic}/gu, "").replace(/ı/g, "i");
 export function rankMatch(query: string, title: string, detail: string, usage: Pick<Usage, "pinned" | "lastUsedAt" | "useCount">, now = Date.now()): number {

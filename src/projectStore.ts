@@ -1,4 +1,5 @@
-import { captureDeleted } from "./trashStore";
+import { emitAppEvent } from "./events";
+import { captureDeleted } from "./trashCapture";
 import { recordChanges } from "./activityStore";
 import { validReference } from "../shared/productivity";
 export type Project = { id: string; name: string; description: string; folderPath: string; nextStep?: string; workspaceId?: string | null; inboxIds?: string[]; shortcutIds?: string[]; fileIds?: string[] };
@@ -30,7 +31,7 @@ export function saveProjects(projects: Project[], loaded: ProjectLoad = loadProj
     if (!captureDeleted("projects", loaded.entries, projects)) return false;
     window.localStorage.setItem(STORAGE_KEY, JSON.stringify([...projects, ...loaded.preserved]));
     recordChanges("projects", loaded.entries, projects);
-    if (typeof Event !== "undefined") window.dispatchEvent?.(new Event("ack-data-changed"));
+    if (typeof Event !== "undefined") emitAppEvent("ack-data-changed");
     return true;
   } catch {
     return false;

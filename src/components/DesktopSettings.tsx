@@ -1,3 +1,4 @@
+import { emitAppEvent } from "../events";
 import { useState } from "react";
 import { getDesktopStatus, saveDesktopPreferences, type DesktopStatus } from "../desktopClient";
 
@@ -5,7 +6,7 @@ export function DesktopSettings({ status, onChange }: { status: DesktopStatus | 
   const [busy, setBusy] = useState(false);
 
   function notify(msg: string) {
-    window.dispatchEvent(new CustomEvent("ack-settings-toast", { detail: msg }));
+    emitAppEvent("ack-settings-toast", msg);
   }
 
   async function change(closeToTray: boolean, autoStart: boolean, startInTray: boolean) {

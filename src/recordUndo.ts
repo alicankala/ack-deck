@@ -1,3 +1,4 @@
+import { emitAppEvent } from "./events";
 import { loadSubscriptions, saveSubscriptions } from "./subscriptionStore";
 import type { Subscription } from "../shared/subscriptions";
 import { loadTasks, saveTasks, type Task } from "./taskStore";
@@ -9,10 +10,10 @@ export type UndoTicket = { id: string; expiresAt: number; label: string };
 const pending = new Map<string, { ticket: UndoTicket; item: UndoRecord }>();
 export function offerUndo(item: UndoRecord): UndoTicket {
   const ticket = { id: crypto.randomUUID(), expiresAt: Date.now() + 10000, label: "Silindi" }; pending.set(ticket.id, { ticket, item: JSON.parse(JSON.stringify(item)) });
-  window.dispatchEvent(new Event("ack-undo-changed")); return ticket;
+  emitAppEvent("ack-undo-changed"); return ticket;
 }
 export function undoTickets(now = Date.now()): UndoTicket[] { for (const [id, entry] of pending) if (entry.ticket.expiresAt <= now) pending.delete(id); return [...pending.values()].map(entry => entry.ticket); }
-export function clearUndo(): void { pending.clear(); window.dispatchEvent(new Event("ack-undo-changed")); }
+export function clearUndo(): void { pending.clear(); emitAppEvent("ack-undo-changed"); }
 export function undoRecord(id: string, now = Date.now()): boolean {
   const entry = pending.get(id); if (!entry || entry.ticket.expiresAt <= now || window.localStorage.getItem("ack-deck.restore-journal.v1") !== null) return false;
   const { item } = entry; let result = false;
@@ -22,5 +23,5 @@ export function undoRecord(id: string, now = Date.now()): boolean {
   if (item.source === "archive") { const loaded = loadArchive(); result = !loaded.entries.some(record => record.id === item.record.id) && saveArchive([...loaded.entries, item.record], loaded); }
   if (item.source === "workspaces") { const loaded = loadWorkspaces(); result = !loaded.entries.some(record => record.id === item.record.id) && saveWorkspaces([...loaded.entries, item.record]); }
   if (item.source === "shortcuts") { const loaded = loadShortcuts(); result = !loaded.entries.some(record => record.id === item.record.id) && saveShortcuts([...loaded.entries, item.record]); }
-  if (result) { pending.delete(id); window.dispatchEvent(new Event("ack-undo-changed")); } return result;
+  if (result) { pending.delete(id); emitAppEvent("ack-undo-changed"); } return result;
 }

@@ -1,3 +1,4 @@
+import { onAppEvent } from "../events";
 import { examTaskData } from "../../shared/ExamDialog";
 import { loadStudyReminders, saveStudyReminder } from "../studyReminderStore";
 import { PlanCalendar } from "../../shared/PlanCalendar";
@@ -14,7 +15,7 @@ export function WeeklyPlan({ onNavigate }: {
     onAskAi?: (text: string) => void;
 }) {
     const [anchor, setAnchor] = useState(new Date()), [, refresh] = useState(0);
-    useEffect(() => { const update = () => refresh(v => v + 1); window.addEventListener("ack-data-changed", update); return () => window.removeEventListener("ack-data-changed", update); }, []);
+    useEffect(() => { const update = () => refresh(v => v + 1); return onAppEvent("ack-data-changed", () => update()); }, []);
     const programs = loadStudyPrograms();
     const data = intelligenceData(), events = monthlyPlan(data.tasks.map(t => ({ ...t, dueAt: taskDueAt(t) })), data.subscriptions, anchor);
     return <section className="weekly-plan-page monthly-plan-page">

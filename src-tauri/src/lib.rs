@@ -6,6 +6,7 @@ mod files;
 mod footer_info;
 mod gemini;
 mod gemini_models;
+mod http_client;
 mod ip_info;
 mod launch_targets;
 mod phone;

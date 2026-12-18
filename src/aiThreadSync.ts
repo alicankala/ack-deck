@@ -1,3 +1,4 @@
+import { emitAppEvent } from "./events";
 import { sanitizeSharedAiMessages } from "../shared/aiThreads";
 import {
   AI_THREAD_TOMBSTONE_MS,
@@ -180,7 +181,7 @@ async function runSync(): Promise<boolean> {
     }
 
     if (localChanged) {
-      window.dispatchEvent(new Event("ack-conversations-changed"));
+      emitAppEvent("ack-conversations-changed");
     }
     return localChanged;
   } catch {

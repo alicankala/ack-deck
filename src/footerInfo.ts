@@ -1,3 +1,4 @@
+import { emitAppEvent } from "./events";
 import { invoke } from "@tauri-apps/api/core";
 import {
   MARKET_RATES_TTL_MS,
@@ -71,7 +72,7 @@ export function saveWeatherCity(city: string): boolean {
     const raw = window.localStorage.getItem(KEY);
     if (raw !== null && !validCity(JSON.parse(raw))) return false;
     window.localStorage.setItem(KEY, JSON.stringify(city.trim()));
-    window.dispatchEvent(new Event("ack-weather-city-changed")); return true;
+    emitAppEvent("ack-weather-city-changed"); return true;
   } catch { return false; }
 }
 export const fetchWeather = (city: string) => invoke<Weather>("footer_weather", { city });

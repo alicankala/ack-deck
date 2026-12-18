@@ -1,3 +1,4 @@
+import { emitAppEvent } from "./events";
 import { coerceLegacyMedia } from "./mediaStore";
 import { TRASH_KEY, validTrashItem } from "./trashStore";
 import { NOTE_ORDER_STORAGE_KEY } from "./noteOrderStore";
@@ -225,8 +226,8 @@ export function createBackup(desktop: BackupDesktop, appVersion: string, storage
   // Credentials typed into notes/chats are masked instead of failing the entire backup.
   return parseBackup(JSON.stringify(redactSecretsDeep({ formatVersion: 1, appVersion, createdAt: new Date().toISOString(), data })));
 }
-function signalRestored(outcome: "success" | "rollback") { if (typeof Event !== "undefined") { window.dispatchEvent?.(new Event("ack-data-changed")); window.dispatchEvent?.(typeof CustomEvent !== "undefined" ? new CustomEvent("ack-data-restored", { detail: outcome }) : new Event("ack-data-restored")); } }
-function signalRestoreActive(active: boolean) { if (typeof CustomEvent !== "undefined") window.dispatchEvent?.(new CustomEvent("ack-restore-active", { detail: active })); }
+function signalRestored(outcome: "success" | "rollback") { emitAppEvent("ack-data-changed"); emitAppEvent("ack-data-restored", outcome); }
+function signalRestoreActive(active: boolean) { if (typeof CustomEvent !== "undefined") emitAppEvent("ack-restore-active", active); }
 type Journal = { formatVersion: 1; snapshot: Record<string, string | null>; desktop: BackupDesktop; conversations?: boolean; paletteShortcut?: string | null; paletteRegistered?: boolean; geminiModels?: GeminiModels };
 function parseJournal(raw: string): Journal {
   const value = JSON.parse(raw), keys = Object.values(BACKUP_KEYS), allowed: string[] = [PHONE_SYNC_KEY, RESTORE_REVIEW_KEY, ...keys, ...Object.values(HUB_BACKUP_KEYS)];
@@ -284,7 +285,7 @@ async function applyBackup(input: Backup, confirmed: boolean, previousDesktop: B
     if (storage.getItem(JOURNAL_KEY) !== raw) throw new Error();
   } catch {
     if (storage.getItem(JOURNAL_KEY) === null) signalRestoreActive(false);
-    else window.dispatchEvent?.(new Event("ack-restore-blocked"));
+    else emitAppEvent("ack-restore-blocked");
     throw new Error("Kurtarma kaydı doğrulanamadı. Geri yükleme başlatılmadı. Uygulamayı yeniden açın.");
   }
   let safeToUnlock = false;
@@ -307,7 +308,7 @@ async function applyBackup(input: Backup, confirmed: boolean, previousDesktop: B
   } catch {
     try { await rollback(journal, storage, native); safeToUnlock = true; } catch { throw new Error("Geri yükleme kurtarılamadı. Kurtarma kaydı korunuyor; uygulamayı yeniden açın."); }
     throw new Error("Geri yükleme tamamlanamadı. Önceki veriler geri getirildi.");
-  } finally { if (safeToUnlock) signalRestoreActive(false); else if (typeof Event !== "undefined") window.dispatchEvent?.(new Event("ack-restore-blocked")); }
+  } finally { if (safeToUnlock) signalRestoreActive(false); else if (typeof Event !== "undefined") emitAppEvent("ack-restore-blocked"); }
 }
 
 export async function createFullBackup(desktop: BackupDesktop, appVersion: string): Promise<Backup> { await flushConversationWrites(); const backup = createBackup(desktop, appVersion); backup.formatVersion = 2; backup.data.conversations = await loadConversations(); backup.data.geminiModels = await invoke<GeminiModels>("get_gemini_models"); return parseBackup(JSON.stringify(redactSecretsDeep(backup))); }

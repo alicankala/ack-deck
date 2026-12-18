@@ -1,4 +1,4 @@
-import { captureDeleted } from "./trashStore";
+import { captureDeleted } from "./trashCapture";
 import { validNoteAttachments,type NoteAttachment } from "./notesStore";
 import { validReference } from "../shared/productivity";
 export const ARCHIVE_CATEGORIES = ["Cihaz", "Belge", "Fatura", "Garanti", "Lisans", "Abonelik", "Proje", "Diğer"] as const;

@@ -427,3 +427,155 @@
   color: var(--app-text);
 }
 
+
+/* PIN Kurulum / Değiştirme Modalı */
+.mobile-pin-overlay {
+  position: fixed;
+  inset: 0;
+  z-index: 9999;
+  background: rgba(6, 8, 12, 0.72);
+  backdrop-filter: blur(8px);
+  -webkit-backdrop-filter: blur(8px);
+  display: flex;
+  align-items: flex-end;
+  justify-content: center;
+  padding: 0;
+  overflow: hidden;
+  overscroll-behavior: contain;
+  animation: mobilePinFadeIn 0.16s ease-out;
+}
+
+:root[data-theme="light"] .mobile-pin-overlay {
+  background: rgba(24, 24, 27, 0.42);
+}
+
+@keyframes mobilePinFadeIn {
+  from { opacity: 0; }
+  to { opacity: 1; }
+}
+
+.mobile-pin-modal {
+  width: 100%;
+  max-width: 460px;
+  max-height: calc(100dvh - env(safe-area-inset-top) - 12px);
+  margin: 0 auto;
+  padding: 20px 16px;
+  background: var(--app-surface);
+  border: 1px solid var(--app-border-strong);
+  border-left: none;
+  border-right: none;
+  border-bottom: none;
+  border-radius: 20px 20px 0 0;
+  display: flex;
+  flex-direction: column;
+  box-shadow: 0 24px 60px rgba(0, 0, 0, 0.55);
+  overflow: hidden;
+  overscroll-behavior: contain;
+  color: var(--app-text);
+}
+
+:root[data-theme="light"] .mobile-pin-modal {
+  box-shadow: 0 20px 50px rgba(24, 24, 27, 0.18);
+}
+
+.mobile-pin-header {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  margin-bottom: 14px;
+}
+
+.mobile-pin-title-wrap {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+
+.mobile-pin-icon {
+  font-size: 1.4rem;
+}
+
+.mobile-pin-title {
+  margin: 0;
+  font-size: 16px;
+  color: var(--app-text);
+}
+
+.mobile-pin-subtitle {
+  color: var(--app-muted);
+}
+
+.mobile-pin-close {
+  box-sizing: border-box;
+  background: transparent;
+  border: 1px solid var(--app-border);
+  color: var(--app-muted);
+  width: 32px;
+  height: 32px;
+  min-width: 32px;
+  min-height: 32px;
+  padding: 0;
+  margin: 0;
+  border-radius: 9px;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  flex-shrink: 0;
+  cursor: pointer;
+  transition: background 0.15s ease, color 0.15s ease, border-color 0.15s ease;
+  line-height: 1;
+}
+
+.mobile-pin-close:hover {
+  background: var(--app-surface-hover);
+  border-color: var(--app-border-strong);
+  color: var(--app-text);
+}
+
+.mobile-pin-close svg {
+  display: block;
+}
+
+.mobile-pin-form {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+}
+
+.mobile-pin-field {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  font-size: 13px;
+}
+
+.mobile-pin-input {
+  min-height: 44px;
+  padding: 8px 12px;
+  border-radius: 10px;
+  background: var(--app-field);
+  border: 1px solid var(--app-border);
+  color: var(--app-text);
+  font-size: 18px;
+  letter-spacing: 0.2em;
+  text-align: center;
+}
+
+.mobile-pin-error {
+  color: var(--app-danger);
+  margin: 2px 0;
+  font-size: 12px;
+  text-align: center;
+}
+
+.mobile-pin-actions {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 8px;
+  margin-top: 6px;
+}
+
+.mobile-pin-action-btn {
+  min-height: 42px;
+  border-radius: 10px;
+}

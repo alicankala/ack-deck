@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState } from "react";
+import { useEffect, useMemo, useRef, useState } from "react";
 import { MAX_ATTACHMENT, type PhoneNote, type PhoneTask } from "../../shared/phone";
 import { isOccurrenceCompleted } from "../../shared/recurrence";
 import { RecurrenceFields } from "../../shared/RecurrenceFields";
@@ -7,6 +7,7 @@ import { MobileFormModal } from "./MobileFormModal";
 import { ConfirmDialog } from "../../shared/ConfirmDialog";
 import { MobileMoreViews } from "./MobileMoreViews";
 import { MobileNav } from "./MobileNav";
+import { MobileSyncProvider, type MobileSyncContextValue } from "./MobileSyncContext";
 import type { MobilePomodoroTarget } from "./mobilePomodoroStore";
 import { useMobilePomodoroSync } from "./useMobilePomodoroSync";
 import {
@@ -230,6 +231,32 @@ export default function MobileApp({
     }
   }
 
+  const syncContextValue = useMemo<MobileSyncContextValue>(() => ({
+    state,
+    online,
+    busy,
+    error,
+    sending: sending.current,
+    inboxLoaded,
+    inbox,
+    setInbox,
+    name,
+    setName,
+    push,
+    setPush,
+    studyReminders,
+    commit,
+    refresh: () => refresh(),
+    saveMutation,
+    updateStudyReminder,
+    onNotice: setNotice,
+    onError: setError,
+  }), [
+    state, online, busy, error, inboxLoaded, inbox, setInbox,
+    name, setName, push, setPush, studyReminders, commit, refresh,
+    saveMutation, updateStudyReminder, setNotice, setError,
+  ]);
+
   if (isLocked) {
     return null;
   }
@@ -278,6 +305,7 @@ export default function MobileApp({
   const isAiPage = page === "send" && sendTab === "ai";
 
   return (
+    <MobileSyncProvider value={syncContextValue}>
     <main className={"mobile-app " + (page==="notes" && notesTab==="notes" ? "notes-page" : "") + (isAiPage ? " ai-page" : "")}>
       <div className="mobile-content" inert={!!form || !!subscriptionDraft}>
         <MobileAppHeader
@@ -334,62 +362,41 @@ export default function MobileApp({
 
         <MobileMoreViews
           page={page}
-          state={state}
-          online={online}
-          busy={busy}
-          sending={sending.current}
-          recording={recording}
-          audio={audio}
-          selectedFile={selectedFile}
-          inboxLoaded={inboxLoaded}
-          inbox={inbox}
-          setInbox={setInbox}
-          routineTab={routineTab}
-          setRoutineTab={setRoutineTab}
-          todayStudyBlocks={todayStudyBlocks}
-          attendance={attendance}
-          notesTab={notesTab}
-          setNotesTab={setNotesTab}
-          sendTab={sendTab}
-          setSendTab={setSendTab}
-          name={name}
-          setName={setName}
-          push={push}
-          setPush={setPush}
-          tasksCount={tasks.length}
-          notesCount={notesCount}
-          studyReminders={studyReminders}
           onChangePage={changePage}
-          onCommit={commit}
-          onRefresh={() => refresh()}
-          onSaveMutation={saveMutation}
-          onOpenForm={(kind, row) => openForm(kind, row)}
-          onNewTaskOnDay={day => {
-            openForm("task");
-            setDate(day);
+          tabs={{ routineTab, setRoutineTab, notesTab, setNotesTab, sendTab, setSendTab }}
+          study={{ todayStudyBlocks, attendance }}
+          counts={{ tasksCount: tasks.length, notesCount }}
+          actions={{
+            onOpenForm: (kind, row) => openForm(kind, row),
+            onNewTaskOnDay: day => {
+              openForm("task");
+              setDate(day);
+            },
+            onOpenSubscription: sub => setSubscriptionDraft(sub),
+            onDeleteSubscription: row => {
+              void saveMutation({
+                mutationId: crypto.randomUUID(),
+                kind: "subscriptions",
+                id: row.id,
+                baseVersion: row.version,
+                data: null,
+                deleted: true,
+              })
+                .then(() => setUndo({ row, expires: Date.now() + 10000 }))
+                .catch(e => setError(e.message));
+            },
+            onReorderNote: reorderNote,
           }}
-          onOpenSubscription={sub => setSubscriptionDraft(sub)}
-          onDeleteSubscription={row => {
-            void saveMutation({
-              mutationId: crypto.randomUUID(),
-              kind: "subscriptions",
-              id: row.id,
-              baseVersion: row.version,
-              data: null,
-              deleted: true,
-            })
-              .then(() => setUndo({ row, expires: Date.now() + 10000 }))
-              .catch(e => setError(e.message));
+          send={{
+            recording,
+            audio,
+            selectedFile,
+            onSelectFile: setSelectedFile,
+            onSendText: handleSendText,
+            onUploadFile: (file, filename) => upload(file, filename),
+            onToggleRecord: () => (recording ? recorder.current?.stop() : void startRecording()),
+            onCancelAudio: () => setAudio(null),
           }}
-          onUpdateStudyReminder={updateStudyReminder}
-          onReorderNote={reorderNote}
-          onSelectFile={setSelectedFile}
-          onSendText={handleSendText}
-          onUploadFile={(file, filename) => upload(file, filename)}
-          onToggleRecord={() => (recording ? recorder.current?.stop() : void startRecording())}
-          onCancelAudio={() => setAudio(null)}
-          onNotice={setNotice}
-          onError={setError}
         />
 
         <MobileConflictCards
@@ -475,57 +482,54 @@ export default function MobileApp({
           editorRef={editorRef}
           form={form}
           editing={editing}
-          busy={busy}
-          sending={sending.current}
-          error={error}
-          title={title}
-          setTitle={setTitle}
-          content={content}
-          setContent={setContent}
-          date={date}
-          setDate={setDate}
-          time={time}
-          setTime={setTime}
-          reminder={reminder}
-          setReminder={setReminder}
-          reminderLead={reminderLead}
-          setReminderLead={setReminderLead}
-          reminderDaily={reminderDaily}
-          setReminderDaily={setReminderDaily}
-          reminderTime={reminderTime}
-          setReminderTime={setReminderTime}
-          hasRecurrence={Boolean(recurrence)}
-          recurrenceSection={
-            <RecurrenceFields
-              key={editing?.id ?? "new"}
-              value={recurrence}
-              date={date}
-              time={time}
-              onChange={rule => {
-                setRecurrence(rule);
-                if (rule) {
-                  setDate(date || rule.start);
-                  setTime(time || rule.time);
-                  if (reminderDaily || reminderLead >= 1440) {
-                    setReminderDaily(false);
-                    setReminderLead(0);
-                    setReminderTime(null);
+          draft={{
+            title,
+            setTitle,
+            content,
+            setContent,
+            date,
+            setDate,
+            time,
+            setTime,
+            reminder,
+            setReminder,
+            reminderLead,
+            setReminderLead,
+            reminderDaily,
+            setReminderDaily,
+            reminderTime,
+            setReminderTime,
+            hasRecurrence: Boolean(recurrence),
+            recurrenceSection: (
+              <RecurrenceFields
+                key={editing?.id ?? "new"}
+                value={recurrence}
+                date={date}
+                time={time}
+                onChange={rule => {
+                  setRecurrence(rule);
+                  if (rule) {
+                    setDate(date || rule.start);
+                    setTime(time || rule.time);
+                    if (reminderDaily || reminderLead >= 1440) {
+                      setReminderDaily(false);
+                      setReminderLead(0);
+                      setReminderTime(null);
+                    }
                   }
-                }
-              }}
-            />
-          }
+                }}
+              />
+            ),
+          }}
           onResetFormRequestId={() => {
             formRequestId.current = crypto.randomUUID();
           }}
           onSubmit={event => void submit(event)}
           onClose={closeForm}
-          onSaveMutation={saveMutation}
           onDeleted={row => {
             setUndo({ row, expires: Date.now() + 10000 });
             setForm(null);
           }}
-          onError={setError}
         />
       )}
 
@@ -560,5 +564,6 @@ export default function MobileApp({
         onCancel={() => setConfirmDeleteNote(false)}
       />
     </main>
+    </MobileSyncProvider>
   );
 }

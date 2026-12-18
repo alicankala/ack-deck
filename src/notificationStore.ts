@@ -1,3 +1,4 @@
+import { emitAppEvent } from "./events";
 import {
   DEFAULT_NOTIFICATION_PREFERENCES,
   type NotificationPreferences,
@@ -32,8 +33,8 @@ export function loadNotificationPreferences(): NotificationPreferences {
 export function saveNotificationPreferences(prefs: NotificationPreferences): boolean {
   try {
     window.localStorage.setItem(NOTIFICATION_PREFERENCES_KEY, JSON.stringify(prefs));
-    window.dispatchEvent(new CustomEvent("ack-notification-preferences-changed", { detail: prefs }));
-    window.dispatchEvent(new Event("ack-data-changed"));
+    emitAppEvent("ack-notification-preferences-changed", prefs);
+    emitAppEvent("ack-data-changed");
     return true;
   } catch {
     return false;

@@ -2,6 +2,7 @@
    Mobil Namaz Kılavuzu (PrayerGuideModal) — Ortak CSS + Mobil Bottom Sheet
    ========================================================================== */
 @import "../../../shared/prayerGuide.css";
+@import "../../../shared/prayerGuideReader.css";
 @import "../../../shared/prayerGuideTheme.css";
 
 .prayer-guide-overlay {

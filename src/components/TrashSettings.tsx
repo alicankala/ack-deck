@@ -9,7 +9,7 @@ import {
   TRASH_RETENTION,
   type TrashItem,
   type TrashSource,
-} from "../trashStore";
+} from "../trashRestore";
 import {
   clearConversationTrash,
   CONVERSATION_TRASH_RETENTION,

@@ -1,4 +1,5 @@
-import { captureDeleted } from "./trashStore";
+import { emitAppEvent } from "./events";
+import { captureDeleted } from "./trashCapture";
 import { MEDIA_STORAGE_KEY, validMediaItem, type MediaItem } from "../shared/media";
 
 export { MEDIA_STORAGE_KEY };
@@ -60,8 +61,8 @@ export function saveMedia(
   try {
     if (!captureDeleted("mediaItems", loaded.entries, items)) return false;
     window.localStorage.setItem(MEDIA_STORAGE_KEY, JSON.stringify([...items, ...loaded.preserved]));
-    window.dispatchEvent(typeof CustomEvent !== "undefined" ? new CustomEvent("ack-media-changed", { detail: items }) : new Event("ack-media-changed"));
-    window.dispatchEvent(new Event("ack-data-changed"));
+    emitAppEvent("ack-media-changed", items);
+    emitAppEvent("ack-data-changed");
     return true;
   } catch {
     return false;

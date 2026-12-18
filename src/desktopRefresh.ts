@@ -1,12 +1,9 @@
 import { syncDesktopAiThreads } from "./aiThreadSync";
+import { emitAppEvent, type DesktopRefreshDetail } from "./events";
 
 export const DESKTOP_SYNC_REFRESH_EVENT = "ack-desktop-sync-refresh";
 export const DESKTOP_WIDGETS_REFRESH_EVENT = "ack-desktop-widgets-refresh";
-
-export type DesktopRefreshDetail = {
-  register: (task: Promise<unknown>) => void;
-  reportError?: (message: string) => void;
-};
+export type { DesktopRefreshDetail };
 
 const MAX_REFRESH_MS = 9_000;
 const PHASE1_BUDGET_MS = 6_000;
@@ -43,7 +40,7 @@ export function runDesktopSoftRefresh(onNotice?: (message: string) => void): Pro
         if (!cloudError && msg) cloudError = msg;
       },
     };
-    window.dispatchEvent(new CustomEvent<DesktopRefreshDetail>(DESKTOP_SYNC_REFRESH_EVENT, { detail: syncDetail }));
+    emitAppEvent(DESKTOP_SYNC_REFRESH_EVENT, syncDetail);
     await awaitWithBudget(syncTasks, startedAt + PHASE1_BUDGET_MS);
 
     // 2. Phase: Dependent widgets (weather, rates, matches, dorm menu, inbox view) + AI threads
@@ -53,7 +50,7 @@ export function runDesktopSoftRefresh(onNotice?: (message: string) => void): Pro
         widgetTasks.push(task);
       },
     };
-    window.dispatchEvent(new CustomEvent<DesktopRefreshDetail>(DESKTOP_WIDGETS_REFRESH_EVENT, { detail: widgetDetail }));
+    emitAppEvent(DESKTOP_WIDGETS_REFRESH_EVENT, widgetDetail);
     await awaitWithBudget(widgetTasks, startedAt + MAX_REFRESH_MS);
 
     const elapsed = Date.now() - startedAt;

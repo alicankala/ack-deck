@@ -1,3 +1,4 @@
+import { emitAppEvent } from "../events";
 import { useEffect, useRef, useState } from "react";
 import { toDataURL } from "qrcode";
 import { ConfirmDialog } from "../../shared/ConfirmDialog";
@@ -41,7 +42,7 @@ export function PhoneSettings() {
             .catch(() => {});
         }
       })
-      .catch(() => window.dispatchEvent(new CustomEvent("ack-settings-toast", { detail: "Telefon ayarları okunamadı." })));
+      .catch(() => emitAppEvent("ack-settings-toast", "Telefon ayarları okunamadı."));
 
     const configured = () => {
       void phoneStatus()
@@ -93,7 +94,7 @@ export function PhoneSettings() {
           setDevices(res.devices);
           setPair(null);
           setQr("");
-          window.dispatchEvent(new CustomEvent("ack-settings-toast", { detail: `${added.name} başarıyla eşleştirildi.` }));
+          emitAppEvent("ack-settings-toast", `${added.name} başarıyla eşleştirildi.`);
           void synchronizePhone().then(() => {
             try { setSync(readPhoneSync()); } catch {}
           }).catch(() => {});
@@ -115,7 +116,7 @@ export function PhoneSettings() {
       await fn();
     } catch (error) {
       const msg = error instanceof Error ? error.message : typeof error === "string" ? error : "Telefon işlemi tamamlanamadı.";
-      window.dispatchEvent(new CustomEvent("ack-settings-toast", { detail: { kind: "error", text: msg } }));
+      emitAppEvent("ack-settings-toast", { kind: "error", text: msg });
     } finally {
       busyRef.current = false;
       setBusy(false);
@@ -132,7 +133,7 @@ export function PhoneSettings() {
           window.localStorage.removeItem("ack-deck.phone-restore-review.v1");
         } catch {}
         setStatus(await phoneStatus());
-        window.dispatchEvent(new Event("ack-phone-configured"));
+        emitAppEvent("ack-phone-configured");
       }
       const existing = await phoneRequest<{ devices: Device[] }>("devices").catch(() => ({ devices }));
       setDevices(existing.devices);
@@ -161,7 +162,7 @@ export function PhoneSettings() {
     await action(async () => {
       await phoneRequest("revoke", { deviceId: device.id });
       setDevices(devices.filter((row) => row.id !== device.id));
-      window.dispatchEvent(new CustomEvent("ack-settings-toast", { detail: `${device.name} cihazının bağlantısı kesildi.` }));
+      emitAppEvent("ack-settings-toast", `${device.name} cihazının bağlantısı kesildi.`);
     });
   }
 
@@ -198,7 +199,7 @@ export function PhoneSettings() {
           onClick={() => void action(async () => {
             await synchronizePhone();
             setSync(readPhoneSync());
-            window.dispatchEvent(new CustomEvent("ack-settings-toast", { detail: "Senkronizasyon tamamlandı." }));
+            emitAppEvent("ack-settings-toast", "Senkronizasyon tamamlandı.");
           })}
         >
           Şimdi Eşitle

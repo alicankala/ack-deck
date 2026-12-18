@@ -1,3 +1,4 @@
+import { emitAppEvent } from "./events";
 import { validStudyReminders } from "../shared/reminderSync";
 import { validNotificationPreferences } from "../shared/notificationPreferences";
 import { useEffect } from "react";
@@ -103,7 +104,7 @@ export function usePhoneCompanion(paused:boolean,onError:(message:string)=>void,
           validStudyReminders(res.studyReminders) && validNotificationPreferences(res.notificationPreferences)) {
           if (JSON.stringify(studyRem.entries) !== JSON.stringify(res.studyReminders)) {
             window.localStorage.setItem(STUDY_REMINDER_KEY, JSON.stringify(res.studyReminders));
-            window.dispatchEvent(new Event("ack-data-changed"));
+            emitAppEvent("ack-data-changed");
           }
           if (JSON.stringify(notif) !== JSON.stringify(res.notificationPreferences) &&
               !saveNotificationPreferences(res.notificationPreferences)) throw new Error("Bildirim tercihleri kaydedilemedi.");
@@ -137,11 +138,11 @@ export function usePhoneCompanion(paused:boolean,onError:(message:string)=>void,
         try { await synchronizePhone(); } catch (error) { syncError = error; }
         if (!active || !enabled || paused || window.localStorage.getItem("ack-deck.restore-journal.v1")) return null;
         const result=await phoneRequest<{commands:unknown[]}>("commands");
-        if(active&&result.commands.length)window.dispatchEvent(new CustomEvent("ack-phone-commands",{detail:result.commands}));
+        if(active&&result.commands.length)emitAppEvent("ack-phone-commands", result.commands);
         const inboxRes=await phoneRequest<{items:unknown[]}>("inbox").catch(()=>null);
         if(active&&inboxRes&&Array.isArray(inboxRes.items)){
           saveInboxIndex(inboxRes.items as InboxReference[]);
-          window.dispatchEvent(new Event("ack-inbox-updated"));
+          emitAppEvent("ack-inbox-updated");
         }
         if (syncError) throw syncError;
         consecutiveFailures=0;
@@ -209,7 +210,7 @@ export function usePhoneCompanion(paused:boolean,onError:(message:string)=>void,
       }
     }
     const pauseForRestore=(event:Event)=>{if((event as CustomEvent).detail===true)pausePhoneSync(true);};
-    const restored=()=>{pausePhoneSync(true);enabled=false;clearInterval(timer);clearInterval(heartbeatTimer);stopDeckLoop();stopDeckIdleLoop();try{window.localStorage.setItem("ack-deck.phone-restore-review.v1","true");}catch{}void phoneStatus().then(status=>status.enabled?configurePhone(status.url,false):undefined).then(()=>window.dispatchEvent(new Event("ack-phone-configured"))).catch(()=>{});};
+    const restored=()=>{pausePhoneSync(true);enabled=false;clearInterval(timer);clearInterval(heartbeatTimer);stopDeckLoop();stopDeckIdleLoop();try{window.localStorage.setItem("ack-deck.phone-restore-review.v1","true");}catch{}void phoneStatus().then(status=>status.enabled?configurePhone(status.url,false):undefined).then(()=>emitAppEvent("ack-phone-configured")).catch(()=>{});};
     const onPrayerLogsChanged=()=>{if(active&&enabled&&!paused&&!isPhoneSyncRunning()){void sendHeartbeat(false,true);void run();}};
     const onNotifChanged=()=>{if(active&&enabled&&!paused)void sendHeartbeat(false,true);};
     window.addEventListener("ack-notification-preferences-changed",onNotifChanged);

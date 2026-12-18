@@ -1,4 +1,5 @@
-import { captureDeleted } from "./trashStore";
+import { emitAppEvent } from "./events";
+import { captureDeleted } from "./trashCapture";
 import { recordChanges } from "./activityStore";
 import { validLinks, type RecordLinks } from "../shared/productivity";
 import { attachmentMimes, MAX_ATTACHMENT } from "../shared/phone";
@@ -40,7 +41,7 @@ export function saveNotes(notes: Note[]): boolean {
     if (!captureDeleted("notes", before.notes, notes)) return false;
     window.localStorage.setItem(STORAGE_KEY, JSON.stringify(notes));
     recordChanges("notes", before.notes, notes);
-    if (typeof Event !== "undefined") window.dispatchEvent?.(new Event("ack-data-changed"));
+    if (typeof Event !== "undefined") emitAppEvent("ack-data-changed");
     return true;
   } catch {
     return false;

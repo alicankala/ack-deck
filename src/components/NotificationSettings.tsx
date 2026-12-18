@@ -1,3 +1,4 @@
+import { emitAppEvent } from "../events";
 import { useEffect, useState } from "react";
 import { Icon } from "./Icon";
 import { type NotificationPreferences } from "../../shared/notificationPreferences";
@@ -20,7 +21,7 @@ export function NotificationSettings() {
   const [testingDeviceId, setTestingDeviceId] = useState<string | null>(null);
 
   function showToast(kind: "info" | "error", text: string) {
-    window.dispatchEvent(new CustomEvent("ack-settings-toast", { detail: { kind, text } }));
+    emitAppEvent("ack-settings-toast", { kind, text });
   }
 
   useEffect(() => {

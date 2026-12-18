@@ -197,15 +197,12 @@ pub(crate) async fn request(
     if serialized.len() > max_body || crate::privacy::unsafe_sync(&body) || serialized.contains(&secret) {
         return Err("Telefon isteği çok büyük veya gizli bilgi içeriyor.".into());
     }
-    let client = reqwest::Client::builder()
-        .redirect(reqwest::redirect::Policy::none())
-        .timeout(Duration::from_secs(30))
-        .build()
-        .map_err(|_| "Telefon bağlantısı hazırlanamadı.")?;
+    let client = crate::http_client::no_redirect_client()?;
     let method =
         reqwest::Method::from_bytes(method.as_bytes()).map_err(|_| "Telefon isteği geçersiz.")?;
     let mut req = client
         .request(method.clone(), format!("{}/api/{path}", config.url))
+        .timeout(Duration::from_secs(30))
         .header("X-ACKDeck-Schema", "7")
         .bearer_auth(&secret);
     if method != reqwest::Method::GET {
@@ -367,14 +364,11 @@ pub async fn phone_provision_mobile_ai(
         Ok(k) if !k.trim().is_empty() => k.trim().to_string(),
         _ => return Err("Önce Ayarlar > Bağlantılar > ACK AI bölümünden Gemini API anahtarını kaydedin.".into()),
     };
-    let client = reqwest::Client::builder()
-        .redirect(reqwest::redirect::Policy::none())
-        .timeout(Duration::from_secs(25))
-        .build()
-        .map_err(|_| "Telefon bağlantısı hazırlanamadı.")?;
+    let client = crate::http_client::no_redirect_client()?;
     let base_url = config.url.trim_end_matches('/');
     let response = client
         .post(format!("{base_url}/api/ai/key"))
+        .timeout(Duration::from_secs(25))
         .header("X-ACKDeck-Schema", "7")
         .bearer_auth(&owner_secret)
         .json(&json!({ "apiKey": gemini_key }))
@@ -394,12 +388,10 @@ pub fn send_offline_beacon(app: &tauri::AppHandle) {
     let Ok(secret) = entry.get_password() else { return; };
     if secret.is_empty() { return; }
     let base_url = config.url.trim_end_matches('/');
-    let client = reqwest::Client::builder()
-        .timeout(OFFLINE_BEACON_TIMEOUT)
-        .build();
-    if let Ok(client) = client {
+    if let Ok(client) = crate::http_client::shared_client() {
         let req = client
             .post(format!("{base_url}/api/heartbeat"))
+            .timeout(OFFLINE_BEACON_TIMEOUT)
             .header("X-ACKDeck-Schema", "7")
             .bearer_auth(&secret)
             .json(&json!({ "offline": true }));

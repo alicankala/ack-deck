@@ -1,6 +1,7 @@
 import { useEffect, useState, type FormEvent } from "react";
 import { Icon } from "./Icon";
 import { ConfirmDialog } from "../../shared/ConfirmDialog";
+import { MobilePinModal } from "./MobilePinModal";
 import {
   loadPrayerConfig,
   savePrayerConfig,
@@ -448,115 +449,17 @@ export function MobileSettings({
 
       {/* PIN Kurulum / Değiştirme Modalı */}
       {showPinModal && (
-        <div
-          className="prayer-guide-overlay"
-          onMouseDown={e => { if (e.target === e.currentTarget && !isSavingPin) setShowPinModal(false); }}
-          role="dialog"
-          aria-modal="true"
-        >
-          <div className="prayer-guide-modal" style={{ padding: "20px 16px" }}>
-            <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", marginBottom: "14px" }}>
-              <div style={{ display: "flex", alignItems: "center", gap: "8px" }}>
-                <span style={{ fontSize: "1.4rem" }}>🔒</span>
-                <div>
-                  <h3 style={{ margin: 0, fontSize: "16px", color: "var(--app-text)" }}>
-                    {securityConfig.enabled ? "Şifreyi Değiştir" : "Uygulama Şifresi Belirleyin"}
-                  </h3>
-                  <small style={{ color: "var(--app-muted)" }}>En az 4 basamaklı bir şifre girin</small>
-                </div>
-              </div>
-              <button
-                type="button"
-                className="prayer-guide-close"
-                onClick={() => setShowPinModal(false)}
-                aria-label="Kapat"
-              >
-                <svg width="12" height="12" viewBox="0 0 12 12" fill="none" stroke="currentColor" strokeWidth="1.7" strokeLinecap="round" aria-hidden="true">
-                  <line x1="2.5" y1="2.5" x2="9.5" y2="9.5" />
-                  <line x1="9.5" y1="2.5" x2="2.5" y2="9.5" />
-                </svg>
-              </button>
-            </div>
-
-            <form onSubmit={handleSaveNewPin} style={{ display: "flex", flexDirection: "column", gap: "12px" }}>
-              <label style={{ display: "flex", flexDirection: "column", gap: "4px", fontSize: "13px" }}>
-                <span>Yeni Şifre:</span>
-                <input
-                  type="password"
-                  inputMode="numeric"
-                  pattern="[0-9]*"
-                  value={pinDraft1}
-                  onChange={e => setPinDraft1(e.target.value.replace(/\D/g, ""))}
-                  placeholder="örn. 1234"
-                  maxLength={12}
-                  required
-                  style={{
-                    minHeight: "44px",
-                    padding: "8px 12px",
-                    borderRadius: "10px",
-                    background: "var(--app-field)",
-                    border: "1px solid var(--app-border)",
-                    color: "var(--app-text)",
-                    fontSize: "18px",
-                    letterSpacing: "0.2em",
-                    textAlign: "center",
-                  }}
-                />
-              </label>
-
-              <label style={{ display: "flex", flexDirection: "column", gap: "4px", fontSize: "13px" }}>
-                <span>Şifreyi Tekrar Girin:</span>
-                <input
-                  type="password"
-                  inputMode="numeric"
-                  pattern="[0-9]*"
-                  value={pinDraft2}
-                  onChange={e => setPinDraft2(e.target.value.replace(/\D/g, ""))}
-                  placeholder="örn. 1234"
-                  maxLength={12}
-                  required
-                  style={{
-                    minHeight: "44px",
-                    padding: "8px 12px",
-                    borderRadius: "10px",
-                    background: "var(--app-field)",
-                    border: "1px solid var(--app-border)",
-                    color: "var(--app-text)",
-                    fontSize: "18px",
-                    letterSpacing: "0.2em",
-                    textAlign: "center",
-                  }}
-                />
-              </label>
-
-              {pinError && (
-                <p style={{ color: "var(--app-danger)", margin: "2px 0", fontSize: "12px", textAlign: "center" }} role="alert">
-                  {pinError}
-                </p>
-              )}
-
-              <div style={{ display: "grid", gridTemplateColumns: "1fr 1fr", gap: "8px", marginTop: "6px" }}>
-                <button
-                  type="button"
-                  className="secondary-action"
-                  disabled={isSavingPin}
-                  onClick={() => setShowPinModal(false)}
-                  style={{ minHeight: "42px", borderRadius: "10px" }}
-                >
-                  İptal
-                </button>
-                <button
-                  type="submit"
-                  className="primary-action"
-                  disabled={isSavingPin}
-                  style={{ minHeight: "42px", borderRadius: "10px" }}
-                >
-                  {isSavingPin ? "Kaydediliyor..." : securityConfig.enabled ? "Şifreyi Güncelle" : "Kaydet"}
-                </button>
-              </div>
-            </form>
-          </div>
-        </div>
+        <MobilePinModal
+          enabled={securityConfig.enabled}
+          pinDraft1={pinDraft1}
+          pinDraft2={pinDraft2}
+          pinError={pinError}
+          isSavingPin={isSavingPin}
+          onChangePin1={setPinDraft1}
+          onChangePin2={setPinDraft2}
+          onSubmit={handleSaveNewPin}
+          onClose={() => setShowPinModal(false)}
+        />
       )}
 
 

@@ -2183,10 +2183,11 @@ test('Final Cleanup Wave: MediaCollectionView single IMDb badge + semantic delet
   assert.doesNotMatch(mediaViewSrc, /#f87171/i);
 
   const appCss = readFileSync(new URL('../src/App.css', import.meta.url), 'utf8');
-  const lightCss = readFileSync(new URL('../src/styles/light-theme.css', import.meta.url), 'utf8');
+  const tokensCss = readFileSync(new URL('../shared/tokens.css', import.meta.url), 'utf8');
   const mediaTrackerCss = readFileSync(new URL('../src/styles/media-tracker.css', import.meta.url), 'utf8');
-  assert.match(appCss, /--app-danger:\s*#de5555;/);
-  assert.match(lightCss, /--app-danger:\s*#b91c1c;/);
+  assert.match(appCss, /@import\s+["']\.\.\/shared\/tokens\.css["'];/);
+  assert.match(tokensCss, /--app-danger:\s*#de5555;/);
+  assert.match(tokensCss, /:root\[data-theme="light"\][\s\S]*--app-danger:\s*#b91c1c;/);
   assert.match(mediaTrackerCss, /\.media-delete-btn[\s\S]*var\(--app-danger/);
 
   const notifSrc = readFileSync(new URL('../src/components/NotificationSettings.tsx', import.meta.url), 'utf8');
