@@ -1,3 +1,4 @@
+import { displayTitle, familyName } from "./movieNames";
 import type { MediaItem, MediaStatus, MediaType } from "./media";
 
 export type MediaCollectionEntry =
@@ -10,6 +11,7 @@ export type MediaCollectionEntry =
       items: MediaItem[];
       posterUrl?: string;
       yearRange?: string;
+      mixed: boolean;
     };
 
 export type MediaSectionStatus = MediaStatus | "dropped";
@@ -101,10 +103,29 @@ export function groupMediaSeries(items: MediaItem[], catalog?: MovieGroups): Med
 
   // Count normalized base titles per media type
   const baseCounts = new Map<string, { display: string; count: number }>();
+  // Bridge numbered or subtitled sequels to a catalog even if it only lists earlier films.
+  const roots = new Map<string, string | null>();
+  const root = (title: string) => extractSeriesBaseTitle(title).replace(/\s+(?:[2-9]|II|III|IV|V|VI|VII|VIII|IX|X)$/i, "");
+  for (const item of items) {
+    if (item.type !== "movie") continue;
+    const key = familyName(item) ? "family:" + familyName(item) : catalog?.get(item.id)?.key;
+    if (!key) continue;
+    for (const title of [item.title, displayTitle(item)]) {
+      const base = normalizeTitleKey(root(title));
+      if (base.length >= 3) roots.set(base, roots.has(base) && roots.get(base) !== key ? null : key);
+    }
+  }
   function identity(item: MediaItem) {
+    const local = familyName(item);
+    if (local) return { key: "family:" + local, base: local };
     const known = catalog?.get(item.id);
     if (known) return { key: known.key, base: known.title };
-    const base = extractSeriesBaseTitle(item.title);
+    const base = root(item.title);
+    if (item.type === "movie" && base !== item.title && /\s(?:[2-9]|II|III|IV|V|VI|VII|VIII|IX|X)(?:$|:)/i.test(item.title)) {
+      const linked = roots.get(normalizeTitleKey(base));
+      if (linked) return { key: linked, base: linked.startsWith("family:") ? linked.slice(7) :
+        [...(catalog?.values() ?? [])].find(group => group.key === linked)?.title ?? base };
+    }
     return { key: item.type + "::" + normalizeTitleKey(base), base };
   }
 
@@ -163,6 +184,7 @@ export function groupMediaSeries(items: MediaItem[], catalog?: MovieGroups): Med
         key: entry.key,
         title: displayTitle,
         type: groupItems[0].type,
+        mixed: groupItems.some(i => i.type !== groupItems[0].type),
         items: groupItems,
         posterUrl,
         yearRange,
@@ -212,7 +234,7 @@ export function mediaDateLabel(item: MediaItem) {
 function historyOrder(a: MediaItem, b: MediaItem) {
   if (!a.isHistorical || !b.isHistorical) return Number(!!a.isHistorical) - Number(!!b.isHistorical);
   return (b.historicalYear ?? 0) - (a.historicalYear ?? 0) ||
-    a.title.localeCompare(b.title, "tr", { sensitivity: "base", numeric: true }) || a.id.localeCompare(b.id);
+    (familyName(a) || displayTitle(a)).localeCompare(familyName(b) || displayTitle(b), "tr", { sensitivity: "base", numeric: true }) || a.id.localeCompare(b.id);
 }
 
 function newestCompletedFirst(a: MediaItem, b: MediaItem): number {
@@ -220,12 +242,12 @@ function newestCompletedFirst(a: MediaItem, b: MediaItem): number {
 }
 
 // Sort before pagination without moving items from other sections.
-function visibleMediaItems(items: MediaItem[], visibleCount?: number): MediaItem[] {
+function orderedMediaItems(items: MediaItem[]): MediaItem[] {
   const isCompleted = (item: MediaItem) => matchesMediaStatusFilter(item, "completed");
   const ordered = items.some(item => item.isHistorical) ? items.slice().sort(historyOrder) : items;
   const completed = ordered.filter(isCompleted).sort(newestCompletedFirst);
   let next = 0;
-  return ordered.slice(0, visibleCount).map((item) => isCompleted(item) ? completed[next++] : item);
+  return ordered.map((item) => isCompleted(item) ? completed[next++] : item);
 }
 
 /**
@@ -239,7 +261,7 @@ export function buildMediaSections(
   options?: { groupSeries?: boolean; visibleCount?: number; catalog?: MovieGroups }
 ): MediaStatusSection[] {
   const groupSeries = options?.groupSeries ?? true;
-  const visible = visibleMediaItems(items, options?.visibleCount);
+  const visible = orderedMediaItems(items);
   const allEntries: MediaCollectionEntry[] = groupSeries
     ? groupMediaSeries(visible, options?.catalog)
     : visible.map((item): MediaCollectionEntry => ({ kind: "single", item }));
@@ -250,21 +272,70 @@ export function buildMediaSections(
     if (entries.length === 0) continue;
     if (status === "completed") {
       for (const entry of entries) {
-        if (entry.kind === "series" && !entry.key.startsWith("catalog:") && !entry.items.every(i => i.isHistorical)) entry.items.sort(newestCompletedFirst);
+        if (entry.kind !== "series" || entry.items.every(i => i.isHistorical)) continue;
+        if (!entry.key.startsWith("catalog:") || entry.items.some(i => i.isHistorical)) {
+          entry.items.sort((a,b) => a.isHistorical && b.isHistorical
+            ? (b.historicalYear ?? 0) - (a.historicalYear ?? 0) || sortChronologically(a,b)
+            : newestCompletedFirst(a,b));
+          entry.posterUrl = entry.items[0].posterUrl || entry.posterUrl;
+        }
       }
     }
-    const totalItems = entries.reduce(
-      (sum, entry) => sum + (entry.kind === "series" ? entry.items.length : 1),
-      0
-    );
+    const totalItems = entries.reduce((n,e) => n + (e.kind === "series" ? e.items.length : 1), 0);
     sections.push({
       status,
       label,
       entries,
       totalItems,
-      countLabel: entries.length === totalItems ? String(totalItems) : entries.length + " kart",
+      countLabel: sectionCount(entries.length, totalItems),
     });
   }
 
-  return sections;
+  return options?.visibleCount === undefined ? sections : pageSections(sections, options.visibleCount).sections;
+}
+
+function sectionCount(cards: number, works: number) {
+  return (cards === works ? "" : cards + " kart · ") + works + " eser";
+}
+
+function pageSections(all: MediaStatusSection[], limit: number, tail = 0) {
+  const total = all.reduce((sum, section) => sum + section.entries.length, 0);
+  const shown = total <= limit + tail ? total : limit;
+  let remaining = shown;
+  const sections = all.flatMap(section => {
+    if (!remaining) return [];
+    const entries = section.entries.slice(0, remaining);
+    remaining -= entries.length;
+    return [{ ...section, entries }];
+  });
+  return { sections, total, shown };
+}
+
+export function mediaPage(items: MediaItem[], catalog: MovieGroups, limit: number, context?: MediaItem[]) {
+  const sections = buildMediaSections(items, { catalog });
+  // In the current period, show older installments inside the matching card only.
+  // Keep the current work count separate from the additional historical context.
+  if (context) {
+    const related = new Map<string, MediaCollectionEntry>();
+    for (const section of buildMediaSections(context, { catalog })) {
+      for (const entry of section.entries) {
+        if (entry.kind !== "series" || !entry.items.some(i => i.isHistorical) || !entry.items.filter(i => !i.isHistorical).every(i => i.status === "completed")) continue;
+        for (const item of entry.items) related.set(item.id, entry);
+      }
+    }
+    const shown = new Set<MediaCollectionEntry>();
+    for (const section of sections) {
+      section.entries = section.entries.flatMap(entry => {
+        const first = entry.kind === "single" ? entry.item : entry.items[0];
+        const full = related.get(first.id);
+        if (!full) return [entry];
+        if (shown.has(full)) return [];
+        shown.add(full);
+        return [full];
+      });
+      const past = section.entries.reduce((n,e) => n + (e.kind === "series" ? e.items.filter(i => i.isHistorical).length : 0), 0);
+      if (past) section.countLabel = section.totalItems + " güncel · " + past + " geçmiş";
+    }
+  }
+  return pageSections(sections.filter(section => section.entries.length), limit, 5);
 }

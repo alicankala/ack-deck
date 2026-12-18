@@ -1,3 +1,4 @@
+import { displayTitle, displayYear } from "./movieNames";
 import { useRef } from "react";
 import "./taskEditor.css";
 import { sameWork } from "./mediaIdentity";
@@ -111,7 +112,7 @@ export function MediaRunHistory({ editor }: { editor: MediaItem }) {
 export function ExistingMediaHint({ item, draft, onOpen }: { item: MediaItem; draft: MediaItem; onOpen: (item: MediaItem) => void }) {
   return (
     <div className="collection-existing">
-      <span>{sameWork(item, draft) ? "Bu eser zaten koleksiyonunda" : "Benzer bir kayıt var"}: <b>{item.title}{item.year && " (" + item.year + ")"}</b></span>
+      <span>{sameWork(item, draft) ? "Bu eser zaten koleksiyonunda" : "Benzer bir kayıt var"}: <b>{displayTitle(item)}{item.year && " (" + displayYear(item.year) + ")"}</b></span>
       <button type="button" onClick={() => onOpen(item)}>Mevcut kaydı aç</button>
       {!sameWork(item, draft) && (
         <label className="collection-history-toggle">

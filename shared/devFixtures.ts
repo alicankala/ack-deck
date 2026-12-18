@@ -166,6 +166,10 @@ export function buildDevFixtureBundle(now: number = Date.now()): DevFixtureBundl
   ];
 
   const mediaItems: MediaItem[] = [
+    { id: "preview-mixed-film", type: "movie", title: "Magic Carpet Ride", year: "2005", imdbId: "tt0470883",
+      status: "completed", isHistorical: true, createdAt: now, updatedAt: now },
+    { id: "preview-mixed-series", type: "series", title: "Money Trap: The Karun Treasure", year: "2026-2026",
+      imdbId: "tt38732131", status: "completed", completedDate: offsetFixtureDate(-3, baseDate), createdAt: now, updatedAt: now },
     { id: "preview-history-book", type: "book", title: "Kürk Mantolu Madonna", year: "1943",
       status: "completed", isHistorical: true, historicalYear: 2019, rating: 9, createdAt: now, updatedAt: now },
     { id: "preview-history-game", type: "game", title: "Portal", year: "2007",

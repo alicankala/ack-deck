@@ -1,3 +1,4 @@
+import { matchesTitle, displayTitle } from "../../shared/movieNames";
 import { CollectionStats } from "../../shared/CollectionStats";
 import { PeriodFilter } from "../../shared/MediaHistory";
 import { hiddenMediaNotice, matchesPeriod, type MediaPeriod } from "../../shared/mediaGrouping";
@@ -18,7 +19,7 @@ import {
 } from "../../shared/media";
 import { matchesMediaStatusFilter, type MediaFilterStatus } from "../../shared/mediaGrouping";
 import { collectionItems, possibleDuplicate, sameFilm, sameWork } from "../../shared/mediaIdentity";
-import { backfillCollection, needsMediaMetadataRefresh, refreshMediaCollectionMetadata } from "../../shared/mediaRefresh";
+import { backfillCollection, refreshSummary, needsMediaMetadataRefresh, refreshMediaCollectionMetadata } from "../../shared/mediaRefresh";
 import type { CloudRecord, Mutation } from "../../shared/phone";
 import { MobileMediaAiAssistant } from "./MobileMediaAiAssistant";
 import { MobileMediaCards, sanitizeMediaProgress } from "./MobileMediaCards";
@@ -99,7 +100,7 @@ export function MobileMediaTracker({
     };
   }, [hasActiveSeries, state.token]);
 
-  const PAGE_SIZE = 24;
+  const PAGE_SIZE = 36;
   const [visibleCount, setVisibleCount] = useState(PAGE_SIZE);
 
   useEffect(() => {
@@ -189,16 +190,16 @@ export function MobileMediaTracker({
 
     const pendingCount = allTargets.filter((i) => needsMediaMetadataRefresh(i)).length;
     if (pendingCount === 0) {
-      onNotice("Tüm film ve dizi bilgileri zaten güncel.");
+      onNotice("Şu an kontrol edilecek film veya dizi yok.");
       return;
     }
 
     setRefreshingRatings(true);
-    onNotice(`${pendingCount} eserin bilgileri güncelleniyor...`);
+    onNotice(`${pendingCount} eserin bilgileri kontrol ediliyor…`);
 
-    const { updatedCount } = await refreshMediaCollectionMetadata(allTargets, async (updated) => {
+    const result = await refreshMediaCollectionMetadata(allTargets, async (_, updated) => {
       const existingRow = records.find((r) => r.kind === "mediaItems" && r.id === updated.id);
-      if (!existingRow || !unchanged(existingRow)) return;
+      if (!existingRow || !unchanged(existingRow)) return false;
       await onSave({
         mutationId: crypto.randomUUID(),
         kind: "mediaItems",
@@ -210,11 +211,7 @@ export function MobileMediaTracker({
     });
 
     setRefreshingRatings(false);
-    onNotice(
-      updatedCount > 0
-        ? `✅ ${updatedCount} eserin bilgileri güncellendi.`
-        : "Tüm film ve dizi bilgileri zaten güncel."
-    );
+    onNotice(refreshSummary(result));
   };
 
   // Background auto-resolve for missing IMDb ratings & IDs
@@ -278,7 +275,7 @@ export function MobileMediaTracker({
     if (!matchesPeriod(item, period) || !matchesMediaStatusFilter(item, statusFilter)) return false;
     if (search.trim()) {
       const q = search.toLowerCase();
-      const matchTitle = item.title.toLowerCase().includes(q);
+      const matchTitle = matchesTitle(item, q);
       const matchReview = item.review?.toLowerCase().includes(q);
       const matchProgress = item.progress?.toLowerCase().includes(q);
       const matchCreator = item.creator?.toLowerCase().includes(q);
@@ -490,6 +487,7 @@ export function MobileMediaTracker({
         }}
         totalCount={items.length}
         filtered={filtered}
+        includeHistory={period === "current" && typeFilter === "all" && statusFilter === "all" && !search.trim()}
         visibleCount={visibleCount}
         onDelete={disabled ? undefined : handleDelete}
         onOpenItem={(item) => setEditorState({ item: { ...item }, suppressLookup: true })}
@@ -535,7 +533,7 @@ export function MobileMediaTracker({
           <ConfirmDialog
             open={Boolean(deleteTargetId)}
             title="Koleksiyon kaydını sil"
-            itemName={pendingItem?.title}
+            itemName={pendingItem ? displayTitle(pendingItem) : undefined}
             description="koleksiyonundan silinecek."
             busy={Boolean(disabled)}
             onConfirm={() => {

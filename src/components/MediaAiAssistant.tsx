@@ -1,3 +1,4 @@
+import { displayTitle, displayYear } from "../../shared/movieNames";
 import { useEffect, useState } from "react";
 import {
   formatMovieRuntime,
@@ -261,7 +262,7 @@ export function MediaAiAssistant({ items, onAddItem, onUpdateItem, onClose }: Pr
                     {pickedItem.posterUrl ? (
                       <img
                         src={proxyPosterUrl(pickedItem.posterUrl)}
-                        alt={pickedItem.title}
+                        alt={displayTitle(pickedItem)}
                         className="ai-picked-poster"
                         referrerPolicy="no-referrer"
                       />
@@ -275,13 +276,13 @@ export function MediaAiAssistant({ items, onAddItem, onUpdateItem, onClose }: Pr
                       <div className="ai-picked-top-meta">
                         <span>
                           {MEDIA_TYPE_ICONS[pickedItem.type]} {MEDIA_TYPE_LABELS[pickedItem.type]}
-                          {pickedItem.year ? ` · ${pickedItem.year}` : ""}
+                          {pickedItem.year ? ` · ${displayYear(pickedItem.year)}` : ""}
                         </span>
                         <span className="ai-picked-counter">
                           {isPickedStarted ? "✓ Başlandı" : `${pickedPosition} / ${plannedItems.length}`}
                         </span>
                       </div>
-                      <h4>{pickedItem.title}</h4>
+                      <h4>{displayTitle(pickedItem)}</h4>
                       {pickedMetaParts.length > 0 && (
                         <div className="ai-picked-sub">{pickedMetaParts.join(" · ")}</div>
                       )}

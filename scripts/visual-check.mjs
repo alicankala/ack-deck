@@ -126,6 +126,33 @@ async function captureTarget(cdp, { name, url, width, height, deviceScaleFactor,
   }
 
   let clip;
+  if (args["mixed-series"] === "true" && name.includes("-media-")) {
+    await waitForSelector(cdp, ".mobile-series-count-badge, .media-series-count-badge");
+    await cdp.evalJson(`
+      const card = [...document.querySelectorAll(".media-series-card,.mobile-series-card")].find(el => el.textContent.includes("Organize İşler"));
+      card.click();
+      return null;
+    `);
+    await new Promise(r => setTimeout(r, 400));
+    clip = await cdp.evalJson(`
+      const card = [...document.querySelectorAll(".media-series-card,.mobile-series-card")].find(el => el.textContent.includes("Organize İşler"));
+      card.scrollIntoView({block:"center",behavior:"instant"});
+      const r = card.getBoundingClientRect();
+      return innerWidth < 600 ? null : { x:r.left-6,y:r.top-6,width:r.width+12,height:r.height+320,scale:1 };
+    `) ?? undefined;
+  }
+  if (args["series-menu"] === "true" && name.includes("-media-")) {
+    await waitForSelector(cdp, ".mobile-series-count-badge, .media-series-count-badge");
+    await cdp.evalJson('document.querySelector(".mobile-series-count-badge, .media-series-count-badge").scrollIntoView({block:"center",behavior:"instant"}); return true;');
+    await waitForSelector(cdp, ".series-more");
+    await cdp.evalJson('const button = document.querySelector(".series-more"); button.scrollIntoView({block:"center",behavior:"instant"}); button.click(); return true;');
+    await waitForSelector(cdp, ".series-options:popover-open");
+    await new Promise(r => setTimeout(r, 300));
+    if (!mobile) clip = await cdp.evalJson(`
+      const r = document.querySelector(".media-series-card").getBoundingClientRect();
+      return { x:r.left-8, y:r.top-8, width:r.width+16, height:r.height+100, scale:1 };
+    `);
+  }
   if (args["open-series"] === "true" && name.includes("-media-")) {
     await waitForSelector(cdp, ".mobile-series-count-badge, .media-series-count-badge");
     await cdp.evalJson('document.querySelector(".mobile-series-count-badge, .media-series-count-badge").scrollIntoView({block:"center"});');

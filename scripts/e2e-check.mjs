@@ -219,11 +219,11 @@ async function checkCollection(cdp, port, mobile) {
   await clickButtonText(cdp, "Bitir", actions);
   await waitFor(cdp, 'document.querySelector("form:has(.collection-summary) select")?.value === "completed"', "Diziyi bitirme");
   await clickButtonText(cdp, "Vazgeç", "form:has(.collection-summary)");
-  const openSeries = async () => {
-    if (mobile) await clickSelector(cdp, ".mobile-media-row-item.is-type-series");
+  const openSeries = async (prefix = "") => {
+    if (mobile) await clickSelector(cdp, prefix + ".mobile-media-row-item.is-type-series");
     else {
       // The row menu closes on scroll. Finish scrolling before opening it.
-      const selector = ".media-list-row.is-type-series .media-more-btn";
+      const selector = prefix + ".media-list-row.is-type-series .media-more-btn";
       await waitFor(cdp, `document.querySelector("${selector}")`, "Dizi menüsü");
       await cdp.evalJson(`document.querySelector("${selector}").scrollIntoView({ block: "center", behavior: "instant" });`);
       await sleep(120);
@@ -263,18 +263,38 @@ async function checkCollection(cdp, port, mobile) {
   await waitFor(cdp, `document.querySelector(${JSON.stringify(score)})?.value === "9.5"`, "Kişisel puan korundu");
   await waitFor(cdp, 'document.querySelector(".collection-facts").innerText.includes("2022-2026") && document.querySelector("#season-score-1").value === "8"', "Dizi bilgileri korundu");
   await clickButtonText(cdp, "Vazgeç", "form:has(.collection-summary)");
-  await cdp.evalJson('document.querySelector(".mobile-series-count-badge, .media-series-count-badge")?.scrollIntoView({block:"center", behavior:"instant"}); return true;');
-  await waitFor(cdp, 'document.querySelector(".mobile-series-count-badge, .media-series-count-badge")?.innerText.includes("1/3")', "Eksik film dahil seri sayısı");
-  await clickSelector(cdp, mobile ? ".mobile-series-card" : ".media-series-card");
+  await waitFor(cdp, 'Array.from(document.querySelectorAll(".mobile-series-card,.media-series-card")).some(el => el.innerText.includes("Dune"))', "Dune kartı");
+  await cdp.evalJson(`
+    const card = [...document.querySelectorAll(".mobile-series-card,.media-series-card")].find(el => el.textContent.includes("Dune"));
+    card.setAttribute("data-test-dune", "true");
+    card.scrollIntoView({block:"center", behavior:"instant"});
+    return true;
+  `);
+  await waitFor(cdp, 'document.querySelector("[data-test-dune]")?.innerText.includes("1/3")', "Eksik film dahil seri sayısı");
+  await clickSelector(cdp, "[data-test-dune]");
   await clickSelector(cdp, ".collection-open-series");
   await waitFor(cdp, 'document.querySelectorAll(".collection-movies button").length === 1', "Tek eksik film");
   await clickSelector(cdp, ".collection-movies button");
   await waitFor(cdp, 'document.querySelector(".collection-dialog [role=status]")?.innerText.includes("eklendi") && !document.querySelector(".collection-movies button")', "İzleme listesine kayıt");
+  await waitFor(cdp, '!document.querySelector(".collection-archive")', "Listeye eklerken geçmiş işlemi gizli");
+  await clickSelector(cdp, ".collection-dialog .collection-heading button");
+  await clickSelector(cdp, ".series-more");
+  await clickSelector(cdp, ".series-options:popover-open .series-history");
   await clickSelector(cdp, ".collection-archive button");
   await clickButtonText(cdp, "Onayla", ".collection-archive");
   await waitFor(cdp, 'document.querySelector(".collection-dialog [role=status]")?.innerText.includes("1 film geçmişe eklendi") && document.querySelector(".collection-dialog p")?.innerText.includes("2/3")', "Listeden geçmişe toplu kayıt");
   await clickSelector(cdp, ".collection-dialog .collection-heading button");
   await waitFor(cdp, '!document.querySelector(".collection-open-series")', "Tam seride ekleme gizli");
+  await cdp.evalJson(`
+    const card = [...document.querySelectorAll(".media-series-card,.mobile-series-card")].find(el => el.textContent.includes("Organize İşler"));
+    card.parentElement.setAttribute("data-test-mixed", "true");
+    card.click();
+    return true;
+  `);
+  await waitFor(cdp, 'document.querySelector("[data-test-mixed]").innerText.includes("Karun Hazinesi") && !document.querySelector("[data-test-mixed]").innerText.includes("2026-2026")', "Seride Türkçe ad ve tek yıl");
+  await openSeries("[data-test-mixed] ");
+  await waitFor(cdp, 'document.querySelector("form:has(.collection-summary) input[required]")?.value === "Organize İşler: Karun Hazinesi"', "Düzenlemede Türkçe başlık");
+  await clickButtonText(cdp, "Vazgeç", form);
 }
 
 async function scratchFlow(cdp) {

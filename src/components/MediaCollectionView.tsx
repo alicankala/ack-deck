@@ -1,3 +1,4 @@
+import { displayTitle, displayYear } from "../../shared/movieNames";
 import { useMovieGroups } from "../../shared/useMovieGroups";
 import { mediaDateLabel } from "../../shared/mediaGrouping";
 import { MovieSeriesDialog, SeriesAction, SeriesCount, type SeriesSelection } from "../../shared/MovieSeriesDialog";
@@ -15,7 +16,7 @@ import {
   type MediaItem,
 } from "../../shared/media";
 import {
-  buildMediaSections,
+  mediaPage,
   type MediaCollectionEntry,
   type MediaSectionStatus,
 } from "../../shared/mediaGrouping";
@@ -26,6 +27,7 @@ type MediaCollectionViewProps = {
   onAddMovie: (item: MediaItem, previous?: MediaItem) => Promise<void>;
   totalCount: number;
   filtered: MediaItem[];
+  includeHistory: boolean;
   visibleCount: number;
   deleteId: string | null;
   onOpenNew: () => void;
@@ -47,6 +49,7 @@ export function MediaCollectionView({
   onAddMovie,
   totalCount,
   filtered,
+  includeHistory,
   visibleCount,
   deleteId,
   onOpenNew,
@@ -117,7 +120,7 @@ export function MediaCollectionView({
     setOpenMenu({ item, anchor: btn });
   };
 
-  const catalog = useMovieGroups(filtered, visibleCount);
+  const catalog = useMovieGroups(includeHistory ? items : filtered);
   if (!seriesSeed && filtered.length === 0) {
     return (
       <div className="media-empty surface">
@@ -142,7 +145,7 @@ export function MediaCollectionView({
     );
   }
 
-  const sections = buildMediaSections(filtered, { groupSeries: true, visibleCount, catalog });
+  const { sections, shown, total } = mediaPage(filtered, catalog, visibleCount, includeHistory ? items : undefined);
 
   const toggleSeries = (sectionKey: string) => {
     setExpandedSeries((prev) => ({ ...prev, [sectionKey]: !prev[sectionKey] }));
@@ -161,7 +164,7 @@ export function MediaCollectionView({
         <div className="media-list-thumb-wrap">
           <MediaPoster
             url={item.posterUrl}
-            title={item.title}
+            title={displayTitle(item)}
             type={item.type}
             className="media-list-thumb"
             placeholderClassName="media-list-thumb-placeholder"
@@ -182,8 +185,8 @@ export function MediaCollectionView({
               {seasonCount ? ` · ${seasonCount} sezon` : runtimeText ? ` · ${runtimeText}` : ""}
             </span>
             <h3 className="media-list-title">
-              {item.title}
-              {item.year && <span className="media-card-year"> ({item.year})</span>}
+              {displayTitle(item)}
+              {item.year && <span className="media-card-year"> ({displayYear(item.year)})</span>}
             </h3>
           </div>
           {(item.director || item.creator) && (() => {
@@ -299,7 +302,7 @@ export function MediaCollectionView({
           className={`surface media-series-card is-type-${entry.type}`}
           onClick={() => toggleSeries(expandKey)}
           onKeyDown={(e) => {
-            if (e.key === "Enter" || e.key === " ") {
+            if (e.target === e.currentTarget && (e.key === "Enter" || e.key === " ")) {
               e.preventDefault();
               toggleSeries(expandKey);
             }
@@ -321,11 +324,9 @@ export function MediaCollectionView({
             <div className="media-card-info">
               <div className="media-card-top">
                 <span className={`media-list-type-tag is-type-${entry.type}`}>
-                  {MEDIA_TYPE_ICONS[entry.type]} {MEDIA_TYPE_LABELS[entry.type]} Serisi
+                  {entry.mixed ? "Film ve Dizi" : MEDIA_TYPE_ICONS[entry.type] + " " + MEDIA_TYPE_LABELS[entry.type] + " Serisi"}
                 </span>
-                <span className="media-series-count-badge">
-                  <SeriesCount group={entry.items} items={items} />
-                </span>
+
               </div>
 
               <h3 className="media-card-title">
@@ -334,6 +335,7 @@ export function MediaCollectionView({
               </h3>
 
               <div className="media-card-actions">
+                <span className="media-series-count-badge"><SeriesCount group={entry.items} items={items} /></span>
                 <button
                   type="button"
                   className="media-action-btn is-series-toggle"
@@ -394,7 +396,7 @@ export function MediaCollectionView({
       })}
 
       {seriesSeed && <MovieSeriesDialog seed={seriesSeed} items={items} onAdd={onAddMovie} onClose={() => setSeriesSeed(null)} />}
-      {visibleCount < filtered.length && (
+      {shown < total && (
         <div style={{ display: "flex", justifyContent: "center", margin: "1.25rem 0", width: "100%" }}>
           <button
             type="button"
@@ -402,7 +404,7 @@ export function MediaCollectionView({
             onClick={onLoadMore}
             style={{ padding: "0.55rem 1.35rem", fontSize: "0.86rem" }}
           >
-            Daha Fazla Göster ({visibleCount} / {filtered.length})
+            Daha Fazla Göster ({shown} / {total} kart)
           </button>
         </div>
       )}
@@ -460,7 +462,7 @@ export function MediaCollectionView({
           {openMenu.item.type === "movie" && (
             <SeriesAction
               group={[openMenu.item]}
-              title={openMenu.item.title}
+              title={displayTitle(openMenu.item)}
               items={items}
               variant="menu"
               className="media-row-menu-item"
@@ -504,7 +506,7 @@ export function MediaCollectionView({
           <ConfirmDialog
             open={Boolean(pendingMedia)}
             title="Koleksiyon kaydını sil"
-            itemName={pendingMedia?.title}
+            itemName={pendingMedia ? displayTitle(pendingMedia) : undefined}
             description="koleksiyonundan silinecek. İstediğinde Son Silinenler'den geri alabilirsin."
             onConfirm={() => {
               if (pendingMedia) onConfirmDelete(pendingMedia.id);

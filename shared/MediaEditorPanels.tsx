@@ -1,3 +1,4 @@
+import { displayTitle, displayYear } from "./movieNames";
 import { useState } from "react";
 import { formatMovieRuntime, MEDIA_TYPE_ICONS, seriesDisplaySeasonCount, type MediaItem } from "./media";
 import { proxyPosterUrl } from "./mediaSearch";
@@ -21,7 +22,7 @@ export function MediaMetadata({ editor, onChangeEditor, form }: MetadataProps) {
   if (!editor.title.trim() && !editing && !editor.imdbId && !poster) return null;
   const field = (key: "creator" | "year" | "director", label: string) => (
     <label>{label}
-      <input value={editor[key] ?? ""} maxLength={key === "year" ? 24 : 160}
+      <input value={(key === "year" ? displayYear(editor.year) : editor[key]) ?? ""} maxLength={key === "year" ? 24 : 160}
         onChange={event => onChangeEditor({ ...editor, [key]: event.target.value })} />
     </label>
   );
@@ -33,9 +34,9 @@ export function MediaMetadata({ editor, onChangeEditor, form }: MetadataProps) {
           ? <img src={poster} alt="" onError={() => setFailed(poster)} />
           : <div className="collection-cover" aria-hidden="true">{MEDIA_TYPE_ICONS[editor.type]}</div>}
         <div className="collection-info">
-          <strong>{editor.title}</strong>
+          <strong>{displayTitle(editor)}</strong>
           <div className="collection-facts">
-            {[editor.year, duration].filter(Boolean).join(" · ")}
+            {[displayYear(editor.year), duration].filter(Boolean).join(" · ")}
             {screen && editor.imdbRating !== undefined && <b>IMDb {editor.imdbRating}</b>}
           </div>
           {screen && editor.director && <span>Yönetmen · {editor.director}</span>}

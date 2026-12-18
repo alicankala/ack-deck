@@ -1,3 +1,4 @@
+import { displayTitle, displayYear } from "../../shared/movieNames";
 import { MediaHistory, MediaRunHistory, ExistingMediaHint } from "../../shared/MediaHistory";
 import { MediaMetadata, SeasonScores } from "../../shared/MediaEditorPanels";
 import { type FormEvent } from "react";
@@ -130,7 +131,7 @@ export function MobileMediaFormModal({
             <input
               type="text"
               required
-              value={editor.title}
+              value={displayTitle(editor)}
               onChange={(e) => {
                 setSearchHasQueried(false);
                 onChangeEditor({ ...editor, title: e.target.value });
@@ -152,7 +153,7 @@ export function MobileMediaFormModal({
                   return (
                     <button
                       type="button"
-                      key={`${cand.title}-${cand.year ?? idx}-${cand.suggestedType ?? ""}`}
+                      key={`${displayTitle(cand)}-${cand.year ?? idx}-${cand.suggestedType ?? ""}`}
                       className="mobile-media-suggestion-item"
                       onClick={() => applyCandidate(cand)}
                     >
@@ -168,7 +169,7 @@ export function MobileMediaFormModal({
                       )}
                       <div className="mobile-media-suggestion-info">
                         <div className="ack-media-suggestion-title-row">
-                          <strong>{cand.title}</strong>
+                          <strong>{displayTitle(cand)}</strong>
                           {isCrossType && (
                             <span className="mobile-media-cross-badge">
                               {MEDIA_TYPE_LABELS[cand.suggestedType!]}
@@ -176,7 +177,7 @@ export function MobileMediaFormModal({
                           )}
                         </div>
                         <small>
-                          {[cand.year, cand.creator, cand.progressHint].filter(Boolean).join(" · ") ||
+                          {[displayYear(cand.year), cand.creator, cand.progressHint].filter(Boolean).join(" · ") ||
                             MEDIA_TYPE_LABELS[displayType]}
                         </small>
                       </div>

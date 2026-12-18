@@ -2056,6 +2056,7 @@ test('Task 10 Fix Round 1: MediaFormModal suppresses initial lookup across Stric
         };
         if (id === 'react') return hooks;
         if (id === '../../shared/media' || id === './media') return mediaStub;
+        if (id === '../../shared/movieNames') return { displayTitle: item => item.title, displayYear: year => year };
         if (id === '../../shared/mediaSearch' || id === './mediaSearch') return mediaSearchStub;
         if (id === '../../shared/mediaForm') {
           const formSrc = readFileSync(new URL('../shared/mediaForm.ts', import.meta.url), 'utf8');

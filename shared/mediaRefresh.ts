@@ -6,8 +6,28 @@ const REFRESH_STALE_MS = 7 * 86400 * 1000;
 const BATCH_SIZE = 3;
 const BATCH_PAUSE_MS = 250;
 
+const retryKey = "ack.mediaChecks.v1";
+const checks = new Map<string, number>();
+const persist = typeof location !== "undefined" && !location.search.includes("preview=1");
+if (persist) {
+  try {
+    for (const [key, until] of JSON.parse(window.localStorage.getItem(retryKey) || "[]")) {
+      if (typeof until === "number" && until > Date.now()) checks.set(key, until);
+    }
+  } catch { /* Optional cache. */ }
+}
+const checkKey = (i: MediaItem) => [i.id, i.imdbId, i.updatedAt].join(":");
+function deferCheck(item: MediaItem, delay: number) {
+  checks.set(checkKey(item), Date.now() + delay);
+  if (persist) {
+    try { window.localStorage.setItem(retryKey, JSON.stringify([...checks].slice(-1000))); }
+    catch { /* Memory fallback. */ }
+  }
+}
+
 export function needsMediaMetadataRefresh(item: MediaItem, now = Date.now()): boolean {
   if (item.type !== "movie" && item.type !== "series") return false;
+  if ((checks.get(checkKey(item)) ?? 0) > now) return false;
   if (!item.posterUrl || !item.creator || !item.imdbId || item.imdbRating === undefined) return true;
   if (!item.director?.trim()) return true;
   if (item.type === "series" && item.totalSeasons === undefined) return true;
@@ -61,14 +81,28 @@ export async function lookupMetadata(item: MediaItem, options: { force?: boolean
   return { item: next, changed };
 }
 
-export async function refreshMediaItemMetadata(item: MediaItem): Promise<MediaItem | null> {
-  const result = await lookupMetadata(item, { verify: true });
-  return result?.changed ? { ...result.item, updatedAt: Date.now() } : null;
+type Save = (original: MediaItem, updated: MediaItem) => boolean | void | Promise<boolean | void>;
+async function checkItem(item: MediaItem, save: Save, signal?: AbortSignal) {
+  try {
+    const result = await lookupMetadata(item, { verify: true, signal });
+    if (signal?.aborted) return "failed";
+    if (!result) {
+      deferCheck(item, 15 * 60000);
+      return "failed";
+    }
+    const updated = result.changed ? { ...result.item, updatedAt: Date.now() } : item;
+    if (result.changed && await save(item, updated) === false) return "unsaved";
+    deferCheck(updated, needsMediaMetadataRefresh(result.item) ? 86400000 : REFRESH_STALE_MS);
+    return result.changed ? "updated" : "unchanged";
+  } catch {
+    if (!signal?.aborted) deferCheck(item, 15 * 60000);
+    return "failed";
+  }
 }
 
 // Check conflicting IDs first, then fill in films previously added without poster or credits.
 export async function backfillCollection(items: MediaItem[], raw: MediaItem[], signal: AbortSignal,
-  save: (original: MediaItem, updated: MediaItem) => void | Promise<void>) {
+  save: Save) {
   const key = (i: MediaItem) => titleKey(i.title) + ":" + i.year;
   const ids = new Map<string, string>();
   const conflicts = new Set<string>();
@@ -83,38 +117,34 @@ export async function backfillCollection(items: MediaItem[], raw: MediaItem[], s
     .sort((a, b) => priority(a) - priority(b));
   for (const item of targets) {
     if (signal.aborted) break;
-    try {
-      const result = await lookupMetadata(item, { verify: true, signal });
-      if (result?.changed && !signal.aborted) await save(item, { ...result.item, updatedAt: Date.now() });
-    } catch {
-      // Offline or concurrently edited. Leave the original untouched for the next refresh.
-    }
+    await checkItem(item, save, signal);
     if (!signal.aborted) await new Promise(resolve => setTimeout(resolve, 1600));
   }
 }
 
-export async function refreshMediaCollectionMetadata(
-  items: MediaItem[],
-  onItemUpdated: (updated: MediaItem) => Promise<void> | void,
-): Promise<{ checkedCount: number; updatedCount: number }> {
-  const targets = items.filter((item) => needsMediaMetadataRefresh(item));
-  let updatedCount = 0;
-
+export async function refreshMediaCollectionMetadata(items: MediaItem[], save: Save) {
+  const targets = items.filter(item => needsMediaMetadataRefresh(item));
+  const counts = { checked: targets.length, updated: 0, unchanged: 0, failed: 0, unsaved: 0 };
+  // Keep writes sequential so mobile mutations cannot overwrite each other.
+  let writes = Promise.resolve();
+  const enqueue: Save = (original, updated) => {
+    const task = writes.then(() => save(original, updated)).catch(() => false);
+    writes = task.then(() => {});
+    return task;
+  };
   for (let i = 0; i < targets.length; i += BATCH_SIZE) {
-    const batch = targets.slice(i, i + BATCH_SIZE);
-    const results = await Promise.all(
-      batch.map((item) => refreshMediaItemMetadata(item).catch(() => null)),
-    );
-    for (const updated of results) {
-      if (updated) {
-        updatedCount += 1;
-        await onItemUpdated(updated);
-      }
-    }
-    if (i + BATCH_SIZE < targets.length) {
-      await new Promise((r) => setTimeout(r, BATCH_PAUSE_MS));
-    }
+    const results = await Promise.all(targets.slice(i, i + BATCH_SIZE).map(item => checkItem(item, enqueue)));
+    for (const outcome of results) counts[outcome]++;
+    if (i + BATCH_SIZE < targets.length) await new Promise(r => setTimeout(r, BATCH_PAUSE_MS));
   }
+  return counts;
+}
 
-  return { checkedCount: targets.length, updatedCount };
+export function refreshSummary(c: Awaited<ReturnType<typeof refreshMediaCollectionMetadata>>) {
+  return c.checked + " eser kontrol edildi. " + [
+    c.updated && c.updated + " güncellendi",
+    c.unchanged && c.unchanged + " değişmedi",
+    c.failed && c.failed + " sorgulanamadı",
+    c.unsaved && c.unsaved + " kaydedilemedi"
+  ].filter(Boolean).join(", ") + ".";
 }

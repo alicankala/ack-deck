@@ -71,7 +71,7 @@ test("buildMediaSections orders sections Devam Ediyor -> Listemde -> Bitirildi a
   assert.equal(sections[0].entries[0].kind, "series");
   assert.equal(sections[0].entries[0].items.length, 3);
   assert.equal(sections[0].totalItems, 3);
-  assert.equal(sections[0].countLabel, "1 kart");
+  assert.deepEqual(plain(sections.map(s => s.countLabel)), ["1 kart · 3 eser", "1 eser", "1 eser"]);
   assert.equal(sections[1].label, "Listemde");
   assert.equal(sections[2].label, "Bitirildi");
 });
@@ -250,4 +250,94 @@ test("Harry Potter başlıkları katalog çevrimdışıyken de tek karttır", ()
   assert.equal(cards.length, 1);
   assert.equal(cards[0].title, "Harry Potter");
   assert.equal(cards[0].items.length, 8);
+});
+
+test("Katalog örtüşmeleri üçlemeyi bölmez, toplamlar sayfadan bağımsızdır", () => {
+  const { matchMovieGroups } = setupModules().load("../shared/movieSeries");
+  const { mediaPage } = setupModules().load("../shared/mediaGrouping");
+  const trilogy = ["Batman Begins", "The Dark Knight", "The Dark Knight Rises"].map((title,i) => ({
+    title, year: ["2005","2008","2012"][i], id: String(i), type: "movie", status: "planned",
+    imdbId: ["tt0372784","tt0468569","tt1345836"][i] }));
+  const singles = Array.from({length: 41}, (_,i) => ({title: "Film" + i, id: "x"+i, type:"movie", status:"planned"}));
+  const items = [trilogy[0], ...singles, ...trilogy.slice(1)];
+  const catalog = matchMovieGroups(items,[trilogy.slice(1),trilogy]);
+  const page = mediaPage(items,catalog,36);
+  assert.equal(page.sections[0].entries[0].items.length,3);
+  assert.equal(page.sections[0].countLabel,"42 kart · 44 eser");
+  assert.equal(page.total,42);
+  assert.equal(page.shown,36);
+  assert.equal(mediaPage(items.slice(1,42),catalog,36).shown,41);
+});
+test("Yol Arkadaşım gibi numaralı filmler için başlık ve oyuncu birlikte doğrulanır", () => {
+  const { numberedSeries } = setupModules().load("../shared/movieSeries");
+  const seed = { title:"Travel Mates", imdbId:"tt7535792", year:"2017", creator:"Oğuzhan Koç, İbrahim Büyükak", suggestedType:"movie" };
+  const sequel = { ...seed, title:"Travel Mates 2", imdbId:"tt8748256", year:"2018", creator:"İbrahim Büyükak, Oğuzhan Koç" };
+  const unrelated = { ...seed, title:"Travel Mates 3", imdbId:"tt9999999", creator:"Başka Oyuncu" };
+  assert.deepEqual(plain(numberedSeries(seed.imdbId,[sequel,unrelated,seed])).map(m=>m.imdbId),[seed.imdbId,sequel.imdbId]);
+  assert.deepEqual(plain(numberedSeries(seed.imdbId,[unrelated,seed])),[]);
+});
+test("Yenilemede başarısız, değişmeyen ve kaydedilen eserler ayrılır",async()=>{
+  const {load}=setupModules();
+  const search=load("../shared/mediaSearch");
+  const {refreshMediaCollectionMetadata,needsMediaMetadataRefresh}=load("../shared/mediaRefresh");
+  const rows=[1,2,3].map(i=>({id:String(i),title:"Film"+i,type:"movie",imdbId:"tt000000"+i,imdbRating:7,year:"2020"}));
+  search.searchMediaCatalog=async()=>[];
+  search.fetchMediaDetails=async id=>id.endsWith("1")?{}:{rating:id.endsWith("2")?7:8};
+  const saves=[];
+  const result=await refreshMediaCollectionMetadata(rows,(_,updated)=>{saves.push(updated)});
+  assert.deepEqual(plain(result),{checked:3,updated:1,unchanged:1,failed:1,unsaved:0});
+  assert.equal(saves.length,1);
+  assert.equal(needsMediaMetadataRefresh(rows[1]),false);
+  assert.equal(needsMediaMetadataRefresh(rows[1], Date.now()+86401000),true);
+});
+
+test("Türkçe adlar özgün kaydı değiştirmez, iki dilde ve Türkçe klavyesiz aranır", () => {
+  const { displayTitle, matchesTitle, rememberName } = setupModules().load("../shared/movieNames");
+  const film = { imdbId:"tt0060196", title:"The Good, the Bad and the Ugly" };
+  assert.equal(displayTitle(film),"İyi, Kötü ve Çirkin");
+  assert.ok(matchesTitle(film,"iyi kotu ve cirkin"));
+  assert.ok(matchesTitle(film,"the good"));
+  assert.equal(displayTitle({...film,title:"Özel ad"}),"Özel ad");
+  rememberName("tt0816692","Interstellar","Yıldızlararası");
+  assert.equal(displayTitle({imdbId:"tt0816692",title:"Interstellar"}),"Interstellar");
+  rememberName("tt9999900","Example","Örnek");
+  assert.equal(displayTitle({imdbId:"tt9999900",title:"Example"}),"Örnek");
+});
+
+test("Karun Hazinesi güncel kartta eski filmleri tarihsiz ve sayacı bozmadan gösterir", () => {
+  const { mediaPage, mediaDateLabel } = setupModules().load("../shared/mediaGrouping");
+  const films = ["tt0470883","tt8442644"].map((imdbId,i)=>({imdbId,id:imdbId,title:["Magic Carpet Ride","Money Trap"][i],
+    type:"movie",year:["2005","2019"][i],status:"completed",isHistorical:true}));
+  const show = { id:"show",type:"series",title:"Money Trap: The Karun Treasure",imdbId:"tt38732131",status:"completed",completedDate:"2026-11-08",year:"2026-2026" };
+  const all = [...films,show];
+  const section = mediaPage([show],new Map(),36,all).sections[0];
+  assert.equal(section.countLabel,"1 güncel · 2 geçmiş");
+  assert.equal(section.entries[0].title,"Organize İşler");
+  assert.equal(section.entries[0].mixed,true);
+  assert.deepEqual(plain(section.entries[0].items.map(mediaDateLabel)),["08.11.2026","Geçmişte","Geçmişte"]);
+  assert.equal(mediaPage(all,new Map(),36).total,1);
+});
+
+test("Numaralı alt başlıklar ve farklı IMDb adları ağ olmadan da birleşir", () => {
+  for (const titles of [["Deneme","Deneme 2: Dönüş"],["Oh Dear","Eyyvah Eyvah 2"]]) {
+    const rows = titles.map((title,i)=>({title,id:String(i),type:"movie",imdbId:titles[0]==="Oh Dear"?["tt1594918","tt1801051"][i]:undefined}));
+    assert.equal(groupMediaSeries(rows).length,1);
+  }
+});
+
+test("Kısmi katalogda yeni numaralı devam filmi aynı karta girer", () => {
+  const items = ["Travel Mates","Travel Mates 2","Yol Arkadaşım 3: Dönüş"].map((title,i) => ({
+    id:String(i), type:"movie", title, imdbId:["tt7535792","tt8748256","tt9999999"][i],
+    status:i ? "planned" : "completed"
+  }));
+  const sections = buildMediaSections(items);
+  assert.equal(sections.length,1);
+  assert.equal(sections[0].countLabel,"1 kart · 3 eser");
+  assert.equal(sections[0].entries[0].title,"Yol Arkadaşım");
+});
+
+test("Tekrarlanan yıllar tek yıl gösterilir, gerçek aralık korunur", () => {
+  const {displayYear} = setupModules().load("../shared/movieNames");
+  for(const year of ["2026-2026","2026 – 2026","2026—2026"]) assert.equal(displayYear(year),"2026");
+  assert.equal(displayYear("2022-2026"),"2022-2026");
 });

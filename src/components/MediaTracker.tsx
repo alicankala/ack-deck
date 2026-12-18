@@ -1,3 +1,4 @@
+import { matchesTitle } from "../../shared/movieNames";
 import { CollectionStats } from "../../shared/CollectionStats";
 import { PeriodFilter } from "../../shared/MediaHistory";
 import { hiddenMediaNotice, matchesPeriod, type MediaPeriod } from "../../shared/mediaGrouping";
@@ -20,7 +21,7 @@ import {
 } from "../../shared/media";
 import { matchesMediaStatusFilter, type MediaFilterStatus } from "../../shared/mediaGrouping";
 import { collectionItems, possibleDuplicate, sameFilm, sameWork } from "../../shared/mediaIdentity";
-import { backfillCollection, needsMediaMetadataRefresh, refreshMediaCollectionMetadata } from "../../shared/mediaRefresh";
+import { backfillCollection, refreshSummary, needsMediaMetadataRefresh, refreshMediaCollectionMetadata } from "../../shared/mediaRefresh";
 import { loadMedia, saveMedia } from "../mediaStore";
 import { pushDesktopToast } from "../desktopToast";
 import { MediaAiAssistant } from "./MediaAiAssistant";
@@ -110,29 +111,22 @@ export function MediaTracker({initialId}:{initialId?:string}) {
 
     const pendingCount = allTargets.filter((i) => needsMediaMetadataRefresh(i)).length;
     if (pendingCount === 0) {
-      pushDesktopToast("Tüm film ve dizi bilgileri zaten güncel.", { id: "media-refresh", kind: "success", durationMs: 3000 });
+      pushDesktopToast("Şu an kontrol edilecek film veya dizi yok.", { id: "media-refresh", kind: "success", durationMs: 3000 });
       return;
     }
 
     setRefreshingRatings(true);
-    pushDesktopToast(`${pendingCount} eserin bilgileri (IMDb, sezon, süre, yönetmen) kontrol ediliyor...`, {
+    pushDesktopToast(`${pendingCount} eserin bilgileri kontrol ediliyor…`, {
       id: "media-refresh",
       kind: "info",
       durationMs: 0,
     });
 
-    const { updatedCount } = await refreshMediaCollectionMetadata(allTargets, (updated) => {
-      const original = allTargets.find(item => item.id === updated.id);
-      if (original) applyMetadata(original, updated);
-    });
-
+    const result = await refreshMediaCollectionMetadata(allTargets, applyMetadata);
     setRefreshingRatings(false);
-    pushDesktopToast(
-      updatedCount > 0
-        ? `${updatedCount} eserin bilgileri güncellendi.`
-        : "Tüm film ve dizi bilgileri zaten güncel.",
-      { id: "media-refresh", kind: "success", durationMs: 4000 },
-    );
+    pushDesktopToast(refreshSummary(result), {
+      id: "media-refresh", kind: result.failed || result.unsaved ? "error" : "success", durationMs: 5000,
+    });
   };
 
   useEffect(() => {
@@ -154,8 +148,8 @@ export function MediaTracker({initialId}:{initialId?:string}) {
   function applyMetadata(original: MediaItem, updated: MediaItem) {
     const current = loadMedia();
     const saved = current.entries.find(item => item.id === original.id);
-    if (!saved || JSON.stringify(saved) !== JSON.stringify(original)) return;
-    saveMedia(current.entries.map(item => item.id === original.id ? updated : item), current);
+    if (!saved || JSON.stringify(saved) !== JSON.stringify(original)) return false;
+    return saveMedia(current.entries.map(item => item.id === original.id ? updated : item), current);
   }
 
   useEffect(() => {
@@ -222,7 +216,7 @@ export function MediaTracker({initialId}:{initialId?:string}) {
       if (!matchesPeriod(item, period) || !matchesMediaStatusFilter(item, statusFilter)) return false;
       if (search.trim()) {
         const q = search.toLowerCase();
-        const matchTitle = item.title.toLowerCase().includes(q);
+        const matchTitle = matchesTitle(item, q);
         const matchReview = item.review?.toLowerCase().includes(q);
         const matchProgress = item.progress?.toLowerCase().includes(q);
         const matchCreator = item.creator?.toLowerCase().includes(q);
@@ -373,6 +367,7 @@ export function MediaTracker({initialId}:{initialId?:string}) {
         }}
         totalCount={items.length}
         filtered={filtered}
+        includeHistory={period === "current" && typeFilter === "all" && statusFilter === "all" && !search.trim()}
         visibleCount={visibleCount}
         deleteId={deleteId}
         onOpenNew={() => openNewItemEditor()}

@@ -1,3 +1,4 @@
+import { displayTitle, displayYear } from "../../shared/movieNames";
 import { useMovieGroups } from "../../shared/useMovieGroups";
 import { mediaDateLabel } from "../../shared/mediaGrouping";
 import { MovieSeriesDialog, SeriesAction, SeriesCount, type SeriesSelection } from "../../shared/MovieSeriesDialog";
@@ -15,7 +16,7 @@ import {
   type MediaType,
 } from "../../shared/media";
 import {
-  buildMediaSections,
+  mediaPage,
   type MediaCollectionEntry,
   type MediaSectionStatus,
 } from "../../shared/mediaGrouping";
@@ -78,6 +79,7 @@ type MobileMediaCardsProps = {
   onAddMovie: (item: MediaItem, previous?: MediaItem) => Promise<void>;
   totalCount: number;
   filtered: MediaItem[];
+  includeHistory: boolean;
   visibleCount: number;
   onDelete?: (id: string) => void;
   onOpenItem: (item: MediaItem) => void;
@@ -95,6 +97,7 @@ export function MobileMediaCards({
   onAddMovie,
   totalCount,
   filtered,
+  includeHistory,
   visibleCount,
   onDelete,
   onOpenItem,
@@ -110,7 +113,7 @@ export function MobileMediaCards({
   const [collapsedSections, setCollapsedSections] = useState<Partial<Record<MediaSectionStatus, boolean>>>({});
   const [menuItem, setMenuItem] = useState<MediaItem | null>(null);
 
-  const catalog = useMovieGroups(filtered, visibleCount);
+  const catalog = useMovieGroups(includeHistory ? items : filtered);
   if (!seriesSeed && filtered.length === 0) {
     return (
       <div className="mobile-media-list">
@@ -121,7 +124,7 @@ export function MobileMediaCards({
     );
   }
 
-  const sections = buildMediaSections(filtered, { groupSeries: true, visibleCount, catalog });
+  const { sections, shown, total } = mediaPage(filtered, catalog, visibleCount, includeHistory ? items : undefined);
 
   const toggleSeries = (key: string) => {
     setExpandedSeries((prev) => ({ ...prev, [key]: !prev[key] }));
@@ -159,7 +162,7 @@ export function MobileMediaCards({
         <div className="mobile-media-row-main">
           <MobileMediaPoster
             url={item.posterUrl}
-            title={item.title}
+            title={displayTitle(item)}
             type={item.type}
             className="mobile-media-row-thumb"
             placeholderClassName="mobile-media-row-placeholder"
@@ -168,8 +171,8 @@ export function MobileMediaCards({
           <div className="mobile-media-row-body">
             <div className="mobile-media-row-top">
               <strong className="mobile-media-row-title">
-                {item.title}
-                {item.year && <span className="mobile-media-year"> ({item.year})</span>}
+                {displayTitle(item)}
+                {item.year && <span className="mobile-media-year"> ({displayYear(item.year)})</span>}
               </strong>
               <button
                 type="button"
@@ -270,7 +273,7 @@ export function MobileMediaCards({
           className={`mobile-series-card is-type-${entry.type}`}
           onClick={() => toggleSeries(expandKey)}
           onKeyDown={(e) => {
-            if (e.key === "Enter" || e.key === " ") {
+            if (e.target === e.currentTarget && (e.key === "Enter" || e.key === " ")) {
               e.preventDefault();
               toggleSeries(expandKey);
             }
@@ -284,7 +287,7 @@ export function MobileMediaCards({
             <div className="mobile-media-card-main">
               <div className="mobile-media-card-top">
                 <span className={`mobile-media-type-pill is-type-${entry.type}`}>
-                  {MEDIA_TYPE_ICONS[entry.type]} {MEDIA_TYPE_LABELS[entry.type]} Serisi
+                  {entry.mixed ? "Film ve Dizi" : MEDIA_TYPE_ICONS[entry.type] + " " + MEDIA_TYPE_LABELS[entry.type] + " Serisi"}
                 </span>
                 <span className="mobile-series-count-badge"><SeriesCount group={entry.items} items={items} /></span>
               </div>
@@ -347,14 +350,14 @@ export function MobileMediaCards({
       })}
 
       {seriesSeed && <MovieSeriesDialog seed={seriesSeed} items={items} onAdd={onAddMovie} onClose={() => setSeriesSeed(null)} />}
-      {visibleCount < filtered.length && (
+      {shown < total && (
         <button
           type="button"
           className="mobile-button-secondary"
           onClick={onLoadMore}
           style={{ width: "100%", padding: "10px", margin: "8px 0", fontSize: "13px" }}
         >
-          Daha Fazla Göster ({visibleCount} / {filtered.length})
+          Daha Fazla Göster ({shown} / {total} kart)
         </button>
       )}
 
@@ -366,7 +369,7 @@ export function MobileMediaCards({
           onClick={() => setMenuItem(null)}
         >
           <div className="mobile-media-sheet" onClick={(e) => e.stopPropagation()}>
-            <div className="mobile-media-sheet-title">{menuItem.title}</div>
+            <div className="mobile-media-sheet-title">{displayTitle(menuItem)}</div>
             {menuItem.status === "planned" && (
               <button
                 type="button"
@@ -435,7 +438,7 @@ export function MobileMediaCards({
             {menuItem.type === "movie" && (
               <SeriesAction
                 group={[menuItem]}
-                title={menuItem.title}
+                title={displayTitle(menuItem)}
                 items={items}
                 variant="menu"
                 className="mobile-media-sheet-btn"

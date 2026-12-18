@@ -1156,3 +1156,23 @@ test('/api/dorm-menu caches daily AI calorie estimate in KV once per menu and fa
     await call('ai/key', {}, ownerSecret, 'DELETE', { 'X-ACKDeck-Schema': '5' });
   }
 });
+
+test("Tekil film için de Türkçe başlık döner", async () => {
+  const { fetchMovieCatalog } = await module("src/movieSeries.ts");
+  const fetcher = async url => {
+    assert.ok(new URL(url).searchParams.get("query").includes("wd:Q24856"));
+    return Response.json({results:{bindings:[{localized:{value:"Örnek (film)","xml:lang":"tr"}},{localized:{value:"Example","xml:lang":"en"}}]}});
+  };
+  assert.deepEqual(await fetchMovieCatalog("tt9999900",fetcher),{movies:[],original:"Example",preferred:"Örnek"});
+});
+
+test("Seri kaydı eksikse devam filmi zinciri kullanılır", async () => {
+  const {fetchMovieSeries} = await module("src/movieSeries.ts");
+  const fetcher = async url => {
+    assert.ok(new URL(url).searchParams.get("query").includes("wdt:P155|wdt:P156"));
+    const bindings = ["tt1111111","tt2222222"].map((id,i)=>({series:{value:"sequels"},id:{value:id},title:{value:["Bir","Başka ad"][i]},year:{value:String(2020+i)}}));
+    return Response.json({results:{bindings}});
+  };
+  assert.equal((await fetchMovieSeries("tt1111111",fetcher)).length,2);
+  assert.equal((await fetchMovieSeries("tt3333333",fetcher)).length,0);
+});

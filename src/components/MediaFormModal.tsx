@@ -1,3 +1,4 @@
+import { displayTitle, displayYear } from "../../shared/movieNames";
 import { MediaHistory, MediaRunHistory, ExistingMediaHint } from "../../shared/MediaHistory";
 import { MediaMetadata, SeasonScores } from "../../shared/MediaEditorPanels";
 import { type FormEvent } from "react";
@@ -91,7 +92,7 @@ export function MediaFormModal({
                 type="text"
                 required
                 autoFocus
-                value={editor.title}
+                value={displayTitle(editor)}
                 onChange={(e) => {
                   setSearchHasQueried(false);
                   onChangeEditor({ ...editor, title: e.target.value });
@@ -124,20 +125,20 @@ export function MediaFormModal({
                   return (
                     <button
                       type="button"
-                      key={`${cand.title}-${cand.year ?? idx}-${cand.suggestedType ?? ""}`}
+                      key={`${displayTitle(cand)}-${cand.year ?? idx}-${cand.suggestedType ?? ""}`}
                       className="media-suggestion-item"
                       onClick={() => applyCandidate(cand)}
                     >
                       <MediaPoster
                         url={cand.posterUrl}
-                        title={cand.title}
+                        title={displayTitle(cand)}
                         type={cand.suggestedType || editor.type}
                         className="media-suggestion-thumb"
                         placeholderClassName="media-suggestion-placeholder"
                       />
                       <div className="media-suggestion-meta">
                         <div className="media-suggestion-title-row">
-                          <strong>{cand.title}</strong>
+                          <strong>{displayTitle(cand)}</strong>
                           {isCrossType && (
                             <span className="media-cross-tag">
                               {MEDIA_TYPE_ICONS[cand.suggestedType!]} {MEDIA_TYPE_LABELS[cand.suggestedType!]}
@@ -145,7 +146,7 @@ export function MediaFormModal({
                           )}
                         </div>
                         <small>
-                          {[cand.year, cand.creator, cand.progressHint].filter(Boolean).join(" · ") || MEDIA_TYPE_LABELS[displayType]}
+                          {[displayYear(cand.year), cand.creator, cand.progressHint].filter(Boolean).join(" · ") || MEDIA_TYPE_LABELS[displayType]}
                         </small>
                       </div>
                     </button>
@@ -156,7 +157,7 @@ export function MediaFormModal({
 
             {searchHasQueried && !searchingMeta && suggestions.length === 0 && editor.title.trim().length >= 2 && (
               <div className="media-lookup-empty-note">
-                ℹ️ "{editor.title}" için otomatik afiş bulunamadı. Başlığı kontrol edebilir veya bilgileri aşağıdan elle girebilirsin.
+                ℹ️ "{displayTitle(editor)}" için otomatik afiş bulunamadı. Başlığı kontrol edebilir veya bilgileri aşağıdan elle girebilirsin.
               </div>
             )}
           </div>

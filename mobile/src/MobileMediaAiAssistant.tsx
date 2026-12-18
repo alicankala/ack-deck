@@ -1,3 +1,4 @@
+import { displayTitle, displayYear } from "../../shared/movieNames";
 import { useEffect } from "react";
 import {
   formatMovieRuntime,
@@ -265,7 +266,7 @@ export function MobileMediaAiAssistant({
                   {pickedItem.posterUrl ? (
                     <img
                       src={proxyPosterUrl(pickedItem.posterUrl)}
-                      alt={pickedItem.title}
+                      alt={displayTitle(pickedItem)}
                       className="mobile-bul-bakam-poster"
                       referrerPolicy="no-referrer"
                     />
@@ -279,13 +280,13 @@ export function MobileMediaAiAssistant({
                     <div className="mobile-bul-bakam-pick-top">
                       <span className="mobile-media-muted">
                         {MEDIA_TYPE_ICONS[pickedItem.type]} {MEDIA_TYPE_LABELS[pickedItem.type]}
-                        {pickedItem.year ? ` · ${pickedItem.year}` : ""}
+                        {pickedItem.year ? ` · ${displayYear(pickedItem.year)}` : ""}
                       </span>
                       <span className="mobile-media-muted mobile-bul-bakam-counter">
                         {isPickedStarted ? "✓ Başlandı" : `${pickedPosition} / ${plannedItems.length}`}
                       </span>
                     </div>
-                    <h4 className="mobile-bul-bakam-pick-title">{pickedItem.title}</h4>
+                    <h4 className="mobile-bul-bakam-pick-title">{displayTitle(pickedItem)}</h4>
                     {pickedMetaParts.length > 0 && (
                       <p className="mobile-media-body mobile-bul-bakam-pick-sub">
                         {pickedMetaParts.join(" · ")}

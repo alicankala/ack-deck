@@ -1143,6 +1143,7 @@ test('Task 10 Fix Round 1: useMobileAppController splits cleanly under size limi
         };
         if (id === 'react') return hooks;
         if (id === '../../shared/media' || id === './media') return mediaStub;
+        if (id === '../../shared/movieNames') return { displayTitle: item => item.title, displayYear: year => year };
         if (id === '../../shared/mediaSearch' || id === './mediaSearch') return mediaSearchStub;
         if (id === '../../shared/MediaHistory') return { MediaHistory: () => null, MediaRunHistory: () => null, ExistingMediaHint: () => null };
         if (id === '../../shared/MediaEditorPanels') return { MediaMetadata: () => null, SeasonScores: () => null };
