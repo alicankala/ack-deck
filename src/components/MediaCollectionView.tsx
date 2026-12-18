@@ -1,6 +1,7 @@
+import { useMovieGroups } from "../../shared/useMovieGroups";
 import { mediaDateLabel } from "../../shared/mediaGrouping";
 import { MovieSeriesDialog, SeriesAction, SeriesCount, type SeriesSelection } from "../../shared/MovieSeriesDialog";
-import { useEffect, useState } from "react";
+import { useEffect, useLayoutEffect, useRef, useState } from "react";
 import { createPortal } from "react-dom";
 import { ConfirmDialog } from "../../shared/ConfirmDialog";
 import {
@@ -22,7 +23,7 @@ import { MediaPoster, sanitizeMediaProgress } from "./MediaPoster";
 
 type MediaCollectionViewProps = {
   items: MediaItem[];
-  onAddMovie: (item: MediaItem) => Promise<void>;
+  onAddMovie: (item: MediaItem, previous?: MediaItem) => Promise<void>;
   totalCount: number;
   filtered: MediaItem[];
   visibleCount: number;
@@ -63,7 +64,26 @@ export function MediaCollectionView({
   const [seriesSeed, setSeriesSeed] = useState<SeriesSelection | null>(null);
   const [expandedSeries, setExpandedSeries] = useState<Record<string, boolean>>({});
   const [collapsedSections, setCollapsedSections] = useState<Partial<Record<MediaSectionStatus, boolean>>>({});
-  const [openMenu, setOpenMenu] = useState<{ item: MediaItem; top: number; left: number } | null>(null);
+  const [openMenu, setOpenMenu] = useState<{ item: MediaItem; anchor: HTMLButtonElement } | null>(null);
+  const menuRef = useRef<HTMLDivElement>(null);
+  useLayoutEffect(() => {
+    const menu = menuRef.current;
+    if (!openMenu || !menu) return;
+    const position = () => {
+      const rect = openMenu.anchor.getBoundingClientRect();
+      const { width, height } = menu.getBoundingClientRect();
+      const below = window.innerHeight - rect.bottom - 14;
+      const above = rect.top - 14;
+      const flip = below < height && above > below;
+      menu.style.top = (flip ? Math.max(8, rect.top - height - 6) : rect.bottom + 6) + "px";
+      menu.style.left = Math.max(8, Math.min(rect.right - width, window.innerWidth - width - 8)) + "px";
+      menu.style.maxHeight = Math.max(0, flip ? above : below) + "px";
+    };
+    position();
+    const observer = new ResizeObserver(position);
+    observer.observe(menu);
+    return () => observer.disconnect();
+  }, [openMenu]);
 
   useEffect(() => {
     if (!openMenu) return;
@@ -76,7 +96,7 @@ export function MediaCollectionView({
     const onKey = (e: KeyboardEvent) => {
       if (e.key === "Escape") setOpenMenu(null);
     };
-    const onScroll = () => setOpenMenu(null);
+    const onScroll = (event: Event) => { if (event.target !== menuRef.current) setOpenMenu(null); };
     window.addEventListener("mousedown", onDown);
     window.addEventListener("keydown", onKey);
     window.addEventListener("scroll", onScroll, true);
@@ -94,18 +114,11 @@ export function MediaCollectionView({
       setOpenMenu(null);
       return;
     }
-    const rect = btn.getBoundingClientRect();
-    const menuWidth = 168;
-    const estHeight = item.type === "movie" ? 232 : 190;
-    const spaceBelow = window.innerHeight - rect.bottom;
-    const top = spaceBelow < estHeight && rect.top > estHeight
-      ? Math.max(8, rect.top - estHeight - 6)
-      : Math.min(window.innerHeight - estHeight - 8, rect.bottom + 6);
-    const left = Math.max(8, Math.min(window.innerWidth - menuWidth - 8, rect.right - menuWidth));
-    setOpenMenu({ item, top, left });
+    setOpenMenu({ item, anchor: btn });
   };
 
-  if (filtered.length === 0) {
+  const catalog = useMovieGroups(filtered, visibleCount);
+  if (!seriesSeed && filtered.length === 0) {
     return (
       <div className="media-empty surface">
         <span className="media-empty-icon" aria-hidden="true">🎬</span>
@@ -129,7 +142,7 @@ export function MediaCollectionView({
     );
   }
 
-  const sections = buildMediaSections(filtered, { groupSeries: true, visibleCount });
+  const sections = buildMediaSections(filtered, { groupSeries: true, visibleCount, catalog });
 
   const toggleSeries = (sectionKey: string) => {
     setExpandedSeries((prev) => ({ ...prev, [sectionKey]: !prev[sectionKey] }));
@@ -398,7 +411,8 @@ export function MediaCollectionView({
         <div
           className="media-row-menu"
           role="menu"
-          style={{ top: `${openMenu.top}px`, left: `${openMenu.left}px` }}
+          key={openMenu.item.id}
+          ref={menuRef}
         >
           {openMenu.item.status === "in_progress" &&
             (openMenu.item.type === "book" || Boolean(openMenu.item.droppedAt)) && (

@@ -65,6 +65,8 @@
 }
 
 .mobile-media-sheet {
+  max-height: 100%;
+  overflow-y: auto;
   width: 100%;
   max-width: 420px;
   background: var(--app-surface-elevated, #1c1f27);
@@ -106,6 +108,8 @@
   background: rgba(122, 174, 102, 0.18);
   color: var(--app-success);
 }
+
+.mobile-media-sheet-btn.is-danger { color: var(--app-danger); }
 
 .mobile-media-sheet-btn.is-cancel {
   margin-top: 4px;

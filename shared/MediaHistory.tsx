@@ -28,6 +28,8 @@ export function MediaHistory({ editor, onChange, seasonAvg, mobile }: {
   mobile?: boolean;
 }) {
   const label = editor.type === "book" ? "Okuduğum yıl" : editor.type === "game" ? "Oynadığım yıl" : "İzlediğim yıl";
+  const releaseYear = Number(editor.year?.trim().match(/^(\d{4})(?:$|\s*[-–—])/)?.[1]);
+  const earlyYear = editor.historicalYear && editor.historicalYear >= 1000 && editor.historicalYear < releaseYear;
   const before = useRef<MediaItem | null>(null);
   function toggle() {
     if (editor.isHistorical) {
@@ -67,6 +69,11 @@ export function MediaHistory({ editor, onChange, seasonAvg, mobile }: {
             min={1000} max={new Date().getFullYear()} placeholder="Örn. 2021"
             value={editor.historicalYear ?? ""}
             onChange={e => onChange({ ...editor, historicalYear: e.target.value ? Number(e.target.value) : undefined })} />
+          {earlyYear ? (
+            <small role="status" style={{ color: "var(--app-warning, #e5ad54)" }}>
+              Girdiğin yıl, eserin çıkış yılından ({releaseYear}) önce. Yılı kontrol et.
+            </small>
+          ) : null}
         </label>
       )}
     </div>

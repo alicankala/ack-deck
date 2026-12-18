@@ -496,6 +496,7 @@
 }
 
 .media-row-menu {
+  overflow-y: auto;
   position: fixed;
   z-index: 9999;
   min-width: 168px;

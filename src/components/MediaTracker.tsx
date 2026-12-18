@@ -359,8 +359,16 @@ export function MediaTracker({initialId}:{initialId?:string}) {
       {/* Media Compact List */}
       <MediaCollectionView
         items={items}
-        onAddMovie={async item => {
+        onAddMovie={async (item, previous) => {
           const current = loadMedia();
+          if (previous) {
+            const stored = current.entries.find(i => i.id === previous.id);
+            if (!stored || stored.updatedAt !== previous.updatedAt || stored.status !== "planned" ||
+                !saveMedia(current.entries.map(i => i.id === item.id ? item : i), current)) {
+              throw new Error("Film değişti. Tekrar dene.");
+            }
+            return;
+          }
           if (current.entries.some(i => sameFilm(i, item)) || !saveMedia([item, ...current.entries], current)) throw new Error("Film kaydedilemedi.");
         }}
         totalCount={items.length}

@@ -1,3 +1,4 @@
+import { useMovieGroups } from "../../shared/useMovieGroups";
 import { mediaDateLabel } from "../../shared/mediaGrouping";
 import { MovieSeriesDialog, SeriesAction, SeriesCount, type SeriesSelection } from "../../shared/MovieSeriesDialog";
 import { useEffect, useMemo, useState } from "react";
@@ -74,10 +75,11 @@ export function MobileMediaPoster({
 
 type MobileMediaCardsProps = {
   items: MediaItem[];
-  onAddMovie: (item: MediaItem) => Promise<void>;
+  onAddMovie: (item: MediaItem, previous?: MediaItem) => Promise<void>;
   totalCount: number;
   filtered: MediaItem[];
   visibleCount: number;
+  onDelete?: (id: string) => void;
   onOpenItem: (item: MediaItem) => void;
   onQuickStart: (item: MediaItem) => void;
   onQuickFinish: (item: MediaItem) => void;
@@ -94,6 +96,7 @@ export function MobileMediaCards({
   totalCount,
   filtered,
   visibleCount,
+  onDelete,
   onOpenItem,
   onQuickStart,
   onQuickFinish,
@@ -107,7 +110,8 @@ export function MobileMediaCards({
   const [collapsedSections, setCollapsedSections] = useState<Partial<Record<MediaSectionStatus, boolean>>>({});
   const [menuItem, setMenuItem] = useState<MediaItem | null>(null);
 
-  if (filtered.length === 0) {
+  const catalog = useMovieGroups(filtered, visibleCount);
+  if (!seriesSeed && filtered.length === 0) {
     return (
       <div className="mobile-media-list">
         <div className="mobile-empty-card">
@@ -117,7 +121,7 @@ export function MobileMediaCards({
     );
   }
 
-  const sections = buildMediaSections(filtered, { groupSeries: true, visibleCount });
+  const sections = buildMediaSections(filtered, { groupSeries: true, visibleCount, catalog });
 
   const toggleSeries = (key: string) => {
     setExpandedSeries((prev) => ({ ...prev, [key]: !prev[key] }));
@@ -452,6 +456,15 @@ export function MobileMediaCards({
             >
               ✏️ Düzenle
             </button>
+            {onDelete && (
+              <button type="button" className="mobile-media-sheet-btn is-danger"
+                onClick={() => {
+                  setMenuItem(null);
+                  onDelete(menuItem.id);
+                }}>
+                🗑️ Sil
+              </button>
+            )}
             <button
               type="button"
               className="mobile-media-sheet-btn is-cancel"

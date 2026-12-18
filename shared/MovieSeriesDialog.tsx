@@ -2,37 +2,16 @@ import { seriesCountLabel } from "./mediaGrouping";
 import { lookupMetadata } from "./mediaRefresh";
 import { useEffect, useRef, useState } from "react";
 import { mediaStatusLabel, type MediaItem } from "./media";
-import { findSeriesMovie, plannedSeriesMovie, type SeriesMovie } from "./movieSeries";
+import { requestCatalog } from "./useMovieGroups";
+import { canArchiveMovie, archiveMovie, catalogTitle, findSeriesMovie, plannedSeriesMovie, type SeriesMovie } from "./movieSeries";
 
 export type SeriesSelection = { title: string; movies: SeriesMovie[] };
 type Props = {
   seed: SeriesSelection;
   items: MediaItem[];
-  onAdd: (item: MediaItem) => Promise<void>;
+  onAdd: (item: MediaItem, previous?: MediaItem) => Promise<void>;
   onClose: () => void;
 };
-
-const cache = new Map<string, { expires: number; request: Promise<SeriesMovie[]> }>();
-const requestTimes: number[] = [];
-async function loadSeries(id: string): Promise<SeriesMovie[]> {
-  if (import.meta.env.DEV && new URLSearchParams(location.search).get("preview") === "1") {
-    const { previewMovieSeries } = await import("./devFixtures");
-    return previewMovieSeries.some(m => m.imdbId === id) ? previewMovieSeries : [];
-  }
-  // Worker allows 15 series lookups per minute. Prioritize the visible cards.
-  const now = Date.now();
-  const start = Math.max(now, requestTimes.length < 15 ? now : requestTimes.shift()! + 61000);
-  requestTimes.push(start);
-  const wait = start - now;
-  if (wait) await new Promise(resolve => window.setTimeout(resolve, wait));
-  const origin = location.hostname.endsWith(".workers.dev") ? "" : "https://ack-deck-phone.ack-deck-cloud.workers.dev";
-  const res = await fetch(origin + "/api/movie-series?imdbId=" + encodeURIComponent(id), { signal: AbortSignal.timeout(15000) });
-  if (!res.ok) throw new Error();
-  const { movies } = await res.json();
-  if (!Array.isArray(movies)) throw new Error();
-  return movies.filter((m, index) => m && /^tt\d{5,12}$/.test(m.imdbId) && typeof m.title === "string" &&
-    typeof m.year === "string" && movies.findIndex(other => other?.imdbId === m.imdbId) === index);
-}
 
 function useSeriesCatalog(group: MediaItem[], eager = false) {
   const id = group.find(i => i.type === "movie" && i.imdbId)?.imdbId;
@@ -46,13 +25,9 @@ function useSeriesCatalog(group: MediaItem[], eager = false) {
     if (!id) return;
     let active = true;
     const run = () => {
-      const cached = cache.get(id);
-      const request = cached && cached.expires > Date.now() ? cached.request : loadSeries(id);
-      if (request !== cached?.request) cache.set(id, { request, expires: Date.now() + 3600000 });
-      void request.then(data => {
+      void requestCatalog(id).then(data => {
         if (active) setMovies(data);
       }).catch(() => {
-        cache.delete(id);
         if (active) setFailed(true);
       });
     };
@@ -88,27 +63,31 @@ export function SeriesAction({ group, title, items, onOpen, variant = "chip", cl
   role?: "menuitem";
 }) {
   const { id, anchor, movies, failed, retry } = useSeriesCatalog(group, variant === "menu");
+  const local = group.filter(i => i.type === "movie" && i.imdbId && i.year)
+    .map(i => ({ imdbId: i.imdbId!, title: i.title, year: i.year! }));
+  const selection = movies.length ? movies : local.length > 1 ? local : [];
+  const archive = selection.some(m => canArchiveMovie(findSeriesMovie(items, m, selection)));
   if (!id) return null;
   const missingCount = movies.filter(m => !findSeriesMovie(items, m, movies)).length;
   const missing = missingCount > 0;
-  const label = failed
+  const label = archive && !missing ? "Geçmişe ekle" : failed
     ? "Seriyi tekrar dene"
     : variant === "menu"
       ? `🎬 Eksik Filmleri Ekle (+${missingCount})`
       : `+${missingCount} eksik`;
   return <>
     {variant !== "menu" && <span ref={anchor} className="collection-anchor" />}
-    {(missing || (failed && group.length > 1)) && (
+    {(missing || archive || (failed && group.length > 1)) && (
       <button
         type="button"
         role={role}
-        title={failed ? "Seri bilgisini yeniden yükle" : `Serideki ${missingCount} eksik filmi ekle`}
+        title={archive && !missing ? "Seriyi geçmişe ekle" : failed ? "Seri bilgisini yeniden yükle" : `Serideki ${missingCount} eksik filmi ekle`}
         className={className ? `${className} collection-open-series` : "collection-action collection-open-series"}
         onKeyDown={e => e.stopPropagation()}
         onClick={e => {
           e.stopPropagation();
-          if (failed) retry();
-          else onOpen({ title, movies });
+          if (failed && !archive) retry();
+          else onOpen({ title: movies.length ? catalogTitle(movies) : title, movies: selection });
         }}
       >
         {label}
@@ -151,6 +130,23 @@ export function MovieSeriesDialog({ seed, items, onAdd, onClose }: Props) {
   }
 
   const rows = movies.map(movie => ({ movie, item: findSeriesMovie(items, movie, movies) }));
+  const eligible = rows.filter(row => canArchiveMovie(row.item));
+  const [confirm, setConfirm] = useState(false);
+  async function archiveAll() {
+    if (saving) return;
+    setConfirm(false);
+    setSaving("archive");
+    let saved = 0;
+    for (const { movie, item } of eligible) {
+      try {
+        await onAdd(archiveMovie(item ?? plannedSeriesMovie(movie)), item);
+        saved++;
+      } catch { /* Continue with independent movies and report incomplete saves. */ }
+    }
+    setMessage(saved === eligible.length ? saved + " film geçmişe eklendi."
+      : saved + " film kaydedildi. Kalan " + (eligible.length - saved) + " film için tekrar dene.");
+    setSaving("");
+  }
   const watched = rows.filter(row => row.item?.status === "completed").length;
   return (
     <dialog className="collection-dialog" ref={dialog} aria-labelledby="movie-series-title"
@@ -161,19 +157,29 @@ export function MovieSeriesDialog({ seed, items, onAdd, onClose }: Props) {
       </div>
       <p>{watched}/{rows.length} izlendi · {rows.filter(row => !row.item).length} film koleksiyonda yok</p>
       <div className="collection-meter"><i style={{ width: `${100 * watched / rows.length}%` }} /></div>
+      {eligible.length > 0 && <div className="collection-archive">
+        <p>Listendeki ve eksik filmler puan ve izleme yılı olmadan “Bitirildi” olarak kaydedilir.</p>
+        <div className="collection-actions">
+          <button type="button" className="collection-action" disabled={!!saving}
+            onClick={() => confirm ? void archiveAll() : setConfirm(true)}>
+            {saving === "archive" ? "Kaydediliyor…" : confirm ? "Onayla" : "Geçmişe ekle (" + eligible.length + ")"}
+          </button>
+          {confirm && <button type="button" className="collection-action" onClick={() => setConfirm(false)}>Vazgeç</button>}
+        </div>
+      </div>}
+      {message && <p role="status">{message}</p>}
       <div className="collection-movies">
         {rows.map(({ movie, item }) => (
           <div key={movie.imdbId}>
             <span>{movie.title} <small>({movie.year})</small></span>
             {item ? <small>{item.status === "completed" ? "✓ " : ""}{mediaStatusLabel(item)}</small>
-              : <button className="collection-action" type="button" disabled={!!saving} onClick={() => void add(movie)}
+              : <button className="collection-action" type="button" disabled={!!saving || confirm} onClick={() => void add(movie)}
                   aria-label={movie.title + " filmini izleme listesine ekle"}>
                   {saving === movie.imdbId ? "Ekleniyor…" : "+ Listeye ekle"}
                 </button>}
           </div>
         ))}
       </div>
-      {message && <p role="status">{message}</p>}
     </dialog>
   );
 }

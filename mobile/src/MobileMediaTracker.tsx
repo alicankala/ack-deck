@@ -476,7 +476,13 @@ export function MobileMediaTracker({
       {/* Compact List */}
       <MobileMediaCards
         items={items}
-        onAddMovie={async item => {
+        onAddMovie={async (item, previous) => {
+          if (previous) {
+            const row = records.find(r => r.kind === "mediaItems" && r.id === previous.id);
+            if (!row || !unchanged(row)) throw new Error("Film değişti. Tekrar dene.");
+            await saveMediaItem(item);
+            return;
+          }
           if (latestRecords.current.some(r => r.kind === "mediaItems" && !r.deleted && r.data && sameFilm(r.data as MediaItem, item))) {
             throw new Error("Bu film koleksiyonunda zaten var.");
           }
@@ -485,6 +491,7 @@ export function MobileMediaTracker({
         totalCount={items.length}
         filtered={filtered}
         visibleCount={visibleCount}
+        onDelete={disabled ? undefined : handleDelete}
         onOpenItem={(item) => setEditorState({ item: { ...item }, suppressLookup: true })}
         onQuickStart={(item) => void handleQuickStart(item)}
         onQuickFinish={handleQuickFinish}

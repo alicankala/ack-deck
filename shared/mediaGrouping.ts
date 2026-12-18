@@ -54,6 +54,8 @@ function normalizeTitleKey(value: string): string {
  */
 export function extractSeriesBaseTitle(title: string): string {
   const trimmed = title.trim();
+  const linked = trimmed.match(/^(.{3,}?)\s+and the\s+.+/i);
+  if (linked && linked[1].includes(" ")) return linked[1];
   const colonIdx = trimmed.indexOf(":");
   if (colonIdx > 2) {
     return trimmed.slice(0, colonIdx).trim();
@@ -90,22 +92,24 @@ function sortChronologically(a: MediaItem, b: MediaItem): number {
  * Groups items belonging to the same franchise/series (2+ items of the same type)
  * and sorts series members chronologically by release year.
  */
-export function groupMediaSeries(items: MediaItem[]): MediaCollectionEntry[] {
+export type MovieGroups = Map<string, { key: string; title: string }>;
+
+export function groupMediaSeries(items: MediaItem[], catalog?: MovieGroups): MediaCollectionEntry[] {
   if (items.length <= 1) {
     return items.map((item) => ({ kind: "single", item }));
   }
 
   // Count normalized base titles per media type
   const baseCounts = new Map<string, { display: string; count: number }>();
-  const exactTitlesByType = new Map<string, string>();
+  function identity(item: MediaItem) {
+    const known = catalog?.get(item.id);
+    if (known) return { key: known.key, base: known.title };
+    const base = extractSeriesBaseTitle(item.title);
+    return { key: item.type + "::" + normalizeTitleKey(base), base };
+  }
 
   for (const item of items) {
-    const exactKey = `${item.type}::${normalizeTitleKey(item.title)}`;
-    if (!exactTitlesByType.has(exactKey)) {
-      exactTitlesByType.set(exactKey, item.title.trim());
-    }
-    const base = extractSeriesBaseTitle(item.title);
-    const key = `${item.type}::${normalizeTitleKey(base)}`;
+    const { key, base } = identity(item);
     const prev = baseCounts.get(key);
     if (prev) {
       prev.count += 1;
@@ -121,8 +125,7 @@ export function groupMediaSeries(items: MediaItem[]): MediaCollectionEntry[] {
   const seenSeries = new Set<string>();
 
   for (const item of items) {
-    const base = extractSeriesBaseTitle(item.title);
-    const key = `${item.type}::${normalizeTitleKey(base)}`;
+    const { key } = identity(item);
     const bucketInfo = baseCounts.get(key);
 
     if (bucketInfo && bucketInfo.count >= 2) {
@@ -233,12 +236,12 @@ function visibleMediaItems(items: MediaItem[], visibleCount?: number): MediaItem
  */
 export function buildMediaSections(
   items: MediaItem[],
-  options?: { groupSeries?: boolean; visibleCount?: number }
+  options?: { groupSeries?: boolean; visibleCount?: number; catalog?: MovieGroups }
 ): MediaStatusSection[] {
   const groupSeries = options?.groupSeries ?? true;
   const visible = visibleMediaItems(items, options?.visibleCount);
   const allEntries: MediaCollectionEntry[] = groupSeries
-    ? groupMediaSeries(visible)
+    ? groupMediaSeries(visible, options?.catalog)
     : visible.map((item): MediaCollectionEntry => ({ kind: "single", item }));
 
   const sections: MediaStatusSection[] = [];
@@ -247,7 +250,7 @@ export function buildMediaSections(
     if (entries.length === 0) continue;
     if (status === "completed") {
       for (const entry of entries) {
-        if (entry.kind === "series") entry.items.sort(newestCompletedFirst);
+        if (entry.kind === "series" && !entry.key.startsWith("catalog:") && !entry.items.every(i => i.isHistorical)) entry.items.sort(newestCompletedFirst);
       }
     }
     const totalItems = entries.reduce(

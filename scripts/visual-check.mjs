@@ -126,6 +126,17 @@ async function captureTarget(cdp, { name, url, width, height, deviceScaleFactor,
   }
 
   let clip;
+  if (args["open-series"] === "true" && name.includes("-media-")) {
+    await waitForSelector(cdp, ".mobile-series-count-badge, .media-series-count-badge");
+    await cdp.evalJson('document.querySelector(".mobile-series-count-badge, .media-series-count-badge").scrollIntoView({block:"center"});');
+    await waitForSelector(cdp, ".collection-open-series");
+    await cdp.evalJson('document.querySelector(".collection-open-series").click();');
+    await waitForSelector(cdp, ".collection-dialog");
+    if (!mobile) clip = await cdp.evalJson(`
+      const r = document.querySelector(".collection-dialog").getBoundingClientRect();
+      return { x:r.left-8, y:r.top-8, width:r.width+16, height:r.height+16, scale:1 };
+    `);
+  }
   if (["on", "off"].includes(args.history) && name.includes("-media-")) {
     await cdp.evalJson(`
       const add = document.querySelector(".mobile-media-add-btn") ??

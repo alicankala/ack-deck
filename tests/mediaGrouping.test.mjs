@@ -221,3 +221,33 @@ test("Geçmiş kayıtlar sayfalamadan önce yıl ve Türkçe başlıkla sıralan
   assert.deepEqual(titles(2), ["Yeni", "B"]);
   assert.deepEqual(titles(), ["Yeni", "B", "C", "Ç", "Z", "A", "Ü"]);
 });
+
+test("Seri üyeliği farklı isimleri birleştirir ve eski kayıtlar çıkış sırasını korur", () => {
+  const { archiveMovie, canArchiveMovie, plannedSeriesMovie } = setupModules().load("../shared/movieSeries");
+  const movies = ["Başlangıç", "Bambaşka bir ad", "Son"].map((title, i) =>
+    plannedSeriesMovie({ title, year: String(2001 + i), imdbId: "tt100000" + i }));
+  const catalog = new Map(movies.map(m => [m.id, { key: "catalog:1", title: "Üçleme" }]));
+  const archived = movies.map(archiveMovie);
+  const [card] = buildMediaSections(archived.slice().reverse(), { catalog })[0].entries;
+  assert.equal(card.title, "Üçleme");
+  assert.deepEqual(plain(card.items.map(m => m.id)), movies.map(m => m.id));
+  for (const m of archived) {
+    assert.equal(m.isHistorical, true);
+    assert.equal(m.completedDate ?? m.historicalYear ?? m.rating, undefined);
+    assert.equal(canArchiveMovie(m), false);
+  }
+  assert.equal(canArchiveMovie({ ...movies[0], rating: 8 }), false);
+  assert.equal(canArchiveMovie({ ...movies[0], status: "in_progress" }), false);
+  assert.equal(canArchiveMovie(movies[0]), true);
+  assert.equal(canArchiveMovie(undefined), true);
+});
+
+test("Harry Potter başlıkları katalog çevrimdışıyken de tek karttır", () => {
+  const items = ["Sorcerer's Stone", "Chamber of Secrets", "Prisoner of Azkaban", "Goblet of Fire",
+    "Order of the Phoenix", "Half-Blood Prince", "Deathly Hallows – Part 1", "Deathly Hallows – Part 2"]
+    .map((name, i) => ({ id: String(i), title: "Harry Potter and the " + name, type: "movie" }));
+  const cards = groupMediaSeries(items);
+  assert.equal(cards.length, 1);
+  assert.equal(cards[0].title, "Harry Potter");
+  assert.equal(cards[0].items.length, 8);
+});

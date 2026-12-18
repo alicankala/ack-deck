@@ -203,3 +203,11 @@ button.collection-action:disabled { opacity: .55; cursor: default; }
   .collection-score { gap: 6px; }
   .collection-totals { font-size: .79rem; }
 }
+
+.collection-archive {
+  margin-top: 12px;
+  padding: 12px;
+  border: 1px solid var(--app-border);
+  border-radius: 10px;
+}
+.collection-archive p { margin: 0 0 10px; color: var(--app-muted); font-size: .85rem; }

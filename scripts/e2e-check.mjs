@@ -270,6 +270,9 @@ async function checkCollection(cdp, port, mobile) {
   await waitFor(cdp, 'document.querySelectorAll(".collection-movies button").length === 1', "Tek eksik film");
   await clickSelector(cdp, ".collection-movies button");
   await waitFor(cdp, 'document.querySelector(".collection-dialog [role=status]")?.innerText.includes("eklendi") && !document.querySelector(".collection-movies button")', "İzleme listesine kayıt");
+  await clickSelector(cdp, ".collection-archive button");
+  await clickButtonText(cdp, "Onayla", ".collection-archive");
+  await waitFor(cdp, 'document.querySelector(".collection-dialog [role=status]")?.innerText.includes("1 film geçmişe eklendi") && document.querySelector(".collection-dialog p")?.innerText.includes("2/3")', "Listeden geçmişe toplu kayıt");
   await clickSelector(cdp, ".collection-dialog .collection-heading button");
   await waitFor(cdp, '!document.querySelector(".collection-open-series")', "Tam seride ekleme gizli");
 }
