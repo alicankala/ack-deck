@@ -1,6 +1,5 @@
 export function listenForSyncEvents(
   handleResumeSync: () => Promise<void>,
-  checkOnlineStatus: () => Promise<void>,
   stopRecordingRef: { current: () => void },
 ) {
   let resumeTimer: number | undefined;
@@ -18,7 +17,7 @@ export function listenForSyncEvents(
   };
   document.addEventListener("visibilitychange", onVisibilityChange);
   window.addEventListener("focus", triggerResumeCheck);
-  const poller = setInterval(() => void checkOnlineStatus(), 60_000);
+  const poller = setInterval(() => void handleResumeSync(), 30_000);
   return () => {
     if (resumeTimer) clearTimeout(resumeTimer);
     document.removeEventListener("visibilitychange", onVisibilityChange);

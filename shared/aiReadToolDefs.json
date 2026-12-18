@@ -2,7 +2,7 @@
   "declarations": [
     {
       "name": "get_overview",
-      "description": "Kullanıcının genel durumunu, bugünkü ve gecikmiş görevlerini, bugünün ders programını, yaklaşan aboneliklerini, proje adımlarını, bugünün namaz ve odak özetini, son karalamalarını, son not başlıklarını ve koleksiyon özetini getirir. Günlük özet, haftalık genel bakış veya 'bugün ne yapmalıyım / durumum nasıl' gibi sorularda çağır.",
+      "description": "Kullanıcının genel durumunu, bugünkü ve gecikmiş görevlerini, bugünün ders programını, yaklaşan aboneliklerini, proje adımlarını, bugünün namaz ve odak özetini, son Yaz Dostum kayıtlarını, son not başlıklarını ve koleksiyon özetini getirir. Günlük özet, haftalık genel bakış veya 'bugün ne yapmalıyım / durumum nasıl' gibi sorularda çağır.",
       "parameters": {
         "type": "OBJECT",
         "properties": {
@@ -55,7 +55,7 @@
     },
     {
       "name": "query_notes",
-      "description": "Notları, projeleri ve hızlı karalamaları (scratches) arar ve okur.",
+      "description": "Notları, projeleri ve Yaz Dostum kayıtlarını (scratches) arar ve okur.",
       "parameters": {
         "type": "OBJECT",
         "properties": {

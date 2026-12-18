@@ -20,14 +20,19 @@
 .mobile-tasks-actions { flex-shrink: 0; }
 .mobile-tasks-actions .scratch-trigger { width: 40px; height: 40px; border-radius: 50%; }
 .mobile-tasks-title-group .mobile-tasks-inline-stats { white-space: normal; }
-.scratch-dot {
+.scratch-trigger:has(.scratch-dot) {
+  color: var(--app-accent);
+}
+.scratch-trigger .scratch-dot {
   position: absolute;
-  top: 0;
-  right: 0;
-  width: 6px;
-  height: 6px;
+  top: 2px;
+  right: 2px;
+  width: 8px;
+  height: 8px;
   background: var(--app-accent);
+  box-shadow: 0 0 0 2px var(--app-surface);
   border-radius: 50%;
+  pointer-events: none;
 }
 .scratch-trigger[aria-expanded=true], .scratch-trigger:hover, .scratch-panel button:enabled:hover {
   color: var(--app-accent);

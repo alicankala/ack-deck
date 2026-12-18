@@ -2,7 +2,7 @@ import { isDailyBriefingQuery, normalizeTurkishAiText } from "./dailyBriefing";
 export const chatSources = {
   media:"Koleksiyon", tasks:"Görevler", notes:"Notlar", subscriptions:"Abonelikler",
   projects:"Projeler", studyprograms:"Ders programları", prayer:"Namaz", pomodoro:"Odak",
-  scratches:"Karalamalar", weather:"Hava durumu", rates:"Piyasa", activity:"Günlük özet",
+  scratches:"Yaz Dostum", weather:"Hava durumu", rates:"Piyasa", activity:"Günlük özet",
   matches:"Maç takvimi", standings:"Puan durumu", dorm_menu:"Yemek menüsü"
 };
 export type ChatSource = keyof typeof chatSources;

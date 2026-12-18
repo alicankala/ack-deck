@@ -149,7 +149,7 @@ const KIND_LABELS: Record<Kind, string> = {
   prayerLogs: "Namaz",
   mediaItems: "Koleksiyon",
   studyAttendance: "Ders Katılımı",
-  scratches: "Karalama",
+  scratches: "Yaz Dostum",
   pomodoroLogs: "Pomodoro",
 };
 function describeSkippedMutation(row: Mutation): string {

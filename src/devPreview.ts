@@ -47,6 +47,7 @@ export function installDesktopDevPreview(): void {
   cachedAiMessages = bundle.aiMessages;
 
   const memoryStorage = createMemoryStorage({
+    "ack-deck.scratches.v1": JSON.stringify([bundle.scratch]),
     "ack-deck.tasks.v1": JSON.stringify(bundle.tasks),
     "ack-deck.notes.v1": JSON.stringify(bundle.notes),
     "ack-deck.media-entries.v1": JSON.stringify(bundle.mediaItems),

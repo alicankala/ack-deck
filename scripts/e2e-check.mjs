@@ -257,32 +257,43 @@ async function checkCollection(cdp, port, mobile) {
 
 async function scratchFlow(cdp) {
   const click = selector => clickSelector(cdp, ".scratch-panel " + selector);
-  await waitFor(cdp, 'document.querySelector(".scratch-trigger")', "Karalama düğmesi");
+  await waitFor(cdp, 'document.querySelector(".scratch-trigger")', "Yaz Dostum düğmesi");
   await cdp.evalJson('document.querySelector(".scratch-trigger").scrollIntoView({block:"center"}); return true;');
   await sleep(300);
   const top = await cdp.evalJson('return document.querySelector(".scratch-trigger").getBoundingClientRect().top');
   await clickSelector(cdp, ".scratch-trigger");
-  await waitFor(cdp, 'document.querySelector(".scratch-panel[open]")', "Karalama paneli");
+  await waitFor(cdp, 'document.querySelector(".scratch-panel[open]")', "Yaz Dostum paneli");
   const layout = await cdp.evalJson(`
     const trigger = document.querySelector(".scratch-trigger");
     const a = trigger.getBoundingClientRect(), b = trigger.nextElementSibling.getBoundingClientRect();
     const panel = document.querySelector(".scratch-panel");
     return Math.abs(a.top - ${top}) < 2 && b.left - a.right >= 4 && panel.scrollWidth <= panel.clientWidth + 1;
   `);
-  if (!layout) throw Error("Karalama açılınca yerleşim değişti veya düğmeler sıkıştı.");
+  if (!layout) throw Error("Yaz Dostum açılınca yerleşim değişti veya düğmeler sıkıştı.");
+  if (await cdp.evalJson('return !!document.querySelector(".scratch-text")')) await click('[aria-label="Kaydı sil"]');
+  await waitFor(cdp, '!document.querySelector(".scratch-dot")', "Boş Yaz Dostum");
   await fillControl(cdp, ".scratch-panel input", "Kargo");
   await click("button[type=submit]");
   await click(".scratch-text");
   await fillControl(cdp, ".scratch-panel input", "Kargoyu al");
   await click("button[type=submit]");
-  await waitFor(cdp, 'document.querySelector(".scratch-text")?.textContent === "Kargoyu al"', "Karalama düzenleme");
-  await click('[aria-label="Karalamayı sil"]');
-  await waitFor(cdp, '!document.querySelector(".scratch-dot")', "Karalama silme");
+  await waitFor(cdp, 'document.querySelector(".scratch-text")?.textContent === "Kargoyu al"', "Yaz Dostum düzenleme");
+  await click('[aria-label="Kaydı sil"]');
+  await waitFor(cdp, '!document.querySelector(".scratch-dot")', "Yaz Dostum silme");
   await click(".scratch-feedback button");
   await click(".scratch-top button");
-  await waitFor(cdp, 'document.querySelector(".scratch-dot")', "Karalama göstergesi");
+  await waitFor(cdp, 'document.querySelector(".scratch-dot")', "Yaz Dostum göstergesi");
+  const visible = await cdp.evalJson(`
+    const dot = document.querySelector(".scratch-dot");
+    const box = dot.getBoundingClientRect(), button = dot.parentElement.getBoundingClientRect();
+    const color = getComputedStyle(dot).backgroundColor.match(/\\d+/g).map(Number);
+    return dot.checkVisibility({ opacityProperty: true, visibilityProperty: true }) &&
+      box.width >= 8 && box.height >= 8 && box.right <= button.right && box.top >= button.top &&
+      color[2] > color[0] && color[2] > color[1] && dot.parentElement.title === "Yaz Dostum";
+  `);
+  if (!visible) throw Error("Yaz Dostum mavi göstergesi görünmüyor.");
   await clickSelector(cdp, ".scratch-trigger");
-  await waitFor(cdp, 'document.querySelector(".scratch-text")?.textContent === "Kargoyu al"', "Karalama geri alma");
+  await waitFor(cdp, 'document.querySelector(".scratch-text")?.textContent === "Kargoyu al"', "Yaz Dostum geri alma");
   await click(".scratch-top button");
 }
 

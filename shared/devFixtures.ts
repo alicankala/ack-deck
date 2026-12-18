@@ -49,6 +49,7 @@ export type DevFixtureAiMessage = {
 export type DevFixtureBundle = {
   now: number;
   today: string;
+  scratch: { id: string; text: string; updatedAt: number };
   tasks: DevFixtureTask[];
   notes: DevFixtureNote[];
   mediaItems: MediaItem[];
@@ -403,6 +404,7 @@ export function buildDevFixtureBundle(now: number = Date.now()): DevFixtureBundl
   return {
     now,
     today,
+    scratch: { id: "preview-scratch", text: "Kitapçıya uğra", updatedAt: now },
     tasks,
     notes,
     mediaItems,

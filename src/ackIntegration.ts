@@ -60,7 +60,7 @@ export function contextReferences(context: AckContext[]): { source: string; id: 
   }
   return result;
 }
-export const SOURCE_LABELS: Record<AckSource, string> = { scratches:"Karalamalar", tasks: "Görevler", projects: "Projeler", notes: "Notlar", archive: "Arşiv", files: "Dosya bilgileri", speed: "Son hız testi", ip: "IP bilgileri", settings: "Yerel tercihler", workspaces: "Çalışma Alanları", shortcuts: "Kısayollar", recent: "Son Kullanılanlar", pinned: "Sabitlenenler", inbox:"Gelenler",subscriptions:"Abonelikler",activity:"Çalışma geçmişi ve plan",studyprograms:"Ders Programları",media:"Koleksiyon",matches:"Maç ve yarış takvimi",standings:"Puan durumu",prayer:"Namaz vakitleri ve takibi",dorm_menu:"Yurt yemek menüsü",pomodoro:"Pomodoro odak geçmişi",weather:"Hava durumu",rates:"Döviz ve piyasa kurları" };
+export const SOURCE_LABELS: Record<AckSource, string> = { scratches:"Yaz Dostum", tasks: "Görevler", projects: "Projeler", notes: "Notlar", archive: "Arşiv", files: "Dosya bilgileri", speed: "Son hız testi", ip: "IP bilgileri", settings: "Yerel tercihler", workspaces: "Çalışma Alanları", shortcuts: "Kısayollar", recent: "Son Kullanılanlar", pinned: "Sabitlenenler", inbox:"Gelenler",subscriptions:"Abonelikler",activity:"Çalışma geçmişi ve plan",studyprograms:"Ders Programları",media:"Koleksiyon",matches:"Maç ve yarış takvimi",standings:"Puan durumu",prayer:"Namaz vakitleri ve takibi",dorm_menu:"Yurt yemek menüsü",pomodoro:"Pomodoro odak geçmişi",weather:"Hava durumu",rates:"Döviz ve piyasa kurları" };
 export const normalizeAckText = (text: string) => text.toLocaleLowerCase("tr-TR").normalize("NFD").replace(/\p{Diacritic}/gu, "").replace(/ı/g, "i");
 
 export function planAckSources(text: string): AckSource[] {

@@ -16,7 +16,7 @@ type UseMobileSyncParams = {
   setIsLocked: (locked: boolean) => void;
 };
 
-const RESUME_SYNC_THRESHOLD_MS = 30_000;
+const RESUME_SYNC_THRESHOLD_MS = 3_000;
 /** Core sync state, IndexedDB bootstrap/migration, resume polling, pairing, and lock/study-reminder persistence. */
 export function useMobileSync({ stopRecordingRef, isLocked, setIsLocked }: UseMobileSyncParams) {
   const initialCached = !isLocked ? peekCachedState() : null;
@@ -276,7 +276,7 @@ export function useMobileSync({ stopRecordingRef, isLocked, setIsLocked }: UseMo
     }
   }, [isLocked]);
 
-  useEffect(() => listenForSyncEvents(handleResumeSync, checkOnlineStatus, stopRecordingRef), []);
+  useEffect(() => listenForSyncEvents(handleResumeSync, stopRecordingRef), []);
 
   async function pair(event: FormEvent) {
     event.preventDefault();

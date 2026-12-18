@@ -27,6 +27,7 @@ export function buildDevPreviewState(): MobileState {
     queue: [],
     conflicts: [],
     records: [
+      { kind: "scratches", id: bundle.scratch.id, version: 1, deleted: false, updatedAt: now, data: bundle.scratch },
       ...bundle.tasks.map((task) => ({
         kind: "tasks" as const,
         id: task.id,

@@ -69,7 +69,7 @@ export function ScratchPanel({ entries, mobile, locked, save, onOpen }: Props) {
     const id = row?.id ?? crypto.randomUUID();
     const current = entries.find(entry => entry.id === id);
     if (row && (action === "undo" ? current : current?.updatedAt !== row.updatedAt || current.text !== row.text)) {
-      setError("Kayıt değişti. Güncel karalamayı kontrol et.");
+      setError("Kayıt değişti. Güncel kaydı kontrol et.");
       return;
     }
     const data = action === "delete" ? null : action === "undo" ? row! : { id, text: draft.trim(), updatedAt: Date.now() };
@@ -89,14 +89,14 @@ export function ScratchPanel({ entries, mobile, locked, save, onOpen }: Props) {
         input.current?.focus();
       }
     } catch (e) {
-      setError(mobile && e instanceof Error ? e.message : "Karalama kaydedilemedi. Tekrar dene.");
+      setError(mobile && e instanceof Error ? e.message : "Kayıt kaydedilemedi. Tekrar dene.");
     } finally {
       setBusy(false);
     }
   }
 
   return <>
-    <button ref={trigger} className="scratch-trigger" type="button" title="Karalama" aria-label="Karalama"
+    <button ref={trigger} className="scratch-trigger" type="button" title="Yaz Dostum" aria-label="Yaz Dostum"
       aria-haspopup="dialog" aria-expanded={open} onClick={() => {
         onOpen?.();
         position();
@@ -111,22 +111,22 @@ export function ScratchPanel({ entries, mobile, locked, save, onOpen }: Props) {
       {entries.length > 0 && <span className="scratch-dot" />}
     </button>
     {createPortal(<dialog className={"scratch-panel" + (mobile ? " scratch-sheet" : "")} ref={dialog}
-      aria-label="Karalama" onClose={() => setOpen(false)}
+      aria-label="Yaz Dostum" onClose={() => setOpen(false)}
       onClick={e => { if (e.target === e.currentTarget) dialog.current?.close(); }}>
       <div className="scratch-inner">
         <div className="scratch-line scratch-top">
-          <strong>Karalama</strong>
-          <button type="button" aria-label="Karalamayı kapat" onClick={() => dialog.current?.close()}>×</button>
+          <strong>Yaz Dostum</strong>
+          <button type="button" aria-label="Yaz Dostum panelini kapat" onClick={() => dialog.current?.close()}>×</button>
         </div>
         <form className="scratch-line" onSubmit={e => { e.preventDefault(); void commit("save", editing); }}>
-          <input ref={input} aria-label="Karalama metni" placeholder="Aklından geçeni yaz…" maxLength={500}
+          <input ref={input} aria-label="Yaz Dostum metni" placeholder="Aklından geçeni yaz…" maxLength={500}
             value={draft} readOnly={busy || locked} onChange={e => setDraft(e.target.value)}
             onKeyDown={e => { if (editing && e.key === "Escape") { e.preventDefault(); reset(); } }} />
           {editing && <button type="button" disabled={busy} onClick={reset} aria-label="Düzenlemeden vazgeç">×</button>}
-          <button type="submit" disabled={busy || locked || !draft.trim()} aria-label={editing ? "Değişikliği kaydet" : "Karalama ekle"}>{editing ? "✓" : "+"}</button>
+          <button type="submit" disabled={busy || locked || !draft.trim()} aria-label={editing ? "Değişikliği kaydet" : "Kayıt ekle"}>{editing ? "✓" : "+"}</button>
         </form>
-        {(error || locked) && <small role="alert">{locked ? "Karalamalar okunamadı. Kayıtlar korunuyor." : error}</small>}
-        {undo && <div className="scratch-line scratch-feedback" role="status">Karalama silindi
+        {(error || locked) && <small role="alert">{locked ? "Yaz Dostum kayıtları okunamadı. Kayıtlar korunuyor." : error}</small>}
+        {undo && <div className="scratch-line scratch-feedback" role="status">Kayıt silindi
           <button type="button" disabled={busy} onClick={() => void commit("undo", undo)}>Geri al</button>
         </div>}
         <div className="scratch-list" ref={list}>
@@ -137,7 +137,7 @@ export function ScratchPanel({ entries, mobile, locked, save, onOpen }: Props) {
                   if (!editing) { setEditing(row); setDraft(row.text); }
                   input.current?.focus();
                 }}>{row.text}</button>
-              <button type="button" aria-label="Karalamayı sil" disabled={busy || editing?.id === row.id} onClick={() => void commit("delete", row)}>×</button>
+              <button type="button" aria-label="Kaydı sil" disabled={busy || editing?.id === row.id} onClick={() => void commit("delete", row)}>×</button>
             </div>
           )}
         </div>
