@@ -1,3 +1,5 @@
+import { useRef } from "react";
+import "./taskEditor.css";
 import { sameWork } from "./mediaIdentity";
 import { mediaRuns, type MediaItem } from "./media";
 import { applyMediaStatusChange } from "./mediaForm";
@@ -26,21 +28,37 @@ export function MediaHistory({ editor, onChange, seasonAvg, mobile }: {
   mobile?: boolean;
 }) {
   const label = editor.type === "book" ? "Okuduğum yıl" : editor.type === "game" ? "Oynadığım yıl" : "İzlediğim yıl";
+  const before = useRef<MediaItem | null>(null);
   function toggle() {
     if (editor.isHistorical) {
       const next = { ...editor };
       delete next.isHistorical;
       delete next.historicalYear;
+      const previous = before.current;
+      before.current = null;
+      if (previous?.id === editor.id && previous.status !== "completed") {
+        next.status = previous.status;
+        next.droppedAt = previous.droppedAt;
+        next.completedDate = previous.completedDate;
+        next.rating = previous.rating;
+      }
       onChange(next);
     } else {
+      before.current = editor;
       onChange({ ...applyMediaStatusChange(editor, "completed", seasonAvg), isHistorical: true });
     }
   }
   return (
     <div className="collection-history">
       <label className="collection-history-toggle">
-        <input type="checkbox" checked={!!editor.isHistorical} onChange={toggle} />
+        <svg aria-hidden="true" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round">
+          <path d="M3 4v5h5M3 9a9 9 0 1 1 .7 8M12 7v5l3 2" />
+        </svg>
         Geçmişten ekle
+        <span className="ack-switch">
+          <input type="checkbox" role="switch" checked={!!editor.isHistorical} onChange={toggle} />
+          <span className="ack-switch-track" />
+        </span>
       </label>
       {editor.isHistorical && (
         <label className={mobile ? "ack-task-field" : "editor-field"}>

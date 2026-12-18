@@ -115,6 +115,36 @@ async function captureTarget(cdp, { name, url, width, height, deviceScaleFactor,
     await new Promise((r) => setTimeout(r, 200));
   }
 
+  if (args["open-stats"] === "true" && name.includes("-media-")) {
+    await waitForSelector(cdp, ".collection-stats");
+    await cdp.evalJson(`
+      const stats = document.querySelector(".collection-stats");
+      stats.open = true;
+      stats.scrollIntoView({ block: "nearest", behavior: "instant" });
+      return true;
+    `);
+  }
+
+  let clip;
+  if (["on", "off"].includes(args.history) && name.includes("-media-")) {
+    await cdp.evalJson(`
+      const add = document.querySelector(".mobile-media-add-btn") ??
+        [...document.querySelectorAll("button")].find(b => b.textContent.includes("Yeni Kayıt Ekle"));
+      add.click();
+      return true;
+    `);
+    await waitForSelector(cdp, ".collection-history-toggle");
+    if (args.history === "on") {
+      await cdp.evalJson('document.querySelector(".collection-history-toggle").click(); return true;');
+      await waitForSelector(cdp, ".collection-history-year");
+    }
+    await new Promise(r => setTimeout(r, 400));
+    if (!mobile) clip = await cdp.evalJson(`
+      const r = document.querySelector(".media-editor-modal").getBoundingClientRect();
+      return { x:r.left-8, y:r.top-8, width:r.width+16, height:r.height+16, scale:1 };
+    `);
+  }
+
   const metrics = await cdp.evalJson(`
     return {
       scrollWidth: document.documentElement.scrollWidth,
@@ -125,7 +155,7 @@ async function captureTarget(cdp, { name, url, width, height, deviceScaleFactor,
     };
   `);
 
-  const shot = await cdp.send("Page.captureScreenshot", { format: "png" });
+  const shot = await cdp.send("Page.captureScreenshot", { format: "png", clip });
   const filePath = path.join(outDir, `${name}.png`);
   fs.writeFileSync(filePath, Buffer.from(shot.data, "base64"));
 

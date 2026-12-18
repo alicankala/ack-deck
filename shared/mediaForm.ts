@@ -47,6 +47,13 @@ export function applyMediaStatusChange(
       currentSeason: saved.currentSeason, currentEpisode: saved.currentEpisode, currentPage: saved.currentPage,
       progress: saved.progress, rating: saved.rating };
   }
+  // Reopening a saved completion above preserves its historical run. A draft
+  // switched back to the active list must not retain a historical flag.
+  if (nextStatus !== "completed" && editor.isHistorical) {
+    editor = { ...editor };
+    delete editor.isHistorical;
+    delete editor.historicalYear;
+  }
   if (nextStatus === "in_progress") {
     if (editor.droppedAt || editor.status === "planned") return resumeMedia(editor);
     return { ...editor, status: nextStatus, completedDate: undefined };

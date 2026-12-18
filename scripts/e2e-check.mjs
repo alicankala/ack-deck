@@ -119,6 +119,19 @@ async function checkCollection(cdp, port, mobile) {
   if (mobile) await clickSelector(cdp, ".mobile-media-add-btn");
   else await clickButtonText(cdp, "Yeni Kayıt Ekle");
   const form = mobile ? ".ack-task-form" : ".media-editor-modal";
+  await fillControl(cdp, form + " input[required]", "Tarihsiz örnek");
+  const toggleHistory = () => clickSelector(cdp, ".collection-history label.collection-history-toggle");
+  await toggleHistory();
+  await fillControl(cdp, ".collection-history-year", "2017");
+  await toggleHistory();
+  await waitFor(cdp, `document.querySelector("${form} select").value === "planned" &&
+    !document.querySelector(".collection-history-year")`, "Geçmiş seçimi geri alındı");
+  await toggleHistory();
+  await waitFor(cdp, 'document.querySelector(".collection-history-year")?.value === ""', "Yıl isteğe bağlı");
+  await clickSelector(cdp, form + ' button[type="submit"]');
+  await waitFor(cdp, '!document.querySelector(".collection-history") && document.body.innerText.includes("Tarihsiz örnek")', "Yılı bilinmeyen eser kaydedildi");
+  if (mobile) await clickSelector(cdp, ".mobile-media-add-btn");
+  else await clickButtonText(cdp, "Yeni Kayıt Ekle");
   await fillControl(cdp, form + " input[required]", "Geçmiş film örneği");
   await clickSelector(cdp, ".collection-history-toggle input");
   await waitFor(cdp, `document.querySelector("${form} select").value === "completed" &&
@@ -138,8 +151,14 @@ async function checkCollection(cdp, port, mobile) {
     await sleep(160);
   };
   await clickSelector(cdp, ".collection-stats summary");
+  await clickSelector(cdp, ".collection-stats-controls button");
+  await waitFor(cdp, 'document.querySelector(".collection-stats-info")?.innerText.includes("Tekrarlar")', "İstatistik açıklaması");
+  await clickSelector(cdp, ".collection-stats-controls button");
   await setChoice(".collection-stats select", "2018");
   await waitFor(cdp, 'document.querySelector(".collection-stats-body strong")?.innerText.includes("1 bitirme")', "Geçmiş yıl sayacı");
+  await waitFor(cdp, 'Array.from(document.querySelectorAll(".collection-stats-types b"), el => el.textContent).join() === "1,0,0,0" && !document.querySelector(".collection-stats-meta")', "Dönem dağılımı");
+  await setChoice(".collection-stats select", "");
+  await waitFor(cdp, 'document.querySelector(".collection-stats-meta")?.innerText.includes("Ortalama puan")', "Genel ortalama");
   await clickSelector(cdp, ".collection-stats summary");
   for (const period of ["history", "current", "all", "history"]) {
     await cdp.evalJson(`

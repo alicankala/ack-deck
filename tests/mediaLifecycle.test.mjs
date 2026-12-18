@@ -72,3 +72,14 @@ test("Yeni formda durum değiştirmek sahte tekrar oluşturmaz", () => {
   const draft = { ...newMediaItem(), title: "Yeni", status: "completed" };
   assert.equal(change(draft, "in_progress", undefined, null).runs, undefined);
 });
+
+test("Geçmişten eklenen taslağın durumu değişince yıl ve geçmiş işareti temizlenir", () => {
+  const draft = { ...newMediaItem("movie"), title: "Taslak", status: "completed", isHistorical: true, historicalYear: 2018 };
+  for (const status of ["planned", "in_progress", "dropped"]) {
+    const next = save(change(draft, status, undefined, null));
+    assert.equal(next.isHistorical, undefined);
+    assert.equal(next.historicalYear, undefined);
+    assert.equal(collectionStats([next]).totals.total, 0);
+    assert.equal(validMediaItem(next), true);
+  }
+});

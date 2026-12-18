@@ -215,7 +215,6 @@ export function MobileMediaFormModal({
           ) : (
             <>
               {statusField}
-              {historyField}
               {editor.status === "in_progress" &&
                 (editor.type === "series" ? (
                   <div className="ack-task-field">
@@ -333,7 +332,7 @@ export function MobileMediaFormModal({
             </>
           )}
 
-          {editor.status === "completed" && historyField}
+          {historyField}
 
           <MediaRunHistory editor={editor} />
 
