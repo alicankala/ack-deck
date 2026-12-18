@@ -36,7 +36,13 @@ export function shouldApplyRemoteNoteOrder(
   return remote.updatedAt > local.updatedAt;
 }
 
-export function applyNoteOrderToList<T extends { id: string }>(
+function noteUpdatedAt(item: { updatedAt?: number; data?: unknown }): number {
+  if (typeof item.updatedAt === "number" && Number.isFinite(item.updatedAt)) return item.updatedAt;
+  const d = item.data as { updatedAt?: unknown } | undefined;
+  return typeof d?.updatedAt === "number" && Number.isFinite(d.updatedAt) ? d.updatedAt : 0;
+}
+
+export function applyNoteOrderToList<T extends { id: string; updatedAt?: number; data?: unknown }>(
   items: readonly T[],
   ids: readonly string[] | null | undefined,
 ): T[] {
@@ -47,8 +53,7 @@ export function applyNoteOrderToList<T extends { id: string }>(
     const ai = rank.get(a.id);
     const bi = rank.get(b.id);
     if (ai !== undefined && bi !== undefined) return ai - bi;
-    if (ai !== undefined) return -1;
-    if (bi !== undefined) return 1;
-    return 0;
+    if (ai === undefined && bi === undefined) return noteUpdatedAt(b) - noteUpdatedAt(a);
+    return ai === undefined ? -1 : 1;
   });
 }

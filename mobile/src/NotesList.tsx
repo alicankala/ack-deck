@@ -39,7 +39,7 @@ export function NotesList({ records, onOpen, onNew, syncLabel, noteOrder, onReor
         <span className="notebook-card-top">
           <span className="notebook-page-icon"><Icon name="note" size={18} /></span>
           <span className="notebook-card-top-right">
-            {onReorder && (
+            {onReorder && !query.trim() && (
               <span className="notebook-reorder-group" onClick={e => e.stopPropagation()}>
                 <button
                   type="button"

@@ -267,6 +267,7 @@ async function fetchTeamFromSporekrani(team: MatchTeamKey): Promise<MatchItem[]>
       "User-Agent": "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36",
       "Accept-Language": "tr-TR,tr;q=0.9",
     },
+    signal: AbortSignal.timeout(6_000),
   });
   if (!res.ok) {
     throw new Error(`Sporekrani HTTP ${res.status}`);
@@ -282,6 +283,7 @@ async function fetchTeamFromSporx(team: MatchTeamKey): Promise<MatchItem[]> {
       "User-Agent": "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36",
       "Accept-Language": "tr-TR,tr;q=0.9",
     },
+    signal: AbortSignal.timeout(6_000),
   });
   if (!res.ok) throw new Error(`Sporx HTTP ${res.status}`);
   const buf = await res.arrayBuffer();

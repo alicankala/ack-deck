@@ -1,6 +1,6 @@
 import { useEffect, useRef, useState, type FormEvent } from "react";
 import { EditorDialog } from "./EditorDialog";
-import { ExamDialog, formatExamTaskText, parseExamTask } from "../../shared/ExamDialog";
+import { ExamDialog, buildExamTaskPayload, parseExamTask } from "../../shared/ExamDialog";
 import { ReminderFields } from "../../shared/ReminderFields";
 import { RecurrenceFields } from "../../shared/RecurrenceFields";
 import "../../shared/taskEditor.css";
@@ -70,14 +70,8 @@ export function TaskEditorDialog({
           if (locked) return;
           const nextDraft: Task = {
             ...draft,
-            text: formatExamTaskText(exam),
-            dueDate: exam.date,
-            dueTime: exam.time,
-            reminder: exam.reminder,
-            reminderLeadMinutes: exam.leadMinutes,
-            reminderDaily: exam.reminderDaily ? true : undefined,
-            reminderTime: exam.reminderTime,
-          };
+            ...buildExamTaskPayload(exam, draft as unknown as Record<string, unknown>),
+          } as Task;
           const result = saveTaskDraft(nextDraft, editorOriginal.current);
           if (!result.ok) throw new Error(result.error);
           onSaved(result.next);

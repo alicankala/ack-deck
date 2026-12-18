@@ -108,6 +108,7 @@ export type ThreadMergeResult = {
   merged: SharedAiThread[];
   saveLocal: SharedAiThread[];
   deleteLocalIds: string[];
+  deleteRemoteIds: string[];
   pushToRemote: SharedAiThread[];
 };
 
@@ -139,6 +140,7 @@ export function mergeAiThreads(
   const merged: SharedAiThread[] = [];
   const saveLocal: SharedAiThread[] = [];
   const deleteLocalIds: string[] = [];
+  const deleteRemoteIds: string[] = [];
   const pushToRemote: SharedAiThread[] = [];
 
   for (const id of allIds) {
@@ -177,7 +179,8 @@ export function mergeAiThreads(
 
     if (remote && !local) {
       if (localDeletedAt > 0 && localDeletedAt >= remote.updatedAt) {
-        // Locally deleted more recently than remote update; skip restoring.
+        // Locally deleted more recently than remote update; retry remote DELETE.
+        deleteRemoteIds.push(id);
         continue;
       }
       if (remote.messages.length > 0) {
@@ -201,6 +204,7 @@ export function mergeAiThreads(
     merged: merged.slice(0, MAX_AI_THREADS),
     saveLocal,
     deleteLocalIds,
+    deleteRemoteIds,
     pushToRemote: pushToRemote.slice(0, MAX_AI_THREADS),
   };
 }

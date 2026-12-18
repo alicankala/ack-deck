@@ -4,7 +4,7 @@ import { useState } from "react";
 import { hapticSuccess, hapticLight } from "./haptics";
 import { ActionMenu } from "../../shared/ActionMenu";
 import { ConfirmDialog } from "../../shared/ConfirmDialog";
-import { ExamDialog, formatExamTaskText } from "../../shared/ExamDialog";
+import { ExamDialog, buildExamTaskPayload } from "../../shared/ExamDialog";
 import { StudyProgramsModal } from "../../shared/StudyProgramPanel";
 import {
   formatCompletedTime,
@@ -365,28 +365,13 @@ export function MobileTasksCard({
           onClose={() => setShowExamModal(false)}
           onSave={async (exam) => {
             const id = crypto.randomUUID();
-            const text = formatExamTaskText(exam);
-            const timezone = Intl.DateTimeFormat().resolvedOptions().timeZone || "Europe/Istanbul";
-            const dueTime = exam.time || "10:00";
             await onSaveMutation({
               mutationId: crypto.randomUUID(),
               kind: "tasks",
               id,
               baseVersion: 0,
               deleted: false,
-              data: {
-                text,
-                completed: false,
-                dueDate: exam.date,
-                dueTime,
-                priority: "important",
-                reminder: exam.reminder,
-                reminderLeadMinutes: exam.leadMinutes,
-                ...(exam.reminderDaily ? { reminderDaily: true } : {}),
-                ...(exam.reminderTime ? { reminderTime: exam.reminderTime } : {}),
-                timezone,
-                dueAt: zonedAt(exam.date, dueTime, timezone),
-              },
+              data: buildExamTaskPayload(exam),
             });
             setShowExamModal(false);
           }}

@@ -50,12 +50,7 @@ export async function clearEncryptedGeminiKey(env: Env): Promise<void> {
 }
 
 export async function hasEncryptedGeminiKey(env: Env): Promise<boolean> {
-  try {
-    const row = await env.DB.prepare("SELECT updated_at FROM ai_secrets WHERE id=1").first<{ updated_at: number }>();
-    return !!row;
-  } catch {
-    return false;
-  }
+  return Boolean(await readDecryptedGeminiKey(env));
 }
 
 export async function readDecryptedGeminiKey(env: Env): Promise<string | null> {
@@ -115,6 +110,7 @@ async function callGeminiDirect(
   systemText: string,
   enableTools: boolean,
   fetcher: typeof fetch = fetch,
+  timeoutMs: number = modelTimeoutMs(modelId),
 ): Promise<DirectStepResult> {
   const url = `https://generativelanguage.googleapis.com/v1beta/models/${encodeURIComponent(modelId)}:generateContent`;
   const body: Record<string, unknown> = {
@@ -130,7 +126,7 @@ async function callGeminiDirect(
       "x-goog-api-key": apiKey,
     },
     body: JSON.stringify(body),
-    signal: AbortSignal.timeout(modelTimeoutMs(modelId)),
+    signal: AbortSignal.timeout(Math.max(1_000, timeoutMs)),
   });
   if (!res.ok) {
     return { ok: false, status: res.status, text: "", toolCalls: [] };
@@ -239,9 +235,18 @@ export async function runCloudMobileAiChat(
   let toolEnvPromise: ReturnType<typeof createCloudToolEnv> | null = null;
   const callsByTier = { fast: 0, powerful: 0 };
 
+  const totalBudgetMs = modelChoice === "powerful" ? 130_000 : 50_000;
+  const deadlineMs = Date.now() + totalBudgetMs;
+  const remainingTimeoutMs = (modelId: string) =>
+    Math.min(modelTimeoutMs(modelId), Math.max(0, deadlineMs - Date.now()));
+
   const callStep = async (enableTools: boolean): Promise<DirectStepResult> => {
-    const runSingle = async (modelId: string, stepContents: GeminiContent[]) => {
-      const res = await callGeminiDirect(apiKey, modelId, stepContents, systemText, enableTools, fetcher);
+    const runSingle = async (modelId: string, stepContents: GeminiContent[], allow429Fallback: boolean) => {
+      const budget = remainingTimeoutMs(modelId);
+      if (budget < 1_000) {
+        throw new ApiError(504, "ACK AI yanıt süresi doldu. Lütfen tekrar deneyin.");
+      }
+      const res = await callGeminiDirect(apiKey, modelId, stepContents, systemText, enableTools, fetcher, budget);
       if (res.ok) {
         callsByTier[tierForModel(modelId)]++;
         return res;
@@ -249,26 +254,35 @@ export async function runCloudMobileAiChat(
       if (res.status === 401 || res.status === 403) {
         throw new ApiError(400, "Kayıtlı Mobil Gemini API anahtarı geçersiz veya yetkisiz. Mobil AI ayarlarından anahtarı güncelleyin.");
       }
-      if (res.status === 429) {
+      if (res.status === 429 && !allow429Fallback) {
         throw new ApiError(429, "Gemini kullanım limitine ulaşıldı. Biraz sonra tekrar deneyin.");
       }
       return res;
     };
 
+    let primaryFailed5xx = false;
     try {
-      const first = await runSingle(activeModel, contents);
+      const first = await runSingle(activeModel, contents, activeModel === POWERFUL_MODEL);
       if (first.ok) return first;
+      primaryFailed5xx = first.status >= 500;
     } catch (err) {
       if (err instanceof ApiError) throw err;
-      if (activeModel === FAST_MODEL) {
-        throw new ApiError(502, "Gemini servisine şu an ulaşılamadı. Lütfen tekrar deneyin.");
+      primaryFailed5xx = true;
+    }
+
+    if (activeModel === FAST_MODEL && primaryFailed5xx && remainingTimeoutMs(FAST_MODEL) >= 2_500) {
+      try {
+        const retry = await runSingle(FAST_MODEL, contents, false);
+        if (retry.ok) return retry;
+      } catch (err) {
+        if (err instanceof ApiError) throw err;
       }
     }
 
     if (activeModel === POWERFUL_MODEL) {
       activeModel = FAST_MODEL;
       try {
-        const fallback = await runSingle(FAST_MODEL, contents);
+        const fallback = await runSingle(FAST_MODEL, contents, false);
         if (fallback.ok) {
           return fallback;
         }

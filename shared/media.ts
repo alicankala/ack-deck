@@ -357,6 +357,11 @@ export function finishMediaDraft(item: MediaItem): MediaItem {
   };
 }
 
+function roundProgressInt(value: number | undefined, min: number, max: number): number | undefined {
+  if (typeof value !== "number" || !Number.isFinite(value)) return undefined;
+  return Math.max(min, Math.min(max, Math.round(value)));
+}
+
 export function prepareMediaSave(editor: MediaItem): MediaItem {
   const progress = editor.progress?.trim();
   const item: MediaItem = {
@@ -365,6 +370,11 @@ export function prepareMediaSave(editor: MediaItem): MediaItem {
     posterUrl: editor.posterUrl?.trim() || undefined,
     year: editor.year?.trim() || undefined,
     creator: editor.creator?.trim() || undefined,
+    director: editor.director?.trim() || undefined,
+    currentSeason: roundProgressInt(editor.currentSeason, 1, 100),
+    currentEpisode: roundProgressInt(editor.currentEpisode, 0, 10000),
+    currentPage: roundProgressInt(editor.currentPage, 0, 100000),
+    totalPages: roundProgressInt(editor.totalPages, 1, 100000),
     progress: editor.status === "completed" && (progress === "Başlandı" || progress === "Yeniden başlandı")
       ? undefined : progress || undefined,
     review: editor.review?.trim() || undefined,

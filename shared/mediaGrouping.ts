@@ -98,7 +98,7 @@ export function extractSeriesBaseTitle(title: string): string {
   if (trailingPart?.[1]) {
     return trailingPart[1].trim();
   }
-  const trailingNumber = trimmed.match(/^(.{3,}?)\s+(?:\d+|[II|III|IV|V|VI]+)$/);
+  const trailingNumber = trimmed.match(/^(.{3,}?)\s+(?:\d+|X|IX|VIII|VII|VI|V|IV|III|II)$/);
   if (trailingNumber?.[1]) {
     return trailingNumber[1].trim();
   }

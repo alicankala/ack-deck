@@ -57,8 +57,8 @@ export function studyBlocksInRange(programs: StudyProgram[], throughDate: string
   }
   return result.sort((a, b) => (a.date + a.time).localeCompare(b.date + b.time));
 }
-export function studyConflicts(programs: StudyProgram[], anchor = new Date()): string[] {
-  const blocks = studyBlocks(programs, anchor), conflicts = new Set<string>();
+export function studyConflicts(programs: StudyProgram[], anchor = new Date(), days?: string[]): string[] {
+  const blocks = studyBlocks(programs, anchor, days), conflicts = new Set<string>();
   for (let i = 0; i < blocks.length; i++) for (let j = i + 1; j < blocks.length; j++) {
     const a = blocks[i], b = blocks[j];
     if (a.date === b.date && a.time < b.endTime && b.time < a.endTime) { conflicts.add(a.id); conflicts.add(b.id); }

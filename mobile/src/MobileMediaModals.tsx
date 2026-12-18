@@ -9,7 +9,7 @@ import {
   type MediaItem,
   type MediaStatus,
 } from "../../shared/media";
-import { proxyPosterUrl } from "../../shared/mediaSearch";
+import { MediaPoster } from "../../shared/MediaPoster";
 import { useMediaForm } from "../../shared/mediaForm";
 
 type MobileMediaFormModalProps = {
@@ -54,7 +54,7 @@ export function MobileMediaFormModal({
   const todayKey = localMediaDate();
   const isDropped = Boolean(editor.droppedAt);
 
-  const historyField = <MediaHistory mobile editor={editor} onChange={onChangeEditor} seasonAvg={seasonAvg} />;
+  const historyField = <MediaHistory mobile editor={editor} savedItem={savedItem} onChange={onChangeEditor} seasonAvg={seasonAvg} />;
   const statusField = (
     <label className="ack-task-field">
       <span className="ack-task-label">Durum</span>
@@ -157,16 +157,14 @@ export function MobileMediaFormModal({
                       className="mobile-media-suggestion-item"
                       onClick={() => applyCandidate(cand)}
                     >
-                      {cand.posterUrl ? (
-                        <img
-                          src={proxyPosterUrl(cand.posterUrl)}
-                          alt=""
-                          className="mobile-media-suggestion-thumb"
-                          referrerPolicy="no-referrer"
-                        />
-                      ) : (
-                        <span className="mobile-media-suggestion-placeholder">{MEDIA_TYPE_ICONS[displayType]}</span>
-                      )}
+                      <MediaPoster
+                        url={cand.posterUrl}
+                        title=""
+                        type={displayType}
+                        className="mobile-media-suggestion-thumb"
+                        placeholderClassName="mobile-media-suggestion-placeholder"
+                        inlinePlaceholder
+                      />
                       <div className="mobile-media-suggestion-info">
                         <div className="ack-media-suggestion-title-row">
                           <strong>{displayTitle(cand)}</strong>

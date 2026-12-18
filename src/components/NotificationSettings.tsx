@@ -52,7 +52,7 @@ export function NotificationSettings() {
   }, []);
 
   function updatePrefs(patch: Partial<NotificationPreferences>) {
-    const next = { ...prefs, ...patch, matchLeadMinutes: 30 };
+    const next = { ...prefs, ...patch };
     setPrefs(next);
     saveNotificationPreferences(next);
   }

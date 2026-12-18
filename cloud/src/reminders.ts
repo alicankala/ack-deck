@@ -89,10 +89,10 @@ export async function runReminders(env: Env, send = sendNotification, now = Date
     JOIN (SELECT kind,id,data,deleted FROM records UNION ALL SELECT kind,'subscription:'||id AS id,data,deleted FROM subscriptions) t ON t.kind=r.kind AND t.id=r.task_id AND t.deleted=0
     JOIN push_subscriptions p ON p.active=1 JOIN devices d ON d.id=p.device_id AND d.revoked_at IS NULL
     LEFT JOIN reminder_deliveries l ON l.generation=r.generation AND l.device_id=p.device_id
-    WHERE r.active=1 AND r.due_at<=? AND (l.generation IS NULL OR (l.state='retry' AND l.retry_at<=? AND l.attempts<3))
+    WHERE r.active=1 AND r.due_at<=? AND (r.kind='subscriptions' OR json_extract(t.data,'$.recurrence') IS NOT NULL OR COALESCE(json_extract(t.data,'$.reminderDaily'),0)=1 OR r.due_at>=?) AND (l.generation IS NULL OR (l.state='retry' AND l.retry_at<=? AND l.attempts<3))
       AND ((r.kind='tasks' AND ?=1 AND COALESCE(json_extract(t.data,'$.completed'),0)=0)
         OR (r.kind='subscriptions' AND ?=1 AND json_extract(t.data,'$.status')='active'))
-    ORDER BY r.due_at LIMIT 5`).bind(now,now,Number(mobileMaster && mobileTasks),Number(mobileMaster && mobileSubs)).all<{task_id:string;kind:string;generation:string;due_at:number;data:string;device_id:string;subscription:string}>();
+    ORDER BY r.due_at LIMIT 5`).bind(now,now-30*60_000,now,Number(mobileMaster && mobileTasks),Number(mobileMaster && mobileSubs)).all<{task_id:string;kind:string;generation:string;due_at:number;data:string;device_id:string;subscription:string}>();
   const dailyAdvanceCandidates = new Map<string, { taskId: string; generation: string; dueAt: number; task: any }>();
   for (const row of rows.results) {
     if (!mobileMaster) continue;
@@ -521,6 +521,10 @@ export async function runReminders(env: Env, send = sendNotification, now = Date
       env.DB.prepare("DELETE FROM rate_limits WHERE reset_at<?").bind(now-3600000),
       env.DB.prepare("DELETE FROM pairing_codes WHERE expires_at<?").bind(now-86400000),
       env.DB.prepare("UPDATE remote_commands SET state='expired' WHERE state IN ('pending','claimed') AND expires_at<?").bind(now),
+      env.DB.prepare("DELETE FROM mutations WHERE created_at<?").bind(now-30*86400000),
+      env.DB.prepare("DELETE FROM reminder_deliveries WHERE state IN ('sent','cancelled','failed') AND generation NOT IN (SELECT generation FROM reminders WHERE active=1)"),
+      env.DB.prepare("DELETE FROM inbox_items WHERE expires_at IS NOT NULL AND expires_at<?").bind(now),
+      env.DB.prepare("DELETE FROM ai_threads WHERE deleted=1 AND updated_at<?").bind(now-30*86400000),
     ]).catch(() => {});
   }
 }

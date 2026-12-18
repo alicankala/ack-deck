@@ -154,7 +154,7 @@ export function AckAi({ messages, onMessagesChange, onOpenSettings, onNavigate, 
     } catch (reason) {
       if (requestId === generation.current) {
         const rawMsg = reason instanceof Error ? reason.message : aiErrorMessage(reason);
-        if (/429|quota|resource_exhausted|rate\s*limit/i.test(rawMsg)) {
+        if (/(?:429|quota|resource_exhausted|rate\s*limit|kota|istek s[ıi]n[ıi]r|kullan[ıi]m limit)/i.test(rawMsg)) {
           setError(`⚠️ Google Gemini kullanım limitine ulaşıldı (${model === "fast" ? "Hızlı model: ~500/gün, 15/dk" : "Güçlü model: ~20/gün, 5/dk"}). Lütfen birkaç dakika bekleyin veya diğer modeli deneyin.`);
         } else if (rawMsg === "Mesaj çok uzun. Daha kısa bir mesaj yazın.") {
           setError(rawMsg);

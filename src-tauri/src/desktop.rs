@@ -464,7 +464,7 @@ pub fn window_start_dragging(window: tauri::WebviewWindow) -> Result<(), String>
 }
 
 #[tauri::command]
-pub async fn fetch_dorm_menu() -> Result<String, String> {
+pub async fn fetch_dorm_menu(force: Option<bool>) -> Result<String, String> {
     let client = reqwest::Client::builder()
         .timeout(std::time::Duration::from_secs(8))
         .build()
@@ -476,8 +476,13 @@ pub async fn fetch_dorm_menu() -> Result<String, String> {
     ];
 
     for url in urls {
+        let target = if force == Some(true) && url.contains("/api/dorm-menu") {
+            format!("{url}?force=1")
+        } else {
+            url.to_string()
+        };
         if let Ok(resp) = client
-            .get(url)
+            .get(&target)
             .header(
                 "User-Agent",
                 "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/120.0.0.0 Safari/537.36",

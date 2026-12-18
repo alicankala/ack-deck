@@ -71,7 +71,7 @@ export function PlanCalendar({
   const monthName = anchor.toLocaleDateString("tr-TR", { month: "long", year: "numeric" });
   const agenda = planAgenda(events);
   const blocks = studyBlocks(programs, anchor, days);
-  const conflicts = new Set(studyConflicts(programs, anchor));
+  const conflicts = new Set(studyConflicts(programs, anchor, days));
 
   const shiftMonth = (delta: number) => {
     onAnchor(new Date(anchor.getFullYear(), anchor.getMonth() + delta, 1));

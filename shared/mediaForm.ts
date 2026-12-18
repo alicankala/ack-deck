@@ -295,8 +295,23 @@ export function useMediaForm({
 
   const changeType = (type: MediaType) => {
     if (editor.type === type) return;
-    onChangeEditor({ ...editor, type, imdbId: undefined, imdbRating: undefined, imdbUpdatedAt: undefined,
-      totalSeasons: undefined, runtimeMinutes: undefined, posterUrl: undefined, creator: undefined, director: undefined });
+    onChangeEditor({
+      ...editor,
+      type,
+      imdbId: undefined,
+      imdbRating: undefined,
+      imdbUpdatedAt: undefined,
+      totalSeasons: undefined,
+      runtimeMinutes: undefined,
+      posterUrl: undefined,
+      creator: undefined,
+      director: undefined,
+      currentSeason: undefined,
+      currentEpisode: undefined,
+      currentPage: undefined,
+      totalPages: undefined,
+      seasonRatings: undefined,
+    });
   };
 
   const showImdbFeedback = (tone: "ok" | "error", text: string) => {

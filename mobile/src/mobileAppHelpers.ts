@@ -176,15 +176,21 @@ export function useMobileWeather() {
           const prayer = loadPrayerConfig();
           if (prayer.city) city = prayer.city;
         }
-        const cityData = lookupTurkeyCity(city) || { city, lat: 41.20488, lng: 32.62768 };
-        const w = await fetchMobileWeather(cityData.city, cityData.lat, cityData.lng);
+        const cityData = lookupTurkeyCity(city);
+        const targetCity = cityData ? cityData.city : "Karabük";
+        const targetLat = cityData ? cityData.lat : 41.20488;
+        const targetLng = cityData ? cityData.lng : 32.62768;
+        const w = await fetchMobileWeather(targetCity, targetLat, targetLng);
         if (active) {
-          setWeather(w);
-          setWeatherError(!w);
+          if (w) {
+            setWeather(w);
+            setWeatherError(false);
+          } else {
+            setWeatherError(true);
+          }
         }
       } catch {
         if (active) {
-          setWeather(null);
           setWeatherError(true);
         }
       }

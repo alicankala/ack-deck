@@ -22,8 +22,9 @@ export function PeriodFilter({ value, onChange, mobile }: {
   );
 }
 
-export function MediaHistory({ editor, onChange, seasonAvg, mobile }: {
+export function MediaHistory({ editor, savedItem, onChange, seasonAvg, mobile }: {
   editor: MediaItem;
+  savedItem?: MediaItem | null;
   onChange: (item: MediaItem) => void;
   seasonAvg?: number;
   mobile?: boolean;
@@ -48,7 +49,7 @@ export function MediaHistory({ editor, onChange, seasonAvg, mobile }: {
       onChange(next);
     } else {
       before.current = editor;
-      onChange({ ...applyMediaStatusChange(editor, "completed", seasonAvg), isHistorical: true });
+      onChange({ ...applyMediaStatusChange(editor, "completed", seasonAvg, savedItem ?? editor), isHistorical: true });
     }
   }
   return (

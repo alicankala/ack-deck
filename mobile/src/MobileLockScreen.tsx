@@ -400,6 +400,18 @@ export function MobileLockScreen({ onUnlock }: { onUnlock: () => void }) {
       try {
         await saveState(emptyState());
       } catch {}
+      try {
+        const keysToRemove: string[] = [];
+        for (let i = 0; i < window.localStorage.length; i++) {
+          const key = window.localStorage.key(i);
+          if (key && (key.startsWith("ack-deck.") || key.startsWith("ack."))) {
+            keysToRemove.push(key);
+          }
+        }
+        for (const key of keysToRemove) {
+          window.localStorage.removeItem(key);
+        }
+      } catch {}
       window.location.reload();
     }
   };

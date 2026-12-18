@@ -6,7 +6,7 @@ let registered = false;
 export function ensureDesktopDormFetcher(): void {
   if (registered) return;
   if (isTauri()) {
-    registerNativeDormFetcher(() => invoke<string>("fetch_dorm_menu"));
+    registerNativeDormFetcher((force = false) => invoke<string>("fetch_dorm_menu", { force }));
     registered = true;
   }
 }

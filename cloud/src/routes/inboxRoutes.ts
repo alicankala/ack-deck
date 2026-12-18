@@ -139,7 +139,9 @@ export async function handleInboxRoutes(ctx: RouteContext, actor: Actor): Promis
       !["text", "link"].includes(String(body.kind)) ||
       !text(body.title, 180, true) ||
       !text(body.content, 20000, true) ||
-      (body.kind === "link" && !validUrl(body.content))
+      (body.kind === "link" && !validUrl(body.content)) ||
+      /\bAIza[0-9A-Za-z_-]{20,}\b/.test(body.title) ||
+      /\bAIza[0-9A-Za-z_-]{20,}\b/.test(body.content)
     ) {
       throw new ApiError(400, "Gönderi bilgileri geçersiz.");
     }
@@ -153,9 +155,9 @@ export async function handleInboxRoutes(ctx: RouteContext, actor: Actor): Promis
 
   const inboxMatch = path.match(/^\/api\/inbox\/([\w.-]{1,128})$/);
   if (inboxMatch && ["PATCH", "DELETE", "PUT"].includes(request.method)) {
-    const item = await env.DB.prepare("SELECT kv_key, device_id FROM inbox_items WHERE id=?")
+    const item = await env.DB.prepare("SELECT kind, title, kv_key, device_id FROM inbox_items WHERE id=?")
       .bind(inboxMatch[1])
-      .first<{ kv_key: string | null; device_id: string | null }>();
+      .first<{ kind: string; title: string; kv_key: string | null; device_id: string | null }>();
     if (!item) throw new ApiError(404, "Kayıt bulunamadı.");
     if (request.method === "DELETE") {
       if (!actor.owner && item.device_id !== actor.id) {
@@ -172,6 +174,21 @@ export async function handleInboxRoutes(ctx: RouteContext, actor: Actor): Promis
       const body = await jsonBody(request);
       if (!object(body) || !text(body.title, 180, true)) throw new ApiError(400, "Gönderi başlığı geçersiz.");
       const newContent = typeof body.content === "string" ? body.content : body.title;
+      if (
+        !text(newContent, 20000, true) ||
+        (item.kind === "link" && !validUrl(newContent)) ||
+        /\bAIza[0-9A-Za-z_-]{20,}\b/.test(body.title) ||
+        /\bAIza[0-9A-Za-z_-]{20,}\b/.test(newContent)
+      ) {
+        throw new ApiError(400, "Gönderi bilgileri geçersiz.");
+      }
+      if (item.kind === "file") {
+        const oldExt = item.title.includes(".") ? item.title.slice(item.title.lastIndexOf(".")).toLowerCase() : "";
+        const newExt = body.title.includes(".") ? body.title.slice(body.title.lastIndexOf(".")).toLowerCase() : "";
+        if (oldExt !== newExt) {
+          throw new ApiError(400, "Dosya uzantısı değiştirilemez.");
+        }
+      }
       await env.DB.prepare("UPDATE inbox_items SET title=?, content=? WHERE id=?").bind(body.title, newContent, inboxMatch[1]).run();
       return reply({ ok: true });
     }

@@ -2444,11 +2444,11 @@ test('noteOrder store syncs desktop note ordering cleanly by updatedAt and prese
     { id: 'n3', title: 'Üç', content: 'C', updatedAt: 3 },
   ]);
 
-  // Apply newer remote noteOrder (n3, n1); unlisted n2 stays at the end
+  // Apply newer remote noteOrder (n3, n1); unlisted new note n2 goes to the top (P2-10 parity)
   assert.equal(orderStore.applyRemoteNoteOrder({ ids: ['n3', 'n1'], updatedAt: 500 }), true);
   assert.deepEqual(
     plain(notesStore.loadNotes().notes.map((n) => n.id)),
-    ['n3', 'n1', 'n2'],
+    ['n2', 'n3', 'n1'],
   );
   assert.deepEqual(plain(orderStore.loadNoteOrder()), { ids: ['n3', 'n1'], updatedAt: 500 });
 
@@ -2456,7 +2456,7 @@ test('noteOrder store syncs desktop note ordering cleanly by updatedAt and prese
   assert.equal(orderStore.applyRemoteNoteOrder({ ids: ['n1', 'n2', 'n3'], updatedAt: 400 }), false);
   assert.deepEqual(
     plain(notesStore.loadNotes().notes.map((n) => n.id)),
-    ['n3', 'n1', 'n2'],
+    ['n2', 'n3', 'n1'],
   );
 
   // Local reorder bumps updatedAt and rejects older remote

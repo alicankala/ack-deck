@@ -210,12 +210,13 @@ test('cron only sends due active reminders, snooze/completion/revocation suppres
   await db.prepare('UPDATE desktop_state SET notification_preferences=? WHERE id=1').bind(JSON.stringify({mobileDormMenu:false,mobileMatches:false,mobilePrayers:false,mobileStudy:false})).run();
   try{
     const dueId=crypto.randomUUID(),futureId=crypto.randomUUID(),completedId=crypto.randomUUID(),snoozedId=crypto.randomUUID();
-    await call('mutations',mutation('tasks',dueId,task('Due',Date.now()-10000)));
+    const dueAt=Date.now()-10000;
+    await call('mutations',mutation('tasks',dueId,task('Due',dueAt)));
     await call('mutations',mutation('tasks',futureId,task('Future',Date.now()+3600000)));
     await call('mutations',mutation('tasks',completedId,{...task('Completed',Date.now()-10000),completed:true}));
     await call('mutations',mutation('tasks',snoozedId,task('Snoozed',Date.now()-10000)));await call('mutations',mutation('tasks',snoozedId,task('Snoozed',Date.now()+3600000),1));
     const sent=[];await reminders.runReminders(env,async(_env,_sub,data)=>{sent.push(data.body);return new Response('',{status:201});});assert.deepEqual(sent,['Due']);
-    await reminders.runReminders(env,async()=>{throw new Error('duplicate dispatch');});assert.equal((await db.prepare("SELECT state FROM reminder_deliveries WHERE generation=? AND device_id=?").bind(dueId+':1',deviceId).first()).state,'sent');
+    await reminders.runReminders(env,async()=>{throw new Error('duplicate dispatch');});assert.equal((await db.prepare("SELECT state FROM reminder_deliveries WHERE generation=? AND device_id=?").bind(dueId+':at:'+dueAt,deviceId).first()).state,'sent');
     await call('revoke',{deviceId});await call('mutations',mutation('tasks',crypto.randomUUID(),task('Revoked due',Date.now()-10000)));await reminders.runReminders(env,async()=>{assert.fail('revoked subscription sent');});
   }finally{
     await db.prepare('UPDATE desktop_state SET notification_preferences=NULL WHERE id=1').run();

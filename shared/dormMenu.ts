@@ -42,9 +42,9 @@ type DormBrowserTarget = {
   fetch?: DormFetch;
 };
 
-let nativeDormFetcher: (() => Promise<string | null>) | null = null;
+let nativeDormFetcher: ((force?: boolean) => Promise<string | null>) | null = null;
 
-export function registerNativeDormFetcher(fetcher: (() => Promise<string | null>) | null): void {
+export function registerNativeDormFetcher(fetcher: ((force?: boolean) => Promise<string | null>) | null): void {
   nativeDormFetcher = fetcher;
 }
 
@@ -222,12 +222,14 @@ export async function fetchDormMenu(force = false): Promise<DormMenuRecord[]> {
   // If a native Tauri fetcher is registered on desktop, try it first
   if (nativeDormFetcher) {
     try {
-      const raw = await nativeDormFetcher();
+      const raw = await nativeDormFetcher(force);
       if (raw) {
         const json: unknown = JSON.parse(raw);
         const records = extractDormMenuRecords(json);
         if (records && records.length > 0) {
           saveDormMenuCache(records);
+          const calories = extractDormCaloriesPayload(json);
+          if (calories) saveDormCaloriesCache(calories);
           return records;
         }
       }

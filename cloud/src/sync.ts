@@ -58,8 +58,8 @@ export async function mutate(env: Env, actor: Actor, input: unknown, schema = "3
     const active=!mutation.deleted&&(task?!!computedTask:!!payment);
     const occurrence=task?.occurrenceAt??task?.dueAt??payment?.paymentAt??0;
     const reminderId=mutation.kind==="subscriptions"?"subscription:"+mutation.id:mutation.id;
-    const generation=task?.recurrence?mutation.id+":occ:"+occurrence+(task.snoozedUntil?":snooze:"+task.snoozedUntil:""):task?.reminderDaily&&computedTask?mutation.id+":daily:"+computedTask.at:subscription?reminderId+":occ:"+occurrence:mutation.id+":"+version;
     const scheduledAt=computedTask?.at??payment?.at??0;
+    const generation=task?.recurrence?mutation.id+":occ:"+occurrence+(task.snoozedUntil?":snooze:"+task.snoozedUntil:""):task?.reminderDaily&&computedTask?mutation.id+":daily:"+computedTask.at:subscription?reminderId+":occ:"+occurrence:mutation.id+":at:"+scheduledAt;
     statements.push(env.DB.prepare("INSERT INTO reminders(task_id,generation,due_at,timezone,active,kind,occurrence_at) SELECT ?,?,?,?,?,?,? WHERE changes()=1 ON CONFLICT(task_id) DO UPDATE SET generation=excluded.generation,due_at=excluded.due_at,timezone=excluded.timezone,active=excluded.active,kind=excluded.kind,occurrence_at=excluded.occurrence_at").bind(reminderId,generation,scheduledAt,task?.timezone??subscription?.timezone??"UTC",Number(active),mutation.kind,occurrence));
   }
   const response = { record: { kind: mutation.kind, id: mutation.id, version, data: mutation.data, deleted: mutation.deleted, updatedAt: now } };

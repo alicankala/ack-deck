@@ -3,7 +3,7 @@ import { displayTitle, displayYear } from "../../shared/movieNames";
 import { useMovieGroups } from "../../shared/useMovieGroups";
 import { mediaDateLabel } from "../../shared/mediaGrouping";
 import { MovieSeriesDialog, SeriesAction, SeriesCount, type SeriesSelection } from "../../shared/MovieSeriesDialog";
-import { useEffect, useMemo, useState } from "react";
+import { useState } from "react";
 import { createPortal } from "react-dom";
 import {
   effectiveMediaRating,
@@ -14,63 +14,27 @@ import {
   mediaStatusLabel,
   seriesDisplaySeasonCount,
   type MediaItem,
-  type MediaType,
 } from "../../shared/media";
 import {
   mediaPage,
   type MediaCollectionEntry,
   type MediaSectionStatus,
 } from "../../shared/mediaGrouping";
-import { getPosterFallbackUrls, proxyPosterUrl } from "../../shared/mediaSearch";
+import { MediaPoster, sanitizeMediaProgress, type MediaPosterProps } from "../../shared/MediaPoster";
 
-export function sanitizeMediaProgress(progress?: string): string | undefined {
-  if (!progress) return undefined;
-  const trimmed = progress.trim();
-  if (trimmed === "Başlandı" || trimmed === "Yeniden başlandı") return undefined;
-  return trimmed || undefined;
-}
-
-type MobileMediaPosterProps = {
-  url?: string;
-  title: string;
-  type: MediaType;
-  className?: string;
-  placeholderClassName?: string;
-};
+export { sanitizeMediaProgress };
 
 /** Mobile media poster image with multi-URL fallback and type icon placeholder. */
 export function MobileMediaPoster({
-  url,
-  title,
-  type,
   className = "mobile-media-poster",
   placeholderClassName = "mobile-media-poster-placeholder",
-}: MobileMediaPosterProps) {
-  const fallbacks = useMemo(() => getPosterFallbackUrls(url), [url]);
-  const [attemptIndex, setAttemptIndex] = useState(0);
-
-  useEffect(() => {
-    setAttemptIndex(0);
-  }, [url]);
-
-  const currentSrc = fallbacks[attemptIndex];
-  if (!currentSrc || attemptIndex >= fallbacks.length) {
-    return (
-      <div className={placeholderClassName} aria-hidden="true">
-        <span>{MEDIA_TYPE_ICONS[type]}</span>
-      </div>
-    );
-  }
+  ...props
+}: MediaPosterProps) {
   return (
-    <img
-      src={currentSrc}
-      alt={title}
+    <MediaPoster
       className={className}
-      loading="lazy"
-      referrerPolicy="no-referrer"
-      onError={() => {
-        setAttemptIndex((prev) => prev + 1);
-      }}
+      placeholderClassName={placeholderClassName}
+      {...props}
     />
   );
 }
@@ -143,7 +107,7 @@ export function MobileMediaCards({
     const seasonCount = seriesDisplaySeasonCount(item);
     const runtimeText = item.type === "movie" ? formatMovieRuntime(item.runtimeMinutes) : undefined;
     const secondaryCredit =
-      item.type === "movie" || item.type === "series" ? item.director : item.creator;
+      item.type === "movie" || item.type === "series" ? item.director || item.creator : item.creator;
     const hasMetrics =
       Boolean(mediaDateLabel(item)) ||
       hasImdb ||

@@ -22,16 +22,30 @@ export function formatExamTaskText(exam: Pick<ExamDraft, "type" | "course" | "ro
   return `[${exam.type}] ${exam.course}${exam.room ? ` (${exam.room})` : ""}${exam.notes ? ` - ${exam.notes}` : ""}`;
 }
 
-export function examTaskData(exam: ExamDraft) {
+export function buildExamTaskPayload(exam: ExamDraft, existing?: Record<string, unknown>) {
   const timezone = Intl.DateTimeFormat().resolvedOptions().timeZone || "Europe/Istanbul";
-  const dueTime = exam.time || "10:00";
+  const dueTime = exam.time || (exam.type === "Ödev" ? "23:59" : "10:00");
+  const base = existing ? { ...existing } : {};
+  delete base.reminderDaily;
+  delete base.reminderTime;
   return {
-    text: formatExamTaskText(exam), completed: false, dueDate: exam.date, dueTime,
-    priority: "important" as const, reminder: exam.reminder, reminderLeadMinutes: exam.leadMinutes,
+    ...base,
+    text: formatExamTaskText(exam),
+    completed: existing ? Boolean(existing.completed) : false,
+    dueDate: exam.date,
+    dueTime,
+    priority: (existing?.priority === "normal" ? "normal" : "important") as "normal" | "important",
+    reminder: exam.reminder,
+    reminderLeadMinutes: exam.leadMinutes,
     ...(exam.reminderDaily ? { reminderDaily: true } : {}),
     ...(exam.reminderTime ? { reminderTime: exam.reminderTime } : {}),
-    dueAt: zonedAt(exam.date, dueTime, timezone), timezone,
+    dueAt: zonedAt(exam.date, dueTime, timezone),
+    timezone,
   };
+}
+
+export function examTaskData(exam: ExamDraft) {
+  return buildExamTaskPayload(exam);
 }
 
 export function parseExamTask(task: {

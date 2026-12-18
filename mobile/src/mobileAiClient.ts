@@ -133,7 +133,7 @@ export function syncMobileAiThreads(
         if (clean) localShared.push(clean);
       }
 
-      const { merged, saveLocal, deleteLocalIds, pushToRemote } = mergeAiThreads(
+      const { merged, saveLocal, deleteLocalIds, deleteRemoteIds, pushToRemote } = mergeAiThreads(
         localShared,
         remoteThreads,
         readDeletedThreadMap(),
@@ -156,6 +156,14 @@ export function syncMobileAiThreads(
           threads: nextThreads,
           ...(activeDeleted ? { activeThreadId: null } : {}),
         });
+      }
+
+      for (const delRemoteId of deleteRemoteIds) {
+        try {
+          await request(state, `ai/threads/${encodeURIComponent(delRemoteId)}`, {
+            method: "DELETE",
+          });
+        } catch {}
       }
 
       for (const outgoing of pushToRemote) {

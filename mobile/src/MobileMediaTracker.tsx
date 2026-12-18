@@ -215,12 +215,24 @@ export function MobileMediaTracker({
   };
 
   // Background auto-resolve for missing IMDb ratings & IDs
+  const latestRecordsRef = useRef(records);
+  latestRecordsRef.current = records;
+  const latestSaveRef = useRef(onSave);
+  latestSaveRef.current = onSave;
   useEffect(() => {
     if (import.meta.env.DEV && new URLSearchParams(location.search).get("preview") === "1") return;
     const controller = new AbortController();
     void backfillCollection(items, rawItems, controller.signal, async (item, updated) => {
-      const row = records.find(r => r.kind === "mediaItems" && r.id === item.id);
-      if (row && unchanged(row)) await saveMediaItem(updated);
+      const row = latestRecordsRef.current.find(r => r.kind === "mediaItems" && r.id === item.id);
+      if (!row || !unchanged(row)) return false;
+      await latestSaveRef.current({
+        mutationId: crypto.randomUUID(),
+        kind: "mediaItems",
+        id: updated.id,
+        baseVersion: row.version ?? 0,
+        deleted: false,
+        data: updated,
+      });
     });
     return () => controller.abort();
   }, []);

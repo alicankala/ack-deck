@@ -3,7 +3,7 @@ import { recurrenceLabel, scheduleDate } from "../../shared/recurrence";
 import type { CloudRecord, PhoneTask } from "../../shared/phone";
 import type { StudyBlock } from "../../shared/studyPrograms";
 import type { AttendanceEntry } from "../../shared/studyAttendance";
-import { formatReminderSummary } from "../../shared/taskReminders";
+import { cleanTaskTitle, formatReminderSummary } from "../../shared/taskReminders";
 import { Icon } from "./Icon";
 
 const dateKey = (date = new Date()) =>
@@ -229,7 +229,7 @@ export function MobileTimelineCard({
                   {task.reminder && <span className="timeline-alarm-bell" title="Alarm açık"> 🔔</span>}
                 </span>
                 <div className="timeline-content-col">
-                  <strong className="timeline-item-title">{task.text}</strong>
+                  <strong className="timeline-item-title">{cleanTaskTitle(task.text)}</strong>
                   {hasMeta && (
                     <div className="timeline-item-chips">
                       {reminderSummary && (

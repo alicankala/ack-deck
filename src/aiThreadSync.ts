@@ -149,7 +149,7 @@ async function runSync(): Promise<boolean> {
       if (clean) localShared.push(clean);
     }
 
-    const { saveLocal, deleteLocalIds, pushToRemote } = mergeAiThreads(
+    const { saveLocal, deleteLocalIds, deleteRemoteIds, pushToRemote } = mergeAiThreads(
       localShared,
       remoteThreads,
       readDeletedMap(),
@@ -166,6 +166,11 @@ async function runSync(): Promise<boolean> {
       try {
         await deleteConversation(delId);
         localChanged = true;
+      } catch {}
+    }
+    for (const delRemoteId of deleteRemoteIds) {
+      try {
+        await phoneRequest("ai_thread_delete", { id: delRemoteId });
       } catch {}
     }
     for (const outgoing of pushToRemote) {

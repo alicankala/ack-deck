@@ -45,10 +45,28 @@ export function validTask(value: unknown): value is PhoneTask {
 }
 export const NOTE_CONTENT_LIMIT = 30000;
 export function validNote(value: unknown): value is PhoneNote { return object(value) && validLinks(value) && (value.attachments===undefined||validAttachments(value.attachments)) && exact(Object.fromEntries(Object.entries(value).filter(([key])=>!["projectId","workspaceId","sourceInboxId","attachments"].includes(key))), ["title", "content", "updatedAt"]) && text(value.title, 200, true) && text(value.content, NOTE_CONTENT_LIMIT) && timestamp(value.updatedAt); }
-export function validMutation(value: unknown): value is Mutation {
-  return object(value) && exact(value, ["mutationId", "kind", "id", "baseVersion", "data", "deleted"]) && id(value.mutationId) && id(value.id) && ["scratches", "tasks", "notes", "subscriptions", "projects", "studyPrograms", "prayerLogs", "mediaItems", "studyAttendance", "pomodoroLogs"].includes(String(value.kind)) && timestamp(value.baseVersion) && typeof value.deleted === "boolean" && (value.deleted ? value.data === null : value.kind === "scratches" ? validScratch(value.data) && value.data.id === value.id : value.kind === "pomodoroLogs" ? validPomodoroLog(value.data) : value.kind === "mediaItems" ? validMediaItem(value.data) : value.kind === "studyAttendance" ? validStudyAttendanceDay(value.data) : value.kind === "prayerLogs" ? validPrayerLog(value.data) : value.kind === "studyPrograms" ? validStudyProgram(value.data) : value.kind === "projects" ? validProject(value.data) : value.kind === "tasks" ? validTask(value.data) : value.kind === "subscriptions" ? validSubscription(value.data) : validNote(value.data));
+export const RECORD_VALIDATORS: Record<Kind, (data: unknown, recordId: string) => boolean> = {
+  scratches: (data, recordId) => validScratch(data) && data.id === recordId,
+  tasks: (data) => validTask(data),
+  notes: (data) => validNote(data),
+  subscriptions: (data) => validSubscription(data),
+  projects: (data) => validProject(data),
+  studyPrograms: (data) => validStudyProgram(data),
+  prayerLogs: (data) => validPrayerLog(data),
+  mediaItems: (data) => validMediaItem(data),
+  studyAttendance: (data) => validStudyAttendanceDay(data),
+  pomodoroLogs: (data) => validPomodoroLog(data),
+};
+export const RECORD_KINDS = Object.keys(RECORD_VALIDATORS) as Kind[];
+function isValidKind(kind: unknown): kind is Kind {
+  return typeof kind === "string" && Object.prototype.hasOwnProperty.call(RECORD_VALIDATORS, kind);
 }
-export function validCloudRecord(value:unknown):value is CloudRecord {return object(value)&&exact(value,["kind","id","version","data","deleted","updatedAt"])&&["scratches","tasks","notes","subscriptions","projects","studyPrograms","prayerLogs","mediaItems","studyAttendance","pomodoroLogs"].includes(String(value.kind))&&id(value.id)&&timestamp(value.version)&&value.version>0&&timestamp(value.updatedAt)&&typeof value.deleted==="boolean"&&(value.deleted?value.data===null:value.kind==="scratches"?validScratch(value.data)&&value.data.id===value.id:value.kind==="pomodoroLogs"?validPomodoroLog(value.data):value.kind==="mediaItems"?validMediaItem(value.data):value.kind==="studyAttendance"?validStudyAttendanceDay(value.data):value.kind==="prayerLogs"?validPrayerLog(value.data):value.kind==="studyPrograms"?validStudyProgram(value.data):value.kind==="projects"?validProject(value.data):value.kind==="tasks"?validTask(value.data):value.kind==="subscriptions"?validSubscription(value.data):validNote(value.data));}
+export function validMutation(value: unknown): value is Mutation {
+  return object(value) && exact(value, ["mutationId", "kind", "id", "baseVersion", "data", "deleted"]) && id(value.mutationId) && id(value.id) && isValidKind(value.kind) && timestamp(value.baseVersion) && typeof value.deleted === "boolean" && (value.deleted ? value.data === null : RECORD_VALIDATORS[value.kind](value.data, value.id));
+}
+export function validCloudRecord(value: unknown): value is CloudRecord {
+  return object(value) && exact(value, ["kind", "id", "version", "data", "deleted", "updatedAt"]) && isValidKind(value.kind) && id(value.id) && timestamp(value.version) && value.version > 0 && timestamp(value.updatedAt) && typeof value.deleted === "boolean" && (value.deleted ? value.data === null : RECORD_VALIDATORS[value.kind](value.data, value.id));
+}
 export function validUrl(value: unknown): value is string { if (!text(value, 4096, true)) return false; try { const url = new URL(value); return ["https:", "http:"].includes(url.protocol) && !url.username && !url.password; } catch { return false; } }
 export const attachmentMimes = new Set(["image/png", "image/jpeg", "image/webp", "image/heic", "application/pdf", "audio/mp4", "audio/mpeg", "audio/ogg", "audio/webm", "audio/wav", "text/plain"]);
 export function safeAttachment(name: string, mime: string, bytes: Uint8Array): boolean {

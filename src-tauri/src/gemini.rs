@@ -502,7 +502,11 @@ pub async fn gemini_chat(
     match primary_outcome {
         Ok(reply) => Ok(reply),
         Err(primary_err) => {
-            if is_powerful_run {
+            let is_auth_error = primary_err.contains("401")
+                || primary_err.contains("403")
+                || primary_err.to_lowercase().contains("yetkisiz")
+                || primary_err.to_lowercase().contains("api anahtarı geçersiz");
+            if is_powerful_run && !is_auth_error {
                 let fast_name = crate::gemini_models::FAST_MODEL;
                 thinking_settings(&mut payload, fast_name, false);
                 if let Ok(fallback_res) = generate_at(

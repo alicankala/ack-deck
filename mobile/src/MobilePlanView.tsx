@@ -112,17 +112,17 @@ export function MobileSubscriptionsView({
   const visibleSubs = sortedSubs.filter(r => !hiddenSubs.includes(r.id));
   const hiddenSubRows = sortedSubs.filter(r => hiddenSubs.includes(r.id));
 
-  const allSubEntries = allSubRows.map(r => r.data as Subscription);
-  const totals = monthlyTotals(allSubEntries);
-  const annual = yearlyTotals(allSubEntries);
-  const shares = subscriptionShares(allSubEntries, 4);
-  const upcomingSubs = allSubEntries
+  const visibleSubEntries = visibleSubs.map(r => r.data as Subscription);
+  const totals = monthlyTotals(visibleSubEntries);
+  const annual = yearlyTotals(visibleSubEntries);
+  const shares = subscriptionShares(visibleSubEntries, 4);
+  const upcomingSubs = visibleSubEntries
     .filter(s => s.status === "active" && paymentOccurrence(s))
     .sort((a, b) => paymentOccurrence(a)!.at - paymentOccurrence(b)!.at);
   const nextUpcoming = upcomingSubs[0];
   const nextCountdown = nextUpcoming ? paymentCountdownLabel(nextUpcoming) : null;
 
-  const activeSubCount = allSubEntries.filter(s => s.status === "active").length;
+  const activeSubCount = visibleSubEntries.filter(s => s.status === "active").length;
 
   return (
     <section className="phone-subscriptions" aria-label="Abonelikler">

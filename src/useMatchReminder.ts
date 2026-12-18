@@ -41,7 +41,8 @@ export function useMatchReminder(setNotice: (text: string) => void) {
       const f1Enabled = notif.matchTeamF1 !== false;
       if (!gsEnabled && !trEnabled && !f1Enabled) return;
 
-      const leadMinutes = 30;
+      const rawLead = Number(notif.matchLeadMinutes);
+      const leadMinutes = [15, 30, 60].includes(rawLead) ? rawLead : 30;
       const leadMs = leadMinutes * 60_000;
 
       try {

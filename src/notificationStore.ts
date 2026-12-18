@@ -18,7 +18,9 @@ export function loadNotificationPreferences(): NotificationPreferences {
         ...Object.fromEntries(
           Object.entries(parsed).filter(([k, v]) => k in DEFAULT_NOTIFICATION_PREFERENCES && typeof v === "boolean")
         ),
-        matchLeadMinutes: 30,
+        matchLeadMinutes: [15, 30, 60].includes(Number((parsed as Record<string, unknown>).matchLeadMinutes))
+          ? (Number((parsed as Record<string, unknown>).matchLeadMinutes) as 15 | 30 | 60)
+          : 30,
       };
     }
     return { ...DEFAULT_NOTIFICATION_PREFERENCES };

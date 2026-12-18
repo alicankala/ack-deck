@@ -174,5 +174,15 @@ export function requestMobilePomodoroConfirmDone() {
   if (typeof window !== "undefined") {
     window.dispatchEvent(new CustomEvent("ack-mobile-pomodoro-confirm", { detail: target }));
   }
-  store.dismissConfirm();
+  store.updateState(prev => ({
+    ...prev,
+    isRunning: false,
+    endTimeMs: null,
+    timeLeft: MODE_DURATIONS.pomodoro,
+    totalSeconds: MODE_DURATIONS.pomodoro,
+    mode: "pomodoro",
+    target: undefined,
+    targetRemainingSeconds: undefined,
+    pendingConfirm: undefined,
+  }));
 }

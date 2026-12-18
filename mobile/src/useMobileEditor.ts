@@ -44,15 +44,13 @@ export function useMobileEditor({
   const [editing, setEditing] = useState<CloudRecord | null>(null);
   const [title, setTitle] = useState("");
   const [content, setContent] = useState("");
-  const [date, setDate] = useState("");
-  const [time, setTime] = useState("");
-  const [reminder, setReminder] = useState(false);
-  const [recurrence, setRecurrence] = useState<Recurrence | null>(null);
+  const [taskDraft, setTaskDraft] = useState({ date: "", time: "", reminder: false, recurrence: null as Recurrence | null, projectId: "", reminderLead: 0, reminderDaily: false, reminderTime: null as string | null });
+  const { date, time, reminder, recurrence, projectId, reminderLead, reminderDaily, reminderTime } = taskDraft;
+  const patchTask = <K extends keyof typeof taskDraft>(k: K, v: (typeof taskDraft)[K]) => setTaskDraft(d => ({ ...d, [k]: v }));
+  const setDate = (v: string) => patchTask("date", v), setTime = (v: string) => patchTask("time", v), setReminder = (v: boolean) => patchTask("reminder", v);
+  const setRecurrence = (v: Recurrence | null) => patchTask("recurrence", v), setProjectId = (v: string) => patchTask("projectId", v);
+  const setReminderLead = (v: number) => patchTask("reminderLead", v), setReminderDaily = (v: boolean) => patchTask("reminderDaily", v), setReminderTime = (v: string | null) => patchTask("reminderTime", v);
   const [subscriptionDraft, setSubscriptionDraft] = useState<Subscription | null>(null);
-  const [projectId, setProjectId] = useState("");
-  const [reminderLead, setReminderLead] = useState(0);
-  const [reminderDaily, setReminderDaily] = useState(false);
-  const [reminderTime, setReminderTime] = useState<string | null>(null);
   const [undo, setUndo] = useState<{ row: CloudRecord; expires: number } | null>(null);
   const [notificationTask, setNotificationTask] = useState(() => new URLSearchParams(location.hash.slice(1)).get("task"));
   const scratchSync = useRef<number | undefined>(undefined);
@@ -67,20 +65,22 @@ export function useMobileEditor({
 
   function openForm(kind: NonNullable<typeof form>, row: CloudRecord | null = null) {
     const task = row?.kind === "tasks" ? (row.data as PhoneTask) : null;
-    setProjectId((row?.data as PhoneNote | PhoneTask | undefined)?.projectId ?? "");
-    setReminderLead(task?.reminderLeadMinutes ?? 0);
-    setReminderDaily(task?.reminderDaily ?? false);
-    setReminderTime(task?.reminderTime ?? null);
+    setTaskDraft({
+      projectId: (row?.data as PhoneNote | PhoneTask | undefined)?.projectId ?? "",
+      reminderLead: task?.reminderLeadMinutes ?? 0,
+      reminderDaily: task?.reminderDaily ?? false,
+      reminderTime: task?.reminderTime ?? null,
+      date: task?.dueDate ?? "",
+      time: task?.dueTime ?? "",
+      reminder: task?.reminder ?? false,
+      recurrence: task?.recurrence ?? null,
+    });
     setError("");
     formRequestId.current = crypto.randomUUID();
     setForm(kind);
     setEditing(row);
     setTitle(row?.kind === "notes" ? (row.data as PhoneNote).title : task?.text ?? "");
     setContent(row?.kind === "notes" ? (row.data as PhoneNote).content : "");
-    setDate(task?.dueDate ?? "");
-    setTime(task?.dueTime ?? "");
-    setReminder(task?.reminder ?? false);
-    setRecurrence(task?.recurrence ?? null);
   }
 
   useEffect(() => {

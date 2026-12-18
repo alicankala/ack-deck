@@ -1,5 +1,5 @@
 import { useState, type FormEvent, type MutableRefObject, type ReactNode } from "react";
-import { ExamDialog, formatExamTaskText, parseExamTask } from "../../shared/ExamDialog";
+import { ExamDialog, buildExamTaskPayload, parseExamTask } from "../../shared/ExamDialog";
 import { ReminderFields } from "../../shared/ReminderFields";
 import { ConfirmDialog } from "../../shared/ConfirmDialog";
 import { zonedAt } from "../../shared/recurrence";
@@ -100,22 +100,7 @@ export function MobileFormModal({
         initialExam={parsedExam}
         onClose={onClose}
         onSave={async (exam) => {
-          const timezone = Intl.DateTimeFormat().resolvedOptions().timeZone || "Europe/Istanbul";
-          const dueTime = exam.time || "10:00";
-          const nextData: PhoneTask = {
-            ...prevTask,
-            text: formatExamTaskText(exam),
-            dueDate: exam.date,
-            dueTime,
-            reminder: exam.reminder,
-            reminderLeadMinutes: exam.leadMinutes,
-            timezone,
-            dueAt: zonedAt(exam.date, dueTime, timezone),
-          };
-          if (exam.reminderDaily) nextData.reminderDaily = true;
-          else delete nextData.reminderDaily;
-          if (exam.reminderTime) nextData.reminderTime = exam.reminderTime;
-          else delete nextData.reminderTime;
+          const nextData = buildExamTaskPayload(exam, prevTask as unknown as Record<string, unknown>) as PhoneTask;
           await onSaveMutation({
             mutationId: crypto.randomUUID(),
             kind: "tasks",

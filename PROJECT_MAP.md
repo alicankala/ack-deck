@@ -10,7 +10,7 @@ Tablodaki klasörler sütun başlığındaki dizine göredir. Dosya uzantıları
 | Aylık plan ve sınav | PlanCalendar, ExamDialog, weeklyPlan | components/WeeklyPlan | ProductViews, MobilePlanView | sync |
 | Ders ve katılım | studyPrograms, StudyProgramPanel, studyAttendance | studyProgramStore, studyReminderStore | attendanceSync, studyReminderSync | routes/syncRoutes, reminders |
 | Not ve sıralama | phone, noteOrder, reorder | notesStore, components/Notes, noteOrderStore | NoteEditor, useMobileEditor, noteOrderSync | sync |
-| Koleksiyon | media, mediaGrouping, mediaIdentity, mediaForm | mediaStore, components/MediaTracker, components/MediaCollectionView | MobileMediaTracker, MobileMediaCards | mediaReleases |
+| Koleksiyon | media, mediaGrouping, mediaIdentity, mediaForm, MediaPoster | mediaStore, components/MediaTracker, components/MediaCollectionView | MobileMediaTracker, MobileMediaCards | mediaReleases |
 | Film serileri | movieNames, movieSeries, useMovieGroups, MovieSeriesDialog | components/MediaTracker | MobileMediaTracker | movieSeries, routes/publicRoutes |
 | Abonelik | subscriptions | subscriptionStore, components/Subscriptions | MobilePlanView | reminders |
 | Namaz | prayerTimes, PrayerGuideModal, PrayerMonthModal | prayerStore, components/PrayerWidget | MobilePrayerCard | reminders |

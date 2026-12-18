@@ -259,10 +259,22 @@ export async function handleWeatherRoute({ request, url, env }: RouteContext): P
   if (url.pathname !== "/api/weather" || request.method !== "GET") return null;
   await rate(env, `weather:${await clientIpHash(request, env)}`, 60, 60);
   const query = url.searchParams.get("city") || "Karabük";
-  const cityData = lookupTurkeyCity(query) || { city: query, lat: 41.20488, lng: 32.62768 };
+  const found = lookupTurkeyCity(query);
+  if (!found && url.searchParams.has("city") && query.trim().length > 0) {
+    return reply({ error: "Şehir bulunamadı." }, 404);
+  }
+  const cityData = found || { city: "Karabük", lat: 41.20488, lng: 32.62768 };
+  const cacheKey = `weather:cache:${cityData.city.toLocaleLowerCase("tr-TR")}`;
+  try {
+    const cached = await env.ATTACHMENTS.get(cacheKey);
+    if (cached) {
+      return reply(JSON.parse(cached));
+    }
+  } catch {}
   try {
     const res = await fetch(
       `https://api.open-meteo.com/v1/forecast?latitude=${cityData.lat}&longitude=${cityData.lng}&current=temperature_2m,relative_humidity_2m,apparent_temperature,weather_code,wind_speed_10m&daily=temperature_2m_max,temperature_2m_min&hourly=temperature_2m,weather_code,precipitation_probability&forecast_hours=24&timezone=auto`,
+      { signal: AbortSignal.timeout(6_000) },
     );
     if (res.ok) {
       const data = (await res.json()) as any;
@@ -296,7 +308,7 @@ export async function handleWeatherRoute({ request, url, env }: RouteContext): P
               };
             })
           : [];
-        return reply({
+        const payload = {
           city: cityData.city,
           temperature: temp,
           code,
@@ -308,7 +320,11 @@ export async function handleWeatherRoute({ request, url, env }: RouteContext): P
           tempMax,
           tempMin,
           hourly,
-        });
+        };
+        try {
+          await env.ATTACHMENTS.put(cacheKey, JSON.stringify(payload), { expirationTtl: 600 });
+        } catch {}
+        return reply(payload);
       }
     }
   } catch {}

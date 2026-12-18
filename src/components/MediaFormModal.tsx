@@ -295,7 +295,7 @@ export function MediaFormModal({
             )}
           </div>
 
-          <MediaHistory editor={editor} onChange={onChangeEditor} seasonAvg={seasonAvg} />
+          <MediaHistory editor={editor} savedItem={savedItem} onChange={onChangeEditor} seasonAvg={seasonAvg} />
 
           <MediaRunHistory editor={editor} />
 
