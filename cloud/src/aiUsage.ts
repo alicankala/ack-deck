@@ -24,13 +24,13 @@ export async function readCloudAiUsage(env:Env) {
   return {date,fast:0,powerful:0};
 }
 
-export async function recordCloudAiUsage(env: Env, model: "fast" | "powerful", count = 1) {
+export async function recordCloudAiUsage(env: Env, calls: "fast" | "powerful" | { fast: number; powerful: number }) {
   if (!env?.DB) return;
-  const inc = Number.isSafeInteger(count) && count > 0 ? count : 1;
+  const counts = typeof calls === "string" ? { fast: Number(calls === "fast"), powerful: Number(calls === "powerful") } : calls;
   try {
     const current = await readCloudAiUsage(env);
-    if (model === "fast") current.fast += inc;
-    else current.powerful += inc;
+    current.fast += counts.fast;
+    current.powerful += counts.powerful;
     await env.DB.prepare(
       "INSERT INTO app_settings(key, value, updated_at) VALUES('ai_cloud_usage', ?, ?) ON CONFLICT(key) DO UPDATE SET value=excluded.value, updated_at=excluded.updated_at",
     )

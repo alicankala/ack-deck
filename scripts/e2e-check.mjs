@@ -416,12 +416,39 @@ async function runDesktopFlows(cdp, port) {
   results.push(
     await runFlow(cdp, "desktop-nav-and-theme-switch", async () => {
       for (const label of ["Koleksiyon", "ACK AI", "Atölye", "Ayarlar", "Ana Sayfa"]) {
+        if (label === "ACK AI") {
+          // Stand in for Tauri only at the Gemini boundary. The real reader must find
+          // the film saved by the previous flow and return its navigation reference.
+          await cdp.evalJson(`
+            window.__TAURI_INTERNALS__ = {
+              async invoke(command, args) {
+                if (command === "gemini_key_status") return true;
+                if (command !== "gemini_chat") throw Error("Beklenmeyen komut");
+                if (!args.toolTurns) {
+                  const call = { id: "film-1", name: "query_collection", args: { query: "E2E Film" } };
+                  return { text: "", tool_calls: [call], model_content: {
+                    role: "model", parts: [{ functionCall: call, thoughtSignature: "test-imza" }]
+                  }};
+                }
+                const [model, result] = args.toolTurns;
+                const reply = result.parts[0].functionResponse;
+                const film = reply.response.items.find(item => item.title === "E2E Film");
+                if (!film || reply.id !== "film-1" || model.parts[0].thoughtSignature !== "test-imza") {
+                  throw Error("Koleksiyon araç yanıtı hatalı");
+                }
+                return { text: film.title + " koleksiyonunda kayıtlı." };
+              }
+            };
+            return true;
+          `);
+        }
         await clickSelector(cdp, `button[aria-label=${JSON.stringify(label)}]`, `sekme: ${label}`);
         await sleep(220);
         if (label === "ACK AI") {
           await fillControl(cdp, "#ai-prompt", "Koleksiyonumda E2E Film var mı?");
           await clickSelector(cdp, ".ai-capsule-send-btn", "Koleksiyon sorgusu");
-          await waitFor(cdp, 'document.body.innerText.includes("Koleksiyonunda eşleşme var")', "ACK AI yeni filmi buldu");
+          await waitFor(cdp, 'document.querySelector(".ai-record-links")?.innerText.includes("E2E Film")', "ACK AI yeni filmi buldu");
+          await cdp.evalJson("delete window.__TAURI_INTERNALS__; return true;");
           await clickButtonText(cdp, "E2E Film", ".ai-record-links");
           await waitFor(cdp, 'document.querySelector(".media-editor-modal input[required]")?.value==="E2E Film"', "Sohbetten doğru film açıldı");
           await clickButtonText(cdp,"Vazgeç",".media-editor-modal");

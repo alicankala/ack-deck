@@ -3,6 +3,7 @@ import type { ChatLink, ChatSource } from "../../shared/aiChatSources";
 import {
   ALLOWED_READ_TOOL_NAMES,
   READ_TOOL_DECLARATIONS,
+  MAX_TOOL_ROUNDS,
   boundToolResponse,
   executeReadTool,
   type AiToolCall,
@@ -15,7 +16,6 @@ import type { Env } from "./types";
 
 const FAST_MODEL = "gemini-3.5-flash-lite";
 const POWERFUL_MODEL = "gemini-3.8-flash";
-const MAX_TOOL_ROUNDS = 4;
 
 const toBase64 = (bytes: Uint8Array) => btoa(String.fromCharCode(...bytes));
 const fromBase64 = (value: string) => Uint8Array.from(atob(value), (c) => c.charCodeAt(0));
@@ -193,6 +193,7 @@ export async function runCloudMobileAiChat(
   sources: ChatSource[];
   references: ChatLink[];
   apiCalls: number;
+  callsByTier: { fast: number; powerful: number };
 } | null> {
   const apiKey = await readDecryptedGeminiKey(env);
   if (!apiKey) return null;
@@ -236,13 +237,13 @@ export async function runCloudMobileAiChat(
   const usedSources = new Set<ChatSource>();
   const collectedRefs: ChatLink[] = [];
   let toolEnvPromise: ReturnType<typeof createCloudToolEnv> | null = null;
-  let apiCalls = 0;
+  const callsByTier = { fast: 0, powerful: 0 };
 
   const callStep = async (enableTools: boolean): Promise<DirectStepResult> => {
     const runSingle = async (modelId: string, stepContents: GeminiContent[]) => {
       const res = await callGeminiDirect(apiKey, modelId, stepContents, systemText, enableTools, fetcher);
       if (res.ok) {
-        apiCalls += 1;
+        callsByTier[tierForModel(modelId)]++;
         return res;
       }
       if (res.status === 401 || res.status === 403) {
@@ -290,7 +291,8 @@ export async function runCloudMobileAiChat(
         modelTier: tierForModel(activeModel),
         sources: [...usedSources],
         references: collectedRefs.slice(0, 5),
-        apiCalls,
+        apiCalls: callsByTier.fast + callsByTier.powerful,
+        callsByTier,
       };
     }
 

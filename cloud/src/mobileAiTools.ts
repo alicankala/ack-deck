@@ -1,5 +1,7 @@
 import {
   type AiRecords,
+  type AiReadOptions,
+  matchesQuery,
   type AiToolEnv,
   type LiveInfoKind,
 } from "../../shared/aiReadTools";
@@ -23,18 +25,46 @@ function safeParse<T>(raw: string | null | undefined): T | null {
   }
 }
 
-async function queryRows<T>(env: Env, sql: string): Promise<T[]> {
-  try {
-    const res = await env.DB.prepare(sql).all<{ id: string; data: string }>();
-    const out: T[] = [];
-    for (const row of res.results ?? []) {
-      const parsed = safeParse<Record<string, unknown>>(row.data);
-      if (parsed) out.push({ ...parsed, id: row.id } as T);
+const sources = {
+  tasks: ["records", "tasks"], notes: ["records", "notes"], projects: ["projects", "projects"],
+  media: ["media_items", "mediaItems"], subscriptions: ["subscriptions", "subscriptions"],
+  studyprograms: ["study_programs", "studyPrograms"], attendance: ["study_attendance", "studyAttendance"],
+  prayer: ["prayer_logs", "prayerLogs"], pomodoro: ["pomodoro_logs", "pomodoroLogs"],
+  scratches: ["scratches", "scratches"],
+} as const;
+
+// Only identifiers from the fixed table map enter SQL. Page by the (kind,id) primary key,
+// so a result limit never silently excludes older records from searches or totals.
+async function queryRows<K extends keyof AiRecords>(env: Env, key: K, options: AiReadOptions): Promise<AiRecords[K]> {
+  const [table, kind] = sources[key];
+  const noteId = key === "notes" ? options.noteId : undefined;
+  const projection = key === "notes" && options.titlesOnly
+    ? "json_object('title',json_extract(data,'$.title'),'updatedAt',json_extract(data,'$.updatedAt'))"
+    : "data";
+  const pageSize = key === "notes" && !options.titlesOnly ? 64 : 256;
+  const sql = `SELECT id, updated_at, ${projection} AS data FROM ${table}
+    WHERE kind=? AND deleted=0 AND id ${noteId ? "=" : ">"} ? ORDER BY id LIMIT ?`;
+  const found: { updated: number; item: Record<string, unknown> }[] = [];
+  let cursor = "";
+  for (;;) {
+    const page = await env.DB.prepare(sql).bind(kind, noteId || cursor, pageSize)
+      .all<{ id: string; updated_at: number; data: string }>();
+    if (!page.success) throw new Error("Kayıtlar okunamadı.");
+    for (const row of page.results) {
+      const data = safeParse<Record<string, unknown>>(row.data);
+      if (!data) throw new Error("Kayıt çözümlenemedi.");
+      // Discard long non-matching notes page by page using the desktop Turkish matcher.
+      if (key === "notes" && options.query && !noteId &&
+          !matchesQuery(`${data.title} ${data.content}`, options.query)) continue;
+      found.push({ updated: row.updated_at, item: { ...data, id: row.id } });
     }
-    return out;
-  } catch {
-    return [];
+    if (noteId || page.results.length < pageSize) break;
+    cursor = page.results[page.results.length - 1].id;
   }
+  if (key === "attendance" || key === "prayer" || key === "pomodoro") {
+    return found.reverse().map(r => r.item) as AiRecords[K];
+  }
+  return found.sort((a, b) => b.updated - a.updated).map(r => r.item) as AiRecords[K];
 }
 
 async function loadPrayerConfig(env: Env): Promise<AiToolEnv["prayerConfig"]> {
@@ -97,37 +127,14 @@ export async function createCloudToolEnv(
   const now = new Date(nowMs);
   const today = formatIstanbulNow(nowMs).date;
   const prayerConfig = await loadPrayerConfig(env);
-  const cache = new Map<keyof AiRecords, Promise<AiRecords[keyof AiRecords]>>();
-
-  const loadKey = <K extends keyof AiRecords>(key: K): Promise<AiRecords[K]> => {
-    const existing = cache.get(key);
+  const cache = new Map<string, Promise<AiRecords[keyof AiRecords]>>();
+  const loadKey = <K extends keyof AiRecords>(key: K, options: AiReadOptions = {}): Promise<AiRecords[K]> => {
+    const cacheKey = JSON.stringify([key, options]);
+    const existing = cache.get(cacheKey);
     if (existing) return existing as Promise<AiRecords[K]>;
-    const promise = (async () => {
-      switch (key) {
-        case "tasks":
-          return queryRows(env, "SELECT id, data FROM records WHERE kind='tasks' AND deleted=0 ORDER BY updated_at DESC LIMIT 200");
-        case "notes":
-          return queryRows(env, "SELECT id, data FROM records WHERE kind='notes' AND deleted=0 ORDER BY updated_at DESC LIMIT 80");
-        case "projects":
-          return queryRows(env, "SELECT id, data FROM projects WHERE deleted=0 LIMIT 50");
-        case "media":
-          return queryRows(env, "SELECT id, data FROM media_items WHERE deleted=0 ORDER BY updated_at DESC LIMIT 500");
-        case "subscriptions":
-          return queryRows(env, "SELECT id, data FROM subscriptions WHERE deleted=0 LIMIT 60");
-        case "studyprograms":
-          return queryRows(env, "SELECT id, data FROM study_programs WHERE deleted=0 LIMIT 20");
-        case "attendance":
-          return queryRows(env, "SELECT id, data FROM study_attendance WHERE deleted=0 ORDER BY id DESC LIMIT 60");
-        case "prayer":
-          return queryRows(env, "SELECT id, data FROM prayer_logs WHERE deleted=0 ORDER BY id DESC LIMIT 30");
-        case "pomodoro":
-          return queryRows(env, "SELECT id, data FROM pomodoro_logs WHERE deleted=0 ORDER BY id DESC LIMIT 60");
-        case "scratches":
-          return queryRows(env, "SELECT id, data FROM scratches WHERE deleted=0 ORDER BY updated_at DESC LIMIT 100");
-      }
-    })();
-    cache.set(key, promise as Promise<AiRecords[keyof AiRecords]>);
-    return promise as Promise<AiRecords[K]>;
+    const promise = queryRows(env, key, options);
+    cache.set(cacheKey, promise);
+    return promise;
   };
 
   const live = async (kind: LiveInfoKind): Promise<unknown> => {

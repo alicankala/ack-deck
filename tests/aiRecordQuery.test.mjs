@@ -198,3 +198,28 @@ test("Ortak sayfa yönlendirmesi ve sohbet mesaj sanitizasyonu korunur", () => {
   assert.equal(saved[0].references.length, 1);
   assert.equal(saved[0].references[0].id, "m-interstellar");
 });
+
+test("İkinci turdaki Hızlı geçişi son yanıta taşınır, yeni soru Güçlü başlar", async () => {
+  const models = ["gemini-3.8-flash", "gemini-3.5-flash-lite"];
+  const steps = [];
+  const sendStep = async (_messages, _model, _context, _files, options) => {
+    const i = steps.push(options) - 1;
+    if (i >= 2) return { text: "Bitti", model_used: models[1] };
+    const call = { name: "query_tasks", id: "t" + i, args: {} };
+    return {
+      text: "", model_used: models[i], tool_calls: [call],
+      model_content: { role: "model", parts: [{ thought: true, text: "..." }, { functionCall: call, thoughtSignature: "s" + i }] },
+    };
+  };
+  const ask = () => runDesktopAiChat([{ role: "user", text: "Görevlerim" }], "powerful", [], { sendStep, toolEnv: makeEnv({}) });
+  await ask();
+  assert.deepEqual(steps.map(s => s.forcedModel), [undefined, ...models]);
+  assert.deepEqual(steps.map(s => s.enableTools), [true, true, false]);
+  for (const i of [0, 1]) {
+    const parts = steps[2].toolTurns[2 * i].parts;
+    assert.equal(parts[0].thought, true);
+    assert.equal(parts[1].thoughtSignature, "s" + i);
+  }
+  await ask();
+  assert.equal(steps[3].forcedModel, undefined);
+});

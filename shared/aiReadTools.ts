@@ -46,7 +46,10 @@ export type AiRecords = {
   scratches: { id?: string; text: string; updatedAt?: number }[];
 };
 
-export type AiReaderAsync = <K extends keyof AiRecords>(key: K) => AiRecords[K] | Promise<AiRecords[K]>;
+// Two tool rounds, followed by a tools-disabled answer on both clients.
+export const MAX_TOOL_ROUNDS = 2;
+export type AiReadOptions = { noteId?: string; query?: string; titlesOnly?: boolean };
+export type AiReaderAsync = <K extends keyof AiRecords>(key: K, options?: AiReadOptions) => AiRecords[K] | Promise<AiRecords[K]>;
 export type LiveInfoKind = "weather" | "rates" | "matches" | "standings" | "dorm_menu";
 export type DesktopInfoKind = "archive" | "workspaces" | "shortcuts" | "speed" | "ip" | "inbox" | "recent";
 
@@ -132,7 +135,7 @@ function extractSnippet(raw: string, query: string, maxLen = 700): string {
   return (start > 0 ? "…" : "") + clean.slice(start, end) + (end < clean.length ? "…" : "");
 }
 
-function matchesQuery(haystack: string, query: string): boolean {
+export function matchesQuery(haystack: string, query: string): boolean {
   const q = norm(query);
   if (!q) return true;
   const h = norm(haystack);
@@ -162,7 +165,10 @@ export async function executeReadTool(call: AiToolCall, env: AiToolEnv): Promise
 
   async function safeRead<K extends keyof AiRecords>(key: K): Promise<AiRecords[K] | null> {
     try {
-      const data = await env.read(key);
+      const options = key !== "notes" ? undefined : name === "get_overview"
+        ? { titlesOnly: true }
+        : { noteId: str(args.note_id, 128), query: str(args.query) };
+      const data = await env.read(key, options);
       sources.add(key === "attendance" ? "studyprograms" : key);
       return data;
     } catch {

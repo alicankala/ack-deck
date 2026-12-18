@@ -546,3 +546,48 @@ test("syncRoutes: /api/note-order, /api/heartbeat, and /api/status sync noteOrde
     (err) => err?.status === 400,
   );
 });
+
+test("Mobil AI eski kayıtları, Türkçe aramayı, silinmiş satırları ve D1 hatalarını ayırt eder", async () => {
+  const { DatabaseSync } = await import("node:sqlite");
+  const { createCloudToolEnv } = await loadCloudModule("src/mobileAiTools.ts");
+  const { executeReadTool } = await loadCloudModule("../shared/aiReadTools.ts");
+  const db = new DatabaseSync(":memory:");
+  try {
+    db.exec(`
+      CREATE TABLE records (kind TEXT, id TEXT, data TEXT, updated_at INTEGER, deleted INTEGER, PRIMARY KEY(kind,id));
+      CREATE TABLE media_items AS SELECT * FROM records;
+      WITH RECURSIVE n(i) AS (VALUES(1) UNION ALL SELECT i+1 FROM n WHERE i<81)
+        INSERT INTO records SELECT 'notes',printf('a%03d',i),'{"title":"Yeni","content":"Metin"}',i,0 FROM n;
+      INSERT INTO records VALUES ('notes','z','{"title":"Eski","content":"İĞDE ağacı"}',0,0),
+        ('notes','zz','{"title":"İğde","content":"Silindi"}',0,1);
+      WITH RECURSIVE n(i) AS (VALUES(1) UNION ALL SELECT i+1 FROM n WHERE i<201)
+        INSERT INTO records SELECT 'tasks',printf('a%03d',i),'{"text":"Yeni","completed":false}',i,0 FROM n;
+      INSERT INTO records VALUES ('tasks','z','{"text":"Eski görev","completed":false}',0,0);
+      WITH RECURSIVE n(i) AS (VALUES(1) UNION ALL SELECT i+1 FROM n WHERE i<501)
+        INSERT INTO media_items SELECT 'mediaItems',printf('a%03d',i),'{"title":"Yeni"}',i,0 FROM n;
+      INSERT INTO media_items VALUES ('mediaItems','z','{"title":"Eski film"}',0,0);
+    `);
+    const env = await createCloudToolEnv({ DB: { prepare(sql) {
+      return { first: () => null, bind: (...args) => ({
+        all: () => ({ success: true, results: db.prepare(sql).all(...args) }),
+      }) };
+    } } });
+    const notes = args => executeReadTool({ name: "query_notes", args: { scope: "notes", ...args } }, env);
+    assert.equal((await env.read("notes", { titlesOnly: true })).length, 82);
+    const result = await notes({ query: "igde" });
+    assert.equal(result.response.notes.totalMatched, 1);
+    assert.equal(result.references[0].id, "z");
+    assert.equal((await notes({ note_id: "z" })).response.notes.items[0].content, "İĞDE ağacı");
+    assert.equal((await notes({ note_id: "z' OR 1=1 --" })).response.notes.totalMatched, 0);
+    assert.equal((await env.read("tasks")).length, 202);
+    assert.equal((await env.read("media")).length, 502);
+    for (const name of ["query_tasks", "query_collection"]) {
+      const old = await executeReadTool({ name, args: { query: "eski", include_stats: false } }, env);
+      assert.equal(old.references[0].id, "z");
+    }
+    db.exec("DROP TABLE records");
+    const failed = await notes({ query: "başka" });
+    assert.ok(failed.response.warnings.length);
+    assert.equal(failed.response.notes, undefined);
+  } finally { db.close(); }
+});

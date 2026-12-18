@@ -1,5 +1,6 @@
 import type { ChatLink } from "../shared/aiChatSources";
 import {
+  MAX_TOOL_ROUNDS,
   boundToolResponse,
   executeReadTool,
   type AiRecords,
@@ -84,7 +85,6 @@ export type DesktopAiChatResult = {
   references: ChatLink[];
 };
 
-const MAX_TOOL_ROUNDS = 4;
 
 type StepFn = (
   messages: AiMessage[],
@@ -121,7 +121,7 @@ export async function runDesktopAiChat(
       forcedModel,
     });
     if (isCancelled()) return { text: "", sources: [], references: [] };
-    if (reply.model_used && !forcedModel) forcedModel = reply.model_used;
+    if (reply.model_used) forcedModel = reply.model_used;
 
     const calls = reply.tool_calls ?? [];
     if (!calls.length || !enableTools) {

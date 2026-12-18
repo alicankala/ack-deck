@@ -641,6 +641,25 @@ test('runCloudMobileAiChat executes read-only tool calls from D1, preserves thou
     assert.deepEqual(result.sources, ['tasks']);
     assert.ok(result.references.some((r) => r.id === taskId));
     assert.equal(result.apiCalls, 2);
+
+    const steps = [];
+    const mixed = await mobileAi.runCloudMobileAiChat(env, 'Görevleri incele', [], 'powerful', async (url, init) => {
+      const body = JSON.parse(init.body);
+      const n = steps.push({ url, body });
+      if (n === 2) return new Response('', { status: 503 });
+      const parts = n === 4 ? [{ text: 'Tamamlandı.' }] : [{
+        functionCall: { id: 't' + n, name: 'query_tasks', args: { status: n === 1 ? 'open' : 'all' } },
+        thoughtSignature: 'imza-' + n,
+      }];
+      return Response.json({ candidates: [{ content: { role: 'model', parts } }] });
+    });
+    assert.deepEqual(mixed.callsByTier, { powerful: 1, fast: 2 });
+    assert.deepEqual(steps.map(s => s.url.includes('flash-lite')), [false, false, true, true]);
+    assert.deepEqual(steps[1].body.contents, steps[2].body.contents);
+    assert.equal(steps[2].body.generationConfig.thinkingConfig, undefined);
+    assert.equal(steps[3].body.tools, undefined);
+    assert.equal(steps[3].body.contents.at(-2).parts[0].thoughtSignature, 'imza-3');
+    assert.equal(steps[3].body.contents.at(-4).parts[0].thoughtSignature, 'imza-1');
   } finally {
     await db.prepare('DELETE FROM records WHERE id=?').bind(taskId).run();
     await call('ai/key', {}, ownerSecret, 'DELETE', headers);

@@ -114,7 +114,7 @@ export async function handleAiRoutes(ctx: RouteContext, actor: Actor): Promise<R
     const modelChoice: "fast" | "powerful" = body.model === "powerful" ? "powerful" : "fast";
     const direct = await runCloudMobileAiChat(env, prompt, history, modelChoice, fetch, now, attachment);
     if (direct) {
-      const usage = await recordCloudAiUsage(env, direct.modelTier, direct.apiCalls);
+      const usage = await recordCloudAiUsage(env, direct.callsByTier);
       return reply({
         ok: true,
         mode: "cloud",
