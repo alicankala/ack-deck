@@ -34,6 +34,63 @@ export function isValidAiThreadId(value: unknown): value is string {
   return typeof value === "string" && SAFE_THREAD_ID_RE.test(value);
 }
 
+export function isValidAiThreadTimestamp(value: unknown): value is number {
+  return typeof value === "number" && Number.isSafeInteger(value) && value >= 0;
+}
+
+export function computeAiThreadDeleteAt(
+  now: number,
+  knownUpdatedAt = 0,
+  previousDeletedAt = 0,
+): number {
+  const safeNow = isValidAiThreadTimestamp(now) ? now : Date.now();
+  const safeKnown = isValidAiThreadTimestamp(knownUpdatedAt) ? knownUpdatedAt : 0;
+  const safePrev = isValidAiThreadTimestamp(previousDeletedAt) ? previousDeletedAt : 0;
+  return Math.max(safeNow, safeKnown, safePrev);
+}
+
+export function pruneAiThreadDeletedMap(
+  raw: unknown,
+  now = Date.now(),
+): Record<string, number> {
+  if (!raw || typeof raw !== "object" || Array.isArray(raw)) return {};
+  const cutoff = now - AI_THREAD_TOMBSTONE_MS;
+  const out: Record<string, number> = {};
+  for (const [k, v] of Object.entries(raw as Record<string, unknown>)) {
+    if (isValidAiThreadId(k) && isValidAiThreadTimestamp(v) && v >= cutoff) {
+      out[k] = v;
+    }
+  }
+  return out;
+}
+
+export type RemoteAiThreadDelete = {
+  id: string;
+  deletedAt: number;
+};
+
+export type AiThreadDeleteResult = {
+  ok?: boolean;
+  deleted?: boolean;
+  conflict?: boolean;
+  thread?: SharedAiThread | null;
+};
+
+export function isAiThreadDeleteConflict(
+  result: unknown,
+): result is AiThreadDeleteResult & { conflict: true } {
+  return Boolean(
+    result &&
+      typeof result === "object" &&
+      (result as Record<string, unknown>).conflict === true,
+  );
+}
+
+export function buildAiThreadDeletePath(id: string, deletedAt: number): string {
+  const base = `ai/threads/${encodeURIComponent(id)}`;
+  return isValidAiThreadTimestamp(deletedAt) ? `${base}?deletedAt=${deletedAt}` : base;
+}
+
 export function deriveAiThreadTitle(messages: SharedAiMessage[]): string {
   const firstUser = messages.find((m) => m.role === "user" && m.text.trim());
   if (!firstUser) return "Yeni sohbet";
@@ -109,6 +166,8 @@ export type ThreadMergeResult = {
   saveLocal: SharedAiThread[];
   deleteLocalIds: string[];
   deleteRemoteIds: string[];
+  deleteRemote: RemoteAiThreadDelete[];
+  clearDeletedIds: string[];
   pushToRemote: SharedAiThread[];
 };
 
@@ -141,12 +200,15 @@ export function mergeAiThreads(
   const saveLocal: SharedAiThread[] = [];
   const deleteLocalIds: string[] = [];
   const deleteRemoteIds: string[] = [];
+  const deleteRemote: RemoteAiThreadDelete[] = [];
+  const clearDeletedIds: string[] = [];
   const pushToRemote: SharedAiThread[] = [];
 
   for (const id of allIds) {
     const local = localById.get(id);
     const remote = remoteById.get(id);
-    const localDeletedAt = localDeletedMap[id] ?? 0;
+    const rawDeletedAt = localDeletedMap[id];
+    const localDeletedAt = isValidAiThreadTimestamp(rawDeletedAt) ? rawDeletedAt : 0;
 
     if (remote?.deleted) {
       if (local && remote.updatedAt >= local.updatedAt) {
@@ -154,11 +216,17 @@ export function mergeAiThreads(
       } else if (local && local.messages.length > 0 && local.updatedAt > remote.updatedAt) {
         merged.push(local);
         pushToRemote.push(local);
+        if (localDeletedAt > 0 && local.updatedAt > localDeletedAt) {
+          clearDeletedIds.push(id);
+        }
       }
       continue;
     }
 
     if (local && remote) {
+      if (localDeletedAt > 0 && Math.max(local.updatedAt, remote.updatedAt) > localDeletedAt) {
+        clearDeletedIds.push(id);
+      }
       if (remote.updatedAt > local.updatedAt) {
         merged.push(remote);
         saveLocal.push(remote);
@@ -179,9 +247,13 @@ export function mergeAiThreads(
 
     if (remote && !local) {
       if (localDeletedAt > 0 && localDeletedAt >= remote.updatedAt) {
-        // Locally deleted more recently than remote update; retry remote DELETE.
+        // Locally deleted more recently than remote update; retry conditional remote DELETE.
         deleteRemoteIds.push(id);
+        deleteRemote.push({ id, deletedAt: localDeletedAt });
         continue;
+      }
+      if (localDeletedAt > 0 && remote.updatedAt > localDeletedAt) {
+        clearDeletedIds.push(id);
       }
       if (remote.messages.length > 0) {
         merged.push(remote);
@@ -191,6 +263,9 @@ export function mergeAiThreads(
     }
 
     if (local && !remote) {
+      if (localDeletedAt > 0 && local.updatedAt > localDeletedAt) {
+        clearDeletedIds.push(id);
+      }
       merged.push(local);
       if (local.messages.length > 0) {
         pushToRemote.push(local);
@@ -205,6 +280,8 @@ export function mergeAiThreads(
     saveLocal,
     deleteLocalIds,
     deleteRemoteIds,
+    deleteRemote,
+    clearDeletedIds,
     pushToRemote: pushToRemote.slice(0, MAX_AI_THREADS),
   };
 }

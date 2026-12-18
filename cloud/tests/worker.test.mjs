@@ -241,7 +241,8 @@ test('cron sends prayer notifications when prayer_config is active, routes to /#
   await db.prepare('UPDATE desktop_state SET prayer_config=? WHERE id=1').bind(JSON.stringify(prayerConfig)).run();
 
   const { calculatePrayerTimes } = await import('../../shared/prayerTimes.ts');
-  const baseTime = Date.now();
+  // Tomorrow's fajr forces maintenance on both runs, regardless of the current hour.
+  const baseTime = Date.now() + 86400000;
   const dayInfo = calculatePrayerTimes(prayerConfig.latitude, prayerConfig.longitude, new Date(baseTime), prayerConfig.city);
   const fajr = dayInfo.items.find(i => i.name === 'fajr');
   assert.ok(fajr);
@@ -1176,4 +1177,113 @@ test("Seri kaydı eksikse devam filmi zinciri kullanılır", async () => {
   };
   assert.equal((await fetchMovieSeries("tt1111111",fetcher)).length,2);
   assert.equal((await fetchMovieSeries("tt3333333",fetcher)).length,0);
+});
+
+test("AI sohbet koşullu silme: gecikmiş silme yeni mesajları korumalı, normal/tekrarlanan/eski istemci silmeleri çalışmalı", async () => {
+  const baseTs = Date.now() - 60_000;
+  const threadV1 = {
+    id: "thread-race-1",
+    title: "İlk başlık",
+    createdAt: baseTs,
+    updatedAt: baseTs + 1000,
+    messages: [{ role: "user", text: "ilk mesaj" }],
+  };
+  const threadV2 = {
+    ...threadV1,
+    title: "Güncellenmiş başlık",
+    updatedAt: baseTs + 4000,
+    messages: [
+      { role: "user", text: "ilk mesaj" },
+      { role: "model", text: "yanıt" },
+      { role: "user", text: "mobilden yeni mesaj" },
+    ],
+  };
+
+  // 1. Thread created on cloud
+  assert.equal((await call("ai/threads/thread-race-1", threadV1, ownerSecret, "PUT")).response.status, 200);
+
+  // 2. Mobile updates thread concurrently at t = baseTs + 4000
+  assert.equal((await call("ai/threads/thread-race-1", threadV2, phone, "PUT")).response.status, 200);
+
+  // 3. Delayed DELETE from desktop (decided at t = baseTs + 2000) via query param -> MUST conflict and preserve v2
+  const conflictQuery = await call(
+    `ai/threads/thread-race-1?deletedAt=${baseTs + 2000}`,
+    undefined,
+    ownerSecret,
+    "DELETE",
+  );
+  assert.equal(conflictQuery.response.status, 200);
+  assert.equal(conflictQuery.data.ok, false);
+  assert.equal(conflictQuery.data.deleted, false);
+  assert.equal(conflictQuery.data.conflict, true);
+  assert.equal(conflictQuery.data.thread?.updatedAt, baseTs + 4000);
+  assert.equal(conflictQuery.data.thread?.messages?.length, 3);
+
+  // 4. Delayed DELETE via JSON body only -> MUST also conflict and preserve v2
+  const conflictBody = await call(
+    "ai/threads/thread-race-1",
+    { id: "thread-race-1", deletedAt: baseTs + 3000 },
+    ownerSecret,
+    "DELETE",
+  );
+  assert.equal(conflictBody.response.status, 200);
+  assert.equal(conflictBody.data.conflict, true);
+  assert.equal(conflictBody.data.thread?.messages?.length, 3);
+
+  // Verify DB still has v2 intact
+  const listAfterConflict = await call("ai/threads", undefined, phone, "GET");
+  const preserved = listAfterConflict.data.threads.find((t) => t.id === "thread-race-1");
+  assert.equal(preserved?.deleted, undefined);
+  assert.equal(preserved?.messages?.length, 3);
+
+  // 5. Invalid deletedAt is rejected with 400
+  assert.equal((await call("ai/threads/thread-race-1?deletedAt=abc", undefined, ownerSecret, "DELETE")).response.status, 400);
+  assert.equal((await call("ai/threads/thread-race-1", { deletedAt: -5 }, ownerSecret, "DELETE")).response.status, 400);
+
+  // 6. Normal delete with deletedAt >= updatedAt succeeds atomically
+  const normalDel = await call(
+    `ai/threads/thread-race-1?deletedAt=${baseTs + 5000}`,
+    { id: "thread-race-1", deletedAt: baseTs + 5000 },
+    ownerSecret,
+    "DELETE",
+  );
+  assert.equal(normalDel.response.status, 200);
+  assert.equal(normalDel.data.ok, true);
+  assert.equal(normalDel.data.deleted, true);
+  assert.equal(normalDel.data.conflict, false);
+
+  // 7. Repeated delete (older or newer deletedAt on already deleted row) is idempotent, NOT a conflict
+  const repeatOlder = await call(
+    `ai/threads/thread-race-1?deletedAt=${baseTs + 2000}`,
+    undefined,
+    phone,
+    "DELETE",
+  );
+  assert.equal(repeatOlder.response.status, 200);
+  assert.equal(repeatOlder.data.ok, true);
+  assert.equal(repeatOlder.data.deleted, true);
+  assert.equal(repeatOlder.data.conflict, false);
+
+  // 8. Stale PUT with updatedAt <= deletedAt does NOT resurrect deleted thread
+  await call("ai/threads/thread-race-1", { ...threadV2, updatedAt: baseTs + 5000 }, phone, "PUT");
+  const listAfterStalePut = await call("ai/threads", undefined, phone, "GET");
+  const stillDeleted = listAfterStalePut.data.threads.find((t) => t.id === "thread-race-1");
+  assert.equal(stillDeleted?.deleted, true);
+  assert.equal(stillDeleted?.messages?.length, 0);
+
+  // 9. Legacy client DELETE without deletedAt stays backwards compatible
+  const legacyThread = {
+    id: "thread-legacy-1",
+    title: "Eski istemci",
+    createdAt: baseTs,
+    updatedAt: baseTs + 1000,
+    messages: [{ role: "user", text: "merhaba" }],
+  };
+  await call("ai/threads/thread-legacy-1", legacyThread, ownerSecret, "PUT");
+  const legacyDel = await call("ai/threads/thread-legacy-1", undefined, phone, "DELETE");
+  assert.equal(legacyDel.response.status, 200);
+  assert.equal(legacyDel.data.ok, true);
+  assert.equal(legacyDel.data.deleted, true);
+  const listAfterLegacy = await call("ai/threads", undefined, phone, "GET");
+  assert.equal(listAfterLegacy.data.threads.find((t) => t.id === "thread-legacy-1")?.deleted, true);
 });

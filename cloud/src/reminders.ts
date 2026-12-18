@@ -522,7 +522,8 @@ export async function runReminders(env: Env, send = sendNotification, now = Date
       env.DB.prepare("DELETE FROM pairing_codes WHERE expires_at<?").bind(now-86400000),
       env.DB.prepare("UPDATE remote_commands SET state='expired' WHERE state IN ('pending','claimed') AND expires_at<?").bind(now),
       env.DB.prepare("DELETE FROM mutations WHERE created_at<?").bind(now-30*86400000),
-      env.DB.prepare("DELETE FROM reminder_deliveries WHERE state IN ('sent','cancelled','failed') AND generation NOT IN (SELECT generation FROM reminders WHERE active=1)"),
+      // Computed alerts have no reminders row. Keep delivery receipts across their dispatch windows.
+      env.DB.prepare("DELETE FROM reminder_deliveries WHERE state IN ('sent','cancelled','failed') AND retry_at < ? AND generation NOT IN (SELECT generation FROM reminders WHERE active=1)").bind(now - 86400000),
       env.DB.prepare("DELETE FROM inbox_items WHERE expires_at IS NOT NULL AND expires_at<?").bind(now),
       env.DB.prepare("DELETE FROM ai_threads WHERE deleted=1 AND updated_at<?").bind(now-30*86400000),
     ]).catch(() => {});

@@ -4,9 +4,13 @@ import { syncCloudAiUsage } from "../../shared/aiQuotaStore";
 import type { ChatLink, ChatSource } from "../../shared/aiChatSources";
 import { api, json, type MobileState } from "./store";
 import {
-  AI_THREAD_TOMBSTONE_MS,
+  buildAiThreadDeletePath,
+  computeAiThreadDeleteAt,
+  isAiThreadDeleteConflict,
   mergeAiThreads,
+  pruneAiThreadDeletedMap,
   sanitizeSharedAiThread,
+  type AiThreadDeleteResult,
   type SharedAiThread,
 } from "../../shared/aiThreads";
 
@@ -63,30 +67,55 @@ function readDeletedThreadMap(): Record<string, number> {
   try {
     const raw = localStorage.getItem(THREADS_DELETED_KEY);
     if (!raw) return {};
-    const parsed = JSON.parse(raw) as Record<string, unknown>;
-    const cutoff = Date.now() - AI_THREAD_TOMBSTONE_MS;
-    const out: Record<string, number> = {};
-    for (const [k, v] of Object.entries(parsed)) {
-      if (typeof v === "number" && v >= cutoff) out[k] = v;
-    }
-    return out;
+    return pruneAiThreadDeletedMap(JSON.parse(raw));
   } catch {
     return {};
   }
 }
 
-function recordLocalThreadDelete(id: string): void {
+function recordLocalThreadDelete(id: string, knownUpdatedAt = 0): number {
+  const map = readDeletedThreadMap();
+  const deletedAt = computeAiThreadDeleteAt(Date.now(), knownUpdatedAt, map[id]);
   try {
-    const map = readDeletedThreadMap();
-    map[id] = Date.now();
+    map[id] = deletedAt;
     localStorage.setItem(THREADS_DELETED_KEY, JSON.stringify(map));
   } catch {}
+  return deletedAt;
+}
+
+function clearLocalThreadDelete(id: string): void {
+  try {
+    const map = readDeletedThreadMap();
+    if (!(id in map)) return;
+    delete map[id];
+    localStorage.setItem(THREADS_DELETED_KEY, JSON.stringify(map));
+  } catch {}
+}
+
+function toMobileThread(t: SharedAiThread): MobileAiThread {
+  return {
+    id: t.id,
+    title: t.title,
+    createdAt: t.createdAt,
+    updatedAt: t.updatedAt,
+    messages: t.messages,
+    ...(t.model ? { model: t.model } : {}),
+  };
+}
+
+function restoreConflictThread(thread: SharedAiThread): void {
+  const restored = toMobileThread(thread);
+  const nextThreads = [restored, ...session.threads.filter((t) => t.id !== restored.id)]
+    .sort((a, b) => b.updatedAt - a.updatedAt);
+  saveMobileThreads(nextThreads);
+  updateSession({ threads: nextThreads });
 }
 
 async function pushThreadToCloud(
   state: MobileState | null | undefined,
   thread: MobileAiThread,
 ): Promise<void> {
+  clearLocalThreadDelete(thread.id);
   if (!state?.token || !thread.messages.length) return;
   const clean = sanitizeSharedAiThread(thread);
   if (!clean) return;
@@ -102,14 +131,104 @@ async function pushThreadToCloud(
 async function deleteThreadOnCloud(
   state: MobileState | null | undefined,
   id: string,
+  deletedAt: number,
+  request: ApiRequestFn = api,
 ): Promise<void> {
   if (!state?.token) return;
   try {
-    await api(state, `ai/threads/${encodeURIComponent(id)}`, { method: "DELETE" });
+    const res = await request<AiThreadDeleteResult>(
+      state,
+      buildAiThreadDeletePath(id, deletedAt),
+      {
+        method: "DELETE",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ deletedAt }),
+      },
+    );
+    if (isAiThreadDeleteConflict(res)) {
+      clearLocalThreadDelete(id);
+      const newer = sanitizeSharedAiThread(res.thread);
+      if (newer && !newer.deleted) restoreConflictThread(newer);
+      void syncMobileAiThreads(state, request);
+    }
   } catch {}
 }
 
 let threadSyncInFlight: Promise<void> | null = null;
+
+async function runMobileThreadSync(
+  state: MobileState,
+  request: ApiRequestFn,
+  isRetryPass: boolean,
+): Promise<void> {
+  const res = await request<{ threads?: unknown[] }>(state, "ai/threads");
+  const remoteRaw = Array.isArray(res?.threads) ? res.threads : [];
+  const remoteThreads: SharedAiThread[] = [];
+  for (const item of remoteRaw) {
+    const clean = sanitizeSharedAiThread(item);
+    if (clean) remoteThreads.push(clean);
+  }
+
+  const localShared: SharedAiThread[] = [];
+  for (const t of session.threads) {
+    const clean = sanitizeSharedAiThread(t);
+    if (clean) localShared.push(clean);
+  }
+
+  const { merged, saveLocal, deleteLocalIds, deleteRemote, clearDeletedIds, pushToRemote } =
+    mergeAiThreads(localShared, remoteThreads, readDeletedThreadMap());
+
+  for (const clearedId of clearDeletedIds) {
+    clearLocalThreadDelete(clearedId);
+  }
+
+  if (saveLocal.length > 0 || deleteLocalIds.length > 0) {
+    const nextThreads = merged.map(toMobileThread);
+    saveMobileThreads(nextThreads);
+    const activeDeleted = session.activeThreadId
+      ? deleteLocalIds.includes(session.activeThreadId)
+      : false;
+    updateSession({
+      threads: nextThreads,
+      ...(activeDeleted ? { activeThreadId: null } : {}),
+    });
+  }
+
+  let needsResync = false;
+  for (const item of deleteRemote) {
+    try {
+      const delRes = await request<AiThreadDeleteResult>(
+        state,
+        buildAiThreadDeletePath(item.id, item.deletedAt),
+        {
+          method: "DELETE",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({ deletedAt: item.deletedAt }),
+        },
+      );
+      if (isAiThreadDeleteConflict(delRes)) {
+        clearLocalThreadDelete(item.id);
+        const newer = sanitizeSharedAiThread(delRes.thread);
+        if (newer && !newer.deleted) restoreConflictThread(newer);
+        needsResync = true;
+      }
+    } catch {}
+  }
+
+  for (const outgoing of pushToRemote) {
+    try {
+      await request(state, `ai/threads/${encodeURIComponent(outgoing.id)}`, {
+        method: "PUT",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify(outgoing),
+      });
+    } catch {}
+  }
+
+  if (needsResync && !isRetryPass) {
+    await runMobileThreadSync(state, request, true);
+  }
+}
 
 export function syncMobileAiThreads(
   state: MobileState,
@@ -119,62 +238,7 @@ export function syncMobileAiThreads(
   if (threadSyncInFlight) return threadSyncInFlight;
   threadSyncInFlight = (async () => {
     try {
-      const res = await request<{ threads?: unknown[] }>(state, "ai/threads");
-      const remoteRaw = Array.isArray(res?.threads) ? res.threads : [];
-      const remoteThreads: SharedAiThread[] = [];
-      for (const item of remoteRaw) {
-        const clean = sanitizeSharedAiThread(item);
-        if (clean) remoteThreads.push(clean);
-      }
-
-      const localShared: SharedAiThread[] = [];
-      for (const t of session.threads) {
-        const clean = sanitizeSharedAiThread(t);
-        if (clean) localShared.push(clean);
-      }
-
-      const { merged, saveLocal, deleteLocalIds, deleteRemoteIds, pushToRemote } = mergeAiThreads(
-        localShared,
-        remoteThreads,
-        readDeletedThreadMap(),
-      );
-
-      if (saveLocal.length > 0 || deleteLocalIds.length > 0) {
-        const nextThreads: MobileAiThread[] = merged.map((t) => ({
-          id: t.id,
-          title: t.title,
-          createdAt: t.createdAt,
-          updatedAt: t.updatedAt,
-          messages: t.messages,
-          ...(t.model ? { model: t.model } : {}),
-        }));
-        saveMobileThreads(nextThreads);
-        const activeDeleted = session.activeThreadId
-          ? deleteLocalIds.includes(session.activeThreadId)
-          : false;
-        updateSession({
-          threads: nextThreads,
-          ...(activeDeleted ? { activeThreadId: null } : {}),
-        });
-      }
-
-      for (const delRemoteId of deleteRemoteIds) {
-        try {
-          await request(state, `ai/threads/${encodeURIComponent(delRemoteId)}`, {
-            method: "DELETE",
-          });
-        } catch {}
-      }
-
-      for (const outgoing of pushToRemote) {
-        try {
-          await request(state, `ai/threads/${encodeURIComponent(outgoing.id)}`, {
-            method: "PUT",
-            headers: { "Content-Type": "application/json" },
-            body: JSON.stringify(outgoing),
-          });
-        } catch {}
-      }
+      await runMobileThreadSync(state, request, false);
     } catch {}
   })().finally(() => {
     threadSyncInFlight = null;
@@ -373,8 +437,13 @@ export function selectMobileAiThread(id: string): void {
   });
 }
 
-export function deleteMobileAiThread(id: string, state?: MobileState | null): void {
-  recordLocalThreadDelete(id);
+export function deleteMobileAiThread(
+  id: string,
+  state?: MobileState | null,
+  request: ApiRequestFn = api,
+): void {
+  const existing = session.threads.find((t) => t.id === id);
+  const deletedAt = recordLocalThreadDelete(id, existing?.updatedAt ?? 0);
   const nextThreads = session.threads.filter((t) => t.id !== id);
   saveMobileThreads(nextThreads);
   updateSession({
@@ -383,7 +452,7 @@ export function deleteMobileAiThread(id: string, state?: MobileState | null): vo
     failedRequest:
       session.failedRequest?.threadId === id ? null : session.failedRequest,
   });
-  void deleteThreadOnCloud(state, id);
+  void deleteThreadOnCloud(state, id, deletedAt, request);
 }
 
 export async function refreshMobileAiStatus(

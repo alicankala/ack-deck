@@ -2,6 +2,7 @@ import { id, object } from "../../../shared/phone";
 import {
   AI_THREAD_TOMBSTONE_MS,
   MAX_AI_THREADS,
+  isValidAiThreadTimestamp,
   sanitizeSharedAiThread,
   type SharedAiThread,
 } from "../../../shared/aiThreads";
@@ -136,31 +137,11 @@ export async function handleAiRoutes(ctx: RouteContext, actor: Actor): Promise<R
       "SELECT id, title, model, messages_json, created_at, updated_at, deleted FROM ai_threads WHERE deleted = 0 OR updated_at >= ? ORDER BY updated_at DESC LIMIT ?",
     )
       .bind(minTombstone, MAX_AI_THREADS * 2)
-      .all<{
-        id: string;
-        title: string;
-        model: string | null;
-        messages_json: string;
-        created_at: number;
-        updated_at: number;
-        deleted: number;
-      }>();
+      .all<AiThreadRow>();
 
     const threads: SharedAiThread[] = [];
     for (const row of rows.results) {
-      let messages: unknown = [];
-      try {
-        messages = row.deleted ? [] : JSON.parse(row.messages_json);
-      } catch {}
-      const clean = sanitizeSharedAiThread({
-        id: row.id,
-        title: row.title,
-        model: row.model ?? undefined,
-        messages,
-        createdAt: row.created_at,
-        updatedAt: row.updated_at,
-        deleted: row.deleted === 1,
-      });
+      const clean = rowToSharedThread(row);
       if (clean) threads.push(clean);
     }
     return reply({ threads });
@@ -176,7 +157,7 @@ export async function handleAiRoutes(ctx: RouteContext, actor: Actor): Promise<R
     if (!clean) throw new ApiError(400, "Sohbet bilgileri geçersiz.");
 
     await env.DB.prepare(
-      "INSERT INTO ai_threads(id, title, model, messages_json, created_at, updated_at, deleted) VALUES(?, ?, ?, ?, ?, ?, 0) ON CONFLICT(id) DO UPDATE SET title=excluded.title, model=excluded.model, messages_json=excluded.messages_json, created_at=MIN(ai_threads.created_at, excluded.created_at), updated_at=excluded.updated_at, deleted=0 WHERE excluded.updated_at >= ai_threads.updated_at",
+      "INSERT INTO ai_threads(id, title, model, messages_json, created_at, updated_at, deleted) VALUES(?, ?, ?, ?, ?, ?, 0) ON CONFLICT(id) DO UPDATE SET title=excluded.title, model=excluded.model, messages_json=excluded.messages_json, created_at=MIN(ai_threads.created_at, excluded.created_at), updated_at=excluded.updated_at, deleted=0 WHERE (ai_threads.deleted = 0 AND excluded.updated_at >= ai_threads.updated_at) OR (ai_threads.deleted = 1 AND excluded.updated_at > ai_threads.updated_at)",
     )
       .bind(
         clean.id,
@@ -194,13 +175,78 @@ export async function handleAiRoutes(ctx: RouteContext, actor: Actor): Promise<R
     await ensureSyncTables(env);
     await rate(env, `ai-threads:${actor.id}`, 60, 60);
     const threadId = aiThreadMatch[1];
-    await env.DB.prepare(
-      "INSERT INTO ai_threads(id, title, model, messages_json, created_at, updated_at, deleted) VALUES(?, '', NULL, '[]', ?, ?, 1) ON CONFLICT(id) DO UPDATE SET title='', messages_json='[]', updated_at=MAX(ai_threads.updated_at, excluded.updated_at), deleted=1",
+    const parsedDeletedAt = await parseDeletedAt(request, ctx.url);
+    const effectiveDeletedAt = parsedDeletedAt ?? now;
+    const write = await env.DB.prepare(
+      "INSERT INTO ai_threads(id, title, model, messages_json, created_at, updated_at, deleted) VALUES(?, '', NULL, '[]', ?, ?, 1) ON CONFLICT(id) DO UPDATE SET title='', model=NULL, messages_json='[]', updated_at=excluded.updated_at, deleted=1 WHERE excluded.updated_at >= ai_threads.updated_at",
     )
-      .bind(threadId, now, now)
+      .bind(threadId, effectiveDeletedAt, effectiveDeletedAt)
       .run();
-    return reply({ ok: true });
+    if (!write.meta.changes) {
+      const current = await env.DB.prepare(
+        "SELECT id, title, model, messages_json, created_at, updated_at, deleted FROM ai_threads WHERE id = ?",
+      )
+        .bind(threadId)
+        .first<AiThreadRow>();
+      if (current && current.deleted === 0) {
+        return reply({
+          ok: false,
+          deleted: false,
+          conflict: true,
+          thread: rowToSharedThread(current),
+        });
+      }
+    }
+    return reply({ ok: true, deleted: true, conflict: false });
   }
 
   return null;
+}
+
+type AiThreadRow = {
+  id: string;
+  title: string;
+  model: string | null;
+  messages_json: string;
+  created_at: number;
+  updated_at: number;
+  deleted: number;
+};
+
+function rowToSharedThread(row: AiThreadRow): SharedAiThread | null {
+  let messages: unknown = [];
+  try {
+    messages = row.deleted ? [] : JSON.parse(row.messages_json);
+  } catch {}
+  return sanitizeSharedAiThread({
+    id: row.id,
+    title: row.title,
+    model: row.model ?? undefined,
+    messages,
+    createdAt: row.created_at,
+    updatedAt: row.updated_at,
+    deleted: row.deleted === 1,
+  });
+}
+
+async function parseDeletedAt(request: Request, url: URL): Promise<number | undefined> {
+  const queryRaw = url.searchParams.get("deletedAt");
+  if (queryRaw !== null) {
+    if (!/^\d+$/.test(queryRaw)) throw new ApiError(400, "Silme zamanı geçersiz.");
+    const parsed = Number(queryRaw);
+    if (!isValidAiThreadTimestamp(parsed)) throw new ApiError(400, "Silme zamanı geçersiz.");
+    return parsed;
+  }
+  const contentType = request.headers.get("content-type")?.split(";")[0]?.trim().toLowerCase();
+  if (contentType === "application/json") {
+    const body = await jsonBody(request, 4096);
+    if (!object(body)) throw new ApiError(400, "Silme isteği geçersiz.");
+    if (body.deletedAt !== undefined && body.deletedAt !== null) {
+      if (!isValidAiThreadTimestamp(body.deletedAt)) {
+        throw new ApiError(400, "Silme zamanı geçersiz.");
+      }
+      return body.deletedAt;
+    }
+  }
+  return undefined;
 }

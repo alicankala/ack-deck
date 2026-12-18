@@ -119,7 +119,7 @@ fn route(operation: &str, body: &Value) -> Result<(&'static str, String), String
         "ai_key_status" => ("GET", "ai/key".into()),
         "ai_key_clear" => ("DELETE", "ai/key".into()),
         "ai_threads_list" => ("GET", "ai/threads".into()),
-        "ai_thread_upsert" | "ai_thread_delete" => {
+        "ai_thread_upsert" => {
             let id = body
                 .get("id")
                 .and_then(Value::as_str)
@@ -127,14 +127,24 @@ fn route(operation: &str, body: &Value) -> Result<(&'static str, String), String
             if !safe_id(id) {
                 return Err("Sohbet kimliği geçersiz.".into());
             }
-            (
-                if operation == "ai_thread_upsert" {
-                    "PUT"
-                } else {
-                    "DELETE"
-                },
-                format!("ai/threads/{id}"),
-            )
+            ("PUT", format!("ai/threads/{id}"))
+        }
+        "ai_thread_delete" => {
+            let id = body
+                .get("id")
+                .and_then(Value::as_str)
+                .ok_or("Sohbet kimliği geçersiz.")?;
+            if !safe_id(id) {
+                return Err("Sohbet kimliği geçersiz.".into());
+            }
+            let path = match body.get("deletedAt") {
+                None | Some(Value::Null) => format!("ai/threads/{id}"),
+                Some(v) => {
+                    let ts = v.as_u64().ok_or("Silme zamanı geçersiz.")?;
+                    format!("ai/threads/{id}?deletedAt={ts}")
+                }
+            };
+            ("DELETE", path)
         }
         "deck_poll" => ("GET", "deck/poll".into()),
         "deck_state" => ("POST", "deck/state".into()),
@@ -434,6 +444,16 @@ mod tests {
             assert!(route(operation, &json!({})).is_err());
         }
         assert!(route("delete_inbox", &json!({"id":"../file"})).is_err());
+        assert_eq!(
+            route("ai_thread_delete", &json!({"id":"t-1","deletedAt":123456})).unwrap(),
+            ("DELETE", "ai/threads/t-1?deletedAt=123456".to_string())
+        );
+        assert_eq!(
+            route("ai_thread_delete", &json!({"id":"t-1"})).unwrap(),
+            ("DELETE", "ai/threads/t-1".to_string())
+        );
+        assert!(route("ai_thread_delete", &json!({"id":"t-1","deletedAt":-1})).is_err());
+        assert!(route("ai_thread_delete", &json!({"id":"t-1","deletedAt":"bad"})).is_err());
         assert!(valid_owner_secret(&"a".repeat(32)));
         assert!(!valid_owner_secret(&"a".repeat(31)));
         assert!(!valid_owner_secret(&format!("{} {}", "a".repeat(16), "b".repeat(16))));

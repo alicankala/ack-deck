@@ -1,9 +1,12 @@
 import { emitAppEvent } from "./events";
-import { sanitizeSharedAiMessages } from "../shared/aiThreads";
 import {
-  AI_THREAD_TOMBSTONE_MS,
+  computeAiThreadDeleteAt,
+  isAiThreadDeleteConflict,
   mergeAiThreads,
+  pruneAiThreadDeletedMap,
+  sanitizeSharedAiMessages,
   sanitizeSharedAiThread,
+  type AiThreadDeleteResult,
   type SharedAiMessage,
   type SharedAiThread,
 } from "../shared/aiThreads";
@@ -22,24 +25,20 @@ function readDeletedMap(): Record<string, number> {
   try {
     const raw = window.localStorage.getItem(DELETED_MAP_KEY);
     if (!raw) return {};
-    const parsed = JSON.parse(raw) as Record<string, unknown>;
-    const cutoff = Date.now() - AI_THREAD_TOMBSTONE_MS;
-    const out: Record<string, number> = {};
-    for (const [k, v] of Object.entries(parsed)) {
-      if (typeof v === "number" && v >= cutoff) out[k] = v;
-    }
-    return out;
+    return pruneAiThreadDeletedMap(JSON.parse(raw));
   } catch {
     return {};
   }
 }
 
-function recordLocalDelete(id: string): void {
+function recordLocalDelete(id: string, knownUpdatedAt = 0): number {
+  const map = readDeletedMap();
+  const deletedAt = computeAiThreadDeleteAt(Date.now(), knownUpdatedAt, map[id]);
   try {
-    const map = readDeletedMap();
-    map[id] = Date.now();
+    map[id] = deletedAt;
     window.localStorage.setItem(DELETED_MAP_KEY, JSON.stringify(map));
   } catch {}
+  return deletedAt;
 }
 
 export function clearLocalAiThreadDelete(id: string): void {
@@ -105,6 +104,7 @@ async function isPhoneEnabled(): Promise<boolean> {
 
 export async function pushDesktopAiThread(conv: Conversation): Promise<void> {
   if (!conv.messages.length) return;
+  clearLocalAiThreadDelete(conv.id);
   if (!(await isPhoneEnabled())) return;
   const payload = desktopToSharedThread(conv);
   if (!payload) return;
@@ -113,11 +113,28 @@ export async function pushDesktopAiThread(conv: Conversation): Promise<void> {
   } catch {}
 }
 
-export async function deleteDesktopAiThreadRemote(id: string): Promise<void> {
-  recordLocalDelete(id);
+export async function deleteDesktopAiThreadRemote(
+  id: string,
+  knownUpdatedAt = 0,
+): Promise<void> {
+  const deletedAt = recordLocalDelete(id, knownUpdatedAt);
   if (!(await isPhoneEnabled())) return;
   try {
-    await phoneRequest("ai_thread_delete", { id });
+    const res = await phoneRequest<AiThreadDeleteResult>("ai_thread_delete", {
+      id,
+      deletedAt,
+    });
+    if (isAiThreadDeleteConflict(res)) {
+      clearLocalAiThreadDelete(id);
+      const newer = sanitizeSharedAiThread(res.thread);
+      if (newer && !newer.deleted) {
+        try {
+          await saveConversation(sharedToDesktopThread(newer));
+          emitAppEvent("ack-conversations-changed");
+        } catch {}
+      }
+      void syncDesktopAiThreads();
+    }
   } catch {}
 }
 
@@ -125,13 +142,13 @@ let inFlight: Promise<boolean> | null = null;
 
 export function syncDesktopAiThreads(): Promise<boolean> {
   if (inFlight) return inFlight;
-  inFlight = runSync().finally(() => {
+  inFlight = runSync(false).finally(() => {
     inFlight = null;
   });
   return inFlight;
 }
 
-async function runSync(): Promise<boolean> {
+async function runSync(isRetryPass: boolean): Promise<boolean> {
   if (!(await isPhoneEnabled())) return false;
   try {
     const res = await phoneRequest<{ threads?: unknown[] }>("ai_threads_list");
@@ -150,11 +167,12 @@ async function runSync(): Promise<boolean> {
       if (clean) localShared.push(clean);
     }
 
-    const { saveLocal, deleteLocalIds, deleteRemoteIds, pushToRemote } = mergeAiThreads(
-      localShared,
-      remoteThreads,
-      readDeletedMap(),
-    );
+    const { saveLocal, deleteLocalIds, deleteRemote, clearDeletedIds, pushToRemote } =
+      mergeAiThreads(localShared, remoteThreads, readDeletedMap());
+
+    for (const clearedId of clearDeletedIds) {
+      clearLocalAiThreadDelete(clearedId);
+    }
 
     let localChanged = false;
     for (const incoming of saveLocal) {
@@ -169,9 +187,24 @@ async function runSync(): Promise<boolean> {
         localChanged = true;
       } catch {}
     }
-    for (const delRemoteId of deleteRemoteIds) {
+    let needsResync = false;
+    for (const item of deleteRemote) {
       try {
-        await phoneRequest("ai_thread_delete", { id: delRemoteId });
+        const delRes = await phoneRequest<AiThreadDeleteResult>("ai_thread_delete", {
+          id: item.id,
+          deletedAt: item.deletedAt,
+        });
+        if (isAiThreadDeleteConflict(delRes)) {
+          clearLocalAiThreadDelete(item.id);
+          const newer = sanitizeSharedAiThread(delRes.thread);
+          if (newer && !newer.deleted) {
+            try {
+              await saveConversation(sharedToDesktopThread(newer, localById.get(newer.id)));
+              localChanged = true;
+            } catch {}
+          }
+          needsResync = true;
+        }
       } catch {}
     }
     for (const outgoing of pushToRemote) {
@@ -180,7 +213,12 @@ async function runSync(): Promise<boolean> {
       } catch {}
     }
 
-    if (localChanged) {
+    if (needsResync && !isRetryPass) {
+      const retryChanged = await runSync(true);
+      localChanged = localChanged || retryChanged;
+    }
+
+    if (!isRetryPass && localChanged) {
       emitAppEvent("ack-conversations-changed");
     }
     return localChanged;
