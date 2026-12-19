@@ -5,7 +5,7 @@ import { validLinks, validChecklist, type ChecklistItem, type RecordLinks } from
 import { computeNextTaskReminder, validReminderTime } from "../shared/taskReminders";
 import { validRecurrence, zonedAt, type Recurrence } from "../shared/recurrence";
 import { filterTaskItems } from "../shared/taskFilters";
-export type Task = RecordLinks & { checklist?: ChecklistItem[]; reminderLeadMinutes?: number; reminderDaily?: boolean; reminderTime?: string | null; id: string; text: string; completed: boolean; dueDate?: string | null; dueTime?: string | null; priority?: "normal" | "important"; reminder?: boolean; recurrence?: Recurrence | null; dueAt?: number | null; occurrenceAt?: number | null; lastCompletedAt?: number | null; snoozedUntil?: number | null; timezone?: string; remindedFor?: string | null };
+export type Task = RecordLinks & { checklist?: ChecklistItem[]; reminderLeadMinutes?: number; reminderDaily?: boolean; reminderTime?: string | null; id: string; text: string; completed: boolean; dueDate?: string | null; dueTime?: string | null; reminder?: boolean; recurrence?: Recurrence | null; dueAt?: number | null; occurrenceAt?: number | null; lastCompletedAt?: number | null; snoozedUntil?: number | null; timezone?: string; remindedFor?: string | null };
 export type TaskLoad = { entries: Task[]; preserved: unknown[]; locked: boolean; warning: string | null };
 const KEY = "ack-deck.tasks.v1";
 // Retained only to read old user data safely; the obsolete project folder is never accessed.
@@ -18,9 +18,10 @@ export function validTaskDate(value: unknown): value is string {
 export const validTaskTime = (value: unknown): value is string => typeof value === "string" && /^(?:[01]\d|2[0-3]):[0-5]\d$/.test(value);
 export const isTask = (value: unknown): value is Task => {
   if (!value || typeof value !== "object") return false;
-  const task = value as Partial<Task>;
+  const task = value as Partial<Task> & { priority?: unknown };
   return validLinks(task as Record<string, unknown>) && (task.checklist === undefined || validChecklist(task.checklist)) && (task.reminderLeadMinutes === undefined || Number.isInteger(task.reminderLeadMinutes) && task.reminderLeadMinutes >= 0 && task.reminderLeadMinutes <= 10080) && (task.reminderDaily === undefined || typeof task.reminderDaily === "boolean") && (task.reminderTime == null || validReminderTime(task.reminderTime)) && typeof task.id === "string" && !!task.id && typeof task.text === "string" && typeof task.completed === "boolean" &&
     (task.dueDate == null || validTaskDate(task.dueDate)) && (task.dueTime == null || validTaskTime(task.dueTime)) &&
+    // Legacy priority values remain accepted on read for backward compatibility.
     (task.priority === undefined || task.priority === "normal" || task.priority === "important") &&
     (task.reminder === undefined || typeof task.reminder === "boolean") &&
     (task.recurrence == null || validRecurrence(task.recurrence) && !!task.dueDate && !!task.dueTime) &&
@@ -36,7 +37,7 @@ export function loadTasks(): TaskLoad {
     if (!Array.isArray(value)) throw new Error("invalid tasks");
     const entries: Task[] = []; const preserved: unknown[] = []; const ids = new Set<string>();
     for (const task of value) {
-      if (isTask(task) && !ids.has(task.id)) { entries.push({ ...task, priority: task.priority ?? "normal", dueDate: task.dueDate ?? null, dueTime: task.dueTime ?? null, reminder: task.reminder ?? false }); ids.add(task.id); } else preserved.push(task);
+      if (isTask(task) && !ids.has(task.id)) { const { priority: _legacyPriority, ...rest } = task as Task & { priority?: unknown }; entries.push({ ...rest, dueDate: rest.dueDate ?? null, dueTime: rest.dueTime ?? null, reminder: rest.reminder ?? false }); ids.add(rest.id); } else preserved.push(task);
     }
     return { entries, preserved, locked: false, warning: preserved.length ? "Bazı görevler okunamadı. Diğer kayıtlar korunuyor." : null };
   } catch { return { entries: [], preserved: [], locked: true, warning: "Görevler okunamadı. Mevcut kayıtlar korunuyor." }; }

@@ -9,7 +9,13 @@ import {
   type MediaItem,
   type MediaStatus,
 } from "../../shared/media";
-import { useMediaForm } from "../../shared/mediaForm";
+import {
+  updateMediaCurrentPage,
+  updateMediaEpisode,
+  updateMediaSeason,
+  updateMediaTotalPages,
+  useMediaForm,
+} from "../../shared/mediaForm";
 import { MediaPoster } from "./MediaPoster";
 
 type MediaFormModalProps = {
@@ -204,15 +210,7 @@ export function MediaFormModal({
                       max="100"
                       placeholder="Sezon"
                       value={editor.currentSeason ?? ""}
-                      onChange={(e) => {
-                        const s = e.target.value ? Math.max(1, Math.min(100, Number(e.target.value))) : undefined;
-                        const ep = editor.currentEpisode ?? 1;
-                        onChangeEditor({
-                          ...editor,
-                          currentSeason: s,
-                          progress: s ? `S${s} B${ep}` : editor.progress,
-                        });
-                      }}
+                      onChange={(e) => onChangeEditor(updateMediaSeason(editor, e.target.value))}
                     />
                     <input
                       type="number"
@@ -220,16 +218,7 @@ export function MediaFormModal({
                       max="10000"
                       placeholder="Bölüm"
                       value={editor.currentEpisode ?? ""}
-                      onChange={(e) => {
-                        const ep = e.target.value ? Math.max(0, Math.min(10000, Number(e.target.value))) : undefined;
-                        const s = editor.currentSeason ?? 1;
-                        onChangeEditor({
-                          ...editor,
-                          currentSeason: ep !== undefined ? s : editor.currentSeason,
-                          currentEpisode: ep,
-                          progress: ep !== undefined ? `S${s} B${ep}` : editor.progress,
-                        });
-                      }}
+                      onChange={(e) => onChangeEditor(updateMediaEpisode(editor, e.target.value))}
                     />
                   </div>
                 </div>
@@ -243,14 +232,7 @@ export function MediaFormModal({
                       max="100000"
                       placeholder="Sayfa"
                       value={editor.currentPage ?? ""}
-                      onChange={(e) => {
-                        const p = e.target.value ? Math.max(0, Math.min(100000, Number(e.target.value))) : undefined;
-                        onChangeEditor({
-                          ...editor,
-                          currentPage: p,
-                          progress: p !== undefined ? (editor.totalPages ? `${p} / ${editor.totalPages} s.` : `${p}. sayfa`) : editor.progress,
-                        });
-                      }}
+                      onChange={(e) => onChangeEditor(updateMediaCurrentPage(editor, e.target.value))}
                     />
                     <input
                       type="number"
@@ -258,14 +240,7 @@ export function MediaFormModal({
                       max="100000"
                       placeholder="Toplam"
                       value={editor.totalPages ?? ""}
-                      onChange={(e) => {
-                        const t = e.target.value ? Math.max(1, Math.min(100000, Number(e.target.value))) : undefined;
-                        onChangeEditor({
-                          ...editor,
-                          totalPages: t,
-                          progress: editor.currentPage !== undefined ? (t ? `${editor.currentPage} / ${t} s.` : `${editor.currentPage}. sayfa`) : editor.progress,
-                        });
-                      }}
+                      onChange={(e) => onChangeEditor(updateMediaTotalPages(editor, e.target.value))}
                     />
                   </div>
                 </div>

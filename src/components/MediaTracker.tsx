@@ -4,10 +4,9 @@ import { hiddenMediaNotice, type MediaPeriod } from "../../shared/mediaGrouping"
 import { useEffect, useMemo, useState, type FormEvent } from "react";
 import {
   finishMediaDraft,
-  prepareMediaSave,
   mediaFitsSync,
   MEDIA_SIZE_NOTICE,
-  resumeMedia,
+  startMediaItem,
   incrementMediaProgress,
   MEDIA_STATUS_LABELS,
   MEDIA_TYPE_ICONS,
@@ -19,7 +18,7 @@ import {
   type MediaType,
 } from "../../shared/media";
 import { mediaView, type MediaFilterStatus } from "../../shared/mediaGrouping";
-import { collectionItems, possibleDuplicate, sameFilm, sameWork } from "../../shared/mediaIdentity";
+import { collectionItems, possibleDuplicate, sameFilm, sameWork, validateMediaSave } from "../../shared/mediaIdentity";
 import { backfillCollection, refreshSummary, needsMediaMetadataRefresh, refreshMediaCollectionMetadata } from "../../shared/mediaRefresh";
 import { loadMedia, saveMedia } from "../mediaStore";
 import { pushDesktopToast } from "../desktopToast";
@@ -70,11 +69,7 @@ export function MediaTracker({initialId}:{initialId?:string}) {
   };
 
   const handleQuickStart = (item: MediaItem) => {
-    const updated: MediaItem = {
-      ...resumeMedia(item),
-      progress: sanitizeMediaProgress(item.progress),
-      updatedAt: Date.now(),
-    };
+    const updated = startMediaItem(item);
     if (commit(items.map((i) => (i.id === item.id ? updated : i)))) notifyIfHidden(updated);
   };
 
@@ -207,18 +202,12 @@ export function MediaTracker({initialId}:{initialId?:string}) {
 
   const handleSaveItem = (e: FormEvent) => {
     e.preventDefault();
-    const editor = editorState?.item;
-    if (!editor || !editor.title.trim()) return;
-    const cleanItem = prepareMediaSave(editor);
-    const duplicate = possibleDuplicate(items, cleanItem);
-    if (!mediaFitsSync(cleanItem)) {
-      pushDesktopToast(MEDIA_SIZE_NOTICE, { kind: "error" });
+    const validated = validateMediaSave(editorState?.item, items);
+    if (!validated.ok) {
+      if (validated.error) pushDesktopToast(validated.error, { kind: "error" });
       return;
     }
-    if (duplicate && sameWork(duplicate, cleanItem)) {
-      pushDesktopToast("Bu eser koleksiyonunda zaten var.", { kind: "error" });
-      return;
-    }
+    const cleanItem = validated.item;
     const exists = items.some((i) => i.id === cleanItem.id);
     const next = exists
       ? items.map((i) => (i.id === cleanItem.id ? cleanItem : i))

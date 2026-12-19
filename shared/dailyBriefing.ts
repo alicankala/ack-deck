@@ -57,7 +57,6 @@ export type BriefingTaskLike = {
   completed: boolean;
   dueDate?: string | null;
   dueTime?: string | null;
-  priority?: "normal" | "important";
   recurrence?: PhoneTask["recurrence"];
   lastCompletedAt?: number | null;
   completedOccurrenceAt?: number | null;
@@ -70,13 +69,11 @@ export function partitionTasksForBriefing<T extends BriefingTaskLike>(
 ): {
   overdue: T[];
   todayOpen: T[];
-  importantUndated: T[];
   otherOpen: T[];
   completedTodayCount: number;
 } {
   const overdue: T[] = [];
   const todayOpen: T[] = [];
-  const importantUndated: T[] = [];
   const otherOpen: T[] = [];
   let completedTodayCount = 0;
 
@@ -98,23 +95,16 @@ export function partitionTasksForBriefing<T extends BriefingTaskLike>(
       overdue.push(task);
     } else if (due === today) {
       todayOpen.push(task);
-    } else if (!due && task.priority === "important") {
-      importantUndated.push(task);
     } else {
       otherOpen.push(task);
     }
   }
 
-  const byTimeThenPriority = (a: T, b: T) => {
-    const ta = a.dueTime ?? "99:99";
-    const tb = b.dueTime ?? "99:99";
-    if (ta !== tb) return ta.localeCompare(tb);
-    return (b.priority === "important" ? 1 : 0) - (a.priority === "important" ? 1 : 0);
-  };
+  const byTime = (a: T, b: T) => (a.dueTime ?? "99:99").localeCompare(b.dueTime ?? "99:99");
   overdue.sort((a, b) => (scheduleDate(a as unknown as PhoneTask) ?? "").localeCompare(scheduleDate(b as unknown as PhoneTask) ?? ""));
-  todayOpen.sort(byTimeThenPriority);
+  todayOpen.sort(byTime);
 
-  return { overdue, todayOpen, importantUndated, otherOpen, completedTodayCount };
+  return { overdue, todayOpen, otherOpen, completedTodayCount };
 }
 
 export function selectTodayStudyBlocks(

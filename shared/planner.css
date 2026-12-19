@@ -15,7 +15,7 @@
 .calendar-legend span { display: inline-flex; align-items: center; gap: .4rem; font-weight: 500; font-size: .78rem; }
 .calendar-legend span::before { content: ""; display: inline-block; width: .5rem; height: .5rem; border-radius: 50%; background: var(--app-accent); }
 .calendar-legend .study::before { background: var(--app-success); }
-.calendar-legend .subscriptions::before { background: #b8a1e8; }
+.calendar-legend .subscriptions::before { background: var(--app-purple); }
 
 .calendar-empty { color: var(--app-muted); font-size: .76rem; padding: .8rem .15rem; margin: 0; }
 .calendar-event { display: grid; gap: .28rem; width: 100%; min-width: 0; margin: 0; border: 1px solid var(--app-border-strong); border-left: 3px solid var(--app-accent); background: var(--app-surface-elevated); color: var(--app-text); border-radius: .55rem; padding: .55rem .6rem; text-align: left; transition: transform .12s ease, border-color .12s ease; }
@@ -27,9 +27,9 @@
 .calendar-event span { font-size: .74rem; font-weight: 400; line-height: 1.35; color: var(--app-secondary); overflow-wrap: break-word; word-break: normal; }
 .calendar-event small { font-size: .68rem; line-height: 1.35; color: var(--app-muted); overflow-wrap: break-word; }
 .calendar-event .calendar-event-program { color: var(--app-success); font-size: .65rem; opacity: .9; }
-.calendar-event.study { border-color: rgba(122, 174, 102, 0.34); border-left-color: var(--app-success); background: rgba(122, 174, 102, 0.1); }
+.calendar-event.study { border-color: var(--app-success-border); border-left-color: var(--app-success); background: rgba(122, 174, 102, 0.1); }
 .calendar-event.study .calendar-event-time { color: var(--app-success); }
-.calendar-event.subscriptions { border-color: rgba(183, 161, 223, 0.32); border-left-color: #b7a1df; background: rgba(183, 161, 223, 0.1); }
+.calendar-event.subscriptions { border-color: rgba(183, 161, 223, 0.32); border-left-color: var(--app-purple); background: rgba(183, 161, 223, 0.1); }
 .calendar-reminder { padding-top: .3rem; border-top: 1px solid var(--app-border); }
 .calendar-event.reminder { border-style: dashed; }
 .calendar-event.overlap { border-color: #be9a64; }
@@ -51,7 +51,7 @@
 .month-event-pill { display: flex; align-items: center; gap: .3rem; padding: .15rem .35rem; border-radius: .35rem; font-size: .68rem; text-align: left; border: none; cursor: pointer; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; width: 100%; }
 .month-event-pill.study { background: rgba(122, 174, 102, 0.16); color: var(--app-success); border-left: 2px solid var(--app-success); }
 .month-event-pill.tasks { background: var(--app-accent-soft); color: var(--app-accent-hover); border-left: 2px solid var(--app-accent); }
-.month-event-pill.subscriptions { background: rgba(183, 161, 223, 0.18); color: #d1bfff; border-left: 2px solid #b7a1df; }
+.month-event-pill.subscriptions { background: rgba(183, 161, 223, 0.18); color: #d1bfff; border-left: 2px solid var(--app-purple); }
 .event-pill-time { font-weight: 600; font-size: .62rem; opacity: .85; }
 .event-pill-text { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-weight: 550; }
 .month-more-badge { font-size: .62rem; color: var(--app-muted); text-align: right; padding-right: .2rem; }
@@ -100,11 +100,11 @@
 .study-program-open p { color: var(--app-success); margin: 0; font-size: .83rem; font-weight: 500; }
 .study-program-open small { color: var(--app-muted); font-size: .76rem; }
 .study-program-card-actions { display: flex; gap: .5rem; align-items: center; flex-shrink: 0; }
-.study-program-status { display: inline-block; color: var(--app-success); background: rgba(122, 174, 102, 0.14); border: 1px solid rgba(122, 174, 102, 0.34); border-radius: .4rem; padding: .15rem .5rem; font-size: .7rem; font-weight: 600; }
+.study-program-status { display: inline-block; color: var(--app-success); background: var(--app-success-soft); border: 1px solid var(--app-success-border); border-radius: .4rem; padding: .15rem .5rem; font-size: .7rem; font-weight: 600; }
 .paused .study-program-status { background: var(--app-control); border-color: var(--app-border-strong); color: var(--app-muted); }
 .study-timetable { display: grid; grid-template-columns: repeat(7, minmax(0, 1fr)); gap: .45rem; padding-top: .75rem; border-top: 1px solid var(--app-border); }
 .study-timetable-day { background: var(--app-field); border: 1px solid var(--app-border); border-radius: .6rem; padding: .5rem; display: flex; flex-direction: column; gap: .38rem; min-width: 0; }
-.study-timetable-day.has-sessions { border-color: rgba(122, 174, 102, 0.34); background: rgba(122, 174, 102, 0.06); }
+.study-timetable-day.has-sessions { border-color: var(--app-success-border); background: rgba(122, 174, 102, 0.06); }
 .study-timetable-day-label { font-size: .72rem; font-weight: 650; color: var(--app-muted); text-transform: uppercase; letter-spacing: .04em; padding-bottom: .25rem; border-bottom: 1px solid var(--app-border-subtle); }
 .study-timetable-day.has-sessions .study-timetable-day-label { color: var(--app-success); }
 .study-timetable-slot { display: grid; gap: .15rem; padding: .38rem .45rem; background: rgba(122, 174, 102, 0.12); border-left: 2px solid var(--app-success); border-radius: .38rem; min-width: 0; }
@@ -113,7 +113,7 @@
 .study-timetable-slot span { font-size: .68rem; color: var(--app-secondary); overflow-wrap: break-word; line-height: 1.25; }
 .study-timetable-free { color: var(--app-muted); font-size: .75rem; padding: .3rem 0; }
 .study-dialog { width: min(48rem,calc(100vw - 2rem)); max-width: calc(100vw - 2rem); max-height: calc(100dvh - 2rem); padding: 0; border: 1px solid var(--app-border-strong); border-radius: 1rem; color: var(--app-text); background: var(--app-surface); overflow: auto; }
-.study-dialog::backdrop { background: rgba(0, 0, 0, 0.72); backdrop-filter: blur(3px); }
+.study-dialog::backdrop { background: var(--app-overlay); backdrop-filter: blur(3px); }
 .study-dialog-heading { display: flex; align-items: start; gap: 1rem; padding: 1.3rem; border-bottom: 1px solid var(--app-border); }
 .study-dialog-heading > div { flex: 1; min-width: 0; }
 .study-dialog-heading h2 { font-size: 1.2rem; margin: 0 0 .4rem; }
@@ -137,8 +137,8 @@
 .study-weekdays button[aria-pressed="true"] { color: var(--app-on-accent); background: var(--app-accent); border-color: var(--app-accent); }
 .study-dialog-actions { position: sticky; bottom: 0; display: flex; flex-wrap: wrap; justify-content: flex-end; gap: .6rem; padding: 1rem 1.3rem; border-top: 1px solid var(--app-border); background: var(--app-surface); }
 .study-dialog-actions .study-delete { margin-right: auto; color: var(--app-danger); background: transparent; border: 0; font-size: .8rem; min-height: 2.75rem; }
-.planner-error, .study-warning, .study-delete-confirm { margin: .4rem 1.3rem 1rem; padding: .8rem; border-radius: .6rem; font-size: .8rem; line-height: 1.6; background: rgba(222, 85, 85, 0.14); color: var(--app-danger); }
-.study-warning { background: rgba(243, 201, 73, 0.14); color: var(--app-warning); }
+.planner-error, .study-warning, .study-delete-confirm { margin: .4rem 1.3rem 1rem; padding: .8rem; border-radius: .6rem; font-size: .8rem; line-height: 1.6; background: var(--app-danger-soft); color: var(--app-danger); }
+.study-warning { background: var(--app-warning-soft); color: var(--app-warning); }
 .study-delete-confirm button { margin: .3rem; min-height: 2.75rem; }
 .study-programs > .planner-error { margin-inline: 0; }
 .planner-primary:disabled, .planner-secondary:disabled, .study-dialog button:disabled { opacity: .5; cursor: default; }
@@ -381,12 +381,12 @@
   margin-bottom: 1.1rem;
   flex-wrap: wrap;
   padding-bottom: .85rem;
-  border-bottom: 1px solid rgba(255, 255, 255, 0.08);
+  border-bottom: 1px solid var(--app-border);
 }
 .exam-type-pill {
-  background: rgba(255, 255, 255, 0.06);
-  border: 1px solid rgba(255, 255, 255, 0.12);
-  color: var(--app-text-muted, #94a3b8);
+  background: var(--app-control);
+  border: 1px solid var(--app-border-strong);
+  color: var(--app-secondary);
   font-size: .85rem;
   font-weight: 600;
   padding: .35rem .95rem;
@@ -395,8 +395,8 @@
   transition: all .12s ease;
 }
 .exam-type-pill:hover {
-  background: rgba(255, 255, 255, 0.12);
-  color: #fff;
+  background: var(--app-hover);
+  color: var(--app-text);
 }
 .exam-type-pill.is-active {
   background: #a855f7;
@@ -404,54 +404,5 @@
   color: #fff;
   font-weight: 700;
   box-shadow: 0 2px 8px rgba(168, 85, 247, 0.35);
-}
-
-:root[data-theme="light"] .study-dialog,
-:root[data-theme="light"] .study-dialog-actions {
-  background: var(--app-surface, #ffffff);
-  color: var(--app-text, #0f172a);
-  border-color: var(--app-border, rgba(15, 23, 42, 0.14));
-}
-
-:root[data-theme="light"] .study-dialog-heading {
-  border-bottom-color: var(--app-border, rgba(15, 23, 42, 0.12));
-}
-
-:root[data-theme="light"] .study-dialog-heading p,
-:root[data-theme="light"] .study-fields label small,
-:root[data-theme="light"] .study-zone {
-  color: var(--app-muted, #64748b);
-}
-
-:root[data-theme="light"] .study-dialog-heading > button {
-  background: var(--app-control, #f1f5f9);
-  border-color: var(--app-border, rgba(15, 23, 42, 0.14));
-  color: var(--app-text, #0f172a);
-}
-
-:root[data-theme="light"] .study-fields label {
-  color: var(--app-text, #0f172a);
-}
-
-:root[data-theme="light"] .study-fields input,
-:root[data-theme="light"] .study-fields select {
-  background: var(--app-field, #f8fafc);
-  border-color: var(--app-border-strong, rgba(15, 23, 42, 0.2));
-  color: var(--app-text, #0f172a);
-}
-
-:root[data-theme="light"] .exam-type-selector {
-  border-bottom-color: var(--app-border, rgba(15, 23, 42, 0.12));
-}
-
-:root[data-theme="light"] .exam-type-pill {
-  background: var(--app-control, #f1f5f9);
-  border-color: var(--app-border, rgba(15, 23, 42, 0.14));
-  color: var(--app-secondary, #334155);
-}
-
-:root[data-theme="light"] .exam-type-pill:hover {
-  background: var(--app-hover, #e2e8f0);
-  color: var(--app-text, #0f172a);
 }
 

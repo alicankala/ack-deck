@@ -1,5 +1,5 @@
 import { useState } from "react";
-import { applyNoteOrderToList } from "../../shared/noteOrder";
+import { applyNoteOrderToList, countNoteMetrics, matchesNoteSearch } from "../../shared/noteOrder";
 import type { CloudRecord, PhoneNote } from "../../shared/phone";
 import { Icon } from "./Icon";
 
@@ -14,7 +14,7 @@ export function NotesList({ records, onOpen, onNew, syncLabel, noteOrder, onReor
   const [query, setQuery] = useState("");
   const rawNotes = records.filter(row => row.kind === "notes" && !row.deleted && row.data);
   const notes = applyNoteOrderToList(rawNotes, noteOrder);
-  const visible = notes.filter(row => { const note = row.data as PhoneNote; return (note.title + " " + note.content).toLocaleLowerCase("tr-TR").includes(query.trim().toLocaleLowerCase("tr-TR")); });
+  const visible = notes.filter(row => matchesNoteSearch(row.data as PhoneNote, query));
   return <section className="phone-notebook" aria-label="Not defteri">
     
     <header className="notebook-heading"><div><h1>Notlar</h1><p>{notes.length} not <span aria-hidden="true">·</span> {syncLabel}</p></div><button type="button" className="new-note-button" onClick={onNew}><Icon name="compose" size={19} /><span>Yeni not</span></button></header>
@@ -68,7 +68,7 @@ export function NotesList({ records, onOpen, onNew, syncLabel, noteOrder, onReor
         </span>
         <strong>{note.title || "Başlıksız not"}</strong>
         <span className="notebook-preview">{note.content.replace(/\s+/g, " ").trim() || "Bu sayfa yazmanı bekliyor."}</span>
-        <span className="notebook-card-bottom"><time dateTime={date.toISOString()}>{date.toLocaleDateString("tr-TR", { day: "numeric", month: "short" })}</time><span>{note.content.trim() ? note.content.trim().split(/\s+/).length : 0} kelime</span></span>
+        <span className="notebook-card-bottom"><time dateTime={date.toISOString()}>{date.toLocaleDateString("tr-TR", { day: "numeric", month: "short" })}</time><span>{countNoteMetrics(note.content).words} kelime</span></span>
       </article>;
     })}</div>
     {!visible.length && <div className="notebook-empty"><span className="notebook-empty-icon"><Icon name={query ? "search" : "compose"} size={34} /></span><h2>{query ? "Aradığın not burada yok" : "İlk sayfanı aç"}</h2><p>{query ? "Başlık veya içerikte başka bir kelime ara." : "Bir fikir, bir hatırlatma, birkaç satır. Hepsine burada yer var."}</p>{!query && <button type="button" onClick={onNew}>İlk notunu yaz <span aria-hidden="true">↗</span></button>}</div>}

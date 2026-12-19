@@ -1,11 +1,14 @@
 import {
   completedTaskSortTime,
+  formatCompletedTime,
   isOccurrenceCompleted,
+  isRecurrenceExpired,
   scheduleDate,
   type RecurringFields,
 } from "./recurrence";
 import type { AttendanceEntry } from "./studyAttendance";
-import type { StudyBlock } from "./studyPrograms";
+import { studyBlocksInRange, type StudyBlock, type StudyProgram } from "./studyPrograms";
+import { formatTaskReminderBadge } from "./taskReminders";
 
 export type SharedTaskFilter = "all" | "today" | "upcoming" | "undated" | "completed" | "lessons";
 
@@ -273,4 +276,82 @@ export function mergeLessonBlockLists(rangeBlocks: StudyBlock[], weekBlocks: Stu
   for (const block of rangeBlocks) byId.set(block.id, block);
   for (const block of weekBlocks) if (!byId.has(block.id)) byId.set(block.id, block);
   return [...byId.values()];
+}
+
+/** Derives filtered/sorted tasks, lesson pools, and chronological feed for a task card tab. */
+export function deriveTaskTabView<T extends FilterableTask>(
+  tasks: T[],
+  filter: SharedTaskFilter,
+  today: string,
+  todayStudyBlocks: StudyBlock[],
+  allWeekStudyBlocks: StudyBlock[],
+  studyPrograms: StudyProgram[],
+  attendance: Record<string, AttendanceEntry>,
+) {
+  const sortedTasks = filterAndSortTaskItems(tasks, filter, today);
+  const isLessonsTab = filter === "lessons";
+  const isCompletedTab = filter === "completed";
+  const lessonPool = isLessonsTab
+    ? mergeLessonBlockLists(studyBlocksInRange(studyPrograms, today), allWeekStudyBlocks)
+    : allWeekStudyBlocks;
+  const shownLessons = filterLessonsForTaskTab(filter, todayStudyBlocks, lessonPool, attendance, today);
+  const pendingLessons = isLessonsTab ? shownLessons : shownLessons.filter((b) => !attendance[b.id]?.status);
+  const markedLessons = isLessonsTab ? [] : shownLessons.filter((b) => Boolean(attendance[b.id]?.status));
+  const feedItems = buildTaskFeedItems(sortedTasks, pendingLessons, filter, today);
+  return {
+    sortedTasks,
+    isLessonsTab,
+    isCompletedTab,
+    shownLessons,
+    pendingLessons,
+    markedLessons,
+    feedItems,
+  };
+}
+
+/** Computes shared remaining/completed task and today-lesson counters for task cards. */
+export function deriveTaskCardSummary(
+  tasks: RecurringFields[],
+  todayStudyBlocks: StudyBlock[],
+  attendance: Record<string, AttendanceEntry>,
+) {
+  const remainingTasksCount = tasks.filter((t) => !isOccurrenceCompleted(t)).length;
+  const remainingLessonsCount = todayStudyBlocks.filter((b) => !attendance[b.id]?.status).length;
+  const totalRemainingCount = remainingTasksCount + remainingLessonsCount;
+  const totalCompletedTasksCount = tasks.length - remainingTasksCount;
+  const todayAttendedLessonsCount = todayStudyBlocks.filter((b) => attendance[b.id]?.status === "attended").length;
+  return {
+    remainingTasksCount,
+    remainingLessonsCount,
+    totalRemainingCount,
+    totalCompletedTasksCount,
+    todayAttendedLessonsCount,
+  };
+}
+
+export type TaskRowLike = RecurringFields & {
+  reminder?: boolean;
+  reminderLeadMinutes?: number;
+  reminderDaily?: boolean;
+  reminderTime?: string | null;
+};
+
+/** Derives shared display flags and action visibility for a single task row. */
+export function deriveTaskRowState(task: TaskRowLike, today: string) {
+  const isDone = isOccurrenceCompleted(task);
+  const isOverdue = !isDone && !task.recurrence && Boolean(task.dueDate) && task.dueDate! < today;
+  const isExpired = isRecurrenceExpired(task);
+  const effectiveDate = task.recurrence ? scheduleDate(task) : task.dueDate;
+  const reminderBadge = formatTaskReminderBadge(task);
+  const completedTime = formatCompletedTime(task.lastCompletedAt);
+  return {
+    isDone,
+    isOverdue,
+    isExpired,
+    effectiveDate,
+    reminderBadge,
+    completedTimeLabel: completedTime ? `✓ ${completedTime} · ` : "✓ Tamamlandı · ",
+    canFinishSeries: Boolean(task.recurrence && !task.completed),
+    canReopen: isDone,
+  };
 }

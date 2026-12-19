@@ -1,13 +1,8 @@
 import { useEffect, useMemo, useState } from "react";
-import { MEDIA_TYPE_ICONS, type MediaType } from "./media";
+import { MEDIA_TYPE_ICONS, sanitizeMediaProgress, type MediaType } from "./media";
 import { getPosterFallbackUrls } from "./mediaSearch";
 
-export function sanitizeMediaProgress(progress?: string): string | undefined {
-  if (!progress) return undefined;
-  const trimmed = progress.trim();
-  if (trimmed === "Başlandı" || trimmed === "Yeniden başlandı") return undefined;
-  return trimmed || undefined;
-}
+export { sanitizeMediaProgress };
 
 export type MediaPosterProps = {
   url?: string;

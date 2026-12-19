@@ -26,6 +26,7 @@ export function buildExamTaskPayload(exam: ExamDraft, existing?: Record<string, 
   const timezone = Intl.DateTimeFormat().resolvedOptions().timeZone || "Europe/Istanbul";
   const dueTime = exam.time || (exam.type === "Ödev" ? "23:59" : "10:00");
   const base = existing ? { ...existing } : {};
+  delete base.priority;
   delete base.reminderDaily;
   delete base.reminderTime;
   return {
@@ -34,7 +35,6 @@ export function buildExamTaskPayload(exam: ExamDraft, existing?: Record<string, 
     completed: existing ? Boolean(existing.completed) : false,
     dueDate: exam.date,
     dueTime,
-    priority: (existing?.priority === "normal" ? "normal" : "important") as "normal" | "important",
     reminder: exam.reminder,
     reminderLeadMinutes: exam.leadMinutes,
     ...(exam.reminderDaily ? { reminderDaily: true } : {}),

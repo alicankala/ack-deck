@@ -3,6 +3,7 @@ import { EditorDialog } from "./EditorDialog";
 import { ExamDialog, buildExamTaskPayload, parseExamTask } from "../../shared/ExamDialog";
 import { ReminderFields } from "../../shared/ReminderFields";
 import { RecurrenceFields } from "../../shared/RecurrenceFields";
+import { canEnableTaskReminder, defaultTodayTaskTime } from "../../shared/taskReminders";
 import "../../shared/taskEditor.css";
 import { saveTaskDraft } from "../taskActions";
 import { loadTasks, localDateKey, type Task } from "../taskStore";
@@ -39,12 +40,8 @@ export function TaskEditorDialog({
     d.setDate(d.getDate() + 1);
     return localDateKey(d);
   })();
-  const defaultTodayTime = () => {
-    const h = Math.min(23, new Date().getHours() + 1);
-    return `${String(h).padStart(2, "0")}:00`;
-  };
-
-  const canRemind = Boolean(draft.dueDate && draft.dueTime);
+  const defaultTodayTime = () => defaultTodayTaskTime();
+  const canRemind = canEnableTaskReminder(draft.dueDate, draft.dueTime);
 
   function handleSubmit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();

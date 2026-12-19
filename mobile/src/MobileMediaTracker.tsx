@@ -5,12 +5,12 @@ import { hiddenMediaNotice, type MediaPeriod } from "../../shared/mediaGrouping"
 import { useEffect, useMemo, useRef, useState, type FormEvent } from "react";
 import {
   finishMediaDraft,
-  prepareMediaSave,
   mediaFitsSync,
   MEDIA_SIZE_NOTICE,
-  resumeMedia,
+  startMediaItem,
   incrementMediaProgress,
-  MEDIA_STATUS_LABELS,  MEDIA_TYPE_LABELS,
+  MEDIA_STATUS_LABELS,
+  MEDIA_TYPE_LABELS,
   newMediaItem,
   recordMediaRewatch,
   toggleMediaDropped,
@@ -18,11 +18,11 @@ import {
   type MediaType,
 } from "../../shared/media";
 import { mediaView, type MediaFilterStatus } from "../../shared/mediaGrouping";
-import { collectionItems, possibleDuplicate, sameFilm, sameWork } from "../../shared/mediaIdentity";
+import { collectionItems, possibleDuplicate, sameFilm, sameWork, validateMediaSave } from "../../shared/mediaIdentity";
 import { backfillCollection, refreshSummary, needsMediaMetadataRefresh, refreshMediaCollectionMetadata } from "../../shared/mediaRefresh";
 import type { CloudRecord, Mutation } from "../../shared/phone";
 import { MobileMediaAiAssistant } from "./MobileMediaAiAssistant";
-import { MobileMediaCards, sanitizeMediaProgress } from "./MobileMediaCards";
+import { MobileMediaCards } from "./MobileMediaCards";
 import { MobileMediaFormModal } from "./MobileMediaModals";
 import { ConfirmDialog } from "../../shared/ConfirmDialog";
 import { api, type MobileState } from "./store";
@@ -124,19 +124,16 @@ export function MobileMediaTracker({
   const handleQuickStart = async (item: MediaItem) => {
     try {
       const existingRow = records.find((r) => r.kind === "mediaItems" && r.id === item.id);
+      const updated = startMediaItem(item);
       await onSave({
         mutationId: crypto.randomUUID(),
         kind: "mediaItems",
         id: item.id,
         baseVersion: existingRow?.version ?? 0,
         deleted: false,
-        data: {
-          ...resumeMedia(item),
-          progress: sanitizeMediaProgress(item.progress),
-          updatedAt: Date.now(),
-        },
+        data: updated,
       });
-      onNotice(filterNotice(resumeMedia(item)) || "Eser 'Devam Ediyor' durumuna alındı.");
+      onNotice(filterNotice(updated) || "Eser 'Devam Ediyor' durumuna alındı.");
     } catch (err) {
       onError?.(err instanceof Error ? err.message : "Durum güncellenemedi.");
     }
@@ -282,18 +279,13 @@ export function MobileMediaTracker({
 
   const handleSave = async (e: FormEvent) => {
     e.preventDefault();
-    const editor = editorState?.item;
-    if (!editor || !editor.title.trim() || disabled) return;
-    const cleanItem = prepareMediaSave(editor);
-    const duplicate = possibleDuplicate(items, cleanItem);
-    if (!mediaFitsSync(cleanItem)) {
-      onNotice(MEDIA_SIZE_NOTICE);
+    if (disabled) return;
+    const validated = validateMediaSave(editorState?.item, items);
+    if (!validated.ok) {
+      if (validated.error) onNotice(validated.error);
       return;
     }
-    if (duplicate && sameWork(duplicate, cleanItem)) {
-      onNotice("Bu eser koleksiyonunda zaten var.");
-      return;
-    }
+    const cleanItem = validated.item;
     const existingRow = records.find((r) => r.kind === "mediaItems" && r.id === cleanItem.id);
     const exists = Boolean(existingRow && !existingRow.deleted);
     try {

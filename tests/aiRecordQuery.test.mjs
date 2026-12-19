@@ -80,15 +80,16 @@ test("query_notes uzun notun sonundaki eşleşmeyi offset kaymadan ve gizli anah
   assert.equal(res.references[0].id, "n-uart");
 });
 
-test("query_tasks sınav, ödev, tarih aralığı ve öncelik filtrelerini uygular", async () => {
+test("query_tasks sınav, ödev ve tarih aralığı filtrelerini uygular ve priority döndürmez", async () => {
   const tasks = [
     { id: "t1", text: "[Quiz] Fizik", completed: false, dueDate: "2026-12-18" },
     { id: "t2", text: "[Ödev] Tarih", completed: false, dueDate: "2026-12-19" },
-    { id: "t3", text: "[Final] Matematik", completed: false, dueDate: "2026-12-20", priority: "important" },
+    { id: "t3", text: "[Final] Matematik", completed: false, dueDate: "2026-12-20" },
     { id: "t4", text: "Alışveriş", completed: true, dueDate: "2026-12-17" },
   ];
   const exams = await executeReadTool({ name: "query_tasks", args: { assessment: "exam" } }, makeEnv({ tasks }));
   assert.equal(exams.response.totalMatched, 2);
+  assert.equal("priority" in exams.response.tasks[0], false);
   const hw = await executeReadTool({ name: "query_tasks", args: { assessment: "homework" } }, makeEnv({ tasks }));
   assert.equal(hw.response.totalMatched, 1);
   assert.equal(hw.response.tasks[0].id, "t2");

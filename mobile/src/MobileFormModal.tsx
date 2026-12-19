@@ -2,7 +2,7 @@ import { useState, type FormEvent, type MutableRefObject, type ReactNode } from 
 import { ExamDialog, buildExamTaskPayload, parseExamTask } from "../../shared/ExamDialog";
 import { ReminderFields } from "../../shared/ReminderFields";
 import { ConfirmDialog } from "../../shared/ConfirmDialog";
-import { zonedAt } from "../../shared/recurrence";
+import { canEnableTaskReminder, defaultTodayTaskTime } from "../../shared/taskReminders";
 import "../../shared/taskEditor.css";
 import type { CloudRecord, PhoneTask } from "../../shared/phone";
 import { useMobileSyncContext } from "./MobileSyncContext";
@@ -83,11 +83,8 @@ export function MobileFormModal({
   const isTask = form === "task";
   const todayKey = mobileDateKey(0);
   const tomorrowKey = mobileDateKey(1);
-  const canRemind = Boolean(date && time);
-  const defaultTodayTime = () => {
-    const h = Math.min(23, new Date().getHours() + 1);
-    return `${String(h).padStart(2, "0")}:00`;
-  };
+  const canRemind = canEnableTaskReminder(date, time);
+  const defaultTodayTime = () => defaultTodayTaskTime();
 
   const parsedExam = isTask && editing?.kind === "tasks" ? parseExamTask(editing.data as PhoneTask) : null;
   if (parsedExam && editing) {

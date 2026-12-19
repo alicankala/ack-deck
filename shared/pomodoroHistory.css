@@ -244,7 +244,7 @@
   transform: scale(1.06);
 }
 
-.pomo-heat-cell.level-0 { background: rgba(255, 255, 255, 0.05); }
+.pomo-heat-cell.level-0 { background: var(--app-hover-subtle); }
 .pomo-heat-cell.level-1 { background: rgba(47, 113, 227, 0.24); color: #dbeafe; }
 .pomo-heat-cell.level-2 { background: rgba(47, 113, 227, 0.46); color: #eff6ff; }
 .pomo-heat-cell.level-3 { background: rgba(47, 113, 227, 0.72); color: #ffffff; }
@@ -255,7 +255,7 @@
 }
 
 .pomo-heat-cell.is-selected {
-  border-color: #f8fafc;
+  border-color: var(--app-text);
 }
 
 .pomo-heatmap-footer {
@@ -327,9 +327,6 @@
   color: #1e3a8a;
 }
 
-:root[data-theme="light"] .pomo-heat-cell.is-selected {
-  border-color: #0f172a;
-}
 
 @media (max-width: 520px) {
   .pomo-history-modal {

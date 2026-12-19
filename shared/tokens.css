@@ -20,9 +20,21 @@
   --app-accent-border: rgba(47, 113, 227, 0.38);
   --app-on-accent: #ffffff;
   --app-hover: #22222a;
+  --app-surface-subtle: rgba(255, 255, 255, 0.03);
+  --app-hover-subtle: rgba(255, 255, 255, 0.05);
+  --app-card-shadow: 0 4px 20px -4px rgba(0, 0, 0, 0.45);
+  --app-popover-shadow: 0 18px 42px rgba(0, 0, 0, 0.55);
+  --app-overlay: rgba(6, 8, 12, 0.72);
   --app-success: #7aae66;
+  --app-success-soft: rgba(122, 174, 102, 0.14);
+  --app-success-border: rgba(122, 174, 102, 0.34);
   --app-warning: #f3c949;
+  --app-warning-soft: rgba(243, 201, 73, 0.14);
+  --app-warning-border: rgba(243, 201, 73, 0.34);
   --app-danger: #de5555;
+  --app-danger-soft: rgba(222, 85, 85, 0.14);
+  --app-danger-border: rgba(222, 85, 85, 0.34);
+  --app-purple: #b7a1df;
 }
 
 :root[data-theme="light"] {
@@ -46,7 +58,19 @@
   --app-accent-border: rgba(3, 105, 161, 0.34);
   --app-on-accent: #f8fafc;
   --app-hover: #d9d4ca;
+  --app-surface-subtle: rgba(31, 35, 40, 0.04);
+  --app-hover-subtle: rgba(31, 35, 40, 0.06);
+  --app-card-shadow: 0 1px 3px rgba(28, 25, 23, 0.06);
+  --app-popover-shadow: 0 14px 32px rgba(15, 23, 42, 0.16);
+  --app-overlay: rgba(24, 24, 27, 0.42);
   --app-success: #15803d;
+  --app-success-soft: rgba(21, 128, 61, 0.12);
+  --app-success-border: rgba(21, 128, 61, 0.32);
   --app-warning: #a16207;
+  --app-warning-soft: rgba(180, 83, 9, 0.12);
+  --app-warning-border: rgba(180, 83, 9, 0.3);
   --app-danger: #b91c1c;
+  --app-danger-soft: rgba(185, 28, 28, 0.1);
+  --app-danger-border: rgba(185, 28, 28, 0.32);
+  --app-purple: #7c3aed;
 }

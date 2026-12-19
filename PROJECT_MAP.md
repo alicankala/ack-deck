@@ -6,17 +6,17 @@ Tablodaki klasörler sütun başlığındaki dizine göredir. Dosya uzantıları
 | Özellik | Ortak kurallar (shared/) | Masaüstü (src/) | Mobil (mobile/src/) | Bulut (cloud/src/) |
 | --- | --- | --- | --- | --- |
 | Uygulama ve gezinme | ActionMenu | App, navigation, events, useDesktop | MobileApp, MobileNav, useMobileAppController, MobileSyncContext | index |
-| Görev ve tekrar | phone, recurrence, taskReminders | taskStore, components/DashboardTasksCard | mobileAppHelpers, useMobileEditor, MobileTasksCard | sync, reminders |
+| Görev ve tekrar | phone, recurrence, taskReminders, taskFilters, TaskGroupedLists | taskStore, taskActions, components/DashboardTasksCard, components/TaskEditorDialog | mobileAppHelpers, useMobileEditor, MobileTasksCard, MobileFormModal | sync, reminders |
 | Aylık plan ve sınav | PlanCalendar, ExamDialog, weeklyPlan | components/WeeklyPlan | ProductViews, MobilePlanView | sync |
 | Ders ve katılım | studyPrograms, StudyProgramPanel, studyAttendance | studyProgramStore, studyReminderStore | attendanceSync, studyReminderSync | routes/syncRoutes, reminders |
 | Not ve sıralama | phone, noteOrder, reorder | notesStore, components/Notes, noteOrderStore | NoteEditor, useMobileEditor, noteOrderSync | sync |
-| Koleksiyon | media, mediaGrouping, mediaIdentity, mediaForm, MediaPoster | mediaStore, components/MediaTracker, components/MediaCollectionView | MobileMediaTracker, MobileMediaCards | mediaReleases |
+| Koleksiyon | media, mediaGrouping, mediaIdentity, mediaForm, MediaPoster | mediaStore, components/MediaTracker, components/MediaCollectionView, components/MediaFormModal | MobileMediaTracker, MobileMediaCards, MobileMediaModals | mediaReleases |
 | Film serileri | movieNames, movieSeries, useMovieGroups, MovieSeriesDialog | components/MediaTracker | MobileMediaTracker | movieSeries, routes/publicRoutes |
 | Abonelik | subscriptions | subscriptionStore, components/Subscriptions | MobilePlanView | reminders |
 | Namaz | prayerTimes, PrayerGuideModal, PrayerMonthModal | prayerStore, components/PrayerWidget | MobilePrayerCard | reminders |
-| Pomodoro | pomodoroHistory | pomodoroStore | mobilePomodoroStore, useMobilePomodoroSync | sync |
+| Pomodoro | pomodoroHistory, pomodoroState, pomodoroStore, PomodoroHistoryModal | pomodoroStore, components/PomodoroTimer | mobilePomodoroStore, useMobilePomodoroSync, MobilePomodoroCard | sync |
 | Maç ve yemek | matches, matchDetails, dormMenu | useMatchReminder, dormMenuDesktop | MobileMatchCard, MobileDormMenuCard | matches, matchDetails, dormMenuCache |
-| ACK AI | aiReadToolDefs.json, aiReadTools, aiSystem.json | components/AckAi, desktopAiTools, geminiClient | MobileAiChat, mobileAiClient | mobileAi, mobileAiTools |
+| ACK AI | aiReadToolDefs.json, aiReadTools, aiReadToolsExtra, aiSystem.json | components/AckAi, desktopAiTools, geminiClient | MobileAiChat, mobileAiClient | mobileAi, mobileAiTools |
 | Telefon ve çakışma | phone, reminderSync, notificationPreferences | phoneSync, usePhoneCompanion, phoneClient | useMobileSync, store | routes/syncRoutes, sync |
 | Yedek ve geri alma | privacy | backupStore, unlimitedStorage, conversationStore, safeExit, trashStore, trashCapture, trashRestore | — | — |
 | Geliştirme verisi | devFixtures | devPreview | devPreview | — |

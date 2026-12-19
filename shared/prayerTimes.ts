@@ -540,4 +540,22 @@ export function savePrayerConfig(config: PrayerTimesConfig): boolean {
   }
 }
 
+export function shiftPrayerDate(dateStr: string, deltaDays: number): string {
+  const d = new Date(`${dateStr}T12:00:00`);
+  if (!Number.isFinite(d.getTime())) return dateStr;
+  d.setDate(d.getDate() + deltaDays);
+  return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, "0")}-${String(d.getDate()).padStart(2, "0")}`;
+}
+
+export function formatPrayerDayLabel(dateStr: string, todayStr: string): string {
+  if (dateStr === todayStr) return "Bugün";
+  if (dateStr === shiftPrayerDate(todayStr, -1)) return "Dün";
+  const d = new Date(`${dateStr}T12:00:00`);
+  return d.toLocaleDateString("tr-TR", { day: "numeric", month: "short", weekday: "short" });
+}
+
+export function togglePrayerStatus(current?: PrayerStatus): PrayerStatus {
+  return current === "prayed" ? "missed" : "prayed";
+}
+
 export { TURKEY_CITIES, lookupTurkeyCity, geocodeCityWeb } from "./prayerCities.ts";

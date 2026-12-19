@@ -178,9 +178,9 @@
   height: 36px;
   padding: 0 0.75rem;
   border-radius: 9px;
-  border: 1px solid var(--app-border-strong, rgba(255, 255, 255, 0.13));
+  border: 1px solid var(--app-border-strong);
   background: rgba(255, 255, 255, 0.05);
-  color: var(--app-text, #f1f5f9);
+  color: var(--app-text);
   font-size: 0.84rem;
   font-weight: 600;
   cursor: pointer;
@@ -393,8 +393,8 @@
 .main-content .ai-workspace-page .conversation-card-menu .record-menu-trigger:hover,
 .main-content .ai-workspace-page .conversation-card-menu .record-menu-trigger[aria-expanded="true"] {
   background: rgba(255, 255, 255, 0.08);
-  border-color: var(--app-border, rgba(255, 255, 255, 0.1));
-  color: var(--app-text, #f8fafc);
+  border-color: var(--app-border);
+  color: var(--app-text);
 }
 
 /* Kenar Çubuğu Hata / Boş Durum */
@@ -472,35 +472,21 @@
   color: var(--app-secondary);
 }
 
-:root[data-theme="light"] .main-content .ai-workspace-page .ai-history-layout {
-  background: var(--app-surface);
-  border-color: var(--app-border);
-}
-
 :root[data-theme="light"] .main-content .ai-workspace-page .conversation-history {
   background: var(--app-surface-elevated);
-  border-color: var(--app-border);
 }
 
 :root[data-theme="light"] .ai-sidebar-meta {
   color: var(--app-muted);
-  background: transparent;
 }
 
 :root[data-theme="light"] .ai-sidebar-new-btn {
   background: var(--app-control);
   border-color: var(--app-border-strong);
-  color: var(--app-text);
 }
 
 :root[data-theme="light"] .ai-sidebar-new-btn:hover:not(:disabled) {
   background: var(--app-hover);
-}
-
-:root[data-theme="light"] .main-content .ai-workspace-page .conversation-card {
-  background: transparent;
-  border-color: transparent;
-  color: var(--app-text);
 }
 
 :root[data-theme="light"] .main-content .ai-workspace-page .conversation-card:hover:not(:disabled) {
@@ -509,24 +495,13 @@
 
 :root[data-theme="light"] .main-content .ai-workspace-page .conversation-card.selected {
   background: var(--app-control);
-  border-color: transparent;
-}
-
-:root[data-theme="light"] .main-content .ai-workspace-page .conversation-card-title {
-  color: var(--app-secondary);
-}
-
-:root[data-theme="light"] .main-content .ai-workspace-page .conversation-card.selected .conversation-card-title {
-  color: var(--app-text);
 }
 
 :root[data-theme="light"] .main-content .ai-workspace-page .conversation-card-menu .record-menu-trigger:hover,
 :root[data-theme="light"] .main-content .ai-workspace-page .conversation-card-menu .record-menu-trigger[aria-expanded="true"] {
   background: var(--app-hover);
-  border-color: var(--app-border);
-  color: var(--app-text);
 }
 
 :root[data-theme="light"] .ai-sidebar-error p {
-  color: #b91c1c;
+  color: var(--app-danger);
 }

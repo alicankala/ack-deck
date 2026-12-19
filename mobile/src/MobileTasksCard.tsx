@@ -8,25 +8,20 @@ import { ExamDialog, buildExamTaskPayload } from "../../shared/ExamDialog";
 import { StudyProgramsModal } from "../../shared/StudyProgramPanel";
 import {
   formatCompletedTime,
-  isOccurrenceCompleted,
-  isRecurrenceExpired,
   recurrenceLabel,
-  scheduleDate,
-  zonedAt,
 } from "../../shared/recurrence";
 import {
   SHARED_TASK_FILTERS,
-  buildTaskFeedItems,
-  filterAndSortTaskItems,
-  filterLessonsForTaskTab,
-  mergeLessonBlockLists,
+  deriveTaskCardSummary,
+  deriveTaskRowState,
+  deriveTaskTabView,
   type SharedTaskFilter,
 } from "../../shared/taskFilters";
 import { CompletedTasksGroupedList, LessonsGroupedList } from "../../shared/TaskGroupedLists";
 import type { CloudRecord, Mutation, PhoneTask } from "../../shared/phone";
-import { studyBlocksInRange, type StudyBlock, type StudyProgram } from "../../shared/studyPrograms";
+import type { StudyBlock, StudyProgram } from "../../shared/studyPrograms";
 import type { AttendanceEntry } from "../../shared/studyAttendance";
-import { cleanTaskTitle, formatShortTaskDate, formatTaskReminderBadge } from "../../shared/taskReminders";
+import { cleanTaskTitle, formatShortTaskDate } from "../../shared/taskReminders";
 import { Icon } from "./Icon";
 import { CollapseChevron } from "./MobileShellParts";
 
@@ -47,7 +42,6 @@ interface MobileTasksCardProps {
   onOpenTask: (row: CloudRecord) => void;
   onToggleStudyBlock: (blockId: string, desiredStatus?: "attended" | "skipped") => void;
   onCompleteTask: (row: CloudRecord, finishSeries?: boolean) => void;
-  onSnoozeTask: (row: CloudRecord, minutes: number) => void;
   onDeleteTask: (row: CloudRecord) => void;
 }
 
@@ -78,27 +72,22 @@ export function MobileTasksCard({
     .filter(r => r.kind === "studyPrograms" && !r.deleted && r.data)
     .map(r => r.data as StudyProgram);
 
-  const sortedCardTaskItems = filterAndSortTaskItems(
+  const {
+    sortedTasks: sortedCardTaskItems,
+    isLessonsTab,
+    isCompletedTab,
+    shownLessons: shownCardLessons,
+    markedLessons: markedCardLessons,
+    feedItems,
+  } = deriveTaskTabView(
     tasks.map((row) => ({ ...(row.data as PhoneTask), __row: row })),
     mobileTaskFilter,
     today,
-  );
-
-  const isLessonsTab = mobileTaskFilter === "lessons";
-  const isCompletedTab = mobileTaskFilter === "completed";
-  const lessonPool = isLessonsTab
-    ? mergeLessonBlockLists(studyBlocksInRange(studyPrograms, today), allWeekStudyBlocks)
-    : allWeekStudyBlocks;
-  const shownCardLessons = filterLessonsForTaskTab(
-    mobileTaskFilter,
     todayStudyBlocks,
-    lessonPool,
+    allWeekStudyBlocks,
+    studyPrograms,
     attendance,
-    today,
   );
-  const pendingCardLessons = isLessonsTab ? shownCardLessons : shownCardLessons.filter(b => !attendance[b.id]?.status);
-  const markedCardLessons = isLessonsTab ? [] : shownCardLessons.filter(b => Boolean(attendance[b.id]?.status));
-  const feedItems = buildTaskFeedItems(sortedCardTaskItems, pendingCardLessons, mobileTaskFilter, today);
 
   const renderMobileLessonRow = (block: StudyBlock) => {
     const att = attendance[block.id];
@@ -149,9 +138,16 @@ export function MobileTasksCard({
 
   const renderMobileTaskRow = (row: CloudRecord) => {
     const task = row.data as PhoneTask;
-    const isTaskDone = isOccurrenceCompleted(task);
-    const reminderBadge = formatTaskReminderBadge(task);
-    const effectiveDate = task.recurrence ? scheduleDate(task) : task.dueDate;
+    const {
+      isDone: isTaskDone,
+      isOverdue,
+      isExpired,
+      effectiveDate,
+      reminderBadge,
+      completedTimeLabel,
+      canFinishSeries,
+      canReopen,
+    } = deriveTaskRowState(task, today);
     return (
       <article className={`mobile-task-item ${isTaskDone ? "completed" : ""}`} key={row.id}>
         <button
@@ -169,19 +165,18 @@ export function MobileTasksCard({
             <small className="mobile-task-date">
               {isTaskDone && (
                 <span style={{ color: "var(--app-accent)", fontWeight: 600 }}>
-                  {formatCompletedTime(task.lastCompletedAt) ? `✓ ${formatCompletedTime(task.lastCompletedAt)} · ` : "✓ Tamamlandı · "}
+                  {completedTimeLabel}
                 </span>
               )}
               {effectiveDate ? formatShortTaskDate(effectiveDate, today) : "Tarihsiz"}
               {task.dueTime && ` · ${task.dueTime}`}
               {task.recurrence && ` · ↻ ${recurrenceLabel(task.recurrence, today)}`}
-              {!isTaskDone && !task.recurrence && task.dueDate && task.dueDate < today && (
+              {isOverdue && (
                 <span style={{ color: "var(--app-danger)", fontWeight: 600 }}> · Tarihi geçti</span>
               )}
-              {isRecurrenceExpired(task) && (
+              {isExpired && (
                 <span style={{ color: "var(--app-danger)", fontWeight: 600 }}> · Süresi doldu</span>
               )}
-              {task.snoozedUntil && " · Ertelendi"}
             </small>
             {task.reminder && (
               <span className="mobile-task-reminder" title={reminderBadge ? `Hatırlatma: ${reminderBadge}` : "Hatırlatma açık"}>
@@ -192,12 +187,12 @@ export function MobileTasksCard({
           </div>
         </div>
         <ActionMenu label={task.text + " işlemleri"}>
-          {Boolean(task.recurrence && !task.completed) && (
+          {canFinishSeries && (
             <button disabled={busy} onClick={() => { hapticSuccess(); onCompleteTask(row, true); }}>
               Tamamen bitir
             </button>
           )}
-          {isTaskDone && (
+          {canReopen && (
             <button disabled={busy} onClick={() => { if (!isTaskDone) hapticSuccess(); else hapticLight(); onCompleteTask(row); }}>Yeniden Aç</button>
           )}
           <button disabled={busy} onClick={() => onOpenTask(row)}>
@@ -215,11 +210,11 @@ export function MobileTasksCard({
     );
   };
 
-  const remainingTasksCount = tasks.filter(row => !isOccurrenceCompleted(row.data as PhoneTask)).length;
-  const remainingLessonsCount = todayStudyBlocks.filter(b => !attendance[b.id]?.status).length;
-  const totalRemainingCount = remainingTasksCount + remainingLessonsCount;
-  const totalCompletedTasksCount = tasks.filter(row => isOccurrenceCompleted(row.data as PhoneTask)).length;
-  const todayAttendedLessonsCount = todayStudyBlocks.filter(b => attendance[b.id]?.status === "attended").length;
+  const {
+    totalRemainingCount,
+    totalCompletedTasksCount,
+    todayAttendedLessonsCount,
+  } = deriveTaskCardSummary(tasks.map(row => row.data as PhoneTask), todayStudyBlocks, attendance);
 
   return (
     <section className="mobile-tasks-card surface" aria-label="Görevler">

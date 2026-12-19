@@ -1,29 +1,4 @@
-/* Settings Screen */
-
-/* Workspaces Screen */
-.mobile-work-hint { font-size: 13px; color: var(--app-muted); margin-bottom: 14px; }
-
-/* Projects & Calendar / Week Views */
-.mobile-project-list > article {
-  margin: 10px 0;
-  padding: 16px;
-  border: 1px solid var(--app-border);
-  border-radius: 16px;
-  background: var(--app-surface);
-}
-.mobile-project-detail {
-  margin-top: 12px;
-  border-top: 1px solid var(--app-border);
-  padding-top: 12px;
-  display: grid;
-  gap: 10px;
-}
-.mobile-project-detail form {
-  padding: 12px;
-  border-radius: 12px;
-  background: var(--app-surface-elevated);
-}
-
+/* Checklist & Editor Views */
 .checklist-editor {
   border: 1px solid var(--app-border);
   padding: 14px;
@@ -358,7 +333,6 @@
 @media(max-width: 360px) {
   .archive-form-grid, .recurrence-custom { grid-template-columns: minmax(0, 1fr); }
   nav button { font-size: 11px; }
-  .daily-focus { flex-wrap: wrap; }
 }
 
 /* --- Native App Layout Styles --- */

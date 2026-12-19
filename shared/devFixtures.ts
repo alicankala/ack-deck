@@ -24,7 +24,6 @@ export type DevFixtureTask = {
   completed: boolean;
   dueDate: string | null;
   dueTime: string | null;
-  priority: "normal" | "important";
   reminder: boolean;
   recurrence?: Recurrence | null;
   checklist?: ChecklistItem[];
@@ -73,7 +72,7 @@ export function offsetFixtureDate(days: number, baseDate: Date = new Date()): st
 
 /**
  * Compact, schema-valid showcase dataset covering key UI edge cases:
- * - Tasks: important + checklist, weekly recurring, upcoming, completed
+ * - Tasks: checklist, weekly recurring, upcoming, completed
  * - Notes: multi-line study note + short idea note
  * - Media: multi-entry movie series (Dune), active series & book, planned game, rewatched movie, dropped series
  * - Subscriptions: due soon with reminder, active plans, paused plan
@@ -93,7 +92,6 @@ export function buildDevFixtureBundle(now: number = Date.now()): DevFixtureBundl
       completed: false,
       dueDate: today,
       dueTime: "18:00",
-      priority: "important",
       reminder: false,
       checklist: [
         { id: "chk-1", text: "Lagrange interpolasyon soruları", completed: true },
@@ -109,7 +107,6 @@ export function buildDevFixtureBundle(now: number = Date.now()): DevFixtureBundl
       completed: false,
       dueDate: today,
       dueTime: "20:30",
-      priority: "normal",
       reminder: false,
       recurrence: {
         frequency: "weekly",
@@ -131,7 +128,6 @@ export function buildDevFixtureBundle(now: number = Date.now()): DevFixtureBundl
       completed: false,
       dueDate: tomorrow,
       dueTime: "14:00",
-      priority: "normal",
       reminder: false,
       dueAt: null,
       timezone: "Europe/Istanbul",
@@ -142,7 +138,6 @@ export function buildDevFixtureBundle(now: number = Date.now()): DevFixtureBundl
       completed: true,
       dueDate: today,
       dueTime: null,
-      priority: "normal",
       reminder: false,
       dueAt: null,
       timezone: "Europe/Istanbul",

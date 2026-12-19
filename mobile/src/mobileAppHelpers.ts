@@ -1,6 +1,7 @@
 import { useEffect, useRef, useState } from "react";
 import { productMetadata } from "../../shared/productivity";
-import { isOccurrenceCompleted, nextOccurrence, scheduleDate, type Recurrence } from "../../shared/recurrence";
+import { isOccurrenceCompleted, scheduleDate, type Recurrence } from "../../shared/recurrence";
+import { prepareTaskSave } from "../../shared/taskReminders";
 import { studyBlocks, type StudyProgram } from "../../shared/studyPrograms";
 import {
   loadStudyAttendance,
@@ -94,67 +95,45 @@ export function buildTaskMutationData(params: {
 }): PhoneTask {
   const { editing, title, date, time, reminder, reminderLead, reminderDaily = false, reminderTime = null, projectId, recurrence } = params;
   const previous = editing?.data as PhoneTask | undefined;
-  const changed =
-    JSON.stringify(recurrence) !== JSON.stringify(previous?.recurrence ?? null) ||
-    date !== previous?.dueDate ||
-    time !== previous?.dueTime;
-  const rule = recurrence && changed ? { ...recurrence, start: date, time } : recurrence;
-  const first = rule && changed ? nextOccurrence(rule, Date.parse(date + "T00:00:00Z") - 86400000) : null;
-  if (rule && (!date || !time || (changed && !first))) {
-    throw new Error("Tekrar için tarih, saat ve günleri kontrol edin.");
+  const prepared = prepareTaskSave(
+    {
+      text: title,
+      dueDate: date,
+      dueTime: time,
+      recurrence,
+      reminder,
+      reminderLeadMinutes: reminderLead,
+      reminderDaily,
+      reminderTime,
+      completed: editing?.data && "completed" in editing.data ? editing.data.completed : false,
+    },
+    previous,
+  );
+  if (!prepared.ok) {
+    throw new Error(prepared.error);
   }
-  const dueAt =
-    first?.at ??
-    (!changed && previous?.snoozedUntil
-      ? previous.snoozedUntil
-      : rule
-      ? previous?.dueAt ?? null
-      : date && time
-      ? new Date(`${date}T${time}:00`).getTime()
-      : null);
-
+  const v = prepared.value;
   return {
     ...productMetadata(previous ?? {}),
     checklist: previous?.checklist ?? [],
     projectId: projectId || null,
-    reminderLeadMinutes: reminderLead,
-    reminderDaily: !rule && reminder && reminderDaily ? true : undefined,
-    reminderTime: !rule && reminder && (reminderDaily || reminderLead >= 1440) && reminderTime ? reminderTime : undefined,
-    text: title.trim(),
-    completed: rule && changed ? false : editing?.data && "completed" in editing.data ? editing.data.completed : false,
-    dueDate: first?.date ?? (date || null),
-    dueTime: time || null,
-    recurrence: rule,
-    occurrenceAt: changed ? dueAt : previous?.occurrenceAt ?? dueAt,
+    reminderLeadMinutes: v.reminderLeadMinutes,
+    reminderDaily: v.reminderDaily,
+    reminderTime: v.reminderTime,
+    text: v.text,
+    completed: v.completed,
+    dueDate: v.dueDate,
+    dueTime: v.dueTime,
+    recurrence: v.recurrence,
+    occurrenceAt: v.occurrenceAt,
     lastCompletedAt: previous?.lastCompletedAt ?? null,
-    snoozedUntil: changed ? null : previous?.snoozedUntil ?? null,
-    priority: previous?.priority ?? "normal",
-    reminder,
-    dueAt,
-    timezone: rule?.timezone ?? Intl.DateTimeFormat().resolvedOptions().timeZone,
+    snoozedUntil: v.snoozedUntil,
+    reminder: v.reminder,
+    dueAt: v.dueAt,
+    timezone: v.timezone,
   };
 }
 
-export function buildSnoozedTaskData(task: PhoneTask, minutes: number): PhoneTask {
-  const future = new Date();
-  if (minutes === 1440) future.setDate(future.getDate() + 1);
-  else future.setMinutes(future.getMinutes() + minutes);
-  future.setSeconds(0, 0);
-  return {
-    ...task,
-    snoozedUntil: future.getTime(),
-    occurrenceAt: task.occurrenceAt ?? task.dueAt,
-    dueDate: task.recurrence ? task.dueDate : dateKey(future),
-    dueTime:
-      task.recurrence
-        ? task.dueTime
-        : `${String(future.getHours()).padStart(2, "0")}:${String(future.getMinutes()).padStart(2, "0")}`,
-    dueAt: future.getTime(),
-    timezone: task.recurrence?.timezone ?? task.timezone,
-    reminder: true,
-    completed: false,
-  };
-}
 
 export function useMobileWeather() {
   const [weather, setWeather] = useState<WeatherData | null>(() => loadWeatherCache());

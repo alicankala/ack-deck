@@ -27,7 +27,6 @@ export type AiRecords = {
     completed: boolean;
     dueDate?: string | null;
     dueTime?: string | null;
-    priority?: "normal" | "important";
     checklist?: { text: string; done?: boolean }[];
   }[];
   notes: {
@@ -212,11 +211,10 @@ export async function executeReadTool(call: AiToolCall, env: AiToolEnv): Promise
       text: t.text.slice(0, 140),
       dueDate: scheduleDate(t, nowMs) ?? t.dueDate ?? undefined,
       dueTime: t.dueTime ?? undefined,
-      priority: t.priority,
     });
     if (partitioned) {
       references.push(
-        ...makeLinks("tasks", [...partitioned.overdue, ...partitioned.todayOpen, ...partitioned.importantUndated], 4),
+        ...makeLinks("tasks", [...partitioned.overdue, ...partitioned.todayOpen], 4),
       );
     }
 
@@ -275,7 +273,6 @@ export async function executeReadTool(call: AiToolCall, env: AiToolEnv): Promise
               completedTodayCount: partitioned.completedTodayCount,
               overdue: partitioned.overdue.slice(0, 8).map(compactTask),
               today: partitioned.todayOpen.slice(0, 12).map(compactTask),
-              importantUndated: partitioned.importantUndated.slice(0, 5).map(compactTask),
             }
           : null,
         todayLessons,
@@ -316,7 +313,6 @@ export async function executeReadTool(call: AiToolCall, env: AiToolEnv): Promise
     const status = str(args.status) || "open";
     const from = isoDate(args.date_from);
     const to = isoDate(args.date_to);
-    const priority = str(args.priority);
     const assessment = str(args.assessment);
     const q = str(args.query);
     const limit = clampInt(args.limit, 30, 1, 60);
@@ -332,7 +328,6 @@ export async function executeReadTool(call: AiToolCall, env: AiToolEnv): Promise
 
     if (from) rows = rows.filter((t) => !!t.effectiveDate && t.effectiveDate >= from);
     if (to) rows = rows.filter((t) => !!t.effectiveDate && t.effectiveDate <= to);
-    if (priority === "important" || priority === "normal") rows = rows.filter((t) => (t.priority ?? "normal") === priority);
     if (assessment === "exam" || assessment === "homework") {
       rows = rows.filter((t) => {
         const tag = t.text.trim().match(/^(?:🎓\s*)?\[(Vize|Final|Büt|Quiz|Ödev|Sınav)\]/)?.[1];
@@ -357,7 +352,6 @@ export async function executeReadTool(call: AiToolCall, env: AiToolEnv): Promise
           completed: t.effectiveCompleted,
           dueDate: t.effectiveDate,
           dueTime: t.dueTime ?? undefined,
-          priority: t.priority,
           checklist: t.checklist?.length ? t.checklist.map((c) => c.text) : undefined,
         })),
       }),

@@ -19,7 +19,13 @@ import {
 } from "../pomodoroStore";
 import { loadStudyPrograms } from "../studyProgramStore";
 import { loadStudyAttendance } from "../../shared/studyAttendance";
-import { loadPomodoroLogs, mergePomodoroLogLists, type PomodoroLogDay } from "../../shared/pomodoroHistory";
+import { loadPomodoroLogs, type PomodoroLogDay } from "../../shared/pomodoroHistory";
+import {
+  buildTodayStudyTargets,
+  derivePomodoroDisplay,
+  derivePomodoroTodayStats,
+  resolvePomodoroTargetAction,
+} from "../../shared/pomodoroState";
 import { PomodoroHistoryModal } from "../../shared/PomodoroHistoryModal";
 import { studyBlocks } from "../../shared/studyPrograms";
 import { localDateKey } from "../taskStore";
@@ -44,14 +50,7 @@ function useTodayStudyTargets(): { studies: PomodoroTarget[]; attendedIds: Set<s
       );
       setState({
         attendedIds,
-        studies: blocks
-          .filter(b => attendance[b.id]?.status !== "attended")
-          .map(b => ({
-            kind: "study",
-            id: b.id,
-            label: `${b.label}${b.topic ? ` · ${b.topic}` : ""}`,
-            durationMinutes: b.minutes,
-          })),
+        studies: buildTodayStudyTargets(blocks, attendance),
       });
     }
 
@@ -107,32 +106,30 @@ export function PomodoroTimer() {
   }, []);
 
   const todayKey = localDateKey();
-  const todayLiveLogs: PomodoroLogDay[] = completedSessions > 0 || completedFocusMinutes > 0
-    ? [{ id: todayKey, date: todayKey, sessions: completedSessions, minutes: completedFocusMinutes ?? completedSessions * 25, updatedAt: Date.now() }]
-    : [];
-  const effectiveLogs = mergePomodoroLogLists(logs, todayLiveLogs);
-  const todayLog = effectiveLogs.find(l => l.date === todayKey);
-  const displaySessions = todayLog?.sessions ?? completedSessions;
-  const displayFocusMinutes = todayLog?.minutes ?? (completedFocusMinutes ?? completedSessions * 25);
-  const todayTargetMinutes = todayLog?.targetMinutes ?? {};
+  const {
+    effectiveLogs,
+    displaySessions,
+    displayFocusMinutes,
+    todayTargetMinutes,
+  } = derivePomodoroTodayStats(logs, todayKey, completedSessions, completedFocusMinutes);
   const todayTargetMinutesSig = JSON.stringify(todayTargetMinutes);
 
   useEffect(() => {
-    if (pendingConfirm) return;
-    if (target) {
-      if (!isRunning && target.kind === "study" && attendedIds.has(target.id)) {
-        clearPomodoroTargetAndReset();
-        return;
-      }
-      const updated = studies.find(s => s.id === target.id);
-      if (updated && (updated.durationMinutes !== target.durationMinutes || updated.label !== target.label)) {
-        setPomodoroTarget(updated, false, true, todayTargetMinutes[updated.id] ?? 0);
-      }
-      return;
-    }
-    if (!isRunning && mode === "pomodoro" && timeLeft === totalSeconds && !manualFreeFocus && studies.length > 0) {
-      setPomodoroTarget(studies[0], false, false, todayTargetMinutes[studies[0].id] ?? 0);
-    }
+    const action = resolvePomodoroTargetAction({
+      pendingConfirm,
+      target,
+      isRunning,
+      targetIsAttended: Boolean(target?.kind === "study" && attendedIds.has(target.id)),
+      mode,
+      timeLeft,
+      totalSeconds,
+      manualFreeFocus,
+      studies,
+      todayTargetMinutes,
+    });
+    if (action.kind === "clear") clearPomodoroTargetAndReset();
+    else if (action.kind === "update") setPomodoroTarget(action.target, false, true, action.workedMinutes);
+    else if (action.kind === "autoSelect") setPomodoroTarget(action.target, false, false, action.workedMinutes);
   }, [isRunning, mode, timeLeft, totalSeconds, target, pendingConfirm, manualFreeFocus, studies, attendedIds, todayTargetMinutesSig]);
 
   useEffect(() => {
@@ -141,37 +138,14 @@ export function PomodoroTimer() {
     }
   }, [isRunning, target?.id, todayTargetMinutesSig]);
 
-  const isFocusMode = mode === "pomodoro";
-  const isPausedMidway = !isRunning && timeLeft < totalSeconds && timeLeft > 0;
-  const progressPercent = Math.min(100, Math.max(0, ((totalSeconds - timeLeft) / Math.max(1, totalSeconds)) * 100));
-  const minutes = Math.floor(timeLeft / 60);
-  const seconds = timeLeft % 60;
-  const timeFormatted = `${String(minutes).padStart(2, "0")}:${String(seconds).padStart(2, "0")}`;
-  const elapsedInCurrentFocus = isFocusMode ? Math.max(0, totalSeconds - timeLeft) : 0;
-  const hasTargetRemaining = Boolean(
-    isFocusMode && target && typeof targetRemainingSeconds === "number" && targetRemainingSeconds >= 0,
-  );
-  const liveTargetRemainingSeconds = hasTargetRemaining
-    ? Math.max(0, (targetRemainingSeconds ?? 0) - elapsedInCurrentFocus)
-    : 0;
-
-  const targetTotalSeconds = target?.durationMinutes ? target.durationMinutes * 60 : 0;
-  const targetProgressPercent = hasTargetRemaining && targetTotalSeconds > 0
-    ? Math.min(100, Math.max(0, ((targetTotalSeconds - liveTargetRemainingSeconds) / targetTotalSeconds) * 100))
-    : progressPercent;
-  const targetWorkedMinutes = hasTargetRemaining && targetTotalSeconds > 0
-    ? Math.max(0, Math.floor((targetTotalSeconds - liveTargetRemainingSeconds) / 60))
-    : 0;
-  const sessionWorkedMinutes = Math.max(0, Math.floor((totalSeconds - timeLeft) / 60));
-  const sessionTotalMinutes = Math.max(1, Math.round(totalSeconds / 60));
-  const progressTitle = isFocusMode
-    ? target
-      ? target.label
-      : "Serbest Odak"
-    : MODE_LABELS[mode].title;
-  const progressRatioLabel = isFocusMode && target && target.durationMinutes
-    ? `${targetWorkedMinutes} / ${target.durationMinutes} dk`
-    : `${sessionWorkedMinutes} / ${sessionTotalMinutes} dk`;
+  const {
+    isPausedMidway,
+    progressPercent,
+    timeFormatted,
+    targetProgressPercent,
+    progressTitle,
+    progressRatioLabel,
+  } = derivePomodoroDisplay({ mode, timeLeft, totalSeconds, isRunning, target, targetRemainingSeconds });
 
   const ringRadius = 72;
   const ringCircumference = 2 * Math.PI * ringRadius;

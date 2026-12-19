@@ -188,7 +188,6 @@ export function useMobileAppController({ audio, setAudio, stopRecording, isLocke
     saveMutation: editorState.saveMutation,
     submit: editorState.submit,
     complete: editorState.complete,
-    snooze: editorState.snooze,
     upload: sendState.upload,
     handleSendText: sendState.handleSendText,
     reorderNote: editorState.reorderNote,

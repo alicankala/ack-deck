@@ -335,7 +335,6 @@ function normalizeTeamTokens(name: string): string[] {
 
 function matchOpponentName(item: MatchItem): string {
   const homeFold = foldTurkishAscii(item.home);
-  const awayFold = foldTurkishAscii(item.away);
   if (item.team === "galatasaray") {
     return homeFold.includes("galatasaray") ? item.away : item.home;
   }

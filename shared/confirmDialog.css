@@ -64,7 +64,7 @@ dialog.ack-confirm-dialog::backdrop {
   align-items: center;
   justify-content: center;
   background: rgba(239, 68, 68, 0.12);
-  color: var(--app-danger, #f87171);
+  color: var(--app-danger);
 }
 
 .ack-confirm-dialog-copy {
@@ -122,8 +122,8 @@ dialog.ack-confirm-dialog .ack-confirm-dialog-submit {
 
 dialog.ack-confirm-dialog .ack-confirm-dialog-cancel {
   background: rgba(255, 255, 255, 0.05);
-  border: 1px solid var(--app-border-strong, rgba(255, 255, 255, 0.14));
-  color: var(--app-text, #f8fafc);
+  border: 1px solid var(--app-border-strong);
+  color: var(--app-text);
 }
 
 dialog.ack-confirm-dialog .ack-confirm-dialog-cancel:hover:not(:disabled),
@@ -156,9 +156,6 @@ dialog.ack-confirm-dialog .ack-confirm-dialog-submit:disabled {
 }
 
 :root[data-theme="light"] dialog.ack-confirm-dialog {
-  background: var(--app-surface, #ffffff);
-  border-color: var(--app-border-strong, rgba(15, 23, 42, 0.16));
-  color: var(--app-text, #0f172a);
   box-shadow: 0 24px 55px -12px rgba(15, 23, 42, 0.24);
 }
 
@@ -171,24 +168,13 @@ dialog.ack-confirm-dialog .ack-confirm-dialog-submit:disabled {
   color: #dc2626;
 }
 
-:root[data-theme="light"] dialog.ack-confirm-dialog .ack-confirm-dialog-title,
-:root[data-theme="light"] dialog.ack-confirm-dialog .ack-confirm-dialog-item {
-  color: var(--app-text, #0f172a);
-}
-
-:root[data-theme="light"] dialog.ack-confirm-dialog .ack-confirm-dialog-desc {
-  color: var(--app-text-muted, var(--app-muted, #64748b));
-}
-
 :root[data-theme="light"] dialog.ack-confirm-dialog .ack-confirm-dialog-cancel {
-  background: var(--app-surface-elevated, #f8fafc);
-  border-color: var(--app-border-strong, rgba(15, 23, 42, 0.16));
-  color: var(--app-text, #0f172a);
+  background: var(--app-surface-elevated);
 }
 
 :root[data-theme="light"] dialog.ack-confirm-dialog .ack-confirm-dialog-cancel:hover:not(:disabled),
 :root[data-theme="light"] dialog.ack-confirm-dialog .ack-confirm-dialog-cancel:active:not(:disabled) {
-  background: var(--app-hover, #f1f5f9);
+  background: var(--app-hover);
 }
 
 :root[data-theme="light"] dialog.ack-confirm-dialog .ack-confirm-dialog-submit:hover:not(:disabled),

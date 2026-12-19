@@ -347,6 +347,21 @@ export function toggleMediaDropped(item: MediaItem, now: Date = new Date()): Med
   };
 }
 
+export function sanitizeMediaProgress(progress?: string): string | undefined {
+  if (!progress) return undefined;
+  const trimmed = progress.trim();
+  if (trimmed === "Başlandı" || trimmed === "Yeniden başlandı") return undefined;
+  return trimmed || undefined;
+}
+
+export function startMediaItem(item: MediaItem, now: number = Date.now()): MediaItem {
+  return {
+    ...resumeMedia(item),
+    progress: sanitizeMediaProgress(item.progress),
+    updatedAt: now,
+  };
+}
+
 export function finishMediaDraft(item: MediaItem): MediaItem {
   return {
     ...item,

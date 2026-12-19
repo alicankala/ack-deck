@@ -108,7 +108,6 @@ dialog { max-width: calc(100vw - 2rem); max-height: calc(100dvh - 2rem); overflo
 .tasks-page .task-list { display: grid; gap: .65rem; overflow: visible; }
 .tasks-page .task-item { padding: 1rem; min-height: 5rem; border: 1px solid var(--app-border-subtle); border-radius: .75rem; background: var(--app-field); align-items: center; }
 .tasks-page .task-item.overdue { border-left: 3px solid var(--app-danger); }
-.tasks-page .task-item.important .task-text > span { font-weight: 600; }
 .tasks-page .task-toggle { width: 1.55rem; height: 1.55rem; border-radius: .5rem; }
 .tasks-page .task-meta { font-size: .8rem; color: var(--app-muted); }
 .tasks-page .task-footer { margin-top: 1rem; padding-top: .9rem; border-top: 1px solid var(--app-border); min-height: 0; }
@@ -286,9 +285,9 @@ dialog { max-width: calc(100vw - 2rem); max-height: calc(100dvh - 2rem); overflo
 }
 @media (max-width: 700px) {
   .archive-form-grid, .projects-page .project-grid { grid-template-columns: minmax(0, 1fr); }
-  .section-heading, .settings-card-heading, .file-card-top { flex-wrap: wrap; }
+  .section-heading, .settings-card-heading { flex-wrap: wrap; }
   .main-content { padding-inline: 1rem; }
-  .project-folder-row, .file-name-editor { flex-wrap: wrap; }
+  .project-folder-row { flex-wrap: wrap; }
   .metric + .metric { border-left: 0; border-top: 1px solid var(--app-border); }
 }
 @media (max-height: 650px) {

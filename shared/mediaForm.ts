@@ -29,6 +29,56 @@ export function clampSeasonRating(value: number): number | null {
   return Math.max(1, Math.min(10, Math.round(value * 10) / 10));
 }
 
+export function updateMediaSeason(item: MediaItem, rawValue: string): MediaItem {
+  const s = rawValue ? Math.max(1, Math.min(100, Number(rawValue))) : undefined;
+  const ep = item.currentEpisode ?? 1;
+  return {
+    ...item,
+    currentSeason: s,
+    progress: s ? `S${s} B${ep}` : item.progress,
+  };
+}
+
+export function updateMediaEpisode(item: MediaItem, rawValue: string): MediaItem {
+  const ep = rawValue ? Math.max(0, Math.min(10000, Number(rawValue))) : undefined;
+  const s = item.currentSeason ?? 1;
+  return {
+    ...item,
+    currentSeason: ep !== undefined ? s : item.currentSeason,
+    currentEpisode: ep,
+    progress: ep !== undefined ? `S${s} B${ep}` : item.progress,
+  };
+}
+
+export function updateMediaCurrentPage(item: MediaItem, rawValue: string): MediaItem {
+  const p = rawValue ? Math.max(0, Math.min(100000, Number(rawValue))) : undefined;
+  return {
+    ...item,
+    currentPage: p,
+    progress:
+      p !== undefined
+        ? item.totalPages
+          ? `${p} / ${item.totalPages} s.`
+          : `${p}. sayfa`
+        : item.progress,
+  };
+}
+
+export function updateMediaTotalPages(item: MediaItem, rawValue: string): MediaItem {
+  const t = rawValue ? Math.max(1, Math.min(100000, Number(rawValue))) : undefined;
+  return {
+    ...item,
+    totalPages: t,
+    progress:
+      item.currentPage !== undefined
+        ? t
+          ? `${item.currentPage} / ${t} s.`
+          : `${item.currentPage}. sayfa`
+        : item.progress,
+  };
+}
+
+
 export function applyMediaStatusChange(
   editor: MediaItem,
   nextStatus: MediaStatus | "dropped",

@@ -182,3 +182,169 @@ export function formatTaskReminderBadge(task: {
 export function cleanTaskTitle(text: string): string {
   return text.replace(/^🎓\s+/, "");
 }
+
+/** Default HH:00 time when clicking the "Bugün" quick-date chip in task editors. */
+export function defaultTodayTaskTime(now: Date = new Date()): string {
+  const h = Math.min(23, now.getHours() + 1);
+  return `${String(h).padStart(2, "0")}:00`;
+}
+
+/** Whether a task draft has both date and time so reminders can be enabled. */
+export function canEnableTaskReminder(dueDate?: string | null, dueTime?: string | null): boolean {
+  return Boolean(dueDate && dueTime);
+}
+
+export type TaskSaveInput = {
+  text: string;
+  dueDate?: string | null;
+  dueTime?: string | null;
+  recurrence?: Recurrence | null;
+  reminder?: boolean;
+  reminderLeadMinutes?: number;
+  reminderDaily?: boolean;
+  reminderTime?: string | null;
+  completed?: boolean;
+  timezone?: string;
+};
+
+export type TaskSavePrevious = {
+  dueDate?: string | null;
+  dueTime?: string | null;
+  dueAt?: number | null;
+  recurrence?: Recurrence | null;
+  occurrenceAt?: number | null;
+  snoozedUntil?: number | null;
+  completed?: boolean;
+  timezone?: string;
+};
+
+export type PreparedTaskSave = {
+  text: string;
+  completed: boolean;
+  dueDate: string | null;
+  dueTime: string | null;
+  recurrence: Recurrence | null;
+  occurrenceAt: number | null;
+  snoozedUntil: number | null;
+  dueAt: number | null;
+  timezone: string;
+  reminder: boolean;
+  reminderLeadMinutes: number;
+  reminderDaily?: boolean;
+  reminderTime?: string;
+  scheduleChanged: boolean;
+  clearRemindedFor: boolean;
+};
+
+function parseLocalDueAt(date: string | null, time: string | null): number | null {
+  if (!date || !time) return null;
+  const ms = new Date(`${date}T${time}:00`).getTime();
+  return Number.isFinite(ms) ? ms : null;
+}
+
+/**
+ * Shared validation, normalization, and recurrence calculation for task saves
+ * across desktop and mobile editors.
+ */
+export function prepareTaskSave(
+  input: TaskSaveInput,
+  previous?: TaskSavePrevious | null,
+): { ok: true; value: PreparedTaskSave } | { ok: false; error: string } {
+  const text = input.text.trim();
+  if (!text) {
+    return { ok: false, error: "Görev metni boş olamaz." };
+  }
+
+  const dueDate = input.dueDate ? input.dueDate : null;
+  const dueTime = input.dueTime ? input.dueTime : null;
+  const prevDueDate = previous?.dueDate ? previous.dueDate : null;
+  const prevDueTime = previous?.dueTime ? previous.dueTime : null;
+  const prevRecurrence = previous?.recurrence ?? null;
+  const nextRecurrence = input.recurrence ?? null;
+
+  const scheduleChanged =
+    JSON.stringify(nextRecurrence) !== JSON.stringify(prevRecurrence) ||
+    dueDate !== prevDueDate ||
+    dueTime !== prevDueTime;
+
+  const timezone =
+    nextRecurrence?.timezone ??
+    input.timezone ??
+    previous?.timezone ??
+    Intl.DateTimeFormat().resolvedOptions().timeZone;
+
+  let finalRecurrence: Recurrence | null = null;
+  let finalDueDate: string | null = dueDate;
+  let finalDueTime: string | null = dueTime;
+  let finalOccurrenceAt: number | null = null;
+  let finalSnoozedUntil: number | null = previous?.snoozedUntil ?? null;
+  let finalDueAt: number | null = null;
+  let finalCompleted = Boolean(input.completed ?? previous?.completed ?? false);
+  let clearRemindedFor = false;
+
+  if (nextRecurrence) {
+    if (scheduleChanged || !dueDate || !dueTime) {
+      if (!dueDate || !dueTime) {
+        return { ok: false, error: "Tekrar için tarih ve saat seçin." };
+      }
+      const rule: Recurrence = { ...nextRecurrence, start: dueDate, time: dueTime };
+      const first = nextOccurrence(rule, Date.parse(rule.start + "T00:00:00Z") - 86400000);
+      if (!first) {
+        return { ok: false, error: "Tekrar günlerini ve bitişini kontrol edin." };
+      }
+      finalRecurrence = rule;
+      finalDueDate = first.date;
+      finalDueTime = rule.time;
+      finalOccurrenceAt = first.at;
+      finalDueAt = first.at;
+      finalSnoozedUntil = null;
+      finalCompleted = false;
+      clearRemindedFor = true;
+    } else {
+      finalRecurrence = nextRecurrence;
+      finalOccurrenceAt = previous?.occurrenceAt ?? parseLocalDueAt(dueDate, dueTime);
+      finalDueAt = previous?.snoozedUntil ?? previous?.dueAt ?? finalOccurrenceAt;
+    }
+  } else {
+    const resetTiming = Boolean(prevRecurrence) || dueDate !== prevDueDate || dueTime !== prevDueTime;
+    finalOccurrenceAt = null;
+    finalSnoozedUntil = resetTiming ? null : previous?.snoozedUntil ?? null;
+    finalDueAt = !resetTiming && previous?.snoozedUntil
+      ? previous.snoozedUntil
+      : parseLocalDueAt(dueDate, dueTime);
+    clearRemindedFor = resetTiming;
+  }
+
+  const reminder = Boolean(input.reminder);
+  if (reminder && finalDueAt === null) {
+    return { ok: false, error: "Hatırlatma için geçerli bir tarih ve saat seçin." };
+  }
+
+  const reminderLeadMinutes = input.reminderLeadMinutes ?? 0;
+  const reminderDaily = !finalRecurrence && reminder && input.reminderDaily ? true : undefined;
+  const reminderTime =
+    !finalRecurrence && reminder && (Boolean(reminderDaily) || reminderLeadMinutes >= 1440) && input.reminderTime
+      ? input.reminderTime
+      : undefined;
+
+  return {
+    ok: true,
+    value: {
+      text,
+      completed: finalCompleted,
+      dueDate: finalDueDate,
+      dueTime: finalDueTime,
+      recurrence: finalRecurrence,
+      occurrenceAt: finalOccurrenceAt,
+      snoozedUntil: finalSnoozedUntil,
+      dueAt: finalDueAt,
+      timezone,
+      reminder,
+      reminderLeadMinutes,
+      reminderDaily,
+      reminderTime,
+      scheduleChanged,
+      clearRemindedFor,
+    },
+  };
+}

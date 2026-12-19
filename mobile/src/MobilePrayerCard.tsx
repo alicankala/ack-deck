@@ -3,10 +3,12 @@ import { hapticSuccess, hapticLight } from "./haptics";
 import {
   calculatePrayerTimes,
   formatRemainingTime,
+  formatPrayerDayLabel,
   loadPrayerConfig,
-  TRACKED_PRAYERS,
   getTrackedPrayersForDate,
   createEmptyPrayerLog,
+  shiftPrayerDate,
+  togglePrayerStatus,
   type PrayerDayInfo,
   type PrayerTimesConfig,
   type PrayerLogDay,
@@ -21,18 +23,6 @@ import type { CloudRecord, Mutation } from "../../shared/phone";
 const dateKey = (date = new Date()) =>
   `${date.getFullYear()}-${String(date.getMonth() + 1).padStart(2, "0")}-${String(date.getDate()).padStart(2, "0")}`;
 
-function shiftDate(dateStr: string, deltaDays: number): string {
-  const d = new Date(dateStr + "T12:00:00");
-  d.setDate(d.getDate() + deltaDays);
-  return dateKey(d);
-}
-
-function formatDayLabel(dateStr: string, todayStr: string): string {
-  if (dateStr === todayStr) return "Bugün";
-  if (dateStr === shiftDate(todayStr, -1)) return "Dün";
-  const d = new Date(dateStr + "T12:00:00");
-  return d.toLocaleDateString("tr-TR", { day: "numeric", month: "short", weekday: "short" });
-}
 
 export function MobilePrayerCard({
   records,
@@ -158,28 +148,11 @@ export function MobilePrayerCard({
     }
   }
 
-  function saveDayLog(nextLog: PrayerLogDay) {
-    const normalized: PrayerLogDay = {
-      ...nextLog,
-      updatedAt: Math.max(nextLog.updatedAt || Date.now(), (resolveBaseLog(nextLog.id).updatedAt ?? 0) + 1),
-    };
-    lastWrittenByDateRef.current[normalized.id] = normalized;
-    writeQueueRef.current = writeQueueRef.current.then(async () => {
-      try {
-        await commitLogWithRetry(normalized);
-        await new Promise(resolve => setTimeout(resolve, 20));
-      } catch (err) {
-        console.warn("Namaz kaydı kaydedilemedi:", err);
-      }
-    });
-    return writeQueueRef.current;
-  }
-
   function togglePrayerForDate(dateStr: string, name: TrackedPrayerName) {
     const key = `${dateStr}:${name}`;
     const existingEffective = effectiveLogsMap.get(dateStr) ?? resolveBaseLog(dateStr);
     const current = optimisticRef.current[key] ?? existingEffective.prayers[name] ?? "missed";
-    const nextStatus: PrayerStatus = current === "prayed" ? "missed" : "prayed";
+    const nextStatus: PrayerStatus = togglePrayerStatus(current);
     if (nextStatus === "prayed") {
       hapticSuccess();
     } else {
@@ -229,7 +202,6 @@ export function MobilePrayerCard({
 
   if (!info) return null;
   const kerahat = info.kerahat;
-  const prayedCount = TRACKED_PRAYERS.filter(tp => currentLog.prayers[tp.name] === "prayed").length;
 
   return (
     <article className="mobile-prayer-card" aria-label="Namaz vakitleri ve takip">
@@ -291,7 +263,7 @@ export function MobilePrayerCard({
           <button
             type="button"
             className="mobile-date-arrow"
-            onClick={() => setSelectedDate(d => shiftDate(d, -1))}
+            onClick={() => setSelectedDate(d => shiftPrayerDate(d, -1))}
             aria-label="Önceki gün"
           >
             ‹
@@ -304,7 +276,7 @@ export function MobilePrayerCard({
               aria-label="Aylık namaz çetelesini aç"
               title="Aylık namaz çetelesini aç"
             >
-              <strong>{formatDayLabel(selectedDate, todayStr)}</strong>
+              <strong>{formatPrayerDayLabel(selectedDate, todayStr)}</strong>
               <span className="mobile-date-cal-icon" aria-hidden="true">📅</span>
             </button>
             {selectedDate !== todayStr && (
@@ -321,7 +293,7 @@ export function MobilePrayerCard({
             type="button"
             className="mobile-date-arrow"
             disabled={selectedDate >= todayStr}
-            onClick={() => setSelectedDate(d => shiftDate(d, 1))}
+            onClick={() => setSelectedDate(d => shiftPrayerDate(d, 1))}
             aria-label="Sonraki gün"
           >
             ›

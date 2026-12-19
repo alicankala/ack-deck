@@ -2,9 +2,9 @@ import {
   completeOccurrence,
   finishRecurringSeries,
   isOccurrenceCompleted,
-  nextOccurrence,
   uncompleteOccurrence,
 } from "../shared/recurrence";
+import { prepareTaskSave } from "../shared/taskReminders";
 import {
   SHARED_TASK_FILTERS,
   buildTaskFeedItems,
@@ -50,18 +50,11 @@ export function saveTaskDraft(
   draft: Task,
   original: Task | null
 ): { ok: true; next: Task[] } | { ok: false; error: string } {
-  if (!draft.text.trim()) {
-    return { ok: false, error: "Görev metni boş olamaz." };
-  }
-  if (draft.reminder && taskDueAt(draft) === null) {
-    return { ok: false, error: "Hatırlatma için geçerli bir tarih ve saat seçin." };
-  }
   const loaded = loadTasks();
   if (loaded.locked) {
     return { ok: false, error: "Görevler okunamadı. Mevcut veriler korunuyor." };
   }
   const current = loaded.entries;
-  let updated: Task = { ...draft, text: draft.text.trim() };
   const previous = current.find(t => t.id === draft.id);
   const stable = (t: Task | null | undefined) => {
     if (!t) return null;
@@ -74,40 +67,40 @@ export function saveTaskDraft(
       error: "Bu görev başka bir cihazda değişti veya silindi. Taslağın burada korunuyor; güncel görevi yeniden açmadan kaydetme.",
     };
   }
-  if (
-    draft.recurrence &&
-    (JSON.stringify(draft.recurrence) !== JSON.stringify(previous?.recurrence) ||
-      draft.dueDate !== previous?.dueDate ||
-      draft.dueTime !== previous?.dueTime)
-  ) {
-    if (!draft.dueDate || !draft.dueTime) {
-      return { ok: false, error: "Tekrar için tarih ve saat seçin." };
-    }
-    const rule = { ...draft.recurrence, start: draft.dueDate, time: draft.dueTime };
-    const first = nextOccurrence(rule, new Date(rule.start + "T00:00:00Z").getTime() - 86400000);
-    if (!first) {
-      return { ok: false, error: "Tekrar günlerini ve bitişini kontrol edin." };
-    }
-    updated = {
-      ...updated,
-      recurrence: rule,
-      occurrenceAt: first.at,
-      dueDate: first.date,
-      dueTime: rule.time,
-      snoozedUntil: null,
-      remindedFor: null,
-      completed: false,
-    };
+  const prepared = prepareTaskSave(
+    {
+      text: draft.text,
+      dueDate: draft.dueDate,
+      dueTime: draft.dueTime,
+      recurrence: draft.recurrence ?? null,
+      reminder: draft.reminder,
+      reminderLeadMinutes: draft.reminderLeadMinutes,
+      reminderDaily: draft.reminderDaily,
+      reminderTime: draft.reminderTime,
+      completed: draft.completed,
+    },
+    previous ? { ...previous, dueAt: taskDueAt(previous) } : null,
+  );
+  if (!prepared.ok) {
+    return prepared;
   }
-  if (!draft.recurrence) {
-    updated = {
-      ...updated,
-      recurrence: null,
-      ...(previous?.recurrence || draft.dueDate !== previous?.dueDate || draft.dueTime !== previous?.dueTime
-        ? { occurrenceAt: null, snoozedUntil: null, remindedFor: null }
-        : {}),
-    };
-  }
+  const v = prepared.value;
+  const { priority: _legacyPriority, ...cleanDraft } = draft as Task & { priority?: unknown };
+  const updated: Task = {
+    ...cleanDraft,
+    text: v.text,
+    completed: v.completed,
+    dueDate: v.dueDate,
+    dueTime: v.dueTime,
+    recurrence: v.recurrence,
+    occurrenceAt: v.occurrenceAt,
+    snoozedUntil: v.snoozedUntil,
+    reminder: v.reminder,
+    reminderLeadMinutes: v.reminderLeadMinutes,
+    reminderDaily: v.reminderDaily,
+    reminderTime: v.reminderTime,
+    ...(v.clearRemindedFor ? { remindedFor: null } : {}),
+  };
   const next = current.some(task => task.id === draft.id)
     ? current.map(task => (task.id === draft.id ? updated : task))
     : [updated, ...current];
@@ -151,32 +144,6 @@ export function finishTaskSeriesRecord(
   return { ok: true, next };
 }
 
-/** Snoozes an active task's reminder by the given number of minutes. */
-export function snoozeTaskRecord(
-  task: Task,
-  minutes: number
-): { ok: true; next: Task[] } | { ok: false; error: string } {
-  const loaded = loadTasks();
-  if (loaded.locked) {
-    return { ok: false, error: "Görevler okunamadı. Mevcut veriler korunuyor." };
-  }
-  const until = Date.now() + minutes * 60000;
-  const next = loaded.entries.map(t =>
-    t.id === task.id
-      ? {
-          ...t,
-          reminder: true,
-          snoozedUntil: until,
-          occurrenceAt: t.recurrence ? t.occurrenceAt ?? taskDueAt(t) : null,
-          remindedFor: null,
-        }
-      : t
-  );
-  if (!saveTasks(next, loaded)) {
-    return { ok: false, error: "Görev kaydedilemedi. Mevcut veriler korunuyor." };
-  }
-  return { ok: true, next };
-}
 
 /** Deletes a task and registers an undo ticket. */
 export function deleteTaskRecord(task: Task): { ok: true; next: Task[] } | { ok: false; error: string } {

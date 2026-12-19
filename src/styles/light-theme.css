@@ -5,28 +5,13 @@
   background: var(--app-bg);
 }
 
-:root[data-theme="light"] .app-shell {
-  background: var(--app-bg);
-  color: var(--app-text);
-}
-
 :root[data-theme="light"] .button-primary {
-  background: #0369a1;
-  border-color: #0369a1;
-  color: #f8fafc;
   box-shadow: 0 2px 8px rgba(3, 105, 161, 0.22);
 }
 
 :root[data-theme="light"] .button-primary:hover:not(:disabled) {
-  background: #075985;
-  border-color: #075985;
+  border-color: var(--app-accent-hover);
   box-shadow: 0 3px 10px rgba(3, 105, 161, 0.28);
-}
-
-:root[data-theme="light"] .sidebar,
-:root[data-theme="light"] .app-footer {
-  background: #dbd7ce;
-  border-color: var(--app-border);
 }
 
 :root[data-theme="light"] .dashboard-live-badge {
@@ -35,14 +20,6 @@
   box-shadow: none;
 }
 
-:root[data-theme="light"] .brand-copy strong,
-:root[data-theme="light"] h1,
-:root[data-theme="light"] h2,
-:root[data-theme="light"] h3,
-:root[data-theme="light"] .dashboard-section-top h2,
-:root[data-theme="light"] .section-heading h2,
-:root[data-theme="light"] .footer-ticker strong,
-:root[data-theme="light"] .task-text,
 :root[data-theme="light"] .note-list-item,
 :root[data-theme="light"] .notes-editor .notes-title,
 :root[data-theme="light"] .notes-editor .notes-content {
@@ -51,7 +28,6 @@
 
 :root[data-theme="light"] .footer-change-badge.is-up { color: #059669; background: rgba(5, 150, 105, 0.12); }
 :root[data-theme="light"] .footer-change-badge.is-down { color: #dc2626; background: rgba(220, 38, 38, 0.12); }
-:root[data-theme="light"] .footer-market-popover { box-shadow: 0 14px 32px rgba(15, 23, 42, 0.16); }
 
 :root[data-theme="light"] .brand-copy span,
 :root[data-theme="light"] .footer-ticker,
@@ -76,28 +52,10 @@
   color: #111418;
 }
 
-:root[data-theme="light"] .sidebar .nav-item.active {
-  background: var(--app-accent-soft);
-  border-color: var(--app-accent-border);
-  color: var(--app-accent);
-}
-
-:root[data-theme="light"] .surface,
 :root[data-theme="light"] .dashboard-overview button {
   background: var(--app-surface);
   border-color: var(--app-border);
-  box-shadow: 0 1px 3px rgba(28, 25, 23, 0.06);
-}
-
-:root[data-theme="light"] .dashboard-ai {
-  background: var(--app-surface);
-  border-color: var(--app-border);
-}
-
-:root[data-theme="light"] .dashboard-ai-icon {
-  background: var(--app-accent-soft);
-  border-color: var(--app-accent-border);
-  color: var(--app-accent);
+  box-shadow: var(--app-card-shadow);
 }
 
 :root[data-theme="light"] .dashboard-ai-title p,
@@ -114,14 +72,7 @@
   color: var(--app-text);
 }
 
-:root[data-theme="light"] .dashboard-ai textarea::placeholder,
-:root[data-theme="light"] .task-form input::placeholder {
-  color: var(--app-muted);
-}
-
-:root[data-theme="light"] .main-content .button-secondary,
-:root[data-theme="light"] .tasks-page .task-filters button,
-:root[data-theme="light"] .file-actions button {
+:root[data-theme="light"] .tasks-page .task-filters button {
   background: var(--app-control);
   border-color: var(--app-border-strong);
   color: var(--app-text);
@@ -130,13 +81,6 @@
 :root[data-theme="light"] .main-content .button-secondary:hover:not(:disabled) {
   background: var(--app-hover);
   border-color: var(--app-accent-border);
-}
-
-:root[data-theme="light"] .dashboard-text-button,
-:root[data-theme="light"] .dashboard-more,
-:root[data-theme="light"] .project-open,
-:root[data-theme="light"] .project-actions > button {
-  color: var(--app-accent);
 }
 
 :root[data-theme="light"] .tasks-page .task-item,
@@ -213,14 +157,8 @@
   color: var(--app-text);
   box-shadow: 0 1px 3px rgba(28, 25, 23, 0.06);
 }
-:root[data-theme="light"] .project-avatar {
-  background: var(--app-accent-soft);
-  color: var(--app-accent);
-}
-:root[data-theme="light"] .project-number { color: var(--app-muted); }
 :root[data-theme="light"] .project-info h3 button { color: var(--app-text); }
 :root[data-theme="light"] .project-info p { color: var(--app-secondary); }
-:root[data-theme="light"] .project-path { color: var(--app-muted); }
 :root[data-theme="light"] .main-content .project-actions > button {
   background: var(--app-control);
   border: 1px solid var(--app-border-strong);

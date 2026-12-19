@@ -158,3 +158,35 @@ export function moveSubscriptionItem<T extends {id:string}>(items:readonly T[],f
   next.splice(toIndex,0,moved!);
   return next;
 }
+
+/** Whether a subscription payment is due within the "soon" highlight window (default 7 days). */
+export function isPaymentSoon(days: number | null, thresholdDays = 7): boolean {
+  return days !== null && days <= thresholdDays;
+}
+
+/** Shared summary derivation for subscription dashboards and lists across desktop and mobile. */
+export function summarizeSubscriptions(entries: readonly Subscription[], shareLimit = 4, now = Date.now()) {
+  const list = [...entries];
+  const active = list.filter(s => s.status === "active");
+  const inactiveCount = list.length - active.length;
+  const upcoming = active
+    .filter(s => paymentOccurrence(s, now))
+    .sort((a, b) => paymentOccurrence(a, now)!.at - paymentOccurrence(b, now)!.at);
+  const nextUpcoming = upcoming[0] ?? null;
+  const nextDays = nextUpcoming ? daysUntilPayment(nextUpcoming, now) : null;
+  const nextCountdown = nextUpcoming ? paymentCountdownLabel(nextUpcoming, now) : null;
+  const totals = monthlyTotals(list);
+  const annual = yearlyTotals(list);
+  const shares = subscriptionShares(list, shareLimit);
+  return {
+    active,
+    inactiveCount,
+    upcoming,
+    nextUpcoming,
+    nextDays,
+    nextCountdown,
+    totals,
+    annual,
+    shares,
+  };
+}

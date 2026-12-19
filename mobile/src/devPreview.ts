@@ -39,7 +39,6 @@ export function buildDevPreviewState(): MobileState {
           completed: task.completed,
           dueDate: task.dueDate,
           dueTime: task.dueTime,
-          priority: task.priority,
           reminder: task.reminder,
           ...(task.recurrence ? { recurrence: task.recurrence } : {}),
           ...(task.checklist ? { checklist: task.checklist } : {}),

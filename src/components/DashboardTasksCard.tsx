@@ -5,28 +5,27 @@ import { ActionMenu } from "../../shared/ActionMenu";
 import { ConfirmDialog } from "../../shared/ConfirmDialog";
 import { ExamDialog, examTaskData } from "../../shared/ExamDialog";
 import { StudyProgramsModal } from "../../shared/StudyProgramPanel";
-import { cleanTaskTitle, formatShortTaskDate, formatTaskReminderBadge } from "../../shared/taskReminders";
+import { cleanTaskTitle, formatShortTaskDate } from "../../shared/taskReminders";
 import { Icon } from "./Icon";
 import { TaskEditorDialog } from "./TaskEditorDialog";
 import {
   formatCompletedTime,
   isOccurrenceCompleted,
-  isRecurrenceExpired,
   recurrenceLabel,
-  scheduleDate,
 } from "../../shared/recurrence";
-import { studyBlocksInRange, type StudyBlock } from "../../shared/studyPrograms";
-import { mergeLessonBlockLists } from "../../shared/taskFilters";
+import type { StudyBlock } from "../../shared/studyPrograms";
+import {
+  deriveTaskCardSummary,
+  deriveTaskRowState,
+  deriveTaskTabView,
+} from "../../shared/taskFilters";
 import { CompletedTasksGroupedList, LessonsGroupedList } from "../../shared/TaskGroupedLists";
 import type { AttendanceEntry } from "../../shared/studyAttendance";
 import { loadStudyPrograms, saveStudyPrograms } from "../studyProgramStore";
 import { loadStudyReminders, saveStudyReminder } from "../studyReminderStore";
 import {
   TASK_FILTERS,
-  buildTaskFeed,
   deleteTaskRecord,
-  filterAndSortTasks,
-  filterLessonsForTaskTab,
   finishTaskSeriesRecord,
   toggleTaskRecordCompletion,
 } from "../taskActions";
@@ -52,7 +51,6 @@ function createDraftTask(text = "", dueDate: string | null = null): Task {
     completed: false,
     dueDate,
     dueTime: null,
-    priority: "normal",
     reminder: false,
   };
 }
@@ -77,6 +75,7 @@ export function DashboardTasksCard({
   );
   const [editor, setEditor] = useState<Task | null>(null);
   const [deleteId, setDeleteId] = useState<string | null>(null);
+
   const [createMenuOpen, setCreateMenuOpen] = useState(false);
   const [showExamModal, setShowExamModal] = useState(false);
   const [showProgramsModal, setShowProgramsModal] = useState(false);
@@ -114,16 +113,14 @@ export function DashboardTasksCard({
   }, [focusNew, initialDate, initialId]);
 
   const tasks = tasksLoad.entries;
-  const sortedTasks = filterAndSortTasks(tasks, taskFilter, todayDateStr);
-  const isLessonsTab = taskFilter === "lessons";
-  const isCompletedTab = taskFilter === "completed";
-  const lessonPool = isLessonsTab
-    ? mergeLessonBlockLists(studyBlocksInRange(studyData.entries, todayDateStr), allBlocks)
-    : allBlocks;
-  const shownLessons = filterLessonsForTaskTab(taskFilter, todayStudyBlocks, lessonPool, attendance, todayDateStr);
-  const pendingLessons = isLessonsTab ? shownLessons : shownLessons.filter(b => !attendance[b.id]?.status);
-  const markedLessons = isLessonsTab ? [] : shownLessons.filter(b => Boolean(attendance[b.id]?.status));
-  const feedItems = buildTaskFeed(sortedTasks, pendingLessons, taskFilter, todayDateStr);
+  const {
+    sortedTasks,
+    isLessonsTab,
+    isCompletedTab,
+    shownLessons,
+    markedLessons,
+    feedItems,
+  } = deriveTaskTabView(tasks, taskFilter, todayDateStr, todayStudyBlocks, allBlocks, studyData.entries, attendance);
 
   const renderLessonRow = (block: StudyBlock) => {
     const att = attendance[block.id];
@@ -187,11 +184,16 @@ export function DashboardTasksCard({
   };
 
   const renderTaskRow = (task: Task) => {
-    const isTaskDone = isOccurrenceCompleted(task);
-    const isOverdue = !isTaskDone && !task.recurrence && !!task.dueDate && task.dueDate < todayDateStr;
-    const isExpired = isRecurrenceExpired(task);
-    const reminderBadge = formatTaskReminderBadge(task);
-    const effectiveDate = task.recurrence ? scheduleDate(task) : task.dueDate;
+    const {
+      isDone: isTaskDone,
+      isOverdue,
+      isExpired,
+      effectiveDate,
+      reminderBadge,
+      completedTimeLabel,
+      canFinishSeries,
+      canReopen,
+    } = deriveTaskRowState(task, todayDateStr);
     return (
       <article
         id={"task-" + task.id}
@@ -213,19 +215,12 @@ export function DashboardTasksCard({
           <div className="dashboard-tasks-content">
             <strong>{cleanTaskTitle(task.text)}</strong>
             <small>
-              {isTaskDone && (
-                <span className="dashboard-task-done-inline">
-                  {formatCompletedTime(task.lastCompletedAt)
-                    ? `✓ ${formatCompletedTime(task.lastCompletedAt)} · `
-                    : "✓ Tamamlandı · "}
-                </span>
-              )}
+              {isTaskDone && <span className="dashboard-task-done-inline">{completedTimeLabel}</span>}
               {effectiveDate ? formatShortTaskDate(effectiveDate, todayDateStr) : "Tarihsiz"}
               {task.dueTime && ` · ${task.dueTime}`}
               {task.recurrence && ` · ↻ ${recurrenceLabel(task.recurrence, todayDateStr)}`}
               {isOverdue && <span className="dashboard-task-overdue-inline"> · Tarihi geçti</span>}
               {isExpired && <span className="dashboard-task-overdue-inline"> · Süresi doldu</span>}
-              {task.snoozedUntil && " · Ertelendi"}
             </small>
           </div>
         </div>
@@ -238,7 +233,7 @@ export function DashboardTasksCard({
         )}
 
         <ActionMenu label={task.text + " işlemleri"}>
-          {Boolean(task.recurrence && !task.completed) && (
+          {canFinishSeries && (
             <button
               type="button"
               disabled={tasksLoad.locked}
@@ -247,7 +242,7 @@ export function DashboardTasksCard({
               Tamamen bitir
             </button>
           )}
-          {isTaskDone && (
+          {canReopen && (
             <button
               type="button"
               disabled={tasksLoad.locked}
@@ -279,11 +274,11 @@ export function DashboardTasksCard({
     );
   };
 
-  const remainingTasksCount = tasks.filter(t => !isOccurrenceCompleted(t)).length;
-  const remainingLessonsCount = todayStudyBlocks.filter(b => !attendance[b.id]?.status).length;
-  const totalRemainingCount = remainingTasksCount + remainingLessonsCount;
-  const totalCompletedTasksCount = tasks.length - remainingTasksCount;
-  const todayAttendedLessonsCount = todayStudyBlocks.filter(b => attendance[b.id]?.status === "attended").length;
+  const {
+    totalRemainingCount,
+    totalCompletedTasksCount,
+    todayAttendedLessonsCount,
+  } = deriveTaskCardSummary(tasks, todayStudyBlocks, attendance);
   const activeProgramsCount = studyData.entries.filter(p => p.active).length;
 
   function handleToggleTask(taskId: string) {
@@ -292,6 +287,7 @@ export function DashboardTasksCard({
     if (res.ok) onError("");
     else onError(res.error);
   }
+
 
   function handleFinishSeries(taskId: string) {
     if (tasksLoad.locked) return;

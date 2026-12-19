@@ -4,8 +4,11 @@ import { resolveDateOnDayChange } from "../dashboardData";
 import { localDateKey } from "../taskStore";
 import {
   formatRemainingTime,
+  formatPrayerDayLabel,
   getTrackedPrayersForDate,
   createEmptyPrayerLog,
+  shiftPrayerDate,
+  togglePrayerStatus,
   type PrayerDayInfo,
   type PrayerItem,
   type PrayerLogDay,
@@ -17,21 +20,7 @@ import { resolveInitialPrayerId } from "../../shared/prayerGuideHelpers";
 import { PrayerMonthModal } from "../../shared/PrayerMonthModal";
 import "./prayerTimes.css";
 import "./prayerGuideModal.css";
-import "./prayerGuideContent.css";
 import "../../shared/prayerMonthModal.css";
-
-function shiftDate(dateStr: string, deltaDays: number): string {
-  const d = new Date(dateStr + "T12:00:00");
-  d.setDate(d.getDate() + deltaDays);
-  return localDateKey(d);
-}
-
-function formatDayLabel(dateStr: string, todayStr: string): string {
-  if (dateStr === todayStr) return "Bugün";
-  if (dateStr === shiftDate(todayStr, -1)) return "Dün";
-  const d = new Date(dateStr + "T12:00:00");
-  return d.toLocaleDateString("tr-TR", { day: "numeric", month: "short", weekday: "short" });
-}
 
 export function PrayerWidget() {
   const [config, setConfig] = useState(loadPrayerConfig);
@@ -109,7 +98,7 @@ export function PrayerWidget() {
     if (latest.locked) return;
     const baseLog = latest.entries.find(l => l.date === dateStr) ?? createEmptyPrayerLog(dateStr);
     const current = baseLog.prayers[name] ?? "missed";
-    const nextStatus: PrayerStatus = current === "prayed" ? "missed" : "prayed";
+    const nextStatus: PrayerStatus = togglePrayerStatus(current);
     saveDayLog({
       ...baseLog,
       prayers: {
@@ -189,7 +178,7 @@ export function PrayerWidget() {
           <button
             type="button"
             className="prayer-nav-arrow"
-            onClick={() => setSelectedDate(d => shiftDate(d, -1))}
+            onClick={() => setSelectedDate(d => shiftPrayerDate(d, -1))}
             aria-label="Önceki gün"
           >
             ‹
@@ -202,7 +191,7 @@ export function PrayerWidget() {
               aria-label="Aylık namaz çetelesini aç"
               title="Aylık namaz çetelesini aç"
             >
-              <strong>{formatDayLabel(selectedDate, todayStr)}</strong>
+              <strong>{formatPrayerDayLabel(selectedDate, todayStr)}</strong>
               <span className="prayer-date-cal-icon" aria-hidden="true">📅</span>
             </button>
             {selectedDate !== todayStr && (
@@ -215,7 +204,7 @@ export function PrayerWidget() {
             type="button"
             className="prayer-nav-arrow"
             disabled={selectedDate >= todayStr}
-            onClick={() => setSelectedDate(d => shiftDate(d, 1))}
+            onClick={() => setSelectedDate(d => shiftPrayerDate(d, 1))}
             aria-label="Sonraki gün"
           >
             ›

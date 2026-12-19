@@ -386,6 +386,7 @@ async function runDesktopFlows(cdp, port) {
     }),
   );
 
+
   results.push(
     await runFlow(cdp, "desktop-note-create-and-save", async () => {
       await clickSelector(cdp, 'button[aria-label="Notlar"]', "Notlar sekmesi");
@@ -600,6 +601,7 @@ async function runMobileFlows(cdp, port) {
       );
     }),
   );
+
 
   results.push(
     await runFlow(cdp, "mobile-note-create-and-save", async () => {

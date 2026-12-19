@@ -1,11 +1,11 @@
 import { useEffect, useRef, useState, type FormEvent } from "react";
 import { moveBy } from "../../shared/reorder";
-import { applyNoteOrderToList } from "../../shared/noteOrder";
+import { applyNoteOrderToList, prepareNoteSave } from "../../shared/noteOrder";
 import type { CloudRecord, Mutation, PhoneNote, PhoneTask } from "../../shared/phone";
 import { productMetadata } from "../../shared/productivity";
 import { completeOccurrence, finishRecurringSeries, isOccurrenceCompleted, uncompleteOccurrence, type Recurrence } from "../../shared/recurrence";
 import type { Subscription } from "../../shared/subscriptions";
-import { buildSnoozedTaskData, buildTaskMutationData } from "./mobileAppHelpers";
+import { buildTaskMutationData } from "./mobileAppHelpers";
 import { isDevPreviewEnabled } from "./devPreview";
 import { pushMobileNoteOrder } from "./noteOrderSync";
 import { api, enqueue, json, readState, type MobileState } from "./store";
@@ -48,7 +48,7 @@ export function useMobileEditor({
   const { date, time, reminder, recurrence, projectId, reminderLead, reminderDaily, reminderTime } = taskDraft;
   const patchTask = <K extends keyof typeof taskDraft>(k: K, v: (typeof taskDraft)[K]) => setTaskDraft(d => ({ ...d, [k]: v }));
   const setDate = (v: string) => patchTask("date", v), setTime = (v: string) => patchTask("time", v), setReminder = (v: boolean) => patchTask("reminder", v);
-  const setRecurrence = (v: Recurrence | null) => patchTask("recurrence", v), setProjectId = (v: string) => patchTask("projectId", v);
+  const setRecurrence = (v: Recurrence | null) => patchTask("recurrence", v);
   const setReminderLead = (v: number) => patchTask("reminderLead", v), setReminderDaily = (v: boolean) => patchTask("reminderDaily", v), setReminderTime = (v: string | null) => patchTask("reminderTime", v);
   const [subscriptionDraft, setSubscriptionDraft] = useState<Subscription | null>(null);
   const [undo, setUndo] = useState<{ row: CloudRecord; expires: number } | null>(null);
@@ -168,6 +168,8 @@ export function useMobileEditor({
           data: taskData,
         });
       } else if (form === "note") {
+        const prepared = prepareNoteSave(title, content);
+        if (!prepared.ok) throw new Error(prepared.error);
         await saveMutation({
           mutationId: crypto.randomUUID(),
           kind: "notes",
@@ -177,8 +179,8 @@ export function useMobileEditor({
           data: {
             ...productMetadata((editing?.data as Record<string, unknown>) ?? {}),
             projectId: projectId || null,
-            title: title.trim() || content.trim().slice(0, 60),
-            content: content.trim(),
+            title: prepared.value.title,
+            content: prepared.value.content,
             ...((editing?.data as PhoneNote | undefined)?.attachments
               ? { attachments: (editing!.data as PhoneNote).attachments }
               : {}),
@@ -230,20 +232,6 @@ export function useMobileEditor({
     }
   }
 
-  async function snooze(row: CloudRecord, minutes: number) {
-    try {
-      await saveMutation({
-        mutationId: crypto.randomUUID(),
-        kind: "tasks",
-        id: row.id,
-        baseVersion: row.version,
-        deleted: false,
-        data: buildSnoozedTaskData(row.data as PhoneTask, minutes),
-      });
-    } catch {
-      setError("Hatırlatma ertelenemedi.");
-    }
-  }
 
   async function reorderNote(id: string, direction: number) {
     const current = stateRef.current;
@@ -302,7 +290,6 @@ export function useMobileEditor({
     saveMutation,
     submit,
     complete,
-    snooze,
     reorderNote,
   };
 }

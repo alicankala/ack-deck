@@ -285,7 +285,7 @@ export function MobileSendView({
                         <button
                           type="button"
                           className="mobile-button-secondary"
-                          style={{ padding: "0.3rem 0.65rem", fontSize: "0.78rem", color: "var(--app-danger)", borderColor: "rgba(222, 85, 85, 0.34)" }}
+                          style={{ padding: "0.3rem 0.65rem", fontSize: "0.78rem", color: "var(--app-danger)", borderColor: "var(--app-danger-border)" }}
                           onClick={() => setDeleteInboxTarget(item)}
                         >
                           Sil

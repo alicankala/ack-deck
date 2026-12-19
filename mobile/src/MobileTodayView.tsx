@@ -30,7 +30,6 @@ type MobileTodayViewProps = {
   onNewTask: (defaultToday?: boolean) => void;
   onToggleStudyBlock: (blockId: string, desiredStatus?: "attended" | "skipped") => void;
   onCompleteTask: (row: CloudRecord, finishSeries?: boolean) => void;
-  onSnoozeTask: (row: CloudRecord, minutes: number) => void;
   onSaveMutation: (mutation: Mutation) => Promise<void>;
   onDeleteTask: (row: CloudRecord) => void;
 };
@@ -57,7 +56,6 @@ export function MobileTodayView({
   onNewTask,
   onToggleStudyBlock,
   onCompleteTask,
-  onSnoozeTask,
   onSaveMutation,
   onDeleteTask,
 }: MobileTodayViewProps) {
@@ -98,7 +96,6 @@ export function MobileTodayView({
         onOpenTask={row => onOpenTaskForm(row)}
         onToggleStudyBlock={onToggleStudyBlock}
         onCompleteTask={onCompleteTask}
-        onSnoozeTask={onSnoozeTask}
         onDeleteTask={onDeleteTask}
       />
     </>

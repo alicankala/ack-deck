@@ -57,3 +57,53 @@ export function applyNoteOrderToList<T extends { id: string; updatedAt?: number;
     return ai === undefined ? -1 : 1;
   });
 }
+
+/** Case-insensitive Turkish search across a note's title and content. */
+export function matchesNoteSearch(note: { title: string; content: string }, query: string): boolean {
+  const search = query.trim().toLocaleLowerCase("tr-TR");
+  if (!search) return true;
+  return `${note.title} ${note.content}`.toLocaleLowerCase("tr-TR").includes(search);
+}
+
+/** Counts words, characters, and lines for a note body consistently across desktop and mobile. */
+export function countNoteMetrics(content: string): { words: number; chars: number; lines: number } {
+  const trimmed = content.trim();
+  const words = trimmed ? trimmed.split(/\s+/).length : 0;
+  const lines = content ? content.split(/\r\n|\r|\n/).length : 0;
+  return { words, chars: content.length, lines };
+}
+
+export const NOTE_TITLE_LIMIT = 200;
+export const NOTE_AUTO_TITLE_LIMIT = 60;
+export const NOTE_UNTITLED_FALLBACK = "Başlıksız Not";
+
+/**
+ * Resolves a note's title using the shared desktop/mobile rule:
+ * - Preserves an explicit user title (clamped to 200 chars).
+ * - If blank, derives up to 60 readable characters from content (collapsing whitespace/newlines)
+ *   without altering the note body itself.
+ * - Falls back to "Başlıksız Not" when no readable title can be derived.
+ */
+export function resolveNoteTitle(title: string, content: string): string {
+  const cleanTitle = title.trim();
+  if (cleanTitle) return cleanTitle.slice(0, NOTE_TITLE_LIMIT);
+  const derived = content.replace(/\s+/g, " ").trim().slice(0, NOTE_AUTO_TITLE_LIMIT).trim();
+  return derived || NOTE_UNTITLED_FALLBACK;
+}
+
+/** Validates and prepares note fields for saving while preserving body whitespace and line breaks. */
+export function prepareNoteSave(
+  title: string,
+  content: string,
+): { ok: true; value: { title: string; content: string } } | { ok: false; error: string } {
+  if (!title.trim() && !content.trim()) {
+    return { ok: false, error: "Not başlığı veya içeriği boş olamaz." };
+  }
+  return {
+    ok: true,
+    value: {
+      title: resolveNoteTitle(title, content),
+      content,
+    },
+  };
+}

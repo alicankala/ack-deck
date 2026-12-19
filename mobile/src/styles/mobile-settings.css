@@ -264,42 +264,11 @@
   width: 100%;
   white-space: nowrap;
 }
-:root[data-theme="light"] {
-  --app-bg: #e6e3dc;
-  --app-surface: #f3f1eb;
-  --app-surface-elevated: #ece9e1;
-  --app-control: #e3dfd6;
-  --app-field: #f7f5f0;
-  --app-border: #d1ccc2;
-  --app-border-strong: #bcb6aa;
-  --app-text: #1f2328;
-  --app-secondary: #4c535d;
-  --app-muted: #69707a;
-  --app-accent: #0369a1;
-  --app-accent-soft: rgba(3, 105, 161, 0.11);
-  --app-accent-border: rgba(3, 105, 161, 0.34);
-  --app-on-accent: #f8fafc;
-  --app-hover: #d9d4ca;
-  --app-nav: rgba(243, 241, 235, 0.96);
-  --app-success: #15803d;
-  --app-warning: #a16207;
-  --app-danger: #b91c1c;
-  color-scheme: light;
-}
-
-:root[data-theme="light"] body {
-  background: var(--app-bg);
-  color: var(--app-text);
-}
-
 :root[data-theme="light"] .mobile-header {
   background: rgba(230, 227, 220, 0.95);
   border-bottom-color: var(--app-border);
 }
 
-:root[data-theme="light"] .mobile-brand strong {
-  color: var(--app-text);
-}
 :root[data-theme="light"] .mobile-brand span {
   color: var(--app-secondary);
 }
@@ -308,11 +277,6 @@
   background: var(--app-control);
   border-color: var(--app-border);
   color: var(--app-secondary);
-}
-:root[data-theme="light"] .mobile-connection-pill.online {
-  background: rgba(21, 128, 61, 0.13);
-  border-color: rgba(21, 128, 61, 0.34);
-  color: #15803d;
 }
 
 :root[data-theme="light"] .mobile-nav {
@@ -335,18 +299,6 @@
   border-color: var(--app-border);
   color: var(--app-text);
   box-shadow: 0 1px 4px rgba(28, 25, 23, 0.06);
-}
-
-:root[data-theme="light"] .daily-focus {
-  background: linear-gradient(135deg, #f3f1eb 0%, #eae6dc 100%);
-  border-color: var(--app-accent-border);
-  box-shadow: 0 1px 4px rgba(28, 25, 23, 0.06);
-}
-:root[data-theme="light"] .daily-focus strong {
-  color: var(--app-text);
-}
-:root[data-theme="light"] .daily-focus > div > span {
-  color: var(--app-secondary);
 }
 
 :root[data-theme="light"] .mobile-prayer-card {
@@ -412,11 +364,6 @@
   color: #f8fafc;
 }
 
-:root[data-theme="light"] :where(input:not([type="checkbox"]):not([type="radio"]), textarea, select) {
-  background: var(--app-field);
-  border-color: var(--app-border-strong);
-  color: var(--app-text);
-}
 
 :root[data-theme="light"] .mobile-empty-card {
   background: var(--app-surface);
@@ -433,7 +380,7 @@
   position: fixed;
   inset: 0;
   z-index: 9999;
-  background: rgba(6, 8, 12, 0.72);
+  background: var(--app-overlay);
   backdrop-filter: blur(8px);
   -webkit-backdrop-filter: blur(8px);
   display: flex;
@@ -443,10 +390,6 @@
   overflow: hidden;
   overscroll-behavior: contain;
   animation: mobilePinFadeIn 0.16s ease-out;
-}
-
-:root[data-theme="light"] .mobile-pin-overlay {
-  background: rgba(24, 24, 27, 0.42);
 }
 
 @keyframes mobilePinFadeIn {

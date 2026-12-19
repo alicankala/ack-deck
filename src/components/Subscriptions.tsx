@@ -5,19 +5,17 @@ import { SubscriptionLogo } from "../../shared/SubscriptionLogo";
 import { useEffect, useState } from "react";
 import { loadSubscriptions, saveSubscriptions } from "../subscriptionStore";
 import {
-  monthlyTotals,
-  yearlyTotals,
   money,
   moneyRounded,
   cycleLabel,
   cycleAdjective,
   paymentLabel,
   paymentShortLabel,
-  paymentOccurrence,
   daysUntilPayment,
   paymentCountdownLabel,
-  subscriptionShares,
   sortSubscriptionsByRenewal,
+  summarizeSubscriptions,
+  isPaymentSoon,
   type Subscription,
 } from "../../shared/subscriptions";
 import { newSubscription, SubscriptionForm } from "../../shared/SubscriptionForm";
@@ -41,11 +39,17 @@ export function Subscriptions({ compact = false, onOpen, initialId }: { compact?
     if (initialId) document.getElementById("subscription-" + initialId)?.scrollIntoView({ block: "center" });
   }, [initialId]);
 
-  const active = loaded.entries.filter(s => s.status === "active");
-  const upcoming = active
-    .filter(s => paymentOccurrence(s))
-    .sort((a, b) => paymentOccurrence(a)!.at - paymentOccurrence(b)!.at);
-  const totals = monthlyTotals(loaded.entries);
+  const {
+    active,
+    inactiveCount,
+    upcoming,
+    nextUpcoming,
+    nextDays,
+    nextCountdown,
+    totals,
+    annual,
+    shares,
+  } = summarizeSubscriptions(loaded.entries, 4);
 
   function commit(entries: Subscription[]) {
     if (!saveSubscriptions(entries)) throw Error("Abonelikler kaydedilemedi.");
@@ -119,12 +123,6 @@ export function Subscriptions({ compact = false, onOpen, initialId }: { compact?
     );
   }
 
-  const nextUpcoming = upcoming[0];
-  const nextDays = nextUpcoming ? daysUntilPayment(nextUpcoming) : null;
-  const nextCountdown = nextUpcoming ? paymentCountdownLabel(nextUpcoming) : null;
-  const annual = yearlyTotals(loaded.entries);
-  const shares = subscriptionShares(loaded.entries, 4);
-  const inactiveCount = loaded.entries.length - active.length;
 
   return (
     <section className="subscriptions-page hub-page">
@@ -217,7 +215,7 @@ export function Subscriptions({ compact = false, onOpen, initialId }: { compact?
               <div className="budget-upcoming-main">
                 <strong className="budget-upcoming-name" title={nextUpcoming.name}>{nextUpcoming.name}</strong>
                 {nextCountdown && (
-                  <span className={`budget-upcoming-countdown ${nextDays !== null && nextDays <= 7 ? "is-soon" : ""}`}>
+                  <span className={`budget-upcoming-countdown ${isPaymentSoon(nextDays) ? "is-soon" : ""}`}>
                     {nextCountdown}
                   </span>
                 )}

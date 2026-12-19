@@ -32,11 +32,6 @@
             "type": "STRING",
             "description": "Bitiş tarihi (YYYY-MM-DD, dahil)."
           },
-          "priority": {
-            "type": "STRING",
-            "enum": ["important", "normal"],
-            "description": "Öncelik filtresi."
-          },
           "assessment": {
             "type": "STRING",
             "enum": ["exam", "homework", "all"],

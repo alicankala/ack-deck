@@ -287,12 +287,11 @@ async function collectDailyBriefingData(): Promise<Record<string, unknown>> {
   const today = localDateKey();
   const tasksLoaded = loadTasks();
   const partitioned = tasksLoaded.locked ? null : partitionTasksForBriefing(tasksLoaded.entries, today);
-  const compactTask = (t: { id: string; text: string; dueDate?: string | null; dueTime?: string | null; priority?: string }) => ({
+  const compactTask = (t: { id: string; text: string; dueDate?: string | null; dueTime?: string | null }) => ({
     id: t.id,
     text: t.text,
     ...(t.dueDate ? { dueDate: t.dueDate } : {}),
     ...(t.dueTime ? { dueTime: t.dueTime } : {}),
-    ...(t.priority === "important" ? { priority: "important" } : {}),
   });
 
   const studyLoaded = loadStudyPrograms();
@@ -330,7 +329,6 @@ async function collectDailyBriefingData(): Promise<Record<string, unknown>> {
       ? {
           overdueTasks: partitioned.overdue.slice(0, 10).map(compactTask),
           todayTasks: partitioned.todayOpen.slice(0, 15).map(compactTask),
-          importantUndatedTasks: partitioned.importantUndated.slice(0, 5).map(compactTask),
           completedTodayCount: partitioned.completedTodayCount,
         }
       : {}),

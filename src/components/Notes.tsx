@@ -8,6 +8,7 @@ import { loadNotes, saveNotes, saveDraftVersion, type Note } from "../notesStore
 import { saveNoteOrder } from "../noteOrderStore";
 import { Icon } from "./Icon";
 import { recordRecent } from "../recentStore";
+import { matchesNoteSearch, NOTE_TITLE_LIMIT, prepareNoteSave } from "../../shared/noteOrder";
 import { moveBy } from "../../shared/reorder";
 import {
   countNoteMetrics,
@@ -108,7 +109,7 @@ export function Notes({ initialId, createNew = false }: { initialId?: string; cr
     return onAppEvent("ack-data-changed", () => refresh());
   }, []);
 
-  const search = query.trim().toLocaleLowerCase("tr-TR");
+  const search = query.trim();
   const attachmentsNotesCount = useMemo(
     () => notes.filter((n) => (n.attachments?.length ?? 0) > 0).length,
     [notes],
@@ -118,8 +119,7 @@ export function Notes({ initialId, createNew = false }: { initialId?: string; cr
     if (filterType === "attachments" && !(note.attachments?.length ?? 0)) {
       return false;
     }
-    if (!search) return true;
-    return (note.title + " " + note.content).toLocaleLowerCase("tr-TR").includes(search);
+    return matchesNoteSearch(note, query);
   });
 
   function commit(next: Note[]) {
@@ -144,9 +144,9 @@ export function Notes({ initialId, createNew = false }: { initialId?: string; cr
 
   function saveDraft(): boolean {
     if (initial.error) return false;
-    const cleanTitle = draftTitle.trim();
-    const cleanContent = draftContent;
-    if (!cleanTitle && !cleanContent.trim()) return false;
+    const prepared = prepareNoteSave(draftTitle, draftContent);
+    if (!prepared.ok) return false;
+    const { title: finalTitle, content: finalContent } = prepared.value;
 
     const updatedAt = Date.now();
     const current = loadNotes();
@@ -156,11 +156,10 @@ export function Notes({ initialId, createNew = false }: { initialId?: string; cr
     }
 
     if (isNewDraft) {
-      const finalTitle = cleanTitle || "Başlıksız Not";
       const note: Note = {
         id: crypto.randomUUID(),
         title: finalTitle,
-        content: cleanContent,
+        content: finalContent,
         updatedAt,
       };
       const next = [note, ...current.notes];
@@ -176,7 +175,7 @@ export function Notes({ initialId, createNew = false }: { initialId?: string; cr
     }
 
     if (!draftBase) return false;
-    const { saved, copy, next } = saveDraftVersion(current.notes, draftBase, cleanTitle || "Başlıksız Not", cleanContent, updatedAt);
+    const { saved, copy, next } = saveDraftVersion(current.notes, draftBase, finalTitle, finalContent, updatedAt);
     if (!commit(next)) return false;
     loadNoteIntoDraft(saved);
     if (copy) setError("Not başka bir cihazda değişti veya silindi. Taslağın ayrı bir kopyaya kaydedildi.");
@@ -482,7 +481,7 @@ export function Notes({ initialId, createNew = false }: { initialId?: string; cr
                   className="notes-title"
                   value={draftTitle}
                   onChange={(event) => setDraftTitle(event.target.value)}
-                  maxLength={160}
+                  maxLength={NOTE_TITLE_LIMIT}
                   placeholder="Not başlığı"
                   disabled={!!initial.error}
                 />

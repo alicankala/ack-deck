@@ -58,7 +58,7 @@ export default function MobileApp({
     selectedFile, setSelectedFile, code, setCode, name, setName,
     online, push, setPush, showPostPairPush, dismissPostPairPush, inbox, setInbox,
     attendance, toggleMobileStudyBlock, markMobileStudyAttended, commit, refresh, pair, openForm, closeForm,
-    saveMutation, submit, complete, snooze, upload, handleSendText, reorderNote,
+    saveMutation, submit, complete, upload, handleSendText, reorderNote,
   } = ctrl;
 
   const confirmHandlersRef = useRef({
@@ -343,7 +343,6 @@ export default function MobileApp({
             }}
             onToggleStudyBlock={toggleMobileStudyBlock}
             onCompleteTask={(row, finishSeries) => void complete(row, finishSeries)}
-            onSnoozeTask={(row, mins) => void snooze(row, mins)}
             onSaveMutation={saveMutation}
             onDeleteTask={row => {
               void saveMutation({

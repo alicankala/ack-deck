@@ -599,11 +599,7 @@ test('Dashboard Görevler card lists all tasks across mobile-style filters witho
   assert.equal(saveRes.ok, true);
   assert.equal(taskStore.loadTasks().entries.find(t => t.id === 't3').text, 'Vize Elektronik II (Güncel)');
 
-  // Snooze & Delete with undo
-  const snoozeRes = actions.snoozeTaskRecord(originalT3, 15);
-  assert.equal(snoozeRes.ok, true);
-  assert.equal(Boolean(taskStore.loadTasks().entries.find(t => t.id === 't3').snoozedUntil), true);
-
+  // Delete with undo
   const delRes = actions.deleteTaskRecord(taskStore.loadTasks().entries.find(t => t.id === 't5'));
   assert.equal(delRes.ok, true);
   assert.equal(taskStore.loadTasks().entries.some(t => t.id === 't5'), false);
@@ -796,22 +792,28 @@ test('monthly prayer summary computes weekday offset, leap years, elapsed counts
   assert.equal(nov.days[11].isToday, true);
   assert.equal(nov.days[12].isFuture, true);
 
-  const desktopPrayerSrc = readFileSync(new URL('../src/components/PrayerWidget.tsx', import.meta.url), 'utf8');
-  const mobilePrayerSrc = readFileSync(new URL('../mobile/src/MobilePrayerCard.tsx', import.meta.url), 'utf8');
-  const monthModalSrc = readFileSync(new URL('../shared/PrayerMonthModal.tsx', import.meta.url), 'utf8');
+  // Verify prayerStore per-date persistence, corrupt-entry preservation, and remote config LWW
+  const prayerStore = env.load('prayerStore');
+  assert.equal(prayerStore.savePrayerLogs(novLogs, prayerStore.loadPrayerLogs()), true);
+  const loadedLogs = prayerStore.loadPrayerLogs();
+  assert.equal(loadedLogs.locked, false);
+  assert.equal(loadedLogs.entries.length, 2);
+  assert.equal(loadedLogs.entries.find(l => l.date === '2026-11-01')?.prayers.isha, 'prayed');
+  assert.equal(loadedLogs.entries.find(l => l.date === '2026-11-05')?.prayers.isha, 'missed');
 
-  assert.equal(desktopPrayerSrc.includes('prayer-date-modal-trigger'), true);
-  assert.equal(desktopPrayerSrc.includes('<PrayerMonthModal'), true);
-  assert.equal(desktopPrayerSrc.includes('togglePrayerForDate'), true);
+  // Updating one date preserves all other dates untouched
+  const updatedDay5 = { ...novLogs[1], prayers: { ...novLogs[1].prayers, isha: 'prayed' }, updatedAt: 3 };
+  assert.equal(prayerStore.savePrayerLogs([novLogs[0], updatedDay5], loadedLogs), true);
+  const afterUpdate = prayerStore.loadPrayerLogs();
+  assert.equal(afterUpdate.entries.find(l => l.date === '2026-11-01')?.updatedAt, 1);
+  assert.equal(afterUpdate.entries.find(l => l.date === '2026-11-05')?.prayers.isha, 'prayed');
 
-  assert.equal(mobilePrayerSrc.includes('mobile-date-modal-trigger'), true);
-  assert.equal(mobilePrayerSrc.includes('<PrayerMonthModal'), true);
-  assert.equal(mobilePrayerSrc.includes('currentRow?.version'), false);
-  assert.equal(mobilePrayerSrc.includes('targetRow?.version'), true);
-
-  assert.equal(monthModalSrc.includes('Aylık Namaz Çetelesi'), true);
-  assert.equal(monthModalSrc.includes('pm-calendar-grid'), true);
-  assert.equal(monthModalSrc.includes('pm-prayer-grid'), true);
+  // Remote prayerConfig LWW: newer remote applies, older remote is ignored
+  assert.equal(prayerStore.savePrayerConfig({ city: 'Ankara', latitude: 39.93, longitude: 32.85, notifyAtTime: true, notifyBeforeMinutes: 10, updatedAt: 5000 }, { syncRemote: false, preserveUpdatedAt: true }), true);
+  assert.equal(prayerStore.applyRemotePrayerConfig({ city: 'İzmir', latitude: 38.42, longitude: 27.14, notifyAtTime: true, notifyBeforeMinutes: 5, updatedAt: 4000 }), false);
+  assert.equal(prayerStore.loadPrayerConfig().city, 'Ankara');
+  assert.equal(prayerStore.applyRemotePrayerConfig({ city: 'Karabük', latitude: 41.2, longitude: 32.62, notifyAtTime: true, notifyBeforeMinutes: 15, updatedAt: 6000 }), true);
+  assert.equal(prayerStore.loadPrayerConfig().city, 'Karabük');
 });
 
 test('PhoneInbox helpers and modern grid layout support smart tabs, filtering, expiry and copy state', () => {
@@ -855,50 +857,52 @@ test('PhoneInbox helpers and modern grid layout support smart tabs, filtering, e
   assert.equal(searchRes.filteredItems.length, 1);
   assert.equal(searchRes.filteredItems[0].id, '1');
 
-  // UI & CSS contract checks
-  const inboxSrc = readFileSync(new URL('../src/components/PhoneInbox.tsx', import.meta.url), 'utf8');
-  const inboxCss = readFileSync(new URL('../src/components/phoneInbox.css', import.meta.url), 'utf8');
-  const desktopLayoutCss = readFileSync(new URL('../src/desktop-layout.css', import.meta.url), 'utf8');
-
-  assert.equal(inboxSrc.includes('inbox-kpi-grid'), true);
-  assert.equal(inboxSrc.includes('inbox-toolbar'), true);
-  assert.equal(inboxSrc.includes('✓ Kopyalandı'), true);
-  assert.equal(inboxSrc.includes('Devamını gör'), true);
-  assert.equal(inboxSrc.includes('İşlenenleri Temizle'), true);
-  assert.equal(inboxSrc.includes('highlightedId === item.id ? "record-highlight" : ""'), true);
-  assert.equal(inboxSrc.includes('İşlendi: {formatInboxTimestamp(item.handledAt)}'), true);
-  assert.equal(inboxSrc.includes("ACK AI'a Gönder"), false);
-  assert.equal(inboxSrc.includes('opacity: item.handled'), false);
-
-  assert.equal(inboxCss.includes('align-items: stretch;'), true);
-  assert.equal(inboxCss.includes('.inbox-card-time.is-handled-time'), true);
-  assert.equal(inboxCss.includes('repeat(4, minmax(0, 1fr))'), true);
-  assert.equal(inboxCss.includes('repeat(3, minmax(0, 1fr))'), true);
-  assert.equal(inboxCss.includes(':root[data-theme="light"] .main-content .inbox-card'), true);
-  assert.equal(desktopLayoutCss.includes('.inbox-grid'), false);
+  // Type category & label behavior across all inbox item kinds
+  assert.equal(inbox.getInboxTypeCategory(sampleItems[0]), 'text');
+  assert.equal(inbox.getInboxTypeCategory(sampleItems[1]), 'link');
+  assert.equal(inbox.getInboxTypeCategory(sampleItems[2]), 'audio');
+  assert.equal(inbox.getInboxTypeCategory(sampleItems[3]), 'image');
+  assert.equal(inbox.isAudioInboxItem(sampleItems[2]), true);
+  assert.equal(inbox.isAudioInboxItem(sampleItems[3]), false);
+  assert.equal(inbox.getInboxTypeLabel(sampleItems[2]), 'Sesli not');
+  assert.equal(inbox.getInboxTypeLabel({ ...sampleItems[3], mime: 'application/pdf' }), 'PDF');
+  assert.equal(inbox.getInboxTypeLabel({ ...sampleItems[0], kind: 'ai_prompt' }), 'ACK AI Mesajı');
 });
 
-test('desktop Notes redesign preserves persistence/shortcuts contract and uses modular CSS', () => {
-  const notesTsx = readFileSync(new URL('../src/components/Notes.tsx', import.meta.url), 'utf8');
-  const notesCss = readFileSync(new URL('../src/components/notes.css', import.meta.url), 'utf8');
-  const desktopLayoutCss = readFileSync(new URL('../src/desktop-layout.css', import.meta.url), 'utf8');
+test('desktop notesStore and noteOrderStore persist notes, create conflict copies, reject invalid attachments, and apply LWW note order', () => {
+  const env = setupModules();
+  const notesStore = env.load('notesStore');
+  const noteOrderStore = env.load('noteOrderStore');
 
-  assert.equal(notesTsx.includes('notes-writing-sheet'), true);
-  assert.equal(notesTsx.includes('id="note-title"'), true);
-  assert.equal(notesTsx.includes('id="note-content"'), true);
-  assert.equal(notesTsx.includes('id="notes-search"'), true);
-  assert.equal(notesTsx.includes('notes-save-btn'), true);
-  assert.equal(notesTsx.includes('notes-cancel-btn'), true);
-  assert.equal(notesTsx.includes('copySelectedNote'), false);
-  assert.equal(notesTsx.includes('ConfirmDialog'), true);
-  assert.equal(notesTsx.includes('offerUndo'), true);
-  assert.equal(notesTsx.includes('satır ·'), true);
+  const seed = [
+    { id: 'n1', title: 'Birinci', content: 'İçerik 1', updatedAt: 1000 },
+    { id: 'n2', title: 'İkinci', content: 'İçerik 2', updatedAt: 2000 },
+  ];
+  assert.equal(notesStore.saveNotes(seed), true);
+  assert.deepEqual(plain(notesStore.loadNotes().notes.map(n => n.id)), ['n1', 'n2']);
 
-  assert.equal(notesCss.includes('inset 3px 0 0 var(--app-accent)'), true);
-  assert.equal(notesCss.includes('border: 0'), true);
-  assert.equal(notesCss.includes(':root[data-theme="light"] .main-content .notes-page .notes-layout'), true);
+  // Duplicate note IDs and invalid attachment paths are rejected without corrupting stored notes
+  assert.equal(notesStore.saveNotes([seed[0], { ...seed[0] }]), false);
+  assert.equal(notesStore.saveNotes([{ ...seed[0], attachments: [{ id: 'a1', name: '../evil.pdf', mime: 'application/pdf', size: 100 }] }]), false);
+  assert.equal(notesStore.loadNotes().notes.length, 2);
 
-  assert.equal(desktopLayoutCss.includes('.notes-layout'), false);
+  // saveDraftVersion updates in-place when base matches, or creates a conflict copy if remote modified the note
+  const inPlace = notesStore.saveDraftVersion(seed, seed[0], 'Birinci (Güncel)', 'Yeni içerik', 3000);
+  assert.equal(inPlace.copy, false);
+  assert.equal(inPlace.saved.id, 'n1');
+  const remoteChanged = [{ ...seed[0], content: 'Telefondan değişti', updatedAt: 2500 }, seed[1]];
+  const conflictCopy = notesStore.saveDraftVersion(remoteChanged, seed[0], 'Birinci', 'Masaüstü düzenlemesi', 3500);
+  assert.equal(conflictCopy.copy, true);
+  assert.notEqual(conflictCopy.saved.id, 'n1');
+  assert.equal(conflictCopy.saved.title.startsWith('Kopya – '), true);
+  assert.equal(conflictCopy.next.length, 3);
+
+  // noteOrderStore LWW: newer remote order reorders persisted notes, older remote order is ignored
+  assert.ok(noteOrderStore.saveNoteOrder(['n1', 'n2'], { syncRemote: false, updatedAt: 4000 }));
+  assert.equal(noteOrderStore.applyRemoteNoteOrder({ ids: ['n2', 'n1'], updatedAt: 3000 }), false);
+  assert.deepEqual(plain(notesStore.loadNotes().notes.map(n => n.id)), ['n1', 'n2']);
+  assert.equal(noteOrderStore.applyRemoteNoteOrder({ ids: ['n2', 'n1'], updatedAt: 5000 }), true);
+  assert.deepEqual(plain(notesStore.loadNotes().notes.map(n => n.id)), ['n2', 'n1']);
 });
 
 test('preferences normalizeStartPage and loadPreferences handle legacy and all 8 modern start pages', () => {
@@ -1117,12 +1121,16 @@ test('backupStore round-trips modern startPage and 5 new HUB_BACKUP_KEYS while p
   );
 });
 
-test('Settings General tab removes Başlangıç Sayfası and Sistem Durumu Yenileme Hızı card while defaults stay 2.5s/home', () => {
-  const settingsTsx = readFileSync(new URL('../src/components/Settings.tsx', import.meta.url), 'utf8');
-
-  assert.equal(settingsTsx.includes('Başlangıç ve Sistem Durumu'), false);
-  assert.equal(settingsTsx.includes('Sistem Durumu Yenileme Hızı'), false);
-  assert.equal(settingsTsx.includes('Başlangıç Sayfası'), false);
+test('preferences defaults stay 2.5s/home and legacy start pages normalize safely', () => {
+  const env = setupModules();
+  const prefs = env.load('preferences');
+  const defaults = prefs.loadPreferences();
+  assert.equal(defaults.startPage, 'home');
+  assert.equal(defaults.pcRefreshMs, 2500);
+  assert.equal(prefs.normalizeStartPage('tools'), 'projects');
+  assert.equal(prefs.normalizeStartPage('archive'), 'home');
+  assert.equal(prefs.normalizeStartPage('overview'), 'home');
+  assert.equal(prefs.normalizeStartPage('tasks'), 'tasks');
 });
 
 test('clampReminderText, pendingReminders, and useReminders clamp >160 Unicode scalar texts and drop empty items across all reminder sources', async () => {
@@ -1901,78 +1909,39 @@ test('useAutoBackup resolves dynamic app version via getVersion and dispatches a
   assert.equal(savedPayloads[0].appVersion, '2.3.5');
 });
 
-test('Task 9 Part A: NotificationSettings and DisplayScaleControls use modular semantic CSS tokens with zero hardcoded dark inline colors', () => {
-  const cssPath = new URL('../src/components/notificationSettings.css', import.meta.url);
-  assert.equal(existsSync(cssPath), true, 'Expected src/components/notificationSettings.css to exist');
-  const cssSrc = readFileSync(cssPath, 'utf8');
-  assert.match(cssSrc, /:root\[data-theme="light"\]/);
-  assert.match(cssSrc, /var\(--app-text\)/);
-  assert.match(cssSrc, /var\(--app-muted\)/);
-  assert.match(cssSrc, /var\(--app-border\)/);
-
-  const notifSrc = readFileSync(new URL('../src/components/NotificationSettings.tsx', import.meta.url), 'utf8');
-  assert.match(notifSrc, /import\s+["']\.\/notificationSettings\.css["']/);
-  for (const rel of [
-    '../src/components/NotificationSettings.tsx',
-    '../src/components/NotificationChannelGroup.tsx',
-    '../src/components/NotificationDevicesCard.tsx',
-  ]) {
-    const src = readFileSync(new URL(rel, import.meta.url), 'utf8');
-    assert.doesNotMatch(
-      src,
-      /#(f1f5f9|a0b2c6|94a3b8|becbd8|e2e8f0|f8fafc|7ed492|60a5fa|fca5a5|4ade80|f87171|93c5fd)\b/i,
-      `${rel} still contains hardcoded dark-theme inline hex color`,
-    );
-    assert.doesNotMatch(src, /rgba\(\s*255,\s*255,\s*255,\s*0\.0/, `${rel} still contains dark-theme white rgba`);
-    assert.doesNotMatch(src, /rgba\(\s*15,\s*23,\s*42,\s*0\.4/, `${rel} still contains dark-theme slate rgba`);
+test('shared/tokens.css defines dark and light semantic theme tokens imported by desktop App.css', () => {
+  const tokensCss = readFileSync(new URL('../shared/tokens.css', import.meta.url), 'utf8');
+  const appCss = readFileSync(new URL('../src/App.css', import.meta.url), 'utf8');
+  assert.match(appCss, /@import\s+["']\.\.\/shared\/tokens\.css["'];/);
+  for (const token of ['--app-text:', '--app-muted:', '--app-border:', '--app-danger:']) {
+    assert.equal(tokensCss.includes(token), true, `shared/tokens.css must define ${token}`);
   }
-
-  const scaleSrc = readFileSync(new URL('../src/components/DisplayScaleControls.tsx', import.meta.url), 'utf8');
-  assert.doesNotMatch(scaleSrc, /#94a3b8\b/i);
+  assert.match(tokensCss, /:root\[data-theme="light"\][\s\S]*--app-danger:/);
 });
 
-test('Task 9 Part C: normalizeRoute maps legacy desktop routes cleanly and Sidebar/App drop dead pc/archive views', () => {
-  const navSrc = readFileSync(new URL('../src/navigation.ts', import.meta.url), 'utf8');
-  const navExports = {};
-  runInNewContext(
-    ts.transpileModule(navSrc, {
-      compilerOptions: { module: ts.ModuleKind.CommonJS, target: ts.ScriptTarget.ES2022 },
-    }).outputText,
-    { exports: navExports },
-  );
+test('normalizeRoute maps legacy desktop routes cleanly and preserves valid modern routes', () => {
+  const env = setupModules();
+  const nav = env.load('navigation');
 
-  assert.equal(typeof navExports.normalizeRoute, 'function', 'Expected normalizeRoute export from src/navigation.ts');
-  assert.deepEqual(plain(navExports.normalizeRoute({ page: 'pc' })), { page: 'home' });
-  assert.deepEqual(plain(navExports.normalizeRoute({ page: 'archive' })), { page: 'home' });
-  assert.deepEqual(plain(navExports.normalizeRoute({ page: 'archive', id: 'a-1' })), { page: 'home', id: 'a-1' });
-  assert.deepEqual(plain(navExports.normalizeRoute({ page: 'projects' })), { page: 'projects', tool: 'speed' });
-  assert.deepEqual(plain(navExports.normalizeRoute({ page: 'projects', tool: 'ip', id: 'p-1' })), { page: 'projects', tool: 'ip', id: 'p-1' });
-  assert.deepEqual(plain(navExports.normalizeRoute({ page: 'workspaces', id: 'w-1' })), { page: 'projects', tool: 'speed', id: 'w-1' });
-  assert.deepEqual(plain(navExports.normalizeRoute({ page: 'tools' })), { page: 'projects', tool: 'speed' });
-  assert.deepEqual(plain(navExports.normalizeRoute({ page: 'speed', intent: 'start-speed' })), { page: 'projects', tool: 'speed', intent: 'start-speed' });
-  assert.deepEqual(plain(navExports.normalizeRoute({ page: 'qr' })), { page: 'projects', tool: 'speed' });
-  assert.deepEqual(plain(navExports.normalizeRoute({ page: 'ip' })), { page: 'projects', tool: 'ip' });
-  assert.deepEqual(plain(navExports.normalizeRoute({ page: 'files', id: 'f-1' })), { page: 'projects', tool: 'converter', id: 'f-1' });
-  assert.deepEqual(plain(navExports.normalizeRoute({ page: 'tasks', id: 't-1', intent: 'new-task' })), { page: 'tasks', id: 't-1', intent: 'new-task' });
-  assert.deepEqual(plain(navExports.normalizeRoute({ page: 'unknown-legacy' })), { page: 'home' });
-  assert.deepEqual(plain(navExports.normalizeRoute({ page: 'constructor' })), { page: 'home' });
-  assert.deepEqual(plain(navExports.normalizeRoute({ page: 'toString' })), { page: 'home' });
-
-  const sidebarSrc = readFileSync(new URL('../src/components/Sidebar.tsx', import.meta.url), 'utf8');
-  const pageTypeMatch = sidebarSrc.match(/export type Page\s*=([\s\S]*?);/);
-  assert.ok(pageTypeMatch, 'Expected export type Page in Sidebar.tsx');
-  for (const legacy of ['"pc"', '"archive"', '"workspaces"', '"tools"', '"qr"', '"ip"', '"files"', '"speed"']) {
-    assert.equal(pageTypeMatch[1].includes(legacy), false, `Sidebar Page union must not contain legacy route ${legacy}`);
+  assert.equal(typeof nav.normalizeRoute, 'function', 'Expected normalizeRoute export from src/navigation.ts');
+  assert.deepEqual(plain(nav.normalizeRoute({ page: 'pc' })), { page: 'home' });
+  assert.deepEqual(plain(nav.normalizeRoute({ page: 'archive' })), { page: 'home' });
+  assert.deepEqual(plain(nav.normalizeRoute({ page: 'archive', id: 'a-1' })), { page: 'home', id: 'a-1' });
+  assert.deepEqual(plain(nav.normalizeRoute({ page: 'projects' })), { page: 'projects', tool: 'speed' });
+  assert.deepEqual(plain(nav.normalizeRoute({ page: 'projects', tool: 'ip', id: 'p-1' })), { page: 'projects', tool: 'ip', id: 'p-1' });
+  assert.deepEqual(plain(nav.normalizeRoute({ page: 'workspaces', id: 'w-1' })), { page: 'projects', tool: 'speed', id: 'w-1' });
+  assert.deepEqual(plain(nav.normalizeRoute({ page: 'tools' })), { page: 'projects', tool: 'speed' });
+  assert.deepEqual(plain(nav.normalizeRoute({ page: 'speed', intent: 'start-speed' })), { page: 'projects', tool: 'speed', intent: 'start-speed' });
+  assert.deepEqual(plain(nav.normalizeRoute({ page: 'qr' })), { page: 'projects', tool: 'speed' });
+  assert.deepEqual(plain(nav.normalizeRoute({ page: 'ip' })), { page: 'projects', tool: 'ip' });
+  assert.deepEqual(plain(nav.normalizeRoute({ page: 'files', id: 'f-1' })), { page: 'projects', tool: 'converter', id: 'f-1' });
+  assert.deepEqual(plain(nav.normalizeRoute({ page: 'tasks', id: 't-1', intent: 'new-task' })), { page: 'tasks', id: 't-1', intent: 'new-task' });
+  for (const page of ['home', 'tasks', 'notes', 'media', 'subscriptions', 'inbox', 'ai', 'settings']) {
+    assert.deepEqual(plain(nav.normalizeRoute({ page })), { page });
   }
-
-  const appSrc = readFileSync(new URL('../src/App.tsx', import.meta.url), 'utf8');
-  assert.match(appSrc, /normalizeRoute/);
-  const pageViewsMatch = appSrc.match(/const pageViews:\s*Record<Page,\s*ReactNode>\s*=\s*\{([\s\S]*?)\};/);
-  assert.ok(pageViewsMatch, 'Expected pageViews map in App.tsx');
-  for (const key of ['pc:', 'archive:', 'workspaces:', 'tools:', 'qr:', 'ip:', 'files:', 'speed:']) {
-    assert.equal(pageViewsMatch[1].includes(key), false, `pageViews must not contain dead key ${key}`);
-  }
-  assert.equal(appSrc.includes('["qr", "ip", "speed", "tools", "workspaces", "files"]'), false);
+  assert.deepEqual(plain(nav.normalizeRoute({ page: 'unknown-legacy' })), { page: 'home' });
+  assert.deepEqual(plain(nav.normalizeRoute({ page: 'constructor' })), { page: 'home' });
+  assert.deepEqual(plain(nav.normalizeRoute({ page: 'toString' })), { page: 'home' });
 });
 
 test('Task 10 Fix Round 1: MediaFormModal suppresses initial lookup across StrictMode double-effect and does not swallow edits after identical-title candidate', async () => {
@@ -2176,26 +2145,62 @@ test('Task 10 Fix Round 1: MediaFormModal suppresses initial lookup across Stric
   ]);
 });
 
-test('Final Cleanup Wave: MediaCollectionView single IMDb badge + semantic delete contrast, NotificationSettings ref timer cleanup', () => {
-  const mediaViewSrc = readFileSync(new URL('../src/components/MediaCollectionView.tsx', import.meta.url), 'utf8');
-  assert.equal((mediaViewSrc.match(/className="media-imdb-badge"/g) || []).length, 1, 'Expected 1 IMDb badge in list view');
-  assert.equal((mediaViewSrc.match(/media-delete-btn/g) || []).length, 1, 'Expected list Sil button to use .media-delete-btn');
-  assert.doesNotMatch(mediaViewSrc, /#f87171/i);
+test('shared/subscriptions validates records, computes totals/shares/countdowns, and enforces secret hygiene', () => {
+  const env = setupModules();
+  const subs = env.load('../shared/subscriptions');
+  const subStore = env.load('subscriptionStore');
+  const makeSub = (overrides = {}) => ({
+    id: 'sub-1',
+    name: 'Müzik Paketi',
+    category: 'Müzik',
+    amount: 100,
+    currency: 'TRY',
+    cycle: 'monthly',
+    periodDays: 30,
+    nextPayment: '2026-12-25',
+    autoRenew: true,
+    status: 'active',
+    website: '',
+    note: '',
+    icon: '',
+    reminderDays: 2,
+    reminderTime: '09:30',
+    timezone: 'Europe/Istanbul',
+    createdAt: 1000,
+    updatedAt: 1000,
+    ...overrides,
+  });
 
-  const appCss = readFileSync(new URL('../src/App.css', import.meta.url), 'utf8');
-  const tokensCss = readFileSync(new URL('../shared/tokens.css', import.meta.url), 'utf8');
-  const mediaTrackerCss = readFileSync(new URL('../src/styles/media-tracker.css', import.meta.url), 'utf8');
-  assert.match(appCss, /@import\s+["']\.\.\/shared\/tokens\.css["'];/);
-  assert.match(tokensCss, /--app-danger:\s*#de5555;/);
-  assert.match(tokensCss, /:root\[data-theme="light"\][\s\S]*--app-danger:\s*#b91c1c;/);
-  assert.match(mediaTrackerCss, /\.media-delete-btn[\s\S]*var\(--app-danger/);
+  const activeMonthly = makeSub();
+  const activeYearly = makeSub({ id: 'sub-2', name: 'Bulut Depolama', amount: 1200, cycle: 'yearly' });
+  const pausedSub = makeSub({ id: 'sub-3', name: 'Duraklatılmış', amount: 500, status: 'paused' });
+  const usdSub = makeSub({ id: 'sub-4', name: 'Geliştirici Aracı', amount: 10, currency: 'USD' });
 
-  const notifSrc = readFileSync(new URL('../src/components/NotificationSettings.tsx', import.meta.url), 'utf8');
-  const notifLines = notifSrc.split(/\r?\n/).length;
-  assert.ok(notifLines < 260, `Expected NotificationSettings.tsx < 260 lines, got ${notifLines}`);
-  assert.match(notifSrc, /ack-settings-toast/);
-  assert.doesNotMatch(notifSrc, /className=.*feedback/);
-  assert.doesNotMatch(notifSrc, /return\s*\(\)\s*=>\s*clearTimeout\(timer\)/);
+  assert.equal(subs.validSubscription(activeMonthly), true);
+  assert.equal(subs.validSubscription(makeSub({ note: 'AIzaSyFakeKey12345678901234567' })), false);
+  assert.equal(subs.validSubscription(makeSub({ website: 'javascript:alert(1)' })), false);
+  assert.equal(subs.validSubscription(makeSub({ reminderTime: '25:99' })), false);
+
+  // Totals include only active subscriptions and split by currency
+  const totals = Object.fromEntries(subs.monthlyTotals([activeMonthly, activeYearly, pausedSub, usdSub]));
+  assert.equal(Math.round(totals.TRY), 200);
+  assert.equal(Math.round(totals.USD), 10);
+
+  // Reminder fires for active subscriptions with reminderDays, returns null when paused
+  const now = new Date('2026-12-20T09:00:00Z').getTime();
+  const rem = subs.subscriptionReminder(activeMonthly, now);
+  assert.ok(rem && rem.at > now && rem.paymentAt > rem.at);
+  assert.equal(subs.subscriptionReminder(pausedSub, now), null);
+  assert.equal(subs.daysUntilPayment(activeMonthly, now), 5);
+  assert.equal(subs.paymentCountdownLabel(activeMonthly, now), '5 gün kaldı');
+
+  // Share percentages sum to 100 for primary currency
+  const shares = subs.subscriptionShares([activeMonthly, activeYearly, pausedSub]);
+  assert.equal(shares.reduce((acc, s) => acc + s.percent, 0), 100);
+
+  // Store round-trip
+  assert.equal(subStore.saveSubscriptions([activeMonthly, activeYearly], subStore.loadSubscriptions()), true);
+  assert.equal(subStore.loadSubscriptions().entries.length, 2);
 });
 
 test('resolveDateOnDayChange advances selectedDate on midnight rollover and week change while preserving manual selection', () => {

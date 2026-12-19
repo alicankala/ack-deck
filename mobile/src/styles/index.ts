@@ -15,7 +15,6 @@ import "./mobile-deck.css";
 import "./mobile-media-list.css";
 import "./mobile-media-sections.css";
 import "./prayer-guide.css";
-import "./prayer-guide-details.css";
 import "./mobile-lock.css";
 import "./mobile-pomodoro.css";
 import "./mobile-routine.css";

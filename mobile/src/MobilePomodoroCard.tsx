@@ -24,6 +24,12 @@ import {
   mergePomodoroLogLists,
   type PomodoroLogDay,
 } from "../../shared/pomodoroHistory";
+import {
+  buildTodayStudyTargets,
+  derivePomodoroDisplay,
+  derivePomodoroTodayStats,
+  resolvePomodoroTargetAction,
+} from "../../shared/pomodoroState";
 import { PomodoroHistoryModal } from "../../shared/PomodoroHistoryModal";
 
 export type { PomodoroMode, MobilePomodoroTarget };
@@ -84,57 +90,41 @@ export function MobilePomodoroCard({
     [records],
   );
   const todayKey = localTodayKey();
-  const todayLiveLogs: PomodoroLogDay[] = useMemo(
-    () =>
-      completedSessions > 0 || completedFocusMinutes > 0
-        ? [{ id: todayKey, date: todayKey, sessions: completedSessions, minutes: completedFocusMinutes ?? completedSessions * 25, updatedAt: Date.now() }]
-        : [],
-    [todayKey, completedSessions, completedFocusMinutes],
+  const baseLogs = useMemo(
+    () => mergePomodoroLogLists(cloudLogs, localLogs),
+    [cloudLogs, localLogs],
   );
-  const mergedLogs = useMemo(
-    () => mergePomodoroLogLists(mergePomodoroLogLists(cloudLogs, localLogs), todayLiveLogs),
-    [cloudLogs, localLogs, todayLiveLogs],
+  const {
+    effectiveLogs: mergedLogs,
+    displaySessions,
+    displayFocusMinutes,
+    todayTargetMinutes,
+  } = useMemo(
+    () => derivePomodoroTodayStats(baseLogs, todayKey, completedSessions, completedFocusMinutes),
+    [baseLogs, todayKey, completedSessions, completedFocusMinutes],
   );
-  const todayLog = mergedLogs.find(l => l.date === todayKey);
-  const displaySessions = todayLog?.sessions ?? completedSessions;
-  const displayFocusMinutes = todayLog?.minutes ?? (completedFocusMinutes ?? completedSessions * 25);
-  const todayTargetMinutes = todayLog?.targetMinutes ?? {};
   const todayTargetMinutesSig = JSON.stringify(todayTargetMinutes);
 
-  const minutes = Math.floor(timeLeft / 60);
-  const seconds = timeLeft % 60;
-  const timeFormatted = `${String(minutes).padStart(2, "0")}:${String(seconds).padStart(2, "0")}`;
-  const isPausedMidway = !isRunning && timeLeft < totalSeconds && timeLeft > 0;
-  const progressPercent =
-    totalSeconds > 0 ? Math.min(100, Math.round(((totalSeconds - timeLeft) / totalSeconds) * 100)) : 0;
-
-  const studyTargets: MobilePomodoroTarget[] = todayStudyBlocks
-    .filter(b => attendance[b.id]?.status !== "attended")
-    .map(b => ({
-      kind: "study",
-      id: b.id,
-      label: `${b.label}${b.topic ? ` · ${b.topic}` : ""}`,
-      durationMinutes: b.minutes,
-    }));
+  const studyTargets: MobilePomodoroTarget[] = buildTodayStudyTargets(todayStudyBlocks, attendance);
 
   const studySignature = studyTargets.map(s => `${s.id}:${s.durationMinutes}:${s.label}`).join("|");
   const targetIsAttended = Boolean(target?.kind === "study" && attendance[target.id]?.status === "attended");
   useEffect(() => {
-    if (pendingConfirm) return;
-    if (target) {
-      if (!isRunning && targetIsAttended) {
-        clearMobilePomodoroTargetAndReset();
-        return;
-      }
-      const updated = studyTargets.find(s => s.id === target.id);
-      if (updated && (updated.durationMinutes !== target.durationMinutes || updated.label !== target.label)) {
-        setMobilePomodoroTarget(updated, false, true, todayTargetMinutes[updated.id] ?? 0);
-      }
-      return;
-    }
-    if (!isRunning && mode === "pomodoro" && timeLeft === totalSeconds && !manualFreeFocus && studyTargets.length > 0) {
-      setMobilePomodoroTarget(studyTargets[0], false, false, todayTargetMinutes[studyTargets[0].id] ?? 0);
-    }
+    const action = resolvePomodoroTargetAction({
+      pendingConfirm,
+      target,
+      isRunning,
+      targetIsAttended,
+      mode,
+      timeLeft,
+      totalSeconds,
+      manualFreeFocus,
+      studies: studyTargets,
+      todayTargetMinutes,
+    });
+    if (action.kind === "clear") clearMobilePomodoroTargetAndReset();
+    else if (action.kind === "update") setMobilePomodoroTarget(action.target, false, true, action.workedMinutes);
+    else if (action.kind === "autoSelect") setMobilePomodoroTarget(action.target, false, false, action.workedMinutes);
   }, [isRunning, mode, timeLeft, totalSeconds, target, targetIsAttended, pendingConfirm, manualFreeFocus, studySignature, todayTargetMinutesSig]);
 
   useEffect(() => {
@@ -143,31 +133,13 @@ export function MobilePomodoroCard({
     }
   }, [isRunning, target?.id, todayTargetMinutesSig]);
 
-  const isFocusMode = mode === "pomodoro";
-  const elapsedInCurrentFocus = isFocusMode ? Math.max(0, totalSeconds - timeLeft) : 0;
-  const hasTargetRemaining = Boolean(
-    isFocusMode && target && typeof targetRemainingSeconds === "number" && targetRemainingSeconds >= 0,
-  );
-  const liveTargetRemainingSeconds = hasTargetRemaining
-    ? Math.max(0, (targetRemainingSeconds ?? 0) - elapsedInCurrentFocus)
-    : 0;
-  const targetTotalSeconds = target?.durationMinutes ? target.durationMinutes * 60 : 0;
-  const targetProgressPercent = hasTargetRemaining && targetTotalSeconds > 0
-    ? Math.min(100, Math.max(0, ((targetTotalSeconds - liveTargetRemainingSeconds) / targetTotalSeconds) * 100))
-    : progressPercent;
-  const targetWorkedMinutes = hasTargetRemaining && targetTotalSeconds > 0
-    ? Math.max(0, Math.floor((targetTotalSeconds - liveTargetRemainingSeconds) / 60))
-    : 0;
-  const sessionWorkedMinutes = Math.max(0, Math.floor((totalSeconds - timeLeft) / 60));
-  const sessionTotalMinutes = Math.max(1, Math.round(totalSeconds / 60));
-  const progressTitle = isFocusMode
-    ? target
-      ? target.label
-      : "Serbest Odak"
-    : MODE_LABELS[mode].title;
-  const progressRatioLabel = isFocusMode && target && target.durationMinutes
-    ? `${targetWorkedMinutes} / ${target.durationMinutes} dk`
-    : `${sessionWorkedMinutes} / ${sessionTotalMinutes} dk`;
+  const {
+    isPausedMidway,
+    timeFormatted,
+    targetProgressPercent,
+    progressTitle,
+    progressRatioLabel,
+  } = derivePomodoroDisplay({ mode, timeLeft, totalSeconds, isRunning, target, targetRemainingSeconds });
 
   return (
     <article className="mobile-pomodoro-card" aria-label="Pomodoro Sayacı">

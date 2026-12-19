@@ -11,14 +11,6 @@
   box-shadow: 0 1px 3px rgba(28, 25, 23, 0.06);
 }
 
-:root[data-theme="light"] .calendar-range strong,
-:root[data-theme="light"] .agenda-box-header h3,
-:root[data-theme="light"] .study-program-open,
-:root[data-theme="light"] .study-program-open h3,
-:root[data-theme="light"] .month-day-num {
-  color: var(--app-text);
-}
-
 :root[data-theme="light"] .calendar-range span,
 :root[data-theme="light"] .calendar-legend,
 :root[data-theme="light"] .study-summary,
@@ -32,37 +24,18 @@
   color: var(--app-secondary);
 }
 
-:root[data-theme="light"] .calendar-legend span::before { background: #0369a1; }
-:root[data-theme="light"] .calendar-legend .study::before { background: #15803d; }
 :root[data-theme="light"] .calendar-legend .exam::before { background: #dc2626; }
-:root[data-theme="light"] .calendar-legend .subscriptions::before { background: #7c3aed; }
-
-:root[data-theme="light"] .calendar-nav-group button,
-:root[data-theme="light"] .calendar-action-buttons button,
-:root[data-theme="light"] .calendar-programs-btn,
-:root[data-theme="light"] .planner-secondary {
-  background: var(--app-control);
-  border-color: var(--app-border-strong);
-  color: var(--app-text);
-}
 
 :root[data-theme="light"] .calendar-nav-group button:hover,
 :root[data-theme="light"] .calendar-action-buttons button:hover,
 :root[data-theme="light"] .calendar-programs-btn:hover,
 :root[data-theme="light"] .planner-secondary:hover:not(:disabled) {
-  background: var(--app-hover);
   border-color: var(--app-accent-border);
-}
-
-:root[data-theme="light"] .planner-primary {
-  background: #0369a1;
-  border-color: #0369a1;
-  color: #f8fafc;
 }
 
 :root[data-theme="light"] .calendar-programs-badge {
   background: rgba(21, 128, 61, 0.14);
-  color: #15803d;
+  color: var(--app-success);
 }
 
 :root[data-theme="light"] .month-day-cell {
@@ -92,15 +65,6 @@
   outline: 2px solid rgba(3, 105, 161, 0.45);
 }
 
-:root[data-theme="light"] .month-day-add-btn {
-  color: var(--app-muted);
-}
-
-:root[data-theme="light"] .month-day-add-btn:hover {
-  background: var(--app-hover);
-  color: var(--app-text);
-  border-color: var(--app-border-strong);
-}
 
 :root[data-theme="light"] .month-event-pill.study {
   background: rgba(21, 128, 61, 0.13);
@@ -143,84 +107,49 @@
   color: var(--app-text);
 }
 
-:root[data-theme="light"] .calendar-event strong { color: var(--app-text); }
-:root[data-theme="light"] .calendar-event span,
 :root[data-theme="light"] .calendar-event small { color: var(--app-secondary); }
-:root[data-theme="light"] .calendar-event-time { color: #0369a1; }
-
+:root[data-theme="light"] .calendar-event-time { color: var(--app-accent); }
 :root[data-theme="light"] .calendar-event.study {
   background: rgba(21, 128, 61, 0.09);
   border-color: rgba(21, 128, 61, 0.28);
-  border-left-color: #15803d;
+  border-left-color: var(--app-success);
 }
-:root[data-theme="light"] .calendar-event.study .calendar-event-time { color: #15803d; }
+:root[data-theme="light"] .calendar-event.study .calendar-event-time { color: var(--app-success); }
 :root[data-theme="light"] .calendar-event-dur {
   background: rgba(21, 128, 61, 0.14);
   color: #166534;
 }
-:root[data-theme="light"] .calendar-event-program { color: #166534; }
-
 :root[data-theme="light"] .calendar-event.subscriptions {
   background: rgba(124, 58, 237, 0.08);
   border-color: rgba(124, 58, 237, 0.26);
-  border-left-color: #7c3aed;
+  border-left-color: var(--app-purple);
 }
+:root[data-theme="light"] .calendar-event-program,
+:root[data-theme="light"] .study-program-status,
+:root[data-theme="light"] .study-timetable-day.has-sessions .study-timetable-day-label { color: #166534; }
 
-:root[data-theme="light"] .study-program-open p { color: #15803d; }
-:root[data-theme="light"] .study-program-status {
-  background: rgba(21, 128, 61, 0.13);
-  border-color: rgba(21, 128, 61, 0.32);
-  color: #166534;
-}
-:root[data-theme="light"] .study-timetable { border-top-color: var(--app-border); }
 :root[data-theme="light"] .study-timetable-day {
   background: var(--app-surface-elevated);
-  border-color: var(--app-border);
 }
 :root[data-theme="light"] .study-timetable-day.has-sessions {
   background: rgba(21, 128, 61, 0.06);
   border-color: rgba(21, 128, 61, 0.25);
 }
 :root[data-theme="light"] .study-timetable-day-label { color: var(--app-secondary); border-bottom-color: var(--app-border); }
-:root[data-theme="light"] .study-timetable-day.has-sessions .study-timetable-day-label { color: #166534; }
 :root[data-theme="light"] .study-timetable-slot {
-  background: rgba(21, 128, 61, 0.12);
-  border-left-color: #15803d;
+  background: var(--app-success-soft);
+  border-left-color: var(--app-success);
 }
-:root[data-theme="light"] .study-timetable-slot strong { color: var(--app-text); }
-:root[data-theme="light"] .study-timetable-slot small,
-:root[data-theme="light"] .study-timetable-slot span { color: var(--app-secondary); }
+:root[data-theme="light"] .study-timetable-slot small { color: var(--app-secondary); }
 
-:root[data-theme="light"] .study-dialog,
-:root[data-theme="light"] .study-dialog-actions {
-  background: var(--app-surface);
-  border-color: var(--app-border-strong);
-  color: var(--app-text);
-}
-:root[data-theme="light"] .study-dialog-heading { border-bottom-color: var(--app-border); }
 :root[data-theme="light"] .study-dialog-heading p,
 :root[data-theme="light"] .study-fields label small,
 :root[data-theme="light"] .study-zone { color: var(--app-secondary); }
 :root[data-theme="light"] .study-fields label { color: var(--app-text); }
-:root[data-theme="light"] .study-fields input {
-  background: var(--app-field);
-  border-color: var(--app-border-strong);
-  color: var(--app-text);
-}
-:root[data-theme="light"] .study-session {
-  background: var(--app-surface-elevated);
-  border-color: var(--app-border);
-}
-:root[data-theme="light"] .study-session > header strong { color: var(--app-text); }
-:root[data-theme="light"] .study-weekdays button {
-  background: var(--app-control);
-  border-color: var(--app-border-strong);
-  color: var(--app-secondary);
-}
 :root[data-theme="light"] .study-weekdays button[aria-pressed="true"] {
-  background: #15803d;
-  border-color: #15803d;
-  color: #f8fafc;
+  background: var(--app-success);
+  border-color: var(--app-success);
+  color: var(--app-on-accent);
 }
 
 /* 2. Koleksiyon Buttons, Badges, and Clean Toolbar in Light Mode */
@@ -317,30 +246,12 @@
 }
 
 /* 3. Bildirimler & Cihazlar in Light Mode */
-:root[data-theme="light"] .notification-status-chip.is-desktop-on {
-  color: #15803d;
-}
 :root[data-theme="light"] .notification-master-toggle.is-desktop-active {
-  background: rgba(21, 128, 61, 0.12);
-  border-color: rgba(21, 128, 61, 0.34);
+  background: var(--app-success-soft);
+  border-color: var(--app-success-border);
   color: #166534;
-}
-:root[data-theme="light"] .notification-master-toggle.is-mobile-active {
-  background: var(--app-accent-soft);
-  border-color: var(--app-accent-border);
-  color: var(--app-accent);
-}
-:root[data-theme="light"] .notification-action-btn.is-danger {
-  color: #b91c1c;
-}
-:root[data-theme="light"] .key-status {
-  color: var(--app-secondary);
-  background: var(--app-control);
-  border-color: var(--app-border-strong);
 }
 :root[data-theme="light"] .key-status.saved {
   color: #166534;
-  background: rgba(21, 128, 61, 0.14);
-  border-color: rgba(21, 128, 61, 0.34);
 }
 

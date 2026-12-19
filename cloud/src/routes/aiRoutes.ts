@@ -1,4 +1,4 @@
-import { id, object } from "../../../shared/phone";
+import { object } from "../../../shared/phone";
 import {
   AI_THREAD_TOMBSTONE_MS,
   MAX_AI_THREADS,
@@ -17,7 +17,7 @@ import {
 } from "../mobileAi";
 import { ApiError, jsonBody, reply } from "../security";
 import { ensureSyncTables } from "../sync";
-import type { Actor, Env } from "../types";
+import type { Actor } from "../types";
 
 export async function handleAiRoutes(ctx: RouteContext, actor: Actor): Promise<Response | null> {
   const { request, path, now, env } = ctx;

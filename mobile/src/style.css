@@ -182,7 +182,7 @@ nav {
   background: var(--app-nav);
   backdrop-filter: blur(28px) saturate(190%);
   -webkit-backdrop-filter: blur(28px) saturate(190%);
-  border-top: 1px solid rgba(255, 255, 255, 0.08);
+  border-top: 1px solid var(--app-border);
   box-shadow: 0 -4px 20px rgba(0, 0, 0, 0.35);
   box-sizing: border-box;
 }
@@ -261,7 +261,7 @@ body.ios-keyboard-open nav { display: none; visibility: hidden; }
   font-size: 17px;
   font-weight: 700;
   letter-spacing: -0.025em;
-  color: #ffffff;
+  color: var(--app-text);
 }
 .mobile-brand span {
   display: block;
@@ -281,7 +281,7 @@ body.ios-keyboard-open nav { display: none; visibility: hidden; }
   min-height: 30px;
   padding: 5px 10px;
   border-radius: 20px;
-  background: rgba(255, 255, 255, 0.04);
+  background: var(--app-surface-subtle);
   border: 1px solid var(--app-border);
   font-size: 11px;
   font-weight: 600;
@@ -290,8 +290,8 @@ body.ios-keyboard-open nav { display: none; visibility: hidden; }
 }
 .mobile-connection-pill.online {
   color: var(--app-success);
-  background: rgba(122, 174, 102, 0.14);
-  border-color: rgba(122, 174, 102, 0.34);
+  background: var(--app-success-soft);
+  border-color: var(--app-success-border);
 }
 .pill-dot {
   width: 6px;
@@ -322,70 +322,4 @@ body.ios-keyboard-open nav { display: none; visibility: hidden; }
 /* Sync Status Bar */
 
 /* Page Heading */
-
-/* Today Summary / Focus Widget */
-.mobile-daily-summary { display: grid; gap: 10px; margin-bottom: 18px; }
-.daily-focus {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  gap: 12px;
-  padding: 16px 18px;
-  background: linear-gradient(135deg, #16161c 0%, #0f0f13 100%);
-  border: 1px solid var(--app-accent-border);
-  border-radius: 18px;
-  box-shadow: 0 8px 24px -6px rgba(0, 0, 0, 0.5);
-}
-.daily-focus > div { display: grid; gap: 3px; min-width: 0; }
-.daily-focus small {
-  color: var(--app-accent);
-  letter-spacing: 0.1em;
-  font-size: 10px;
-  font-weight: 700;
-}
-.daily-focus strong {
-  font-size: 17px;
-  font-weight: 700;
-  color: var(--app-text);
-  letter-spacing: -0.02em;
-}
-.daily-focus > div > span { color: var(--app-muted); font-size: 12px; }
-.daily-focus > button {
-  border: 1px solid var(--app-accent-border);
-  background: var(--app-accent-soft);
-  color: var(--app-accent);
-  font-size: 12px;
-  font-weight: 650;
-  min-width: 0;
-  padding: 8px 12px;
-  border-radius: 10px;
-  white-space: nowrap;
-}
-.daily-secondary {
-  display: grid;
-  grid-template-columns: repeat(2, minmax(0, 1fr));
-  gap: 10px;
-}
-.daily-secondary > button {
-  display: flex;
-  flex-direction: column;
-  gap: 2px;
-  padding: 12px 14px;
-  border: 1px solid var(--app-border);
-  background: var(--app-surface);
-  border-radius: 16px;
-  text-align: left;
-  min-width: 0;
-}
-.daily-secondary strong {
-  font-size: 22px;
-  font-weight: 700;
-  color: var(--app-text);
-  letter-spacing: -0.02em;
-}
-.daily-secondary span {
-  font-size: 11px;
-  color: var(--app-muted);
-  font-weight: 500;
-}
 

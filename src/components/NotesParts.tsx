@@ -1,6 +1,9 @@
+import { countNoteMetrics } from "../../shared/noteOrder";
 import type { Note } from "../notesStore";
 import { Icon } from "./Icon";
 import { PhoneMedia } from "./PhoneMedia";
+
+export { countNoteMetrics };
 
 export const noteDateFormatter = new Intl.DateTimeFormat("tr-TR", {
   day: "numeric",
@@ -9,13 +12,6 @@ export const noteDateFormatter = new Intl.DateTimeFormat("tr-TR", {
   hour: "2-digit",
   minute: "2-digit",
 });
-
-export function countNoteMetrics(content: string): { words: number; chars: number; lines: number } {
-  const trimmed = content.trim();
-  const words = trimmed ? trimmed.split(/\s+/).length : 0;
-  const lines = content ? content.split(/\r\n|\r|\n/).length : 0;
-  return { words, chars: content.length, lines };
-}
 
 export function NotesDraftRow({
   draftTitle,

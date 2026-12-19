@@ -10,13 +10,11 @@ import {
   cycleLabel,
   paymentLabel,
   paymentShortLabel,
-  paymentOccurrence,
   daysUntilPayment,
   paymentCountdownLabel,
-  monthlyTotals,
-  yearlyTotals,
-  subscriptionShares,
   sortSubscriptionsByRenewal,
+  summarizeSubscriptions,
+  isPaymentSoon,
   type Subscription,
 } from "../../shared/subscriptions";
 import type { CloudRecord, Mutation } from "../../shared/phone";
@@ -113,16 +111,15 @@ export function MobileSubscriptionsView({
   const hiddenSubRows = sortedSubs.filter(r => hiddenSubs.includes(r.id));
 
   const visibleSubEntries = visibleSubs.map(r => r.data as Subscription);
-  const totals = monthlyTotals(visibleSubEntries);
-  const annual = yearlyTotals(visibleSubEntries);
-  const shares = subscriptionShares(visibleSubEntries, 4);
-  const upcomingSubs = visibleSubEntries
-    .filter(s => s.status === "active" && paymentOccurrence(s))
-    .sort((a, b) => paymentOccurrence(a)!.at - paymentOccurrence(b)!.at);
-  const nextUpcoming = upcomingSubs[0];
-  const nextCountdown = nextUpcoming ? paymentCountdownLabel(nextUpcoming) : null;
-
-  const activeSubCount = visibleSubEntries.filter(s => s.status === "active").length;
+  const {
+    active: activeVisibleSubs,
+    nextUpcoming,
+    nextCountdown,
+    totals,
+    annual,
+    shares,
+  } = summarizeSubscriptions(visibleSubEntries, 4);
+  const activeSubCount = activeVisibleSubs.length;
 
   return (
     <section className="phone-subscriptions" aria-label="Abonelikler">
@@ -238,7 +235,7 @@ export function MobileSubscriptionsView({
                       <small>/{cycleLabel(sub)}</small>
                     </span>
                     {sub.status === "active" ? (
-                      <span className={`subscription-badge status-active ${days !== null && days <= 7 ? "is-soon" : ""}`}>
+                      <span className={`subscription-badge status-active ${isPaymentSoon(days) ? "is-soon" : ""}`}>
                         {countdown ? `${countdown} · ${paymentLabel(sub)}` : paymentLabel(sub)}
                       </span>
                     ) : (

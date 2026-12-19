@@ -1,4 +1,4 @@
-import type { MediaItem } from "./media";
+import { MEDIA_SIZE_NOTICE, mediaFitsSync, prepareMediaSave, type MediaItem } from "./media";
 import type { MediaSearchCandidate } from "./mediaSearch";
 
 export const titleKey = (title: string) => title.toLowerCase().normalize("NFKD")
@@ -59,4 +59,21 @@ export function collectionItems(items: MediaItem[]) {
   return items.filter(i => i.type !== "movie" || i.status === "completed" || !i.imdbId ||
     i.review?.trim() || i.progress?.trim() || i.rating !== undefined || i.isHistorical || i.completedDate || i.droppedAt ||
     i.runs?.length || i.seasonRatings?.length || !keys(i).some(key => finished.has(key)));
+}
+
+/** Normalizes and validates a media draft before saving across desktop and mobile. */
+export function validateMediaSave(
+  editor: MediaItem | null | undefined,
+  items: MediaItem[],
+): { ok: true; item: MediaItem } | { ok: false; error?: string } {
+  if (!editor || !editor.title.trim()) return { ok: false };
+  const cleanItem = prepareMediaSave(editor);
+  if (!mediaFitsSync(cleanItem)) {
+    return { ok: false, error: MEDIA_SIZE_NOTICE };
+  }
+  const duplicate = possibleDuplicate(items, cleanItem);
+  if (duplicate && sameWork(duplicate, cleanItem)) {
+    return { ok: false, error: "Bu eser koleksiyonunda zaten var." };
+  }
+  return { ok: true, item: cleanItem };
 }

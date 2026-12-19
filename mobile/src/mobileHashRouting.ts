@@ -1,5 +1,4 @@
-import { useEffect, useRef } from "react";
-import type { CloudRecord } from "../../shared/phone";
+import { useEffect } from "react";
 
 export function useMobileHashRouting(params: {
   setPage: (p: string) => void;
