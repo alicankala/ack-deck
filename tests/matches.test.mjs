@@ -2,7 +2,7 @@ import test from "node:test";
 import assert from "node:assert/strict";
 import { parseTffAnnouncement, parseTffWeek } from "../cloud/src/tffFixtures.ts";
 import { mergeTffFixtures, mergeMatchSources, parseEspnF1Race, parseSporekraniMatches, parseSporxMatches } from "../cloud/src/matches.ts";
-import { parseEspnLineups, parseEspnStandings } from "../cloud/src/matchDetails.ts";
+import { parseEspnLineups, parseEspnStandings, parseSporxLineups } from "../cloud/src/matchDetails.ts";
 import { groupLineupRows, isLineupWindowOpen } from "../shared/matchDetails.ts";
 import {
   buildMatchesAiSummary,
@@ -523,7 +523,7 @@ test("non-senior filter blocks Kadınlar/Bayanlar/U21/Altyapı while keeping Gen
   assert.deepEqual(upcomingMatches(list, now, 10).map(m => m.id), ["senior-gb"]);
 });
 
-test("formatMatchChannels infers official 2026-27 Turkish broadcasters when source omits channels", () => {
+test("formatMatchChannels returns Yayıncı bekleniyor when source omits channels instead of guessing", () => {
   const mk = (team, league, dateKey, channels = []) => ({
     id: `${team}:${dateKey}`,
     team,
@@ -537,11 +537,75 @@ test("formatMatchChannels infers official 2026-27 Turkish broadcasters when sour
     channels,
   });
   assert.equal(formatMatchChannels(mk("galatasaray", "Trendyol Süper Lig", "2026-12-19", ["Bein Sports 1"])), "beIN Sports 1");
-  assert.equal(formatMatchChannels(mk("galatasaray", "Trendyol Süper Lig", "2027-05-16")), "beIN Sports");
-  assert.equal(formatMatchChannels(mk("galatasaray", "Türkiye Kupası", "2026-12-23")), "ATV / A Spor");
-  assert.equal(formatMatchChannels(mk("galatasaray", "Turkcell Süper Kupa", "2027-01-04")), "ATV / A Spor");
-  assert.equal(formatMatchChannels(mk("galatasaray", "Şampiyonlar Ligi", "2027-01-19")), "TRT 1 / tabii");
-  assert.equal(formatMatchChannels(mk("galatasaray", "Şampiyonlar Ligi", "2027-09-15")), "Exxen");
-  assert.equal(formatMatchChannels(mk("turkey", "European Championship Qualification 1", "2027-06-15")), "TV8 / Exxen");
-  assert.equal(formatMatchChannels(mk("f1", "Formula 1", "2027-03-07")), "beIN Sports / F1 TV");
+  assert.equal(formatMatchChannels(mk("galatasaray", "Trendyol Süper Lig", "2027-05-16")), "Yayıncı bekleniyor");
+  assert.equal(formatMatchChannels(mk("galatasaray", "Turkcell Süper Kupa", "2027-01-04")), "Yayıncı bekleniyor");
+  assert.equal(formatMatchChannels(mk("galatasaray", "Şampiyonlar Ligi", "2027-01-19")), "Yayıncı bekleniyor");
+  assert.equal(formatMatchChannels(mk("f1", "Formula 1", "2027-03-07", ["beIN Sports / F1 TV"])), "beIN Sports / F1 TV");
+});
+
+test("parseSporxMatches parses modern sxfx-m cards and skips completed matches", () => {
+  const html = `
+    <a class="sxfx-m" href="https://www.sporx.com/gs-mus-maci-canli-1" title="Galatasaray - Muş Spor, 23.12.2026 20:30">
+      <span class="sxfx-t"><span>23.12 Çar</span><b>MS</b></span>
+      <span class="sxfx-l" title="Ziraat Türkiye Kupası"></span>
+      <span class="sxfx-h me"><span>Galatasaray</span></span>
+      <span class="sxfx-s"><b>4</b><u>-</u><b>0</b></span>
+      <span class="sxfx-a"><span>Muş Spor</span></span>
+    </a>
+    <a class="sxfx-m" href="https://www.sporx.com/gs-feyenoord-maci-canli-2" title="Galatasaray - Feyenoord, 19.01.2027 20:45">
+      <span class="sxfx-t"><span>19.01 Sal</span><b>20:45</b></span>
+      <span class="sxfx-l" title="Şampiyonlar Ligi"></span>
+      <span class="sxfx-h me"><span>Galatasaray</span></span>
+      <span class="sxfx-s no"><b>–</b></span>
+      <span class="sxfx-a"><span>Feyenoord</span></span>
+    </a>
+    <a class="sxfx-m" href="https://www.sporx.com/gaziantep-gs-maci-canli-3" title="Gaziantep FK - Galatasaray, 15.01.2027">
+      <span class="sxfx-t"><span>15.01 Cum</span><b>–:–</b></span>
+      <span class="sxfx-l" title="Trendyol Süper Lig"></span>
+      <span class="sxfx-h"><span>Gaziantep FK</span></span>
+      <span class="sxfx-s no"><b>–</b></span>
+      <span class="sxfx-a me"><span>Galatasaray</span></span>
+    </a>
+  `;
+  const list = parseSporxMatches(html, "galatasaray");
+  assert.equal(list.length, 2);
+  assert.equal(list[0].away, "Feyenoord");
+  assert.equal(list[0].time, "20:45");
+  assert.equal(list[0].league, "Şampiyonlar Ligi");
+  assert.deepEqual(list[0].channels, []);
+  assert.equal(list[1].home, "Gaziantep FK");
+  assert.equal(list[1].time, "00:00");
+});
+
+test("parseSporxLineups extracts 11 starters per team for Turkish cup fallback", () => {
+  const mkPlayers = (prefix) =>
+    Array.from({ length: 11 }, (_, i) => `
+      <div class="lineup-list-player lineup-player-modal-trigger">
+        <span class="lineup-list-player-number">${i + 1}</span>
+        <div class="lineup-list-player-info"><a class="lineup-list-player-name">${prefix} Oyuncu ${i + 1}</a></div>
+      </div>`).join("");
+  const html = `
+    <span class="lineup-new-formation">4-2-3-1</span>
+    <span class="lineup-new-formation">4-4-2</span>
+    <div class="lineup-lists">
+      <div class="lineup-list-team">
+        <span class="lineup-list-team-header-name">Galatasaray</span>
+        <div class="lineup-list-section-title">İlk 11</div>
+        ${mkPlayers("GS")}
+      </div>
+      <div class="lineup-list-team">
+        <span class="lineup-list-team-header-name">Muş Spor</span>
+        <div class="lineup-list-section-title">İlk 11</div>
+        ${mkPlayers("MS")}
+      </div>
+    </div>
+  `;
+  const parsed = parseSporxLineups(html);
+  assert.equal(parsed.confirmed, true);
+  assert.equal(parsed.home?.teamName, "Galatasaray");
+  assert.equal(parsed.home?.formation, "4-2-3-1");
+  assert.equal(parsed.home?.players.length, 11);
+  assert.equal(parsed.home?.players[0].position, "G");
+  assert.equal(parsed.away?.teamName, "Muş Spor");
+  assert.equal(parsed.away?.players.length, 11);
 });

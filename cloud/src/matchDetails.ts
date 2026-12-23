@@ -321,6 +321,94 @@ async function findEspnMatchEvent(
   return null;
 }
 
+function stripHtmlTags(html: string): string {
+  return html.replace(/<[^>]+>/g, " ").replace(/\s+/g, " ").trim();
+}
+
+export function parseSporxLineups(html: string): { home?: TeamLineup; away?: TeamLineup; confirmed: boolean } {
+  const listsIdx = html.indexOf('<div class="lineup-lists"');
+  if (listsIdx < 0) return { confirmed: false };
+
+  const headerSlice = html.slice(Math.max(0, listsIdx - 4000), listsIdx);
+  const formations = [...headerSlice.matchAll(/class="lineup-new-formation"[^>]*>([\s\S]*?)<\/[^>]+>/gi)]
+    .map((m) => stripHtmlTags(m[1]))
+    .filter((f) => /^\d+(?:-\d+){2,4}$/.test(f));
+
+  const teamBlocks = html.slice(listsIdx).split('<div class="lineup-list-team">').slice(1, 3);
+  if (teamBlocks.length < 2) return { confirmed: false };
+
+  const parseSide = (blk: string, formation: string): TeamLineup | undefined => {
+    const teamName = stripHtmlTags(
+      blk.match(/class="lineup-list-team-header-name"[^>]*>([\s\S]*?)<\/span>/i)?.[1] ?? "",
+    );
+    const sections = blk.split(/<div[^>]*class="lineup-list-section-title"[^>]*>/i);
+    const firstSection = sections.slice(1).find((s) => /ilk\s*11/i.test(s.slice(0, 120))) ?? sections[1] ?? "";
+    if (!firstSection) return undefined;
+
+    const cards = firstSection.split(/<div[^>]*class="lineup-list-player(?:\s+[^"]*)?"[^>]*>/i).slice(1);
+    const players: LineupPlayer[] = [];
+    const seen = new Set<string>();
+    for (const card of cards) {
+      const jersey = stripHtmlTags(card.match(/class="lineup-list-player-number"[^>]*>([\s\S]*?)<\/span>/i)?.[1] ?? "");
+      const name = stripHtmlTags(
+        card.match(/class="lineup-list-player-name"[^>]*>([\s\S]*?)<\/(?:a|span|div)>/i)?.[1] ?? "",
+      );
+      if (!name) continue;
+      const key = `${jersey}:${name.toLowerCase()}`;
+      if (seen.has(key)) continue;
+      seen.add(key);
+      players.push({
+        name,
+        jersey,
+        position: players.length === 0 ? "G" : "",
+        formationPlace: players.length + 1,
+      });
+      if (players.length === 11) break;
+    }
+    if (players.length < 11) return undefined;
+    return { teamName: normalizeTeamName(teamName), formation, players };
+  };
+
+  const home = parseSide(teamBlocks[0], formations[0] ?? "");
+  const away = parseSide(teamBlocks[1], formations[1] ?? "");
+  return { home, away, confirmed: Boolean(home && away) };
+}
+
+async function fetchSporxHtml(url: string, timeoutMs = 6000): Promise<string> {
+  const res = await fetch(url, {
+    headers: {
+      "User-Agent": "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36",
+      "Accept-Language": "tr-TR,tr;q=0.9",
+    },
+    signal: AbortSignal.timeout(timeoutMs),
+  });
+  if (!res.ok) throw new Error(`Sporx HTTP ${res.status}`);
+  const buf = await res.arrayBuffer();
+  try {
+    return new TextDecoder("windows-1254").decode(buf);
+  } catch {
+    return new TextDecoder("utf-8").decode(buf);
+  }
+}
+
+async function findSporxMatchLineupUrl(team: MatchTeamKey, dateKey: string): Promise<string | null> {
+  if (team !== "galatasaray" && team !== "turkey") return null;
+  const parts = dateKey.split("-");
+  if (parts.length !== 3) return null;
+  const trDate = `${parts[2]}.${parts[1]}.${parts[0]}`;
+  const fixtureUrl =
+    team === "galatasaray" ? "https://www.sporx.com/galatasaray-fiksturu" : "https://www.sporx.com/turkiye-fiksturu";
+  const html = await fetchSporxHtml(fixtureUrl, 6000);
+  const re = /<a\s+class="sxfx-m"[^>]*href="([^"]+)"[^>]*title="([^"]+)"/gi;
+  let m: RegExpExecArray | null;
+  while ((m = re.exec(html)) !== null) {
+    if (m[2].includes(trDate) && m[1].includes("-maci-canli-")) {
+      return m[1].replace("-maci-canli-", "-maci-kadrolar-");
+    }
+  }
+  return null;
+}
+
 export async function getMatchLineupWithCache(
   kv: KvLike,
   params: { matchId: string; team: MatchTeamKey; dateKey: string; timestampMs: number },
@@ -357,6 +445,25 @@ export async function getMatchLineupWithCache(
         7000,
       );
       const parsed = parseEspnLineups(summary);
+      if (parsed.confirmed && parsed.home && parsed.away) {
+        const confirmedPayload: MatchLineupPayload = {
+          matchId,
+          status: "confirmed",
+          home: parsed.home,
+          away: parsed.away,
+          checkedAt: now,
+        };
+        await kv.put(kvKey, JSON.stringify(confirmedPayload), { expirationTtl: 21600 }).catch(() => {});
+        return confirmedPayload;
+      }
+    }
+  } catch {}
+
+  try {
+    const sporxUrl = await findSporxMatchLineupUrl(team, dateKey);
+    if (sporxUrl) {
+      const sporxHtml = await fetchSporxHtml(sporxUrl, 7000);
+      const parsed = parseSporxLineups(sporxHtml);
       if (parsed.confirmed && parsed.home && parsed.away) {
         const confirmedPayload: MatchLineupPayload = {
           matchId,

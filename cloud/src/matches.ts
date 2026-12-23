@@ -68,6 +68,53 @@ function stripTags(html: string): string {
 export function parseSporxMatches(html: string, team: MatchTeamKey): MatchItem[] {
   const results: MatchItem[] = [];
   const seen = new Set<string>();
+
+  // Modern Sporx fixture card format (<a class="sxfx-m" ... title="Home - Away, DD.MM.YYYY[ HH:MM]">)
+  const cardRe = /<a\s+class="sxfx-m"[^>]*title="([^"]+)"[^>]*>([\s\S]*?)<\/a>/gi;
+  let cm: RegExpExecArray | null;
+  while ((cm = cardRe.exec(html)) !== null) {
+    const titleAttr = cm[1];
+    const body = cm[2];
+    const dateMatch = titleAttr.match(/(\d{2})\.(\d{2})\.(\d{4})(?:\s+(\d{2}:\d{2}))?/);
+    if (!dateMatch) continue;
+    const dateKey = `${dateMatch[3]}-${dateMatch[2]}-${dateMatch[1]}`;
+
+    const scoreRaw = body.match(/class="sxfx-s[^"]*"[^>]*>([\s\S]*?)<\/span>/i)?.[1];
+    const score = scoreRaw ? stripTags(scoreRaw) : "";
+    if (score && /\d/.test(score)) continue;
+
+    const timeBodyRaw = body.match(/class="sxfx-t"[\s\S]*?<b>([^<]+)<\/b>/i)?.[1]?.trim() ?? "";
+    const timeCandidate = dateMatch[4] || timeBodyRaw.replace(".", ":");
+    const time = /^\d{2}:\d{2}$/.test(timeCandidate) ? timeCandidate : "00:00";
+
+    const league = (body.match(/class="sxfx-l"[^>]*title="([^"]+)"/i)?.[1] ?? "").trim();
+    const home = stripTags(body.match(/class="sxfx-h[^"]*"[^>]*><span>([\s\S]*?)<\/span>/i)?.[1] ?? "");
+    const away = stripTags(body.match(/class="sxfx-a[^"]*"[^>]*><span>([\s\S]*?)<\/span>/i)?.[1] ?? "");
+    if (!home || !away) continue;
+    if (isExcludedNonSeniorMatch(`${league} ${home} ${away}`)) continue;
+
+    const timestampMs = Date.parse(`${dateKey}T${time}:00+03:00`);
+    if (!Number.isFinite(timestampMs)) continue;
+
+    const id = `${team}:sporx:${dateKey}:${home}:${away}`;
+    if (seen.has(id)) continue;
+    seen.add(id);
+
+    results.push({
+      id,
+      team,
+      home,
+      away,
+      league,
+      dateTime: `${dateKey} ${time}`,
+      dateKey,
+      time,
+      timestampMs,
+      channels: [],
+    });
+  }
+  if (results.length > 0) return results;
+
   const rowRe = /<tr\s+class="([^"]*fixture-(?:date|match)-row[^"]*)"[^>]*>([\s\S]*?)<\/tr>/gi;
   let currentDateKey: string | null = null;
   let m: RegExpExecArray | null;

@@ -193,51 +193,15 @@ export function normalizeChannelName(channel: string): string {
   return channel.trim().replace(/\bbein\s+sports\b/gi, "beIN Sports");
 }
 
-export function inferDefaultMatchChannels(match: Pick<MatchItem, "team" | "league" | "dateKey">): string[] {
-  if (match.team === "f1") return ["beIN Sports / F1 TV"];
-  const folded = foldTurkishAscii(match.league || "");
-  if (!folded) return [];
-  if (folded.includes("super kupa") || folded.includes("super cup")) return ["ATV", "A Spor"];
-  if (folded.includes("turkiye kupasi") || folded.includes("turkish cup")) return ["ATV", "A Spor"];
-  if (folded.includes("super lig")) return ["beIN Sports"];
-  if (
-    folded.includes("sampiyonlar ligi") ||
-    folded.includes("champions league") ||
-    folded.includes("avrupa ligi") ||
-    folded.includes("europa league") ||
-    folded.includes("konferans ligi") ||
-    folded.includes("conference league")
-  ) {
-    return match.dateKey >= "2027-07-01" ? ["Exxen"] : ["TRT 1", "tabii"];
-  }
-  if (match.team === "turkey") {
-    const isQualifierOrFriendly =
-      folded.includes("qualif") ||
-      folded.includes("eleme") ||
-      folded.includes("uluslar ligi") ||
-      folded.includes("nations league") ||
-      folded.includes("hazirlik") ||
-      folded.includes("friendly") ||
-      folded.includes("ozel");
-    if (isQualifierOrFriendly) return ["TV8", "Exxen"];
-    if (folded.includes("dunya kupasi") || folded.includes("world cup") || folded.includes("euro")) {
-      return ["TRT 1"];
-    }
-  }
-  return [];
+export function resolveMatchChannels(match: Pick<MatchItem, "channels">): string[] {
+  return (match.channels ?? []).map(normalizeChannelName).filter(Boolean);
 }
 
-export function resolveMatchChannels(match: Pick<MatchItem, "team" | "league" | "dateKey" | "channels">): string[] {
-  const explicit = (match.channels ?? []).map(normalizeChannelName).filter(Boolean);
-  if (explicit.length > 0) return explicit;
-  return inferDefaultMatchChannels(match).map(normalizeChannelName).filter(Boolean);
-}
-
-export function hasMatchChannels(match: Pick<MatchItem, "team" | "league" | "dateKey" | "channels">): boolean {
+export function hasMatchChannels(match: Pick<MatchItem, "channels">): boolean {
   return resolveMatchChannels(match).length > 0;
 }
 
-export function formatMatchChannels(match: Pick<MatchItem, "team" | "league" | "dateKey" | "channels">): string {
+export function formatMatchChannels(match: Pick<MatchItem, "channels">): string {
   const resolved = resolveMatchChannels(match);
   if (resolved.length === 0) return "Yayıncı bekleniyor";
   return resolved.join(" / ");
