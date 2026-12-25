@@ -170,16 +170,18 @@ export function selectSummaryMatches(matches: MatchItem[], now = Date.now()): Ma
 export function formatMatchWhen(match: MatchItem, now = Date.now()): string {
   const todayKey = turkeyDateKey(new Date(now));
   const tomorrowKey = turkeyDateKey(new Date(now + 24 * 60 * 60 * 1000));
-  if (match.dateKey === todayKey) return `Bugün · ${match.time}`;
-  if (match.dateKey === tomorrowKey) return `Yarın · ${match.time}`;
+  const cleanTime = match.time && match.time !== "00:00" ? match.time : "";
+  const suffix = cleanTime ? ` · ${cleanTime}` : "";
+  if (match.dateKey === todayKey) return `Bugün${suffix}`;
+  if (match.dateKey === tomorrowKey) return `Yarın${suffix}`;
   const [y, m, d] = match.dateKey.split("-").map(Number);
   if (y && m && d) {
     const dt = new Date(Date.UTC(y, m - 1, d, 12, 0, 0));
     const wd = TURKEY_WEEKDAYS[dt.getUTCDay()];
     const mon = TURKEY_MONTHS[m - 1];
-    return `${d} ${mon} ${wd} · ${match.time}`;
+    return `${d} ${mon} ${wd}${suffix}`;
   }
-  return `${match.dateKey} · ${match.time}`;
+  return `${match.dateKey}${suffix}`;
 }
 
 export function normalizeMatchLeague(league: string): string {

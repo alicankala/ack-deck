@@ -1,6 +1,7 @@
 import test from "node:test";
 import assert from "node:assert/strict";
 import { parseTffAnnouncement, parseTffWeek } from "../cloud/src/tffFixtures.ts";
+import { parseMackolikMatches } from "../cloud/src/mackolikFixtures.ts";
 import { mergeTffFixtures, mergeMatchSources, parseEspnF1Race, parseSporekraniMatches, parseSporxMatches } from "../cloud/src/matches.ts";
 import { parseEspnLineups, parseEspnStandings, parseSporxLineups } from "../cloud/src/matchDetails.ts";
 import { groupLineupRows, isLineupWindowOpen } from "../shared/matchDetails.ts";
@@ -574,7 +575,8 @@ test("parseSporxMatches parses modern sxfx-m cards and skips completed matches",
   assert.equal(list[0].league, "Şampiyonlar Ligi");
   assert.deepEqual(list[0].channels, []);
   assert.equal(list[1].home, "Gaziantep FK");
-  assert.equal(list[1].time, "00:00");
+  assert.equal(list[1].time, "");
+  assert.equal(formatMatchWhen(list[1], Date.parse("2027-01-10T12:00:00+03:00")), "15 Oca Cum");
 });
 
 test("parseSporxLineups extracts 11 starters per team for Turkish cup fallback", () => {
@@ -608,4 +610,84 @@ test("parseSporxLineups extracts 11 starters per team for Turkish cup fallback",
   assert.equal(parsed.home?.players[0].position, "G");
   assert.equal(parsed.away?.teamName, "Muş Spor");
   assert.equal(parsed.away?.players.length, 11);
+
+  // Cross-team leak guard: oversized home list containing away players drops leaked names
+  const leakedHtml = `
+    <div class="lineup-lists">
+      <div class="lineup-list-team">
+        <span class="lineup-list-team-header-name">Galatasaray</span>
+        <div class="lineup-list-section-title">İlk 11</div>
+        ${mkPlayers("GS")}
+        <div class="lineup-list-player"><span class="lineup-list-player-number">2</span><a class="lineup-list-player-name">MS Oyuncu 1</a></div>
+      </div>
+      <div class="lineup-list-team">
+        <span class="lineup-list-team-header-name">Muş Spor</span>
+        <div class="lineup-list-section-title">İlk 11</div>
+        ${mkPlayers("MS")}
+      </div>
+    </div>
+  `;
+  const cleaned = parseSporxLineups(leakedHtml);
+  assert.equal(cleaned.confirmed, true);
+  assert.equal(cleaned.home?.players.some((p) => p.name === "MS Oyuncu 1"), false);
+  assert.equal(cleaned.home?.players.length, 11);
+});
+
+test("parseMackolikMatches extracts upcoming fixtures across all competitions and skips played rows", () => {
+  const html = `
+    <tr class="p0c-team-matches__row">
+      <td class="p0c-team-matches__cell p0c-team-matches__cell--league">
+        <a class="p0c-team-matches__league-link">Ziraat Türkiye Kupası</a>
+      </td>
+    </tr>
+    <tr class="p0c-team-matches__row">
+      <td>
+        <a class="p0c-team-matches__button p0c-team-matches__button--win" data-start-timestamp="1798047000"></a>
+        <div class="p0c-team-matches__team p0c-team-matches__team--home">
+          <span class="p0c-team-matches__score">7</span>
+          <span class="p0c-team-matches__team-full-name">Galatasaray</span>
+        </div>
+        <div class="p0c-team-matches__team p0c-team-matches__team--away">
+          <span class="p0c-team-matches__score">0</span>
+          <span class="p0c-team-matches__team-full-name">Muş Spor</span>
+        </div>
+      </td>
+    </tr>
+    <tr class="p0c-team-matches__row">
+      <td>
+        <a class="p0c-team-matches__button p0c-team-matches__button--start-time" data-start-timestamp="1799830800"></a>
+        <div class="p0c-team-matches__team p0c-team-matches__team--home">
+          <span class="p0c-team-matches__team-full-name">Gaziantep FK</span>
+        </div>
+        <div class="p0c-team-matches__team p0c-team-matches__team--away">
+          <span class="p0c-team-matches__team-full-name">Galatasaray</span>
+        </div>
+      </td>
+    </tr>
+    <tr class="p0c-team-matches__row">
+      <td class="p0c-team-matches__cell p0c-team-matches__cell--league">
+        <a class="p0c-team-matches__league-link">Turkcell Süper Kupa</a>
+      </td>
+    </tr>
+    <tr class="p0c-team-matches__row">
+      <td>
+        <a class="p0c-team-matches__button p0c-team-matches__button--start-time" data-start-timestamp="1799083800"></a>
+        <div class="p0c-team-matches__team p0c-team-matches__team--home">
+          <span class="p0c-team-matches__team-full-name">Galatasaray</span>
+        </div>
+        <div class="p0c-team-matches__team p0c-team-matches__team--away">
+          <span class="p0c-team-matches__team-full-name">Konyaspor</span>
+        </div>
+      </td>
+    </tr>
+  `;
+  const list = parseMackolikMatches(html, "galatasaray");
+  assert.equal(list.length, 2);
+  assert.equal(list[0].league, "Ziraat Türkiye Kupası");
+  assert.equal(list[0].home, "Gaziantep FK");
+  assert.equal(list[0].dateKey, "2027-01-13");
+  assert.equal(list[1].league, "Turkcell Süper Kupa");
+  assert.equal(list[1].away, "Konyaspor");
+  assert.equal(list[1].dateKey, "2027-01-04");
+  assert.equal(list[1].time, "20:30");
 });

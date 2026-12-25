@@ -175,7 +175,7 @@ export function MobileMatchCard() {
     }
   }, [tab]);
 
-  const allUpcoming = upcomingMatches(matches, now, 12);
+  const allUpcoming = upcomingMatches(matches, now, 20);
 
   return (
     <article className="mobile-match-card" aria-label="Spor Takvimi">

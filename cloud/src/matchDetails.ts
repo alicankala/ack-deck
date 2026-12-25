@@ -337,7 +337,7 @@ export function parseSporxLineups(html: string): { home?: TeamLineup; away?: Tea
   const teamBlocks = html.slice(listsIdx).split('<div class="lineup-list-team">').slice(1, 3);
   if (teamBlocks.length < 2) return { confirmed: false };
 
-  const parseSide = (blk: string, formation: string): TeamLineup | undefined => {
+  const parseSideRaw = (blk: string, formation: string): { teamName: string; formation: string; players: LineupPlayer[] } | undefined => {
     const teamName = stripHtmlTags(
       blk.match(/class="lineup-list-team-header-name"[^>]*>([\s\S]*?)<\/span>/i)?.[1] ?? "",
     );
@@ -363,14 +363,33 @@ export function parseSporxLineups(html: string): { home?: TeamLineup; away?: Tea
         position: players.length === 0 ? "G" : "",
         formationPlace: players.length + 1,
       });
-      if (players.length === 11) break;
     }
     if (players.length < 11) return undefined;
     return { teamName: normalizeTeamName(teamName), formation, players };
   };
 
-  const home = parseSide(teamBlocks[0], formations[0] ?? "");
-  const away = parseSide(teamBlocks[1], formations[1] ?? "");
+  const rawHome = parseSideRaw(teamBlocks[0], formations[0] ?? "");
+  const rawAway = parseSideRaw(teamBlocks[1], formations[1] ?? "");
+  if (!rawHome || !rawAway) return { confirmed: false };
+
+  const cleanSide = (side: typeof rawHome, other: typeof rawHome): TeamLineup | undefined => {
+    let list = side.players;
+    if (list.length > 11) {
+      const otherNames = new Set(other.players.map((p) => p.name.toLowerCase()));
+      const filtered = list.filter((p) => !otherNames.has(p.name.toLowerCase()));
+      if (filtered.length >= 10) list = filtered;
+    }
+    const finalPlayers = list.slice(0, 11).map((p, idx) => ({
+      ...p,
+      position: idx === 0 ? "G" : "",
+      formationPlace: idx + 1,
+    }));
+    if (finalPlayers.length < 10) return undefined;
+    return { teamName: side.teamName, formation: side.formation, players: finalPlayers };
+  };
+
+  const home = cleanSide(rawHome, rawAway);
+  const away = cleanSide(rawAway, rawHome);
   return { home, away, confirmed: Boolean(home && away) };
 }
 

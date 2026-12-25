@@ -184,7 +184,7 @@ export function MatchWidget() {
     }
   }, [tab]);
 
-  const allUpcoming = upcomingMatches(matches, now, 12);
+  const allUpcoming = upcomingMatches(matches, now, 20);
 
   return (
     <section

@@ -1,5 +1,5 @@
 import { resolveMatchChannels, type MatchItem, type MatchesPayload, type MatchTeamKey } from "../../shared/matches.ts";
-import { fetchTffAnnouncements, fetchTffWeek } from "./tffFixtures.ts";
+import { fetchTeamFromMackolik } from "./mackolikFixtures.ts";
 
 const MATCHES_KV_KEY = "matches:cache";
 const MATCHES_KV_TTL_MS = 3 * 60 * 60 * 1000;
@@ -85,7 +85,7 @@ export function parseSporxMatches(html: string, team: MatchTeamKey): MatchItem[]
 
     const timeBodyRaw = body.match(/class="sxfx-t"[\s\S]*?<b>([^<]+)<\/b>/i)?.[1]?.trim() ?? "";
     const timeCandidate = dateMatch[4] || timeBodyRaw.replace(".", ":");
-    const time = /^\d{2}:\d{2}$/.test(timeCandidate) ? timeCandidate : "00:00";
+    const time = /^\d{2}:\d{2}$/.test(timeCandidate) && timeCandidate !== "00:00" ? timeCandidate : "";
 
     const league = (body.match(/class="sxfx-l"[^>]*title="([^"]+)"/i)?.[1] ?? "").trim();
     const home = stripTags(body.match(/class="sxfx-h[^"]*"[^>]*><span>([\s\S]*?)<\/span>/i)?.[1] ?? "");
@@ -93,7 +93,7 @@ export function parseSporxMatches(html: string, team: MatchTeamKey): MatchItem[]
     if (!home || !away) continue;
     if (isExcludedNonSeniorMatch(`${league} ${home} ${away}`)) continue;
 
-    const timestampMs = Date.parse(`${dateKey}T${time}:00+03:00`);
+    const timestampMs = Date.parse(`${dateKey}T${time || "00:00"}:00+03:00`);
     if (!Number.isFinite(timestampMs)) continue;
 
     const id = `${team}:sporx:${dateKey}:${home}:${away}`;
@@ -106,7 +106,7 @@ export function parseSporxMatches(html: string, team: MatchTeamKey): MatchItem[]
       home,
       away,
       league,
-      dateTime: `${dateKey} ${time}`,
+      dateTime: time ? `${dateKey} ${time}` : dateKey,
       dateKey,
       time,
       timestampMs,
@@ -553,6 +553,23 @@ async function fetchUpcomingF1Races(now = Date.now()): Promise<MatchItem[]> {
     }),
   );
 
+  if (results.size < 3) {
+    const nextYear = new Date(now).getUTCFullYear() + 1;
+    try {
+      const nextRes = await fetch(`https://site.api.espn.com/apis/site/v2/sports/racing/f1/scoreboard?dates=${nextYear}`, {
+        headers: { "User-Agent": "Mozilla/5.0", Accept: "application/json" },
+        signal: AbortSignal.timeout(6000),
+      });
+      if (nextRes.ok) {
+        const nextData = (await nextRes.json()) as EspnF1Scoreboard;
+        for (const ev of nextData.events ?? []) {
+          const item = parseEspnF1Race(ev);
+          if (item && item.timestampMs >= cutoff) results.set(item.id, item);
+        }
+      }
+    } catch {}
+  }
+
   return [...results.values()];
 }
 
@@ -567,33 +584,35 @@ export async function getMatchesWithCache(
   }
 
   try {
-    const [gsSporekrani, trSporekrani, gsSporx, trSporx, f1Races, week, draw] = await Promise.allSettled([
+    const [gsSporekrani, trSporekrani, gsMackolik, trMackolik, f1Races] = await Promise.allSettled([
       fetchTeamFromSporekrani("galatasaray"),
       fetchTeamFromSporekrani("turkey"),
-      fetchTeamFromSporx("galatasaray"),
-      fetchTeamFromSporx("turkey"),
+      fetchTeamFromMackolik("galatasaray"),
+      fetchTeamFromMackolik("turkey"),
       fetchUpcomingF1Races(now),
-      fetchTffWeek(),
-      fetchTffAnnouncements(TR_MONTH_MAP),
     ]);
+
+    const gsSchedule =
+      gsMackolik.status === "fulfilled" && gsMackolik.value.length > 0
+        ? gsMackolik.value
+        : await fetchTeamFromSporx("galatasaray").catch(() => []);
+    const trSchedule =
+      trMackolik.status === "fulfilled" && trMackolik.value.length > 0
+        ? trMackolik.value
+        : await fetchTeamFromSporx("turkey").catch(() => []);
+
     const primary = [
       ...(gsSporekrani.status === "fulfilled" ? gsSporekrani.value : []),
       ...(trSporekrani.status === "fulfilled" ? trSporekrani.value : []),
       ...(f1Races.status === "fulfilled" ? f1Races.value : []),
     ];
-    const fallback = [
-      ...(gsSporx.status === "fulfilled" ? gsSporx.value : []),
-      ...(trSporx.status === "fulfilled" ? trSporx.value : []),
-    ];
-    const feeds = mergeMatchSources(primary, fallback, now);
-    const official = week.status === "fulfilled" ? week.value : [];
-    const announcements = draw.status === "fulfilled" ? draw.value : [];
-    const combined = mergeTffFixtures(feeds, official, announcements, now).map(item => ({
+    const fallback = [...gsSchedule, ...trSchedule];
+    const combined = mergeMatchSources(primary, fallback, now).map(item => ({
       ...item,
       channels: resolveMatchChannels(item),
     }));
 
-    if (combined.length > 0 || [gsSporekrani, trSporekrani, gsSporx, trSporx, f1Races].some(r => r.status === "fulfilled")) {
+    if (combined.length > 0 || [gsSporekrani, trSporekrani, gsMackolik, trMackolik, f1Races].some(r => r.status === "fulfilled")) {
       const payload: MatchesPayload = { updatedAt: now, matches: combined };
       await kv.put(MATCHES_KV_KEY, JSON.stringify(payload), { expirationTtl: 86400 }).catch(() => {});
       return { ...payload, cached: false };
