@@ -64,8 +64,10 @@ export function parseMackolikMatches(html: string, team: MatchTeamKey): MatchIte
     const timestampMs = tsSec * 1000;
     const dt = istanbulDateAndTime(timestampMs);
     if (!dt) continue;
-    // Mackolik stores TBD kickoff times as UTC midnight (00:00Z -> 03:00 TRT)
-    const time = tsSec % 86400 === 0 ? "" : dt.time;
+    // Mackolik stores TBD kickoff times either as UTC midnight (00:00Z -> 03:00 TRT)
+    // or as 09:00Z (12:00 TRT) on provisional /mac/.../macko<digits> cup entries before Opta/TFF confirms
+    const isProvisionalMacko = /\/mac\/[^"]+\/macko\d+/i.test(row);
+    const time = tsSec % 86400 === 0 || (isProvisionalMacko && dt.time === "12:00") ? "" : dt.time;
 
     const homeBlock = row.match(/p0c-team-matches__team--home"[^>]*>([\s\S]*?)<\/div>/i)?.[1] ?? "";
     const awayBlock = row.match(/p0c-team-matches__team--away"[^>]*>([\s\S]*?)<\/div>/i)?.[1] ?? "";

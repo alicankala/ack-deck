@@ -1,4 +1,4 @@
-import { spawn } from "node:child_process";
+import { spawn, spawnSync } from "node:child_process";
 import fs from "node:fs";
 import net from "node:net";
 import os from "node:os";
@@ -73,11 +73,29 @@ export function killTree(child) {
   if (!child || child.exitCode !== null) return;
   try {
     if (process.platform === "win32") {
-      spawn("taskkill", ["/pid", String(child.pid), "/T", "/F"], { stdio: "ignore" });
+      spawnSync("taskkill", ["/pid", String(child.pid), "/T", "/F"], { stdio: "ignore" });
     } else {
       child.kill("SIGTERM");
     }
   } catch {}
+}
+
+function removeProfileDirSync(dir) {
+  if (!dir || !fs.existsSync(dir)) return true;
+  try {
+    fs.rmSync(dir, { recursive: true, force: true, maxRetries: 5, retryDelay: 200 });
+    return !fs.existsSync(dir);
+  } catch {
+    return false;
+  }
+}
+
+async function removeProfileDirWithRetry(dir, attempts = 8, delayMs = 250) {
+  for (let i = 0; i < attempts; i++) {
+    if (removeProfileDirSync(dir)) return true;
+    await new Promise((r) => setTimeout(r, delayMs));
+  }
+  return false;
 }
 
 export const IGNORED_NETWORK_ERROR_RE = /altinkalem|open-meteo|workers\.dev|Failed to fetch|Failed to load resource: the server responded with a status of (401|403|404|502|503|504)|ERR_CONNECTION|ERR_NAME_NOT_RESOLVED|navigator\.vibrate/i;
@@ -147,6 +165,11 @@ export async function withBrowserSession({ rootDir, needDesktop, needMobile }, r
   const browserBin = findBrowser();
   const children = [];
   const profileDir = fs.mkdtempSync(path.join(os.tmpdir(), "ackdeck-cdp-profile-"));
+  const cleanupOnExit = () => {
+    for (const child of children) killTree(child);
+    removeProfileDirSync(profileDir);
+  };
+  process.once("exit", cleanupOnExit);
 
   try {
     let desktopPort = 0;
@@ -198,11 +221,11 @@ export async function withBrowserSession({ rootDir, needDesktop, needMobile }, r
       cdp.close();
     }
   } finally {
+    process.removeListener("exit", cleanupOnExit);
     for (const child of children) killTree(child);
-    setTimeout(() => {
-      try {
-        fs.rmSync(profileDir, { recursive: true, force: true });
-      } catch {}
-    }, 400);
+    const removed = await removeProfileDirWithRetry(profileDir);
+    if (!removed) {
+      console.warn(`[cdp-harness] Geçici profil temizlenemedi: ${profileDir}`);
+    }
   }
 }

@@ -655,7 +655,7 @@ test("parseMackolikMatches extracts upcoming fixtures across all competitions an
     </tr>
     <tr class="p0c-team-matches__row">
       <td>
-        <a class="p0c-team-matches__button p0c-team-matches__button--start-time" data-start-timestamp="1799830800"></a>
+        <a class="p0c-team-matches__button p0c-team-matches__button--start-time" href="https://www.mackolik.com/mac/gaziantep-fk-vs-galatasaray/macko17982002310208823624" data-start-timestamp="1799830800"></a>
         <div class="p0c-team-matches__team p0c-team-matches__team--home">
           <span class="p0c-team-matches__team-full-name">Gaziantep FK</span>
         </div>
@@ -686,6 +686,7 @@ test("parseMackolikMatches extracts upcoming fixtures across all competitions an
   assert.equal(list[0].league, "Ziraat Türkiye Kupası");
   assert.equal(list[0].home, "Gaziantep FK");
   assert.equal(list[0].dateKey, "2027-01-13");
+  assert.equal(list[0].time, "");
   assert.equal(list[1].league, "Turkcell Süper Kupa");
   assert.equal(list[1].away, "Konyaspor");
   assert.equal(list[1].dateKey, "2027-01-04");
