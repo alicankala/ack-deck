@@ -182,6 +182,53 @@ test("Pomodoro shared helpers build targets, resolve sync actions, and derive li
   assert.equal(stats.displaySessions, 2);
   assert.equal(stats.displayFocusMinutes, 50);
 
+  // Regression: persisted deviceCounts log must not be double-counted against live counters
+  const deviceLog = {
+    id: "2027-01-10",
+    date: "2027-01-10",
+    sessions: 1,
+    minutes: 58,
+    updatedAt: 2000,
+    legacySessions: 0,
+    legacyMinutes: 0,
+    deviceCounts: {
+      "desktop-dev-1": { sessions: 1, minutes: 58, targetMinutes: { "p1:2027-01-10": 58 } },
+    },
+    targetMinutes: { "p1:2027-01-10": 58 },
+  };
+  const sameDayStats = derivePomodoroTodayStats([deviceLog], "2027-01-10", 1, 58, 3000);
+  assert.equal(sameDayStats.displaySessions, 1);
+  assert.equal(sameDayStats.displayFocusMinutes, 58);
+  assert.equal(sameDayStats.effectiveLogs[0].sessions, 1);
+  assert.equal(sameDayStats.effectiveLogs[0].minutes, 58);
+  assert.equal(sameDayStats.todayTargetMinutes["p1:2027-01-10"], 58);
+
+  // Multi-device persisted total stays intact when local live counter is smaller
+  const multiDeviceLog = {
+    id: "2027-01-10",
+    date: "2027-01-10",
+    sessions: 2,
+    minutes: 83,
+    updatedAt: 2500,
+    legacySessions: 0,
+    legacyMinutes: 0,
+    deviceCounts: {
+      "desktop-dev-1": { sessions: 1, minutes: 58, targetMinutes: { "p1:2027-01-10": 58 } },
+      "mobile-dev-1": { sessions: 1, minutes: 25, targetMinutes: { "p1:2027-01-10": 25 } },
+    },
+    targetMinutes: { "p1:2027-01-10": 83 },
+  };
+  const multiStats = derivePomodoroTodayStats([multiDeviceLog], "2027-01-10", 1, 58, 3000);
+  assert.equal(multiStats.displaySessions, 2);
+  assert.equal(multiStats.displayFocusMinutes, 83);
+  assert.equal(multiStats.effectiveLogs[0].minutes, 83);
+
+  // Live counter ahead of persisted log still reflects the higher live value
+  const liveAheadStats = derivePomodoroTodayStats([deviceLog], "2027-01-10", 2, 83, 3000);
+  assert.equal(liveAheadStats.displaySessions, 2);
+  assert.equal(liveAheadStats.displayFocusMinutes, 83);
+  assert.equal(liveAheadStats.effectiveLogs[0].minutes, 83);
+
   const autoSelect = resolvePomodoroTargetAction({
     isRunning: false,
     targetIsAttended: false,

@@ -311,7 +311,7 @@ export function buildTodayStudyTargets(
     }));
 }
 
-/** Merges persisted Pomodoro logs with live session counters for today. */
+/** Merges persisted Pomodoro logs with live session counters for today without double-counting device logs. */
 export function derivePomodoroTodayStats(
   logs: readonly PomodoroLogDay[],
   todayKey: string,
@@ -319,16 +319,38 @@ export function derivePomodoroTodayStats(
   completedFocusMinutes: number | undefined,
   now = Date.now(),
 ) {
-  const focusMinutes = completedFocusMinutes ?? completedSessions * 25;
-  const todayLiveLogs: PomodoroLogDay[] =
-    completedSessions > 0 || focusMinutes > 0
-      ? [{ id: todayKey, date: todayKey, sessions: completedSessions, minutes: focusMinutes, updatedAt: now }]
-      : [];
-  const effectiveLogs = mergePomodoroLogLists([...logs], todayLiveLogs);
+  const safeSessions = Math.max(0, Math.min(1000, Math.round(completedSessions || 0)));
+  const focusMinutes = Math.max(0, Math.min(5760, Math.round(completedFocusMinutes ?? safeSessions * 25)));
+  const mergedLogs = mergePomodoroLogLists([...logs], []);
+  const existingToday = mergedLogs.find((l) => l.date === todayKey);
+
+  let effectiveLogs: PomodoroLogDay[];
+  if (existingToday) {
+    const nextSessions = Math.max(existingToday.sessions, safeSessions);
+    const nextMinutes = Math.max(existingToday.minutes, focusMinutes);
+    if (nextSessions !== existingToday.sessions || nextMinutes !== existingToday.minutes) {
+      const updatedToday: PomodoroLogDay = {
+        ...existingToday,
+        sessions: nextSessions,
+        minutes: nextMinutes,
+        updatedAt: Math.max(existingToday.updatedAt, Math.floor(now)),
+      };
+      effectiveLogs = mergedLogs.map((l) => (l.date === todayKey ? updatedToday : l));
+    } else {
+      effectiveLogs = mergedLogs;
+    }
+  } else if (safeSessions > 0 || focusMinutes > 0) {
+    effectiveLogs = mergePomodoroLogLists(mergedLogs, [
+      { id: todayKey, date: todayKey, sessions: safeSessions, minutes: focusMinutes, updatedAt: Math.floor(now) },
+    ]);
+  } else {
+    effectiveLogs = mergedLogs;
+  }
+
   const todayLog = effectiveLogs.find((l) => l.date === todayKey);
   return {
     effectiveLogs,
-    displaySessions: todayLog?.sessions ?? completedSessions,
+    displaySessions: todayLog?.sessions ?? safeSessions,
     displayFocusMinutes: todayLog?.minutes ?? focusMinutes,
     todayTargetMinutes: todayLog?.targetMinutes ?? {},
   };
