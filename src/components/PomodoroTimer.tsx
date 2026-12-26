@@ -3,9 +3,6 @@ import { Icon } from "./Icon";
 import {
   MODE_LABELS,
   clearPomodoroTargetAndReset,
-  confirmPomodoroTargetDone,
-  dismissPomodoroConfirm,
-  extendPomodoro,
   resetPomodoro,
   setPomodoroAutoBreaks,
   setPomodoroTarget,
@@ -153,37 +150,6 @@ export function PomodoroTimer() {
 
   return (
     <section className="dashboard-pomodoro surface" aria-labelledby="pomodoro-heading">
-      {pendingConfirm && (
-        <div className="pomodoro-confirm-banner" role="status">
-          <span>
-            <strong>{pendingConfirm.label}</strong> seansı bitti.
-          </span>
-          <div className="pomodoro-confirm-actions">
-            <button
-              type="button"
-              className="button button-primary"
-              onClick={confirmPomodoroTargetDone}
-            >
-              ✓ {pendingConfirm.kind === "study" ? "Çalıştım İşaretle" : "Tamamlandı İşaretle"}
-            </button>
-            <button
-              type="button"
-              className="button button-secondary"
-              onClick={() => extendPomodoro(15)}
-            >
-              +15 dk Uzat
-            </button>
-            <button
-              type="button"
-              className="button button-secondary"
-              onClick={dismissPomodoroConfirm}
-            >
-              Kapat
-            </button>
-          </div>
-        </div>
-      )}
-
       <div className="dashboard-section-top">
         <div className="pomodoro-title-wrap">
           <span className="overview-icon-small">

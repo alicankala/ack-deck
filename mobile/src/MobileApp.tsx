@@ -8,7 +8,11 @@ import { ConfirmDialog } from "../../shared/ConfirmDialog";
 import { MobileMoreViews } from "./MobileMoreViews";
 import { MobileNav } from "./MobileNav";
 import { MobileSyncProvider, type MobileSyncContextValue } from "./MobileSyncContext";
-import type { MobilePomodoroTarget } from "./mobilePomodoroStore";
+import {
+  flushPendingMobileTargetCompletion,
+  registerMobileTargetCompletionHandler,
+  type MobilePomodoroTarget,
+} from "./mobilePomodoroStore";
 import { useMobilePomodoroSync } from "./useMobilePomodoroSync";
 import {
   MobileAppHeader,
@@ -62,11 +66,13 @@ export default function MobileApp({
   } = ctrl;
 
   const confirmHandlersRef = useRef({
+    ready,
     records: state.records,
     complete,
     markMobileStudyAttended,
   });
   confirmHandlersRef.current = {
+    ready,
     records: state.records,
     complete,
     markMobileStudyAttended,
@@ -75,23 +81,31 @@ export default function MobileApp({
   useMobilePomodoroSync(state.records, saveMutation);
 
   useEffect(() => {
-    const onConfirm = (ev: Event) => {
-      const target = (ev as CustomEvent<MobilePomodoroTarget>).detail;
-      if (!target) return;
+    const handleTargetCompleted = (target: MobilePomodoroTarget): boolean => {
       if (target.kind === "study") {
         confirmHandlersRef.current.markMobileStudyAttended(target.id);
-      } else if (target.kind === "task") {
-        const row = confirmHandlersRef.current.records.find(
-          r => r.kind === "tasks" && !r.deleted && r.id === target.id
-        );
-        if (row && !isOccurrenceCompleted(row.data as PhoneTask)) {
-          void confirmHandlersRef.current.complete(row);
-        }
+        return true;
       }
+      if (target.kind === "task") {
+        const { ready: isReady, records } = confirmHandlersRef.current;
+        const row = records.find(r => r.kind === "tasks" && !r.deleted && r.id === target.id);
+        if (row) {
+          if (!isOccurrenceCompleted(row.data as PhoneTask)) {
+            void confirmHandlersRef.current.complete(row);
+          }
+          return true;
+        }
+        return isReady;
+      }
+      return true;
     };
-    window.addEventListener("ack-mobile-pomodoro-confirm", onConfirm);
-    return () => window.removeEventListener("ack-mobile-pomodoro-confirm", onConfirm);
+    registerMobileTargetCompletionHandler(handleTargetCompleted);
+    return () => registerMobileTargetCompletionHandler(null);
   }, []);
+
+  useEffect(() => {
+    if (ready) flushPendingMobileTargetCompletion();
+  }, [ready, state.records]);
 
   const editorRef = useRef<HTMLElement | null>(null);
   const subscriptionEditorRef = useRef<HTMLElement | null>(null);

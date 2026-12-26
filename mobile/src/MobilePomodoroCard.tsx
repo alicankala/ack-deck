@@ -2,9 +2,6 @@ import { useEffect, useMemo, useState } from "react";
 import {
   MODE_LABELS,
   clearMobilePomodoroTargetAndReset,
-  dismissMobilePomodoroConfirm,
-  extendMobilePomodoro,
-  requestMobilePomodoroConfirmDone,
   resetMobilePomodoro,
   setMobilePomodoroAutoBreaks,
   setMobilePomodoroTarget,
@@ -188,39 +185,6 @@ export function MobilePomodoroCard({
               {target.label}
             </button>
           )}
-        </div>
-      )}
-
-      {/* Süre Bitimi Onay Şeridi */}
-      {pendingConfirm && (
-        <div className="mobile-pomodoro-confirm-banner" role="status">
-          <span>
-            <strong>{pendingConfirm.label}</strong> süresi doldu.
-          </span>
-          <div className="mobile-pomodoro-confirm-actions">
-            <button
-              type="button"
-              className="mobile-pomodoro-confirm-btn"
-              onClick={requestMobilePomodoroConfirmDone}
-            >
-              {pendingConfirm.kind === "study" ? "✓ Çalıştım İşaretle" : "✓ Tamamlandı"}
-            </button>
-            <button
-              type="button"
-              className="mobile-pomodoro-extend-btn"
-              onClick={() => extendMobilePomodoro(15)}
-            >
-              +15 dk
-            </button>
-            <button
-              type="button"
-              className="mobile-pomodoro-dismiss-btn"
-              onClick={dismissMobilePomodoroConfirm}
-              aria-label="Kapat"
-            >
-              ✕
-            </button>
-          </div>
         </div>
       )}
 

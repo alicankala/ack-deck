@@ -30,6 +30,19 @@ function notifyPomodoro(title: string, body: string) {
   }
 }
 
+function completeDesktopTarget(item: PomodoroTarget): boolean {
+  if (item.kind === "study") {
+    setStudyBlockStatus(item.id, "attended");
+  } else {
+    const loaded = loadTasks();
+    const found = loaded.entries.find(t => t.id === item.id);
+    if (found && !isOccurrenceCompleted(found)) {
+      toggleTaskRecordCompletion(item.id);
+    }
+  }
+  return true;
+}
+
 function handleDesktopPhaseCompleted(event: PomodoroPhaseCompletedEvent) {
   playPomodoroBeep(0.2);
   if (event.kind === "focus") {
@@ -38,12 +51,16 @@ function handleDesktopPhaseCompleted(event: PomodoroPhaseCompletedEvent) {
       finishedTarget
         ? hasMoreStudy
           ? `Odak Bloğu Bitti: ${finishedTarget.label}`
-          : `Ders Hedefi Tamamlandı: ${finishedTarget.label}`
+          : finishedTarget.kind === "study"
+            ? `Ders Hedefi Tamamlandı: ${finishedTarget.label}`
+            : `Görev Tamamlandı: ${finishedTarget.label}`
         : "Pomodoro Tamamlandı!",
       finishedTarget
         ? hasMoreStudy
           ? `${nextMode === "longBreak" ? "Uzun mola" : "Kısa mola"} zamanı! Kalan hedef: ${Math.ceil(nextRemainingSeconds / 60)} dk.`
-          : `${finishedTarget.label} süresi doldu. Çalıştım olarak işaretleyebilirsin.`
+          : finishedTarget.kind === "study"
+            ? `${finishedTarget.label} süresi doldu ve çalışıldı olarak işaretlendi.`
+            : `${finishedTarget.label} süresi doldu ve tamamlandı olarak işaretlendi.`
         : isLong
           ? "Harika iş! 4 tur tamamlandı, 15 dakikalık uzun mola zamanı."
           : "Odak seansı bitti! 5 dakikalık kısa bir mola ver.",
@@ -60,6 +77,7 @@ function handleDesktopPhaseCompleted(event: PomodoroPhaseCompletedEvent) {
 
 const store = createPomodoroStore({
   onPhaseCompleted: handleDesktopPhaseCompleted,
+  onTargetCompleted: completeDesktopTarget,
 });
 
 export function loadInitialState(now = Date.now()): PomodoroState {
@@ -152,15 +170,7 @@ export function confirmPomodoroTargetDone(nowOrEvent?: number | unknown) {
     }
   }
 
-  if (item.kind === "study") {
-    setStudyBlockStatus(item.id, "attended");
-  } else {
-    const loaded = loadTasks();
-    const found = loaded.entries.find(t => t.id === item.id);
-    if (found && !isOccurrenceCompleted(found)) {
-      toggleTaskRecordCompletion(item.id);
-    }
-  }
+  completeDesktopTarget(item);
 
   store.updateState(prev => ({
     ...prev,

@@ -489,3 +489,52 @@ test("Pomodoro targetMinutes syncs additively across devices, logs partial focus
   assert.equal(todayEntry.minutes, 10);
   assert.equal(todayEntry.targetMinutes[blockId], 10);
 });
+
+test("Pomodoro automatically marks study and task targets completed without pendingConfirm banner", () => {
+  const env = setupModules([], { react: reactStub });
+  const pomodoro = env.load("pomodoroStore");
+  const attendance = env.load("../shared/studyAttendance");
+  const taskStore = env.load("taskStore");
+
+  const today = pomodoro.getPomodoroSnapshot().sessionDate;
+  const blockId = `prog-auto:s1:${today}`;
+
+  // 1) Study target finishes while app/tab was closed -> auto-marked attended on reload, no pendingConfirm
+  pomodoro.setPomodoroTarget({
+    kind: "study",
+    id: blockId,
+    label: "Genel Çalışma",
+    durationMinutes: 25,
+  });
+  pomodoro.togglePomodoroPause();
+  const studyStarted = pomodoro.getPomodoroSnapshot();
+  const afterStudyDone = studyStarted.endTimeMs + 1000;
+  const reloadedStudy = pomodoro.reloadPomodoroFromStorage(afterStudyDone);
+  assert.equal(reloadedStudy.pendingConfirm, undefined);
+  assert.equal(reloadedStudy.target, undefined);
+  assert.equal(attendance.loadStudyAttendance()[blockId]?.status, "attended");
+
+  // 2) Task target finishes -> task automatically marked completed, no pendingConfirm
+  const taskId = "task-auto-pomo-1";
+  taskStore.saveTasks(
+    [
+      {
+        id: taskId,
+        text: "Matematik soru çözümü",
+        completed: false,
+        priority: "normal",
+        createdAt: 1000,
+      },
+    ],
+    taskStore.loadTasks(),
+  );
+  pomodoro.startPomodoroFocus({
+    target: { kind: "task", id: taskId, label: "Matematik soru çözümü", durationMinutes: 25 },
+    durationSeconds: 25 * 60,
+  });
+  const taskStarted = pomodoro.getPomodoroSnapshot();
+  const reloadedTask = pomodoro.reloadPomodoroFromStorage(taskStarted.endTimeMs + 1000);
+  assert.equal(reloadedTask.pendingConfirm, undefined);
+  assert.equal(reloadedTask.target, undefined);
+  assert.equal(taskStore.loadTasks().entries.find(t => t.id === taskId)?.completed, true);
+});

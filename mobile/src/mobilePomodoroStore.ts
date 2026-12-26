@@ -53,6 +53,12 @@ function emitMobileSessionCompleted(dateStr: string, addedMinutes: number, _now:
   } catch {}
 }
 
+let targetCompletionHandler: ((target: PomodoroTarget) => boolean) | null = null;
+
+function handleMobileTargetCompleted(target: PomodoroTarget): boolean {
+  return targetCompletionHandler ? targetCompletionHandler(target) : false;
+}
+
 function handleMobilePhaseCompleted(event: PomodoroPhaseCompletedEvent) {
   if (event.kind === "focus") {
     const { finishedTarget, hasMoreStudy, nextMode, nextRemainingSeconds, isLong } = event;
@@ -60,12 +66,16 @@ function handleMobilePhaseCompleted(event: PomodoroPhaseCompletedEvent) {
       finishedTarget
         ? hasMoreStudy
           ? "Odak bloğu tamamlandı! 🍅"
-          : "Ders hedefi tamamlandı! 🍅"
+          : finishedTarget.kind === "study"
+            ? "Ders hedefi tamamlandı! 🍅"
+            : "Görev tamamlandı! 🍅"
         : "Odak seansı tamamlandı! 🍅",
       finishedTarget
         ? hasMoreStudy
           ? `${nextMode === "longBreak" ? "Uzun mola" : "Kısa mola"} zamanı! Kalan: ${Math.ceil(nextRemainingSeconds / 60)} dk.`
-          : `${finishedTarget.label} süresi doldu. Çalıştım olarak işaretleyebilirsin.`
+          : finishedTarget.kind === "study"
+            ? `${finishedTarget.label} süresi doldu ve çalışıldı olarak işaretlendi.`
+            : `${finishedTarget.label} süresi doldu ve tamamlandı olarak işaretlendi.`
         : isLong
           ? "Harika iş! 15 dakika uzun mola zamanı."
           : "Tebrikler! 5 dakika kısa mola zamanı.",
@@ -83,8 +93,24 @@ function handleMobilePhaseCompleted(event: PomodoroPhaseCompletedEvent) {
 const store = createPomodoroStore({
   onSessionRecorded: emitMobileSessionCompleted,
   onPhaseCompleted: handleMobilePhaseCompleted,
+  onTargetCompleted: handleMobileTargetCompleted,
   persistOnTick: true,
 });
+
+export function flushPendingMobileTargetCompletion() {
+  const pending = store.getSnapshot().pendingConfirm;
+  if (!pending || !targetCompletionHandler) return;
+  if (targetCompletionHandler(pending)) {
+    store.dismissConfirm();
+  }
+}
+
+export function registerMobileTargetCompletionHandler(
+  handler: ((target: PomodoroTarget) => boolean) | null,
+) {
+  targetCompletionHandler = handler;
+  if (handler) flushPendingMobileTargetCompletion();
+}
 
 export function loadInitialMobilePomodoroState(now = Date.now()): MobilePomodoroState {
   return store.loadInitialState(now);

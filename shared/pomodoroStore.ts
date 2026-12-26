@@ -31,7 +31,7 @@ export {
 } from "./pomodoroState";
 
 export function createPomodoroStore(options: PomodoroStoreOptions = {}) {
-  const { onSessionRecorded, onPhaseCompleted, persistOnTick = false } = options;
+  const { onSessionRecorded, onPhaseCompleted, onTargetCompleted, persistOnTick = false } = options;
 
   function recordSession(
     dateStr: string,
@@ -45,7 +45,7 @@ export function createPomodoroStore(options: PomodoroStoreOptions = {}) {
   }
 
   function loadInitialState(now = Date.now()): PomodoroState {
-    return loadInitialPomodoroState(recordSession, now);
+    return loadInitialPomodoroState(recordSession, now, onTargetCompleted);
   }
 
   let state: PomodoroState = loadInitialState();
@@ -139,35 +139,23 @@ export function createPomodoroStore(options: PomodoroStoreOptions = {}) {
           targetRemainingSeconds: nextRemaining,
           pendingConfirm: undefined,
         };
-      } else if (state.autoStartBreaks && !finishedTarget) {
-        state = {
-          ...state,
-          mode: nextMode,
-          timeLeft: nextDur,
-          totalSeconds: nextDur,
-          isRunning: true,
-          endTimeMs: Date.now() + nextDur * 1000,
-          completedSessions: nextSessions,
-          completedFocusMinutes: nextFocusMinutes,
-          sessionDate: today,
-          target: undefined,
-          targetRemainingSeconds: undefined,
-          pendingConfirm: undefined,
-        };
       } else {
+        const targetHandled =
+          finishedTarget && onTargetCompleted ? onTargetCompleted(finishedTarget) !== false : false;
+        const shouldStartBreak = state.autoStartBreaks;
         state = {
           ...state,
           mode: nextMode,
           timeLeft: nextDur,
           totalSeconds: nextDur,
-          isRunning: false,
-          endTimeMs: null,
+          isRunning: shouldStartBreak,
+          endTimeMs: shouldStartBreak ? Date.now() + nextDur * 1000 : null,
           completedSessions: nextSessions,
           completedFocusMinutes: nextFocusMinutes,
           sessionDate: today,
           target: undefined,
           targetRemainingSeconds: undefined,
-          pendingConfirm: finishedTarget,
+          pendingConfirm: targetHandled ? undefined : finishedTarget,
         };
       }
     } else {
@@ -340,9 +328,10 @@ export function createPomodoroStore(options: PomodoroStoreOptions = {}) {
           if (rem > 0) {
             nextTargetRemaining = rem;
           } else {
+            const targetHandled = onTargetCompleted ? onTargetCompleted(state.target) !== false : false;
             nextTarget = undefined;
             nextTargetRemaining = undefined;
-            nextPendingConfirm = state.target;
+            nextPendingConfirm = targetHandled ? undefined : state.target;
           }
         }
       }

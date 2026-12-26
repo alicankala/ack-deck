@@ -46,6 +46,7 @@ export type PomodoroPhaseCompletedEvent =
 export type PomodoroStoreOptions = {
   onSessionRecorded?: (dateStr: string, addedMinutes: number, now: number, entry: PomodoroLogDay | null) => void;
   onPhaseCompleted?: (event: PomodoroPhaseCompletedEvent) => void;
+  onTargetCompleted?: (target: PomodoroTarget) => boolean | void;
   persistOnTick?: boolean;
 };
 
@@ -153,6 +154,7 @@ export function loadInitialPomodoroState(
     options?: RecordPomodoroSessionOptions,
   ) => PomodoroLogDay | null,
   now = Date.now(),
+  onTargetCompleted?: (target: PomodoroTarget) => boolean | void,
 ): PomodoroState {
   const today = dateKey(new Date(now));
   const fallback = defaultPomodoroState(today);
@@ -213,6 +215,9 @@ export function loadInitialPomodoroState(
           const breakDur = MODE_DURATIONS[nextMode];
           const breakAlsoElapsed = now >= parsed.endTimeMs + breakDur * 1000;
           const nextFocusDur = hasMoreStudy ? nextChunkSeconds(nextRemaining) : MODE_DURATIONS.pomodoro;
+          const completedTarget = !hasMoreStudy ? (activeTarget ?? pendingConfirm) : undefined;
+          const targetHandled =
+            completedTarget && onTargetCompleted ? onTargetCompleted(completedTarget) !== false : false;
           return {
             mode: breakAlsoElapsed ? "pomodoro" : nextMode,
             timeLeft: breakAlsoElapsed ? nextFocusDur : breakDur,
@@ -225,7 +230,7 @@ export function loadInitialPomodoroState(
             autoStartBreaks,
             target: hasMoreStudy ? activeTarget : undefined,
             targetRemainingSeconds: hasMoreStudy ? nextRemaining : undefined,
-            pendingConfirm: hasMoreStudy ? undefined : (activeTarget ?? pendingConfirm),
+            pendingConfirm: targetHandled ? undefined : completedTarget,
             manualFreeFocus,
           };
         }
@@ -276,6 +281,8 @@ export function loadInitialPomodoroState(
         ? parsed.timeLeft
         : defaultIdleDur;
     const effectiveTotal = dropStaleTarget ? defaultIdleDur : Math.max(totalSeconds, timeLeft);
+    const idlePendingHandled =
+      pendingConfirm && onTargetCompleted ? onTargetCompleted(pendingConfirm) !== false : false;
     return {
       mode,
       timeLeft,
@@ -288,7 +295,7 @@ export function loadInitialPomodoroState(
       autoStartBreaks,
       target,
       targetRemainingSeconds,
-      pendingConfirm,
+      pendingConfirm: idlePendingHandled ? undefined : pendingConfirm,
       manualFreeFocus,
     };
   } catch {
