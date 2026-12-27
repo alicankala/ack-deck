@@ -208,10 +208,12 @@
   align-items: center;
   justify-content: space-between;
   gap: 6px;
-  flex-wrap: wrap;
+  flex-wrap: nowrap;
 }
 
 .mobile-task-date {
+  flex: 1;
+  min-width: 0;
   font-size: 12.5px;
   line-height: 1.35;
   color: var(--app-secondary);
@@ -222,6 +224,7 @@
   align-items: center;
   gap: 3px;
   margin-left: auto;
+  flex-shrink: 0;
   font-size: 12.5px;
   line-height: 1.35;
   color: var(--app-secondary);

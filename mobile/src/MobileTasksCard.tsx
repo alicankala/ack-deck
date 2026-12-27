@@ -186,8 +186,8 @@ export function MobileTasksCard({
             </small>
             {task.reminder && (
               <span className="mobile-task-reminder" title={reminderBadge ? `Hatırlatma: ${reminderBadge}` : "Hatırlatma açık"}>
-                {reminderBadge && <span>{reminderBadge}</span>}
                 <span className="mobile-task-bell" aria-hidden="true">🔔</span>
+                {reminderBadge && <span>{reminderBadge}</span>}
               </span>
             )}
           </div>
