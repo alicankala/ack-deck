@@ -114,18 +114,12 @@
   gap: 0.55rem;
   cursor: pointer;
   font-weight: 600;
-  font-size: 0.92rem;
+  font-size: 0.9rem;
   color: var(--app-text);
   background: var(--app-control);
-  padding: 0.4rem 0.8rem;
-  border-radius: 0.5rem;
+  padding: 0.42rem 0.78rem;
+  border-radius: 0.55rem;
   border: 1px solid var(--app-border-strong);
-}
-
-.notification-master-toggle input {
-  width: 17px;
-  height: 17px;
-  cursor: pointer;
 }
 
 .notification-master-toggle.is-desktop-active {

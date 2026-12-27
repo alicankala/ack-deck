@@ -27,15 +27,8 @@
 :root[data-theme="light"] .calendar-legend .exam::before { background: #dc2626; }
 
 :root[data-theme="light"] .calendar-nav-group button:hover,
-:root[data-theme="light"] .calendar-action-buttons button:hover,
-:root[data-theme="light"] .calendar-programs-btn:hover,
 :root[data-theme="light"] .planner-secondary:hover:not(:disabled) {
   border-color: var(--app-accent-border);
-}
-
-:root[data-theme="light"] .calendar-programs-badge {
-  background: rgba(21, 128, 61, 0.14);
-  color: var(--app-success);
 }
 
 :root[data-theme="light"] .month-day-cell {

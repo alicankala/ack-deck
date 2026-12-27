@@ -197,7 +197,7 @@ export function MobileTimelineCard({
               const studyStatus = attendance[item.id]?.status;
               return (
                 <article className="mobile-timeline-card session-card" key={item.id}>
-                  <span className="timeline-time-col">{item.time} – {item.endTime}</span>
+                  <span className="timeline-time-col">{item.time && item.endTime ? `${item.time} – ${item.endTime}` : "Gün içi"}</span>
                   <div className="timeline-content-col">
                     <strong className="timeline-item-title">{item.label}</strong>
                     {item.topic && <small className="timeline-item-sub">{item.topic}</small>}

@@ -1,12 +1,11 @@
 import { onAppEvent } from "../events";
-import { examTaskData } from "../../shared/ExamDialog";
 import { loadStudyReminders, saveStudyReminder } from "../studyReminderStore";
 import { PlanCalendar } from "../../shared/PlanCalendar";
 import { loadStudyPrograms, saveStudyPrograms } from "../studyProgramStore";
 import { useEffect, useState } from "react";
 import { monthlyPlan } from "../../shared/weeklyPlan";
 import { intelligenceData } from "../productIntelligence";
-import { taskDueAt, loadTasks, saveTasks } from "../taskStore";
+import { taskDueAt } from "../taskStore";
 import type { NavigationTarget } from "../navigation";
 import { Icon } from "./Icon";
 
@@ -40,11 +39,6 @@ export function WeeklyPlan({ onNavigate }: {
         events={events}
         programs={programs.entries}
         disabled={programs.locked}
-        onSaveExam={async exam => {
-          const current = loadTasks();
-          const task = { id: crypto.randomUUID(), ...examTaskData(exam) };
-          if (!saveTasks([task, ...current.entries], current)) throw Error("Sınav kaydedilemedi.");
-        }}
         getReminder={id => loadStudyReminders().entries.find(row => row.id === id)?.leadMinutes ?? null}
         onReminderChange={saveStudyReminder}
         onSaveProgram={async program => {
@@ -57,7 +51,6 @@ export function WeeklyPlan({ onNavigate }: {
           if (!saveStudyPrograms(current.entries.filter(p => p.id !== id), current)) throw Error("Ders programı silinemedi.");
         }}
         onEvent={e => onNavigate({ page: e.source, id: e.id })}
-        onNew={day => onNavigate({ page: "tasks", intent: "new-task", date: day })}
       />
     </section>;
 }

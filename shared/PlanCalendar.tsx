@@ -4,7 +4,6 @@ import { planAgenda, reminderText, type AgendaEvent } from "./planAgenda";
 import type { PlanEvent } from "./weeklyPlan";
 import { studyBlocks, studyConflicts, type StudyProgram } from "./studyPrograms";
 import { StudyProgramsModal } from "./StudyProgramPanel";
-import { ExamDialog, type ExamDraft } from "./ExamDialog";
 import { loadStudyAttendance } from "./studyAttendance";
 import "./planner.css";
 
@@ -21,8 +20,6 @@ export function PlanCalendar({
   programs,
   onEvent,
   onProgram,
-  onNew,
-  onSaveExam,
   mobile = false,
   onSaveProgram,
   onDeleteProgram,
@@ -36,8 +33,6 @@ export function PlanCalendar({
   programs: StudyProgram[];
   onEvent: (event: AgendaEvent) => void;
   onProgram?: (id: string) => void;
-  onNew: (day: string) => void;
-  onSaveExam?: (exam: ExamDraft) => Promise<void>;
   mobile?: boolean;
   onSaveProgram?: (program: StudyProgram) => Promise<void>;
   onDeleteProgram?: (id: string) => Promise<void>;
@@ -46,7 +41,6 @@ export function PlanCalendar({
   disabled?: boolean;
 }) {
   const [showProgramsModal, setShowProgramsModal] = useState(false);
-  const [showExamModal, setShowExamModal] = useState(false);
   const [attendance, setAttendance] = useState(() => loadStudyAttendance());
   const [selectedProgramId, setSelectedProgramId] = useState<string | null>(null);
   const days = monthDates(anchor);
@@ -79,7 +73,7 @@ export function PlanCalendar({
 
   const activeDayRows = [
     ...agenda.filter(e => e.date === activeDay).map(e => ({ time: e.time ?? "99:99", event: e, block: null })),
-    ...blocks.filter(b => b.date === activeDay).map(b => ({ time: b.time, event: null, block: b }))
+    ...blocks.filter(b => b.date === activeDay).map(b => ({ time: b.time || "99:99", event: null, block: b }))
   ].sort((a, b) => a.time.localeCompare(b.time));
 
   return (
@@ -104,30 +98,6 @@ export function PlanCalendar({
             <span className="tasks">Görev</span>
             <span className="subscriptions">Ödeme</span>
           </div>
-          {(onSaveExam || onSaveProgram) && (
-            <div className="calendar-action-buttons">
-              {onSaveExam && (
-                <button
-                  type="button"
-                  className="calendar-exam-btn"
-                  title="Sınav tarihi ekle (Vize, Final, Büt)"
-                  onClick={() => setShowExamModal(true)}
-                >
-                  🎓 Sınav Ekle
-                </button>
-              )}
-              {onSaveProgram && (
-                <button
-                  type="button"
-                  className="calendar-programs-btn"
-                  title="Ders programlarını yönet"
-                  onClick={() => { setSelectedProgramId(null); setShowProgramsModal(true); }}
-                >
-                  📚 Ders Programı {programs.length > 0 && <span className="calendar-programs-badge">{programs.length}</span>}
-                </button>
-              )}
-            </div>
-          )}
         </div>
       </div>
 
@@ -157,16 +127,6 @@ export function PlanCalendar({
             >
               <div className="month-day-top">
                 <span className="month-day-num">{dayNum}</span>
-                {!mobile && (
-                  <button
-                    type="button"
-                    className="month-day-add-btn"
-                    title={`${day} için görev ekle`}
-                    onClick={(e) => { e.stopPropagation(); onNew(day); }}
-                  >
-                    +
-                  </button>
-                )}
               </div>
 
               {/* Event previews inside the day cell */}
@@ -176,7 +136,7 @@ export function PlanCalendar({
                     type="button"
                     key={b.id}
                     className="month-event-pill study"
-                    title={`${b.time} ${b.label} (${b.programName})`}
+                    title={`${b.time || "Gün içi"} ${b.label} (${b.programName})`}
                     onClick={(e) => {
                       e.stopPropagation();
                       if (onSaveProgram) {
@@ -187,7 +147,7 @@ export function PlanCalendar({
                       }
                     }}
                   >
-                    <span className="event-pill-time">{b.time}</span>
+                    <span className="event-pill-time">{b.time || "•"}</span>
                     <span className="event-pill-text">{b.label}</span>
                   </button>
                 ))}
@@ -219,14 +179,6 @@ export function PlanCalendar({
             <h3>{new Date(activeDay + "T12:00:00").toLocaleDateString("tr-TR", { day: "numeric", month: "long", weekday: "long" })}{activeDay === today ? " · Bugün" : ""}</h3>
             <small>{activeDayRows.length > 0 ? `${activeDayRows.length} planlı oturum ve iş` : "Bu gün için planlı kayıt yok."}</small>
           </div>
-          <button
-            type="button"
-            className="planner-primary"
-            style={{ fontSize: "0.82rem", padding: "0.4rem 0.85rem" }}
-            onClick={() => onNew(activeDay)}
-          >
-            + Bu Güne Görev Ekle
-          </button>
         </div>
 
         <div className="agenda-box-list">
@@ -248,7 +200,7 @@ export function PlanCalendar({
                 }}
               >
                 <div className="calendar-event-head">
-                  <small className="calendar-event-time">{b.time} – {b.endTime}</small>
+                  <small className="calendar-event-time">{b.time && b.endTime ? `${b.time} – ${b.endTime}` : "Gün içi"}</small>
                   <small className="calendar-event-dur">{b.minutes} dk</small>
                 </div>
                 <strong>{b.label}</strong>
@@ -290,18 +242,6 @@ export function PlanCalendar({
           onSave={onSaveProgram}
           onDelete={onDeleteProgram}
           onClose={() => { setShowProgramsModal(false); setSelectedProgramId(null); }}
-        />
-      )}
-
-      {showExamModal && (
-        <ExamDialog
-          open={showExamModal}
-          initialDate={activeDay}
-          onClose={() => setShowExamModal(false)}
-          onSave={async (exam) => {
-            if (onSaveExam) await onSaveExam(exam);
-            setShowExamModal(false);
-          }}
         />
       )}
     </section>

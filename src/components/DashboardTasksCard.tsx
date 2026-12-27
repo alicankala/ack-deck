@@ -143,7 +143,7 @@ export function DashboardTasksCard({
           </strong>
           <small>
             📚 Ders · {block.date === todayDateStr ? "Bugün" : block.date.split("-").reverse().join(".")} ·{" "}
-            {block.time} – {block.endTime}
+            {block.time && block.endTime ? `${block.time} – ${block.endTime}` : `Gün içi · ${block.minutes} dk`}
             {status === "attended" ? (
               <span className="study-att-inline is-attended">
                 {" · ✓ Çalışıldı"}
@@ -369,20 +369,6 @@ export function DashboardTasksCard({
             </button>
             {createMenuOpen && (
               <div className="task-create-menu surface" role="menu">
-                <button
-                  type="button"
-                  role="menuitem"
-                  onClick={() => {
-                    setCreateMenuOpen(false);
-                    setEditor(createDraftTask(""));
-                    setDeleteId(null);
-                  }}
-                >
-                  <span className="task-create-menu-icon" aria-hidden="true">
-                    <Icon name="plus" size={15} />
-                  </span>
-                  <span>Görev ekle</span>
-                </button>
                 <button
                   type="button"
                   role="menuitem"

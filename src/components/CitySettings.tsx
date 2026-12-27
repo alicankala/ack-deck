@@ -78,13 +78,13 @@ export function CitySettings() {
           </p>
         </div>
       </div>
-      <div className="archive-form-grid">
+      <div className="city-settings-grid">
         <label className="archive-field">
           Bulunduğun İl
           <select
+            className="city-settings-select"
             value={currentCity}
             onChange={(e) => handleCityChange(e.target.value)}
-            style={{ fontSize: "14px", padding: "8px 12px", borderRadius: "6px" }}
           >
             {cities.map((c) => (
               <option key={c.city} value={c.city}>
@@ -97,9 +97,9 @@ export function CitySettings() {
         <label className="archive-field">
           Vakit Öncesi Hatırlatma
           <select
+            className="city-settings-select"
             value={prayerConfig.notifyBeforeMinutes}
             onChange={(e) => handleBeforeMinutesChange(Number(e.target.value))}
-            style={{ fontSize: "14px", padding: "8px 12px", borderRadius: "6px" }}
           >
             <option value={0}>Kapalı</option>
             <option value={5}>5 dakika önce</option>
@@ -110,19 +110,21 @@ export function CitySettings() {
             <option value={45}>45 dakika önce</option>
           </select>
         </label>
-      </div>
 
-      <label
-        className="settings-inline-check"
-        style={{ display: "inline-flex", alignItems: "center", gap: "0.55rem", marginTop: "0.85rem", cursor: "pointer", fontSize: "0.88rem" }}
-      >
-        <input
-          type="checkbox"
-          checked={prayerConfig.notifyAtTime}
-          onChange={(e) => handleNotifyAtTimeChange(e.target.checked)}
-        />
-        <span>Vaktinde bildirim gönder (Ezan vakti girdiğinde)</span>
-      </label>
+        <label className="archive-field">
+          Vaktinde Bildirim
+          <span className="city-switch-box">
+            <span>Ezan vakti girdiğinde</span>
+            <input
+              type="checkbox"
+              role="switch"
+              className="ack-switch is-compact"
+              checked={prayerConfig.notifyAtTime}
+              onChange={(e) => handleNotifyAtTimeChange(e.target.checked)}
+            />
+          </span>
+        </label>
+      </div>
     </section>
   );
 }

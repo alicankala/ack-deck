@@ -733,7 +733,7 @@ test('Genel Özet page and trigger buttons are removed on desktop and mobile whi
   assert.equal(headerSrc.includes('<WeatherWidget />'), true);
   assert.equal(appSrc.includes('ActivityOverview'), false);
   assert.equal(sidebarSrc.includes('"overview"'), false);
-  assert.equal(dashboardSrc.includes('live-status-overview'), true);
+  assert.equal(dashboardSrc.includes('live-status-overview'), false);
 
   assert.equal(mobileShellSrc.includes('Genel Özet'), false);
   assert.equal(mobileShellSrc.includes('mobile-head-action-btn'), false);
@@ -2379,59 +2379,6 @@ test('shared/mealCalories estimates Turkish dorm dishes, sanitizes AI output, an
   const cached = cal.getCachedMealCalories('2026-12-15', dishes);
   assert.equal(cached?.source, 'ai');
   assert.equal(cached?.totalKcal, 870);
-});
-
-test('buildRecentContentCard prioritizes in-progress media, fresh 7d notes, upcoming exam, then stale notes count', () => {
-  const env = setupModules();
-  const overview = env.load('dashboardOverview');
-  const nowMs = new Date(2026, 11, 15, 10, 0, 0).getTime();
-  const todayStr = '2026-12-15';
-  const oldNote = { id: 'n1', title: 'Aldıklarım', content: 'Tıraş makinesi', updatedAt: nowMs - 22 * 86400000 };
-  const freshNote = { id: 'n2', title: 'Ders Notu', content: 'KCL denklemleri', updatedAt: nowMs - 2 * 86400000 };
-  const quizTask = {
-    id: 't1',
-    text: '[Quiz] Devre Teorisi 1 (Oys)',
-    completed: false,
-    dueDate: '2026-12-19',
-    dueTime: '19:00',
-  };
-  const inProgressMedia = {
-    id: 'm1',
-    title: 'Dune',
-    type: 'movie',
-    status: 'in_progress',
-    updatedAt: nowMs - 1000,
-  };
-
-  const archived = { ...inProgressMedia, id: "archive", title: "Geçmiş film", isHistorical: true, updatedAt: nowMs };
-  assert.equal(overview.buildRecentContentCard([archived], [freshNote], nowMs).title, freshNote.title);
-  const latest = overview.buildRecentContentCard([{ ...archived, status: "completed" },
-    { ...inProgressMedia, status: "completed" }], [], nowMs);
-  assert.match(latest.title, /Dune/);
-
-  // 1. In-progress media wins over everything
-  const c1 = overview.buildRecentContentCard([inProgressMedia], [freshNote, oldNote], nowMs, [quizTask], todayStr);
-  assert.equal(c1.eyebrow, 'Devam Ediyor · Film');
-
-  // 2. Fresh note (<= 7d) wins when no in-progress media
-  const c2 = overview.buildRecentContentCard([], [oldNote, freshNote], nowMs, [quizTask], todayStr);
-  assert.equal(c2.eyebrow, 'Son düzenlenen not');
-  assert.equal(c2.title, 'Ders Notu');
-
-  // 3. Upcoming exam wins over stale note (> 7d)
-  const c3 = overview.buildRecentContentCard([], [oldNote], nowMs, [quizTask], todayStr);
-  assert.equal(c3.eyebrow, 'Yaklaşan Quiz');
-  assert.equal(c3.badge, '4 gün kaldı');
-  assert.equal(c3.title, 'Devre Teorisi 1');
-  assert.equal(c3.meta, '19 Ara Cmt · 19:00 · Oys');
-  assert.equal(c3.target.page, 'tasks');
-  assert.equal(c3.target.id, 't1');
-
-  // 4. Stale note fallback uses non-misleading "Notlar · X kayıt"
-  const c4 = overview.buildRecentContentCard([], [oldNote], nowMs, [], todayStr);
-  assert.equal(c4.eyebrow, 'Notlar · 1 kayıt');
-  assert.equal(c4.title, 'Aldıklarım');
-  assert.equal(c4.target.page, 'notes');
 });
 
 test('noteOrder store syncs desktop note ordering cleanly by updatedAt and preserves unlisted notes', () => {

@@ -100,7 +100,7 @@ export function MobileTasksCard({
         <div className="mobile-task-content">
           <strong>{block.label}{block.topic ? ` · ${block.topic}` : ""}</strong>
           <small>
-            📚 Ders · {block.date === today ? "Bugün" : block.date.split("-").reverse().join(".")} · {block.time} – {block.endTime}
+            📚 Ders · {block.date === today ? "Bugün" : block.date.split("-").reverse().join(".")} · {block.time && block.endTime ? `${block.time} – ${block.endTime}` : `Gün içi · ${block.minutes} dk`}
             {status === "attended" ? (
               <span className="study-att-inline is-attended">
                 {" · ✓ Çalışıldı"}{formatCompletedTime(att?.at) ? ` (${formatCompletedTime(att?.at)})` : ""}

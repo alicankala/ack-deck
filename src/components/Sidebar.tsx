@@ -16,7 +16,6 @@ const navigationItems: { id: Page; label: string; icon: IconName }[] = [
   { id: "home", label: "Ana Sayfa", icon: "grid" },
   { id: "notes", label: "Notlar", icon: "note" },
   { id: "media", label: "Koleksiyon", icon: "archive" },
-  { id: "ai", label: "ACK AI", icon: "spark" },
   { id: "subscriptions", label: "Abonelikler", icon: "archive" },
   { id: "projects", label: "Atölye", icon: "folder" },
   { id: "inbox", label: "Gelenler", icon: "files" },

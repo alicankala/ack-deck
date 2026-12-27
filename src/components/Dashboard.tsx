@@ -1,7 +1,6 @@
 import { PrayerWidget } from "./PrayerWidget";
 import { DormMenuCard } from "./DormMenuCard";
 import { DashboardTasksCard } from "./DashboardTasksCard";
-import { loadSubscriptions } from "../subscriptionStore";
 import { scheduleDate } from "../../shared/recurrence";
 import { cleanTaskTitle } from "../../shared/taskReminders";
 import { loadStudyAttendance, setStudyBlockStatus, cycleAttendanceStatus } from "../../shared/studyAttendance";
@@ -10,9 +9,8 @@ import { Header } from "./Header";
 import { PomodoroTimer } from "./PomodoroTimer";
 import { MatchWidget } from "./MatchWidget";
 import { Icon } from "./Icon";
-import { loadDashboardData, resolveDateOnDayChange, todayTasks } from "../dashboardData";
-import { buildNextSessionCard, buildRecentContentCard, buildSubscriptionsSummary } from "../dashboardOverview";
-import { localDateKey } from "../taskStore";
+import { resolveDateOnDayChange } from "../dashboardData";
+import { loadTasks, localDateKey } from "../taskStore";
 import { loadStudyPrograms } from "../studyProgramStore";
 import { studyBlocks, WEEKDAY_SHORT } from "../../shared/studyPrograms";
 import { weekDates } from "../../shared/weeklyPlan";
@@ -30,9 +28,8 @@ type Props = {
 };
 
 export function Dashboard({ onNavigate, targetId, taskInitialId, taskFocusNew, taskInitialDate }: Props) {
-  const [data, setData] = useState(loadDashboardData), [now, setNow] = useState(() => new Date());
+  const [tasksLoad, setTasksLoad] = useState(loadTasks), [now, setNow] = useState(() => new Date());
   const [studyData, setStudyData] = useState(loadStudyPrograms);
-  const [subsData, setSubsData] = useState(loadSubscriptions);
   const [feedback, setFeedback] = useState("");
 
   useEffect(() => {
@@ -51,15 +48,12 @@ export function Dashboard({ onNavigate, targetId, taskInitialId, taskFocusNew, t
     const refresh = () => {
       if (frameId !== null) cancelAnimationFrame(frameId);
       frameId = requestAnimationFrame(() => {
-        setData(loadDashboardData());
+        setTasksLoad(loadTasks());
         setStudyData(loadStudyPrograms());
-        setSubsData(loadSubscriptions());
         frameId = null;
       });
     };
     window.addEventListener("ack-data-changed", refresh);
-    window.addEventListener("ack-media-changed", refresh);
-    window.addEventListener("ack-recents-changed", refresh);
     const syncNow = () => setNow(new Date());
     const onVisibility = () => {
       if (document.visibilityState === "visible") syncNow();
@@ -72,14 +66,11 @@ export function Dashboard({ onNavigate, targetId, taskInitialId, taskFocusNew, t
     return () => {
       if (frameId !== null) cancelAnimationFrame(frameId);
       window.removeEventListener("ack-data-changed", refresh);
-      window.removeEventListener("ack-media-changed", refresh);
-      window.removeEventListener("ack-recents-changed", refresh);
       window.removeEventListener("focus", syncNow);
       document.removeEventListener("visibilitychange", onVisibility);
       window.clearInterval(timer);
     };
   }, []);
-  const daily = todayTasks(data.tasks.entries, now);
   const allBlocks = studyBlocks(studyData.entries, now);
   const todayDateStr = localDateKey(now);
   const [selectedDate, setSelectedDate] = useState<string>(todayDateStr);
@@ -113,7 +104,7 @@ export function Dashboard({ onNavigate, targetId, taskInitialId, taskFocusNew, t
   const curWeekDates = weekDates(now);
 
   const getTasksForDate = (dateStr: string) => {
-    return data.tasks.entries.filter(t => {
+    return tasksLoad.entries.filter(t => {
       if (t.completed) return false;
       if (t.recurrence) {
         return scheduleDate(t, new Date(dateStr + "T12:00:00").getTime()) === dateStr;
@@ -168,127 +159,10 @@ export function Dashboard({ onNavigate, targetId, taskInitialId, taskFocusNew, t
     })),
   ].sort((a, b) => (a.time || "99:99").localeCompare(b.time || "99:99"));
 
-  const nextSessionCard = buildNextSessionCard({
-    now,
-    todayDateStr,
-    todayStudyBlocks,
-    allBlocks,
-    studyPrograms: studyData.entries,
-    todayTasksForDate: getTasksForDate(todayDateStr),
-    daily,
-    attendance,
-  });
-
-  const hasActiveStudyProgram = studyData.entries.some(p => p.active);
-  const totalWeekLessons = allBlocks.length;
-  const attendedWeekLessons = allBlocks.filter(b => attendance[b.id]?.status === "attended").length;
-  const skippedWeekLessons = allBlocks.filter(b => attendance[b.id]?.status === "skipped").length;
-  const pendingWeekLessons = Math.max(0, totalWeekLessons - attendedWeekLessons - skippedWeekLessons);
-  const weekProgressPct = totalWeekLessons > 0 ? Math.round((attendedWeekLessons / totalWeekLessons) * 100) : 0;
-  const weekSkippedPct = totalWeekLessons > 0 ? Math.min(100 - weekProgressPct, Math.round((skippedWeekLessons / totalWeekLessons) * 100)) : 0;
-
-  const recentContentCard = buildRecentContentCard(data.media, data.notes, now.getTime(), data.tasks.entries, todayDateStr);
-  const { subMonthlyBadge, subCardTitle, subCardMeta } = buildSubscriptionsSummary(subsData.entries);
-
   return (
     <div className="dashboard work-dashboard">
-      <Header />
+      <Header onOpenAi={() => onNavigate({ page: "ai" })} />
       <div className="dashboard-workbench">
-        {/* Üst Şerit: 4 Eşit Özet Kartı */}
-        <div className="dashboard-overview live-status-overview" aria-label="Canlı durum özeti">
-          <button
-            type="button"
-            className={`live-overview-card tone-${nextSessionCard.tone}`}
-            onClick={() => onNavigate(nextSessionCard.target)}
-          >
-            <span className="overview-icon"><Icon name={nextSessionCard.icon} size={20} /></span>
-            <span className="live-overview-body">
-              <span className="live-overview-top">
-                <span className="live-overview-eyebrow">{nextSessionCard.eyebrow}</span>
-                <span className="live-overview-badge">{nextSessionCard.badge}</span>
-              </span>
-              <strong className="live-overview-title" title={nextSessionCard.title}>{nextSessionCard.title}</strong>
-              <small className="live-overview-meta">{nextSessionCard.meta}</small>
-            </span>
-          </button>
-
-          <button
-            type="button"
-            className="live-overview-card tone-progress"
-            onClick={() => onNavigate({ page: "calendar" })}
-          >
-            <span className="overview-icon"><Icon name="layers" size={20} /></span>
-            <span className="live-overview-body">
-              <span className="live-overview-top">
-                <span className="live-overview-eyebrow">
-                  {totalWeekLessons > 0 ? "Haftalık ders ilerlemesi" : "Haftalık ders planı"}
-                </span>
-                <span className="live-overview-badge">
-                  {totalWeekLessons > 0 ? `%${weekProgressPct}` : hasActiveStudyProgram ? "Bu hafta boş" : "Planla"}
-                </span>
-              </span>
-              <strong className="live-overview-title">
-                {totalWeekLessons > 0
-                  ? `${attendedWeekLessons} / ${totalWeekLessons} ders çalışıldı`
-                  : hasActiveStudyProgram
-                    ? "Bu hafta ders yok"
-                    : "Ders programı eklenmedi"}
-              </strong>
-              {totalWeekLessons > 0 ? (
-                <span className="live-progress-wrap">
-                  <span className="live-progress-track" aria-hidden="true">
-                    <span className="live-progress-fill is-attended" style={{ width: `${weekProgressPct}%` }} />
-                    {weekSkippedPct > 0 && (
-                      <span className="live-progress-fill is-skipped" style={{ width: `${weekSkippedPct}%` }} />
-                    )}
-                  </span>
-                  <small className="live-overview-meta">
-                    {pendingWeekLessons === 0 && skippedWeekLessons === 0
-                      ? "Haftanın tüm dersleri tamamlandı ✓"
-                      : `${pendingWeekLessons} bekliyor${skippedWeekLessons > 0 ? ` · ${skippedWeekLessons} çalışılmadı` : ""}`}
-                  </small>
-                </span>
-              ) : (
-                <small className="live-overview-meta">
-                  {hasActiveStudyProgram ? "Aktif programın Aylık Plan'da kayıtlı" : "Aylık Plan'dan ders çizelgesi ekle"}
-                </small>
-              )}
-            </span>
-          </button>
-
-          <button
-            type="button"
-            className="live-overview-card tone-recent"
-            onClick={() => onNavigate(recentContentCard.target)}
-          >
-            <span className="overview-icon"><Icon name={recentContentCard.icon} size={20} /></span>
-            <span className="live-overview-body">
-              <span className="live-overview-top">
-                <span className="live-overview-eyebrow">{recentContentCard.eyebrow}</span>
-                <span className="live-overview-badge">{recentContentCard.badge}</span>
-              </span>
-              <strong className="live-overview-title" title={recentContentCard.title}>{recentContentCard.title}</strong>
-              <small className="live-overview-meta">{recentContentCard.meta}</small>
-            </span>
-          </button>
-
-          <button
-            type="button"
-            className="live-overview-card tone-subs"
-            onClick={() => onNavigate({ page: "subscriptions" })}
-          >
-            <span className="overview-icon"><Icon name="archive" size={20} /></span>
-            <span className="live-overview-body">
-              <span className="live-overview-top">
-                <span className="live-overview-eyebrow">Abonelikler</span>
-                <span className="live-overview-badge">{subMonthlyBadge}</span>
-              </span>
-              <strong className="live-overview-title" title={subCardTitle}>{subCardTitle}</strong>
-              <small className="live-overview-meta">{subCardMeta}</small>
-            </span>
-          </button>
-        </div>
-
         {/* Sol ana sütun */}
         <div className="dashboard-main-stack">
           {feedback && <p className="tool-feedback error" role="alert">{feedback}</p>}
@@ -371,7 +245,11 @@ export function Dashboard({ onNavigate, targetId, taskInitialId, taskFocusNew, t
                         className={`schedule-timeline-item ${item.kind === "study" ? "session-study" : "session-task"} ${item.kind === "task" && item.completed ? "is-completed" : ""}`}
                       >
                         <span className="timeline-clock">
-                          {item.kind === "study" ? `${item.time} – ${item.endTime}` : item.time || "Tüm gün"}
+                          {item.kind === "study"
+                            ? item.time && item.endTime
+                              ? `${item.time} – ${item.endTime}`
+                              : "Gün içi"
+                            : item.time || "Tüm gün"}
                         </span>
                         <div className="timeline-content">
                           <strong>{item.kind === "study" ? item.label : cleanTaskTitle(item.text)}</strong>
@@ -402,7 +280,7 @@ export function Dashboard({ onNavigate, targetId, taskInitialId, taskFocusNew, t
 
           <DashboardTasksCard
             todayDateStr={todayDateStr}
-            tasksLoad={data.tasks}
+            tasksLoad={tasksLoad}
             todayStudyBlocks={todayStudyBlocks}
             allBlocks={allBlocks}
             attendance={attendance}

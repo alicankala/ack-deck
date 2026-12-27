@@ -538,3 +538,125 @@ test("Pomodoro automatically marks study and task targets completed without pend
   assert.equal(reloadedTask.target, undefined);
   assert.equal(taskStore.loadTasks().entries.find(t => t.id === taskId)?.completed, true);
 });
+
+test("new day rollover from idle break or paused free focus resets to ready pomodoro so today's study auto-selects", () => {
+  const day1 = new Date("2026-11-25T23:55:00").getTime();
+  const day2 = new Date("2026-11-26T00:05:00").getTime();
+  const env = setupModules(
+    [
+      [
+        "ack-deck.pomodoro.v1",
+        JSON.stringify({
+          mode: "shortBreak",
+          timeLeft: 300,
+          totalSeconds: 300,
+          isRunning: false,
+          endTimeMs: null,
+          completedSessions: 2,
+          completedFocusMinutes: 50,
+          sessionDate: "2026-11-25",
+          autoStartBreaks: true,
+          target: undefined,
+          manualFreeFocus: true,
+        }),
+      ],
+    ],
+    { react: reactStub },
+  );
+
+  const pomodoro = env.load("pomodoroStore");
+  const pomoState = env.load("../shared/pomodoroState");
+
+  // Reloading on day2 from yesterday's idle shortBreak lands on fresh pomodoro (25:00)
+  const snapReload = pomodoro.reloadPomodoroFromStorage(day2);
+  assert.equal(snapReload.mode, "pomodoro");
+  assert.equal(snapReload.timeLeft, 1500);
+  assert.equal(snapReload.totalSeconds, 1500);
+  assert.equal(snapReload.manualFreeFocus, undefined);
+
+  const todayStudy = { kind: "study", id: "prog1:s1:2026-11-26", label: "Genel Çalışma", durationMinutes: 180 };
+  const actionAfterReload = pomoState.resolvePomodoroTargetAction({
+    pendingConfirm: snapReload.pendingConfirm,
+    target: snapReload.target,
+    isRunning: snapReload.isRunning,
+    targetIsAttended: false,
+    mode: snapReload.mode,
+    timeLeft: snapReload.timeLeft,
+    totalSeconds: snapReload.totalSeconds,
+    manualFreeFocus: snapReload.manualFreeFocus,
+    studies: [todayStudy],
+    todayTargetMinutes: {},
+    today: "2026-11-26",
+  });
+  assert.equal(actionAfterReload.kind, "autoSelect");
+  assert.equal(actionAfterReload.target.id, todayStudy.id);
+
+  // Live midnight rollover while paused midway in free focus also resets to ready pomodoro
+  pomodoro.reloadPomodoroFromStorage(day1);
+  pomodoro.setPomodoroTarget(undefined, true);
+  pomodoro.switchPomodoroMode("shortBreak", day1);
+  assert.equal(pomodoro.getPomodoroSnapshot().mode, "shortBreak");
+  assert.equal(pomodoro.syncPomodoroDay(day2), true);
+  const snapLive = pomodoro.getPomodoroSnapshot();
+  assert.equal(snapLive.mode, "pomodoro");
+  assert.equal(snapLive.timeLeft, 1500);
+  assert.equal(snapLive.totalSeconds, 1500);
+  assert.equal(snapLive.manualFreeFocus, false);
+
+  // Stale study target carried over past midnight is cleared by resolvePomodoroTargetAction
+  const staleAction = pomoState.resolvePomodoroTargetAction({
+    pendingConfirm: undefined,
+    target: { kind: "study", id: "prog1:s1:2026-11-25", label: "Genel Çalışma", durationMinutes: 180 },
+    isRunning: false,
+    targetIsAttended: false,
+    mode: "pomodoro",
+    timeLeft: 1500,
+    totalSeconds: 1500,
+    manualFreeFocus: false,
+    studies: [todayStudy],
+    todayTargetMinutes: {},
+    today: "2026-11-26",
+  });
+  assert.equal(staleAction.kind, "clear");
+});
+
+test("studyPrograms supports untimed (Gün içi) daily goals up to 480 minutes without conflicts or timed reminders", () => {
+  const env = setupModules([], { react: reactStub });
+  const sp = env.load("../shared/studyPrograms");
+  const rem = env.load("studyReminderStore");
+
+  const untimedProgram = {
+    id: "prog-general",
+    name: "Genel Çalışma Planı",
+    startDate: "2026-12-20",
+    endDate: "2027-01-10",
+    timezone: "Europe/Istanbul",
+    active: true,
+    sessions: [
+      { id: "s1", subject: "Genel Çalışma", topic: "", weekdays: [1, 2, 3, 4, 5, 6, 7], time: "", minutes: 360 },
+      { id: "s2", subject: "Genel Tekrar", topic: "", weekdays: [1, 2, 3, 4, 5, 6, 7], time: "", minutes: 480 },
+    ],
+    updatedAt: 1000,
+  };
+  assert.equal(sp.validStudyProgram(untimedProgram), true);
+
+  // Over 480 min is rejected
+  const overMax = { ...untimedProgram, sessions: [{ ...untimedProgram.sessions[0], minutes: 485 }] };
+  assert.equal(sp.validStudyProgram(overMax), false);
+
+  // Timed session crossing midnight is still rejected
+  const midnightOverflow = { ...untimedProgram, sessions: [{ ...untimedProgram.sessions[0], time: "22:00", minutes: 180 }] };
+  assert.equal(sp.validStudyProgram(midnightOverflow), false);
+
+  // Blocks have empty time/endTime, zero conflicts, and skip timed reminders
+  const blocks = sp.studyBlocks([untimedProgram], new Date("2026-12-27T12:00:00"), ["2026-12-27"]);
+  assert.equal(blocks.length, 2);
+  assert.equal(blocks[0].time, "");
+  assert.equal(blocks[0].endTime, "");
+  assert.equal(blocks[0].minutes, 360);
+  assert.equal(sp.studyConflicts([untimedProgram], new Date("2026-12-27T12:00:00"), ["2026-12-27"]).length, 0);
+  assert.equal(
+    rem.pendingStudyReminders([untimedProgram], [{ id: "prog-general", leadMinutes: 15 }], [], new Date("2026-12-27T12:00:00").getTime()).length,
+    0,
+  );
+});

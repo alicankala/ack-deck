@@ -6,7 +6,7 @@ ACKDeck Mobile, iPhone Ana Ekranına eklenen bir PWA'dır. App Store uygulaması
 
 Mobil adres: **https://ack-deck-phone.ack-deck-cloud.workers.dev**
 
-Worker, D1/KV binding'leri, iki production migration, dakikalık Cron ve dört Worker secret kuruldu. Masaüstü Telefon ekranında bu adres varsayılan olarak hazırdır. Sahip anahtarı Windows Credential Manager'dadır; tekrar oluşturmanız gerekmez. İlk görev/not yüklemesi için uygulamadaki açık onay hâlâ gerekir. Bu bilgisayarda aşağıdaki altyapı kurulumunu yeniden çalıştırmayın; doğrudan **3. Masaüstü ve iPhone eşleştirme** adımına geçin.
+Worker, D1/KV binding'leri, production migration'ları, dakikalık Cron ve Worker secret'ları kuruldu. Masaüstü Telefon ekranında bu adres varsayılan olarak hazırdır. Sahip anahtarı Windows Credential Manager'dadır; tekrar oluşturmanız gerekmez. İlk görev/not yüklemesi için uygulamadaki açık onay hâlâ gerekir. Bu bilgisayarda aşağıdaki altyapı kurulumunu yeniden çalıştırmayın; doğrudan **3. Masaüstü ve iPhone eşleştirme** adımına geçin.
 
 Canlı API doğrulaması güvenli araçla tekrarlanabilir:
 
@@ -90,7 +90,7 @@ En fazla beş etkin cihaz eşleştirilebilir. Telefona ayrı, kaldırılabilir c
 - Çalışma alanı isteği yalnızca kayıtlı alan kimliğini taşır. Bilgisayar çevrimdışıyken istek **10 dakika** bekler; geri geldiğinde masaüstünde onay gerekir. Bilgisayarı uyandırmaz. Çevrimiçi istek bir sonraki masaüstü eşitlemesinde işlenir.
 - Bulut hatırlatmaları **PC tamamen kapalıyken** de çalışır; dağıtılmış Worker, Cron, geçerli telefon aboneliği ve internet gerekir. Cron dakikada bir, en fazla beş teslimatı işler; anlık teslimat garantisi yoktur. iOS bildirim/odak ve ağ durumu teslimatı etkileyebilir. Belirsiz ağ sonucunda aynı bildirimi tekrar gönderme riski yerine yeniden deneme durdurulur.
 - Windows hatırlatmaları ayrı mevcut yerel davranışını korur; PC/ACKDeck tamamen kapalıyken Windows bildirimi göndermez.
-- Buluta görevler/notlar, Gelenler, cihaz/hatırlatma bilgileri ve çalışma alanlarının güvenli ad/kimlik/açıklamaları gider. Gemini anahtarı, sohbet geçmişi, proje/dosya/program hedef yolları, arşiv ve diğer dosyalar eşitlenmez.
+- Buluta görevler, notlar, ders programları/katılım kayıtları, Koleksiyon, abonelikler, namaz/Pomodoro kayıtları, Gelenler, AI sohbetleri, cihaz/hatırlatma bilgileri ve çalışma alanlarının güvenli ad/kimlik/açıklamaları gider. Proje/dosya/program hedef yolları, arşiv ve diğer yerel dosyalar eşitlenmez; Gemini anahtarı yalnızca isteğe bağlı Mobil ACK AI etkinleştirildiğinde şifreli bulut kasasında saklanır.
 - Yerel yedekler mevcut görev/not kopyalarını içerir. Sahip anahtarı, telefon token'ları, VAPID özel anahtarı ve geçici gelen dosyaları yedeklenmez. Yedek geri yükleme telefon eşitlemesini duraklatır; yeniden etkinleştirme açık onay ister.
 
 ## Duraklatma ve erişimi kaldırma

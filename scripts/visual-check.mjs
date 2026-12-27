@@ -93,7 +93,7 @@ async function captureTarget(cdp, { name, url, width, height, deviceScaleFactor,
   if (clickLabel) {
     await cdp.send("Runtime.evaluate", {
       expression: `(() => {
-        const btn = ${JSON.stringify(clickLabel)} === "Aylık plan" ? document.querySelector(".live-overview-card.tone-progress") : document.querySelector('button[aria-label=' + JSON.stringify(${JSON.stringify(clickLabel)}) + ']');
+        const btn = ${JSON.stringify(clickLabel)} === "Aylık plan" ? document.querySelector(".weekly-header-pill:not(.is-today-return)") : document.querySelector('button[aria-label=' + JSON.stringify(${JSON.stringify(clickLabel)}) + ']');
         if (btn) btn.click();
       })()`,
       awaitPromise: false,
@@ -101,7 +101,7 @@ async function captureTarget(cdp, { name, url, width, height, deviceScaleFactor,
     await new Promise((r) => setTimeout(r, 450));
   }
 
-  if (clickLabel === "Aylık plan" || name.includes("-calendar-")) await waitForSelector(cdp, ".calendar-exam-btn");
+  if (clickLabel === "Aylık plan" || name.includes("-calendar-")) await waitForSelector(cdp, ".plan-calendar");
   if (clickLabel === "ACK AI") {
     await waitForSelector(cdp, "#ai-prompt");
     if (!await cdp.evalJson('return Boolean(document.querySelector("#ai-prompt"));')) {

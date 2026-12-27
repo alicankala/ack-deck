@@ -237,6 +237,7 @@ export async function runReminders(env: Env, send = sendNotification, now = Date
         const leadMs = leadMin * 60000;
 
         for (const s of p.sessions) {
+          if (!s.time) continue;
           const rule: Recurrence = {
             frequency: "weekly",
             interval: 1,

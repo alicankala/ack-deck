@@ -24,7 +24,7 @@ export function MobileNav({
           (tab.id === "today" && ["tasks", "plan", "calendar"].includes(page)) ||
           (tab.id === "routine" && ["routine", "focus", "prayer"].includes(page)) ||
           (tab.id === "notes" && (page === "subscriptions" || page === "media")) ||
-          (tab.id === "send" && ["send", "inbox", "settings", "work"].includes(page));
+          (tab.id === "send" && ["send", "inbox", "work"].includes(page));
         return (
           <button
             type="button"

@@ -53,7 +53,7 @@ export default function MobileApp({
   const ctrl = useMobileAppController({ audio, setAudio, stopRecording, isLocked, setIsLocked });
   const [confirmDeleteNote, setConfirmDeleteNote] = useState(false);
   const {
-    state, ready, page, pageRef, changePage, busy, error, setError, notice, setNotice,
+    state, ready, page, pageRef, changePage, toggleSettings, closeSettings, busy, error, setError, notice, setNotice,
     weather, weatherError, weatherModalOpen, setWeatherModalOpen, form, setForm, editing,
     title, setTitle, content, setContent, date, setDate, time, setTime,
     reminder, setReminder, recurrence, setRecurrence, subscriptionDraft, setSubscriptionDraft,
@@ -325,8 +325,9 @@ export default function MobileApp({
         <MobileAppHeader
           online={online}
           busy={busy}
+          settingsOpen={page === "settings"}
           onRefresh={() => void refresh()}
-          onOpenSettings={() => changePage("settings")}
+          onOpenSettings={toggleSettings}
         />
         {error && <p role="alert" className="error">{error}</p>}
 
@@ -376,15 +377,12 @@ export default function MobileApp({
         <MobileMoreViews
           page={page}
           onChangePage={changePage}
+          onCloseSettings={closeSettings}
           tabs={{ routineTab, setRoutineTab, notesTab, setNotesTab, sendTab, setSendTab }}
           study={{ todayStudyBlocks, attendance }}
           counts={{ tasksCount: tasks.length, notesCount }}
           actions={{
             onOpenForm: (kind, row) => openForm(kind, row),
-            onNewTaskOnDay: day => {
-              openForm("task");
-              setDate(day);
-            },
             onOpenSubscription: sub => setSubscriptionDraft(sub),
             onDeleteSubscription: row => {
               void saveMutation({

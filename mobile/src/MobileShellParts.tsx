@@ -169,10 +169,11 @@ export function MobilePostPairPushPrompt(props: {
 export function MobileAppHeader(props: {
   online: boolean;
   busy: boolean;
+  settingsOpen?: boolean;
   onRefresh: () => void;
   onOpenSettings: () => void;
 }) {
-  const { online, busy, onRefresh, onOpenSettings } = props;
+  const { online, busy, settingsOpen = false, onRefresh, onOpenSettings } = props;
   return (
     <header className="mobile-header">
       <div className="mobile-brand">
@@ -187,8 +188,9 @@ export function MobileAppHeader(props: {
           type="button"
           className={`mobile-connection-pill ${online ? "online" : ""}`}
           onClick={onOpenSettings}
-          aria-label="Ayarlar"
-          title="Ayarlar"
+          aria-pressed={settingsOpen}
+          aria-label={settingsOpen ? "Ayarları kapat" : "Ayarlar"}
+          title={settingsOpen ? "Ayarları kapat" : "Ayarlar"}
         >
           <span className="pill-dot" />
           <span>{online ? "PC Açık" : "Çevrimdışı"}</span>

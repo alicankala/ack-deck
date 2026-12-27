@@ -77,7 +77,13 @@ export function createPomodoroStore(options: PomodoroStoreOptions = {}) {
     const nextTarget = dropStale ? undefined : state.target;
     const nextRemaining = dropStale ? undefined : state.targetRemainingSeconds;
     const nextPending = isStaleStudyTarget(state.pendingConfirm, today) ? undefined : state.pendingConfirm;
-    const resetDur = dropStale && state.mode === "pomodoro" ? MODE_DURATIONS.pomodoro : undefined;
+    const idleResetDur = !state.isRunning
+      ? nextTarget
+        ? nextChunkSeconds(
+            nextRemaining ?? (nextTarget.durationMinutes ? nextTarget.durationMinutes * 60 : undefined),
+          )
+        : MODE_DURATIONS.pomodoro
+      : undefined;
     state = {
       ...state,
       completedSessions: 0,
@@ -87,7 +93,9 @@ export function createPomodoroStore(options: PomodoroStoreOptions = {}) {
       target: nextTarget,
       targetRemainingSeconds: nextRemaining,
       pendingConfirm: nextPending,
-      ...(resetDur ? { timeLeft: resetDur, totalSeconds: resetDur } : {}),
+      ...(idleResetDur
+        ? { mode: "pomodoro" as PomodoroMode, timeLeft: idleResetDur, totalSeconds: idleResetDur }
+        : {}),
     };
     persistAndNotify();
     return true;
@@ -435,6 +443,7 @@ export function createPomodoroStore(options: PomodoroStoreOptions = {}) {
       target: undefined,
       targetRemainingSeconds: undefined,
       pendingConfirm: undefined,
+      manualFreeFocus: false,
     };
     persistAndNotify();
   }

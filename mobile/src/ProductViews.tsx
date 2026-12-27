@@ -3,11 +3,10 @@ import type { StudyProgram } from "../../shared/studyPrograms";
 import { useState } from "react";
 import type { CloudRecord, Mutation, PhoneTask } from "../../shared/phone";
 import { monthlyPlan } from "../../shared/weeklyPlan";
-import { examTaskData } from "../../shared/ExamDialog";
 import type { Subscription } from "../../shared/subscriptions";
 
-export function MobileWeek({ records, onOpen, onNew, onSave, disabled = false, getReminder, onReminderChange }: {
-    records: CloudRecord[]; onOpen: (row: CloudRecord) => void; onNew: (day: string) => void; onSave: (mutation: Mutation) => Promise<void>; disabled?: boolean;
+export function MobileWeek({ records, onOpen, onSave, disabled = false, getReminder, onReminderChange }: {
+    records: CloudRecord[]; onOpen: (row: CloudRecord) => void; onSave: (mutation: Mutation) => Promise<void>; disabled?: boolean;
     getReminder?: (id: string) => number | null; onReminderChange?: (id: string, lead: number | null) => void;
 }) {
   const [anchor, setAnchor] = useState(new Date());
@@ -20,18 +19,6 @@ export function MobileWeek({ records, onOpen, onNew, onSave, disabled = false, g
     events={events}
     programs={programs}
     disabled={disabled}
-    onNew={onNew}
-    onSaveExam={async exam => {
-      const draftId = crypto.randomUUID();
-      await onSave({
-        mutationId: draftId,
-        kind: "tasks",
-        id: draftId,
-        baseVersion: 0,
-        deleted: false,
-        data: examTaskData(exam),
-      });
-    }}
     onEvent={e=>{const row=records.find(r=>r.id===e.id&&r.kind===e.source);if(row)onOpen(row);}}
     getReminder={getReminder}
     onReminderChange={onReminderChange}

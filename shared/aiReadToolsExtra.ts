@@ -214,7 +214,7 @@ export async function runRoutinesTool(h: ExtraHelpers): Promise<AiToolExecResult
         attendanceTotals: { attended, skipped },
         blocks: blocks.slice(0, 40).map((b) => ({
           date: b.date,
-          time: `${b.time}-${b.endTime}`,
+          time: b.time && b.endTime ? `${b.time}-${b.endTime}` : `Gün içi (${b.minutes} dk)`,
           subject: b.label,
           topic: b.topic || undefined,
           status: attLookup.get(b.id)?.status ?? "pending",

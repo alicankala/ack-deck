@@ -114,14 +114,12 @@ export function DormMenuCard() {
   return (
     <article className="surface dorm-menu-card" aria-label="Günün Yemek Menüsü">
       <div className="dorm-menu-header">
-        <div className="dorm-menu-title-wrap">
-          <span className="dorm-menu-badge-icon" aria-hidden="true">🍽️</span>
-          <div>
-            <h3>Günün Yemek Menüsü</h3>
-            <small className="dorm-menu-source">
-              Altınkalem · {menu?.isFallback ? `Son Menü (${menu.date.split("-").reverse().join(".")})` : todayKey.split("-").reverse().join(".")}
-            </small>
-          </div>
+        <span className="dorm-menu-badge-icon" aria-hidden="true">🍽️</span>
+        <div className="dorm-menu-heading">
+          <h3>Günün Yemek Menüsü</h3>
+          <small className="dorm-menu-source">
+            Altınkalem · {menu?.isFallback ? `Son Menü (${menu.date.split("-").reverse().join(".")})` : todayKey.split("-").reverse().join(".")}
+          </small>
         </div>
         {calories && (
           <span

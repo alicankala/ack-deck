@@ -274,17 +274,26 @@ export function loadInitialPomodoroState(
       };
     }
 
-    const defaultIdleDur = MODE_DURATIONS[mode];
-    const timeLeft = dropStaleTarget
-      ? defaultIdleDur
-      : typeof parsed.timeLeft === "number" && parsed.timeLeft > 0
-        ? parsed.timeLeft
-        : defaultIdleDur;
-    const effectiveTotal = dropStaleTarget ? defaultIdleDur : Math.max(totalSeconds, timeLeft);
+    const resetIdleForNewDay = !isSameDay;
+    const effectiveMode: PomodoroMode = resetIdleForNewDay ? "pomodoro" : mode;
+    const defaultIdleDur =
+      effectiveMode === "pomodoro" && target
+        ? nextChunkSeconds(
+            targetRemainingSeconds ?? (target.durationMinutes ? target.durationMinutes * 60 : undefined),
+          )
+        : MODE_DURATIONS[effectiveMode];
+    const timeLeft =
+      dropStaleTarget || resetIdleForNewDay
+        ? defaultIdleDur
+        : typeof parsed.timeLeft === "number" && parsed.timeLeft > 0
+          ? parsed.timeLeft
+          : defaultIdleDur;
+    const effectiveTotal =
+      dropStaleTarget || resetIdleForNewDay ? defaultIdleDur : Math.max(totalSeconds, timeLeft);
     const idlePendingHandled =
       pendingConfirm && onTargetCompleted ? onTargetCompleted(pendingConfirm) !== false : false;
     return {
-      mode,
+      mode: effectiveMode,
       timeLeft,
       totalSeconds: effectiveTotal,
       isRunning: false,
@@ -381,10 +390,16 @@ export function resolvePomodoroTargetAction(params: {
   manualFreeFocus?: boolean;
   studies: readonly PomodoroTarget[];
   todayTargetMinutes: Record<string, number>;
+  today?: string;
 }): PomodoroTargetAction {
   if (params.pendingConfirm) return { kind: "none" };
+  const today = params.today ?? dateKey(new Date());
   if (params.target) {
-    if (!params.isRunning && params.target.kind === "study" && params.targetIsAttended) {
+    if (
+      !params.isRunning &&
+      params.target.kind === "study" &&
+      (params.targetIsAttended || isStaleStudyTarget(params.target, today))
+    ) {
       return { kind: "clear" };
     }
     const updated = params.studies.find((s) => s.id === params.target!.id);

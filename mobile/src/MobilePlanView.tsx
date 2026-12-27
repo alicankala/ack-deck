@@ -25,7 +25,6 @@ interface MobileCalendarViewProps {
   studyReminders: { id: string; leadMinutes: number | null }[];
   onSaveMutation: (mutation: Mutation) => Promise<void>;
   onOpenTask: (row: CloudRecord) => void;
-  onNewTaskOnDay: (day: string) => void;
   onOpenSubscription: (sub: Subscription) => void;
   onUpdateStudyReminder: (programId: string, leadMinutes: number | null) => void;
   onBack: () => void;
@@ -37,7 +36,6 @@ export function MobileCalendarView({
   studyReminders,
   onSaveMutation,
   onOpenTask,
-  onNewTaskOnDay,
   onOpenSubscription,
   onUpdateStudyReminder,
   onBack,
@@ -45,6 +43,7 @@ export function MobileCalendarView({
   return (
     <div className="mobile-calendar-page">
       <div className="mobile-plan-back-row">
+        <span className="mobile-plan-back-title">Aylık Plan</span>
         <button
           type="button"
           className="mobile-plan-back-btn"
@@ -56,14 +55,12 @@ export function MobileCalendarView({
           </svg>
           <span>Plan</span>
         </button>
-        <span className="mobile-plan-back-title">Aylık Plan</span>
       </div>
       <MobileWeek
         disabled={busy}
         onSave={onSaveMutation}
         records={records}
         onOpen={row => (row.kind === "subscriptions" ? onOpenSubscription(row.data as Subscription) : onOpenTask(row))}
-        onNew={onNewTaskOnDay}
         getReminder={id => studyReminders.find(r => r.id === id)?.leadMinutes ?? null}
         onReminderChange={onUpdateStudyReminder}
       />

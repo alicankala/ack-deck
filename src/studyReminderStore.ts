@@ -11,6 +11,7 @@ export function pendingStudyReminders(programs: StudyProgram[], preferences: Stu
     const preference = preferences.find(v => v.id === p.id); if (!preference || preference.leadMinutes === null) return [];
     const lead = preference.leadMinutes * 60000;
     return p.sessions.flatMap(s => {
+      if (!s.time) return [];
       const id = "study:" + p.id + ":" + s.id;
       const cursor = Math.max(0, ...delivered.filter(k => k.startsWith(id + "|")).map(k => Number(k.split("|")[1]) || 0));
       const rule: Recurrence = { frequency: "weekly", interval: 1, weekdays: s.weekdays.map(d => d % 7), dayOfMonth: 1, start: p.startDate, time: s.time, timezone: p.timezone, endDate: p.endDate, count: null };

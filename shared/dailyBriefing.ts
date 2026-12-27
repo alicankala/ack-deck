@@ -116,7 +116,7 @@ export function selectTodayStudyBlocks(
     .filter((b) => b.date === today)
     .map((b) => ({
       blockId: b.id,
-      time: `${b.time}-${b.endTime}`,
+      time: b.time && b.endTime ? `${b.time}-${b.endTime}` : `Gün içi (${b.minutes} dk)`,
       subject: b.label,
       topic: b.topic,
       status: attendanceMap[b.id]?.status ?? "pending",

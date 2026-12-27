@@ -22,6 +22,7 @@ export function useMobileAppController({ audio, setAudio, stopRecording, isLocke
 
   const pageRef = useRef(page);
   pageRef.current = page;
+  const settingsReturnPageRef = useRef<string>("today");
 
   const stopRecordingRef = useRef(stopRecording);
   stopRecordingRef.current = stopRecording;
@@ -91,7 +92,36 @@ export function useMobileAppController({ audio, setAudio, stopRecording, isLocke
     }
   }, [page, sendTab]);
 
+  function openSettings() {
+    if (pageRef.current !== "settings") {
+      settingsReturnPageRef.current = pageRef.current || "today";
+    }
+    setPage("settings");
+    window.scrollTo(0, 0);
+  }
+
+  function closeSettings() {
+    const target =
+      settingsReturnPageRef.current && settingsReturnPageRef.current !== "settings"
+        ? settingsReturnPageRef.current
+        : "today";
+    setPage(target);
+    window.scrollTo(0, 0);
+  }
+
+  function toggleSettings() {
+    if (pageRef.current === "settings") {
+      closeSettings();
+    } else {
+      openSettings();
+    }
+  }
+
   function changePage(next: string) {
+    if (next === "settings") {
+      openSettings();
+      return;
+    }
     if (next === "subscriptions" || next === "media") {
       setNotesTab(next);
       setPage("notes");
@@ -117,6 +147,8 @@ export function useMobileAppController({ audio, setAudio, stopRecording, isLocke
     page,
     pageRef,
     changePage,
+    toggleSettings,
+    closeSettings,
     busy: sync.busy,
     error: sync.error,
     setError: sync.setError,

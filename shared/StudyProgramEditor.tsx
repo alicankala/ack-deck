@@ -109,7 +109,7 @@ export function StudyProgramDialog({
           if (busy) return;
           if (!valid) {
             setValidation(
-              "Program adını, dersleri ve en az bir günü doldur. Süre 10–240 dakika olmalı ve blok aynı gün bitmeli.",
+              "Program adını, çalışma adını ve en az bir günü doldur. Süre 10–480 dakika olmalı; saat girildiyse blok aynı gün bitmeli.",
             );
             return;
           }
@@ -175,30 +175,45 @@ export function StudyProgramDialog({
               {value.sessions.map((s, index) => (
                 <section className="sp-editor-session" key={s.id}>
                   <header className="sp-editor-session-head">
-                    <strong>Ders {index + 1}</strong>
-                    {value.sessions.length > 1 && (
+                    <strong>Çalışma {index + 1}</strong>
+                    <div className="sp-quick-days">
                       <button
                         type="button"
-                        className="sp-btn-danger-ghost"
+                        className="sp-quick-day-chip"
                         onClick={() =>
-                          setValue({
-                            ...value,
-                            sessions: value.sessions.filter((row) => row.id !== s.id),
+                          patch(s.id, {
+                            subject: "Genel Çalışma",
+                            time: "",
+                            weekdays: [1, 2, 3, 4, 5, 6, 7],
                           })
                         }
                       >
-                        Kaldır
+                        Genel Çalışma
                       </button>
-                    )}
+                      {value.sessions.length > 1 && (
+                        <button
+                          type="button"
+                          className="sp-btn-danger-ghost"
+                          onClick={() =>
+                            setValue({
+                              ...value,
+                              sessions: value.sessions.filter((row) => row.id !== s.id),
+                            })
+                          }
+                        >
+                          Kaldır
+                        </button>
+                      )}
+                    </div>
                   </header>
 
                   <label className="sp-field">
-                    <span className="sp-label">Ders Adı</span>
+                    <span className="sp-label">Ders / Çalışma Adı</span>
                     <input
                       value={s.subject}
                       required
                       maxLength={160}
-                      placeholder="Örn. Elektronik II"
+                      placeholder="Örn. Elektronik II veya Genel Çalışma"
                       onChange={(e) => patch(s.id, { subject: e.target.value })}
                     />
                   </label>
@@ -248,10 +263,22 @@ export function StudyProgramDialog({
 
                   <div className="sp-row-2">
                     <label className="sp-field">
-                      <span className="sp-label">Başlangıç Saati</span>
+                      <div className="sp-label-row">
+                        <span className="sp-label">
+                          Başlangıç Saati <small>· İsteğe bağlı</small>
+                        </span>
+                        {s.time && (
+                          <button
+                            type="button"
+                            className="sp-quick-day-chip"
+                            onClick={() => patch(s.id, { time: "" })}
+                          >
+                            Gün içi
+                          </button>
+                        )}
+                      </div>
                       <input
                         type="time"
-                        required
                         value={s.time}
                         onChange={(e) => patch(s.id, { time: e.target.value })}
                       />
@@ -262,7 +289,7 @@ export function StudyProgramDialog({
                         type="number"
                         required
                         min={10}
-                        max={240}
+                        max={480}
                         step={5}
                         value={s.minutes}
                         onChange={(e) => patch(s.id, { minutes: Number(e.target.value) })}
@@ -291,7 +318,7 @@ export function StudyProgramDialog({
               disabled={value.sessions.length >= 60}
               onClick={() => setValue({ ...value, sessions: [...value.sessions, newStudySession()] })}
             >
-              + Ders bloğu ekle
+              + Çalışma bloğu ekle
             </button>
           </fieldset>
 

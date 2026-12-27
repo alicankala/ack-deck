@@ -157,7 +157,7 @@ export function StudyPrograms({
             const isGrid = Boolean(gridViewIds[p.id]);
             const canToggleGrid = p.sessions.length > 1;
             const sortedSessions = [...p.sessions].sort(
-              (a, b) => a.time.localeCompare(b.time) || a.subject.localeCompare(b.subject, "tr"),
+              (a, b) => (a.time || "99:99").localeCompare(b.time || "99:99") || a.subject.localeCompare(b.subject, "tr"),
             );
             return (
               <article className={`sp-card${p.active ? "" : " is-paused"}`} key={p.id}>
@@ -248,7 +248,7 @@ export function StudyPrograms({
                             <div className="sp-session-title">
                               <strong>{s.subject}</strong>
                               <span className="sp-session-time">
-                                {s.time} Â· {s.minutes} dk
+                                {s.time || "Gün içi"} · {s.minutes} dk
                               </span>
                             </div>
                             {s.topic && <span className="sp-session-topic">{s.topic}</span>}
@@ -273,7 +273,7 @@ export function StudyPrograms({
                     {WEEKDAYS.map((dayName, idx) => {
                       const daySessions = p.sessions
                         .filter((s) => s.weekdays.includes(idx + 1))
-                        .sort((a, b) => a.time.localeCompare(b.time));
+                        .sort((a, b) => (a.time || "99:99").localeCompare(b.time || "99:99"));
                       return (
                         <div
                           className={`sp-timetable-day${daySessions.length ? " has-sessions" : ""}`}
@@ -284,7 +284,7 @@ export function StudyPrograms({
                             daySessions.map((s) => (
                               <div className="sp-timetable-slot" key={s.id}>
                                 <small>
-                                  {s.time} Â· {s.minutes} dk
+                                  {s.time || "Gün içi"} · {s.minutes} dk
                                 </small>
                                 <strong>{s.subject}</strong>
                                 {s.topic && <span>{s.topic}</span>}

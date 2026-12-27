@@ -102,6 +102,8 @@ export function NotificationChannelGroup({
           <label className={`notification-master-toggle ${prefs.desktopMaster ? "is-desktop-active" : ""}`}>
             <input
               type="checkbox"
+              role="switch"
+              className="ack-switch is-compact is-green"
               checked={prefs.desktopMaster}
               onChange={(e) => onToggleMaster("desktopMaster", e.target.checked)}
             />
@@ -110,6 +112,8 @@ export function NotificationChannelGroup({
           <label className={`notification-master-toggle ${prefs.mobileMaster ? "is-mobile-active" : ""}`}>
             <input
               type="checkbox"
+              role="switch"
+              className="ack-switch is-compact"
               checked={prefs.mobileMaster}
               onChange={(e) => onToggleMaster("mobileMaster", e.target.checked)}
             />
@@ -134,6 +138,8 @@ export function NotificationChannelGroup({
             <label className={`notification-matrix-col notification-matrix-check ${!prefs.desktopMaster ? "is-disabled" : ""}`}>
               <input
                 type="checkbox"
+                role="switch"
+                className="ack-switch is-compact is-green"
                 checked={prefs[row.desktopKey] !== false}
                 disabled={!prefs.desktopMaster}
                 aria-label={`${row.title} Masaüstü bildirimi`}
@@ -145,6 +151,8 @@ export function NotificationChannelGroup({
                 <label className={`notification-matrix-check ${!prefs.mobileMaster ? "is-disabled" : ""}`}>
                   <input
                     type="checkbox"
+                    role="switch"
+                    className="ack-switch is-compact"
                     checked={prefs[row.mobileKey] !== false}
                     disabled={!prefs.mobileMaster}
                     aria-label={`${row.title} Mobil bildirimi`}

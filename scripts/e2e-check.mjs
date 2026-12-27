@@ -430,16 +430,11 @@ async function runDesktopFlows(cdp, port) {
   );
 
   results.push(
-    await runFlow(cdp, "desktop-calendar-exam-save", async () => {
-      await clickSelector(cdp, '.live-overview-card.tone-progress', "Aylık plan");
-      await clickSelector(cdp, ".calendar-exam-btn", "Takvimden sınav ekle");
-      await fillControl(cdp, ".exam-dialog-modal input[required]", "Takvim E2E");
-      await clickSelector(cdp, '.exam-dialog-modal button[type="submit"]', "Takvim sınavını kaydet");
-      await waitFor(cdp, 'document.querySelector(".plan-calendar")?.innerText.includes("Takvim E2E")', "Takvim sınavı kaydı");
-      await clickSelector(cdp, ".calendar-programs-btn", "Ders programı");
-      await waitFor(cdp, 'document.querySelector(".sp-modal-list")', "Program listesi");
-      await clickSelector(cdp, '.sp-modal-list button[aria-label="Kapat"]', "Program listesini kapat");
-
+    await runFlow(cdp, "desktop-calendar-view", async () => {
+      await clickSelector(cdp, '.weekly-header-pill:not(.is-today-return)', "Aylık plan");
+      await waitFor(cdp, 'Boolean(document.querySelector(".plan-calendar"))', "Aylık plan takvimi");
+      const hasRemoved = await cdp.evalJson('return Boolean(document.querySelector(".calendar-exam-btn, .calendar-programs-btn, .month-day-add-btn"));');
+      if (hasRemoved) throw new Error("Aylık planda kaldırılmış butonlar hâlâ görünüyor.");
     }),
   );
 
@@ -478,7 +473,7 @@ async function runDesktopFlows(cdp, port) {
 
   results.push(
     await runFlow(cdp, "desktop-nav-and-theme-switch", async () => {
-      for (const label of ["Koleksiyon", "ACK AI", "Atölye", "Ayarlar", "Ana Sayfa"]) {
+      for (const label of ["Ana Sayfa", "ACK AI", "Koleksiyon", "Atölye", "Ayarlar", "Ana Sayfa"]) {
         if (label === "ACK AI") {
           // Stand in for Tauri only at the Gemini boundary. The real reader must find
           // the film saved by the previous flow and return its navigation reference.
@@ -655,15 +650,11 @@ async function runMobileFlows(cdp, port) {
   );
 
   results.push(
-    await runFlow(cdp, "mobile-calendar-exam-save", async () => {
+    await runFlow(cdp, "mobile-calendar-view", async () => {
       await clickSelector(cdp, 'button[title="Tüm Haftalık Plan"]', "Aylık plan");
-      await clickSelector(cdp, ".calendar-exam-btn", "Takvimden sınav ekle");
-      await fillControl(cdp, ".exam-dialog-modal input[required]", "Takvim E2E");
-      await clickSelector(cdp, '.exam-dialog-modal button[type="submit"]', "Takvim sınavını kaydet");
-      await waitFor(cdp, 'document.querySelector(".plan-calendar")?.innerText.includes("Takvim E2E")', "Takvim sınavı kaydı");
-      await clickSelector(cdp, ".calendar-programs-btn", "Ders programı");
-      await waitFor(cdp, 'document.querySelector(".sp-modal-list")', "Program listesi");
-      await clickSelector(cdp, '.sp-modal-list button[aria-label="Kapat"]', "Program listesini kapat");
+      await waitFor(cdp, 'Boolean(document.querySelector(".plan-calendar"))', "Mobil aylık plan takvimi");
+      const hasRemoved = await cdp.evalJson('return Boolean(document.querySelector(".calendar-exam-btn, .calendar-programs-btn, .month-day-add-btn"));');
+      if (hasRemoved) throw new Error("Mobil aylık planda kaldırılmış butonlar hâlâ görünüyor.");
       await clickSelector(cdp, ".mobile-plan-back-btn", "Plana dön");
     }),
   );

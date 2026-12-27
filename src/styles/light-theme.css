@@ -52,12 +52,6 @@
   color: #111418;
 }
 
-:root[data-theme="light"] .dashboard-overview button {
-  background: var(--app-surface);
-  border-color: var(--app-border);
-  box-shadow: var(--app-card-shadow);
-}
-
 :root[data-theme="light"] .dashboard-ai-title p,
 :root[data-theme="light"] .dashboard-ai-send small {
   color: var(--app-secondary);

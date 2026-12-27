@@ -14,6 +14,7 @@ import { NotesList } from "./NotesList";
 export type MobileMoreViewsProps = {
   page: string;
   onChangePage: (next: string) => void;
+  onCloseSettings: () => void;
   tabs: {
     routineTab: RoutineTabId;
     setRoutineTab: (tab: RoutineTabId) => void;
@@ -32,7 +33,6 @@ export type MobileMoreViewsProps = {
   };
   actions: {
     onOpenForm: (kind: "task" | "note", row?: CloudRecord | null) => void;
-    onNewTaskOnDay: (day: string) => void;
     onOpenSubscription: (sub: Subscription) => void;
     onDeleteSubscription: (row: CloudRecord) => void;
     onReorderNote: (id: string, direction: number) => Promise<void>;
@@ -53,6 +53,7 @@ export type MobileMoreViewsProps = {
 export function MobileMoreViews({
   page,
   onChangePage,
+  onCloseSettings,
   tabs,
   study,
   counts,
@@ -82,7 +83,7 @@ export function MobileMoreViews({
   const { routineTab, setRoutineTab, notesTab, setNotesTab, sendTab, setSendTab } = tabs;
   const { todayStudyBlocks, attendance } = study;
   const { tasksCount, notesCount } = counts;
-  const { onOpenForm, onNewTaskOnDay, onOpenSubscription, onDeleteSubscription, onReorderNote } = actions;
+  const { onOpenForm, onOpenSubscription, onDeleteSubscription, onReorderNote } = actions;
   const { recording, audio, selectedFile, onSelectFile, onSendText, onUploadFile, onToggleRecord, onCancelAudio } = send;
   const [mediaTarget, setMediaTarget] = useState<string>();
   return (
@@ -161,7 +162,6 @@ export function MobileMoreViews({
           studyReminders={studyReminders}
           onSaveMutation={onSaveMutation}
           onOpenTask={row => onOpenForm("task", row)}
-          onNewTaskOnDay={onNewTaskOnDay}
           onOpenSubscription={onOpenSubscription}
           onUpdateStudyReminder={onUpdateStudyReminder}
           onBack={() => onChangePage("today")}
@@ -224,7 +224,7 @@ export function MobileMoreViews({
           notesCount={notesCount}
           onNotice={onNotice}
           onError={onError}
-          onBack={() => onChangePage("send")}
+          onBack={onCloseSettings}
           onSync={onRefresh}
         />
       )}
