@@ -75,6 +75,7 @@ export function DashboardTasksCard({
   );
   const [editor, setEditor] = useState<Task | null>(null);
   const [deleteId, setDeleteId] = useState<string | null>(null);
+  const [highlightedId, setHighlightedId] = useState<string | null>(null);
 
   const [createMenuOpen, setCreateMenuOpen] = useState(false);
   const [showExamModal, setShowExamModal] = useState(false);
@@ -106,9 +107,14 @@ export function DashboardTasksCard({
       if (tasksLoad.entries.some(t => t.id === initialId && isOccurrenceCompleted(t))) {
         setTaskFilter("completed");
       }
+      setHighlightedId(initialId);
       requestAnimationFrame(() => {
         document.getElementById("task-" + initialId)?.scrollIntoView({ block: "center", behavior: "smooth" });
       });
+      const timer = window.setTimeout(() => {
+        setHighlightedId(prev => (prev === initialId ? null : prev));
+      }, 2500);
+      return () => window.clearTimeout(timer);
     }
   }, [focusNew, initialDate, initialId]);
 
@@ -197,7 +203,7 @@ export function DashboardTasksCard({
     return (
       <article
         id={"task-" + task.id}
-        className={`dashboard-tasks-item ${isTaskDone ? "completed" : ""} ${isOverdue || isExpired ? "overdue" : ""} ${initialId === task.id ? "record-highlight" : ""}`}
+        className={`dashboard-tasks-item ${isTaskDone ? "completed" : ""} ${isOverdue || isExpired ? "overdue" : ""} ${highlightedId === task.id ? "record-highlight" : ""}`}
         key={task.id}
       >
         <button

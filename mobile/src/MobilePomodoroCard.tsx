@@ -271,6 +271,7 @@ export function MobilePomodoroCard({
         <label className="mobile-pomodoro-autobreak">
           <input
             type="checkbox"
+            className="mobile-pomodoro-switch"
             checked={autoStartBreaks}
             onChange={e => setMobilePomodoroAutoBreaks(e.target.checked)}
           />

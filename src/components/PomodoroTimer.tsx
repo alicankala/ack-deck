@@ -302,6 +302,7 @@ export function PomodoroTimer() {
           <label className="pomodoro-autobreak-label" title="25 dakika bittiğinde 5 dakikalık molayı otomatik başlatır">
             <input
               type="checkbox"
+              className="ack-switch is-compact"
               checked={autoStartBreaks}
               onChange={e => setPomodoroAutoBreaks(e.target.checked)}
             />

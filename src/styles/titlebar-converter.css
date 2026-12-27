@@ -448,10 +448,10 @@ dialog,
 }
 @container dorm-menu (max-width: 340px) {
   .dorm-menu-header {
-    grid-template-columns: auto minmax(0, 1fr) auto;
-    grid-template-rows: auto auto;
+    grid-template-columns: auto minmax(0, 1fr);
+    grid-template-rows: auto auto auto;
     column-gap: 0.55rem;
-    row-gap: 0.22rem;
+    row-gap: 0.18rem;
   }
   .dorm-menu-badge-icon {
     grid-column: 1;
@@ -462,28 +462,27 @@ dialog,
     display: contents;
   }
   .dorm-menu-header h3 {
-    grid-column: 2 / 4;
+    grid-column: 2;
     grid-row: 1;
     font-size: 0.96rem;
   }
   .dorm-menu-source {
     grid-column: 2;
     grid-row: 2;
-    overflow: hidden;
-    text-overflow: ellipsis;
   }
   .dorm-calorie-total {
-    grid-column: 3;
-    grid-row: 2;
-    justify-self: end;
+    grid-column: 2;
+    grid-row: 3;
+    justify-self: start;
+    margin-top: 0.22rem;
     font-size: 0.71rem;
     padding: 0.16rem 0.5rem;
   }
 }
 .dorm-dishes-list {
   display: grid;
-  grid-template-columns: repeat(auto-fit, minmax(180px, 1fr));
-  gap: 0.6rem;
+  grid-template-columns: 1fr;
+  gap: 0.55rem;
 }
 .dorm-dish-item {
   display: flex;

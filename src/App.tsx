@@ -23,6 +23,7 @@ import { useConversations } from "./useConversations";
 const loadAckAi = () => import("./components/AckAi").then(module => ({ default: module.AckAi }));
 const AckAi = lazy(loadAckAi);
 import { AiQuotaMeter } from "./components/AiQuotaMeter";
+import { Icon } from "./components/Icon";
 const loadProjects = () => import("./components/Projects").then(module => ({ default: module.Projects }));
 const Projects = lazy(loadProjects);
 const loadWeeklyPlan = () => import("./components/WeeklyPlan").then(module => ({ default: module.WeeklyPlan }));
@@ -274,6 +275,14 @@ function App() {
       <div className="ai-workspace-page ai-minimal-workspace">
         <header className="ai-minimal-topbar">
           <div className="ai-minimal-topbar-left">
+            <button
+              type="button"
+              className="ai-topbar-back-btn"
+              onClick={() => navigate({ page: "home" })}
+            >
+              <Icon name="back" size={14} />
+              <span>Ana Sayfa</span>
+            </button>
             <button
               type="button"
               className="ai-topbar-icon-btn"
