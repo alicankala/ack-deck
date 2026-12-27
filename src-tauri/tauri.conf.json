@@ -29,7 +29,7 @@
   },
   "bundle": {
     "active": true,
-    "targets": "all",
+    "targets": ["nsis"],
     "icon": [
       "icons/32x32.png",
       "icons/128x128.png",
@@ -39,10 +39,6 @@
     ],
     "publisher": "alican",
     "windows": {
-      "wix": {
-        "upgradeCode": "ac8c228a-564c-5567-b871-ace57ac64afc",
-        "language": "tr-TR"
-      },
       "nsis": {
         "languages": [
           "Turkish"

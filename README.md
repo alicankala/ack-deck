@@ -68,11 +68,11 @@ npm test
 npm run test:all
 node scripts/release-audit.mjs
 
-# Windows installers (NSIS .exe and MSI)
+# Windows installer (NSIS .exe)
 npm run tauri build
 ```
 
-Built installers are output to `src-tauri/target/release/bundle/nsis/` and `src-tauri/target/release/bundle/msi/`.
+Built installers are output to `src-tauri/target/release/bundle/nsis/`.
 
 ---
 

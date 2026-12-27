@@ -19,7 +19,7 @@ ACKDeck; tek kişilik, yerel öncelikli (local-first), gizlilik odaklı Windows 
 >    - **Sürüm Eşitlemesi:** 5 dosyayı birden güncelle: `package.json`, `mobile/package.json`, `cloud/package.json`, `src-tauri/tauri.conf.json`, **`src-tauri/Cargo.toml`**. Ondalık tek basamaklı ilerle: `X.Y.9` → `X.(Y+1).0`, `X.9.9` → `(X+1).0.0` (asla `.10` kullanma).
 >    - **Windows Installer & Release:** `$env:TAURI_SIGNING_PRIVATE_KEY = Join-Path $env:USERPROFILE '.tauri/ack-deck-updater.key'` ve `$env:TAURI_SIGNING_PRIVATE_KEY_PASSWORD = ''` ayarla → `npm run tauri build` → `node scripts/prepare-update.mjs` → `node scripts/verify-release.mjs`.
 >    - **Git (Release'den ÖNCE):** Anlamlı mesajla `git commit` + `git push origin main`.
->    - **GitHub Release:** `gh release create v<sürüm>` ile `.exe`, `.exe.sig`, `.msi` ve `latest.json` dosyalarını yükle.
+>    - **GitHub Release:** `gh release create v<sürüm>` ile `.exe`, `.exe.sig` ve `latest.json` dosyalarını yükle.
 >    - **Cloudflare Worker:** `mobile/`, `cloud/` veya `shared/` değiştiyse `npm --prefix mobile run build` sonrası `cloud/` içinde `npx wrangler deploy` çalıştır (yalnızca masaüstü değiştiyse atla).
 >    - **Yayın Sonrası Özet:** `**Masaüstü**` ve `**Mobil**` başlıkları altında tek kısa liste ver; dosya adı olmadan en fazla 1 satır: `- [ ] **Başlık:** <kısa ne değişti> → <kısa neye bak>`.
 > 3. Kullanıcı açıkça **"mobili canlıya al"** dediyse: Yalnızca mobil/bulut testleri (henüz koşulmadıysa) + Cloudflare `wrangler deploy`. Masaüstü release veya git push yapma.
