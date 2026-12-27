@@ -6,6 +6,8 @@
   min-width: 0;
   min-height: 0;
   box-sizing: border-box;
+  container-type: inline-size;
+  container-name: tasks-card;
 }
 
 .dashboard-tasks-header {
@@ -22,6 +24,49 @@
   align-items: center;
   gap: 0.55rem;
   flex-wrap: wrap;
+}
+
+.dashboard-tasks-primary-actions {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.55rem;
+  flex-shrink: 0;
+}
+
+@container tasks-card (max-width: 900px) {
+  .dashboard-tasks-header {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) auto;
+    grid-template-areas:
+      "title actions"
+      "filters remaining";
+    align-items: center;
+    row-gap: 0.65rem;
+    column-gap: 0.75rem;
+  }
+
+  .dashboard-tasks-title-group {
+    grid-area: title;
+  }
+
+  .dashboard-tasks-header-right {
+    display: contents;
+  }
+
+  .dashboard-tasks-primary-actions {
+    grid-area: actions;
+    justify-self: end;
+  }
+
+  .dashboard-task-filters {
+    grid-area: filters;
+    justify-self: start;
+  }
+
+  .dashboard-tasks-remaining-pill {
+    grid-area: remaining;
+    justify-self: end;
+  }
 }
 
 .dashboard-tasks-title-group {
@@ -571,6 +616,7 @@
   padding-block: 0;
 }
 .dashboard-tasks-header-right .task-create-split .task-create-main {
+  width: auto;
   padding-inline: 0.72rem 0.62rem;
 }
 .dashboard-tasks-header-right .task-create-split .task-create-caret {

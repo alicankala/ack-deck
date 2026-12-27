@@ -350,8 +350,9 @@ export function DashboardTasksCard({
             ))}
           </div>
           <span className="dashboard-tasks-remaining-pill">{totalRemainingCount} KALDI</span>
-          <DesktopScratch />
-          <div className="task-create-split" ref={createMenuRef}>
+          <div className="dashboard-tasks-primary-actions">
+            <DesktopScratch />
+            <div className="task-create-split" ref={createMenuRef}>
             <button
               className="button button-primary task-create-button task-create-main"
               type="button"
@@ -416,6 +417,7 @@ export function DashboardTasksCard({
                 </button>
               </div>
             )}
+            </div>
           </div>
         </div>
       </div>
