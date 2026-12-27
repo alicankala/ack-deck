@@ -346,7 +346,7 @@ dialog,
   min-height: 0;
   display: flex;
   flex-direction: column;
-  padding: var(--page-padding) calc(var(--ui-unit) * 18) calc(var(--ui-unit) * 20);
+  padding: clamp(1rem, 2vw, 2rem) calc(var(--ui-unit) * 18) calc(var(--ui-unit) * 20);
   box-sizing: border-box;
 }
 

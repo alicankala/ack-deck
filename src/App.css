@@ -75,11 +75,11 @@ button:focus-visible, input:focus-visible, textarea:focus-visible, select:focus-
 @keyframes footer-slot-out { from { opacity: 1; transform: translateY(0); } to { opacity: 0; transform: translateY(-85%); } }
 @keyframes footer-popover-up { from { opacity: 0; transform: translateY(6px); } to { opacity: 1; transform: translateY(0); } }
 @media (prefers-reduced-motion: reduce) { .footer-ticker-slide, .footer-market-popover { animation: none; } .footer-ticker-slide.is-exit { display: none; } }
-.sidebar { width: calc(var(--ui-unit) * 228); flex: 0 0 calc(var(--ui-unit) * 228); min-height: 100vh; padding: var(--page-padding) calc(var(--ui-unit) * 18) var(--section-gap); background: var(--app-sidebar); border-right: 1px solid var(--app-border); display: flex; flex-direction: column; position: sticky; top: 0; height: 100vh; }
-.brand { display: flex; align-items: center; gap: calc(var(--ui-unit) * 12); padding: calc(var(--ui-unit) * 1) calc(var(--ui-unit) * 12) var(--section-gap); flex-shrink: 0; }
-.brand-mark { width: 2.4rem; height: 2.4rem; border: 0; border-radius: calc(var(--ui-unit) * 9); display: grid; place-items: center; transform: none; }
+.sidebar { width: calc(var(--ui-unit) * 228); flex: 0 0 calc(var(--ui-unit) * 228); min-height: 100vh; padding: clamp(1rem, 2vw, 2rem) calc(var(--ui-unit) * 18) var(--section-gap); background: var(--app-sidebar); border-right: 1px solid var(--app-border); display: flex; flex-direction: column; position: sticky; top: 0; height: 100vh; }
+.brand { display: flex; align-items: center; gap: calc(var(--ui-unit) * 12); padding: 0 calc(var(--ui-unit) * 10) var(--section-gap); flex-shrink: 0; }
+.brand-mark { width: 2.65rem; height: 2.65rem; border: 0; border-radius: calc(var(--ui-unit) * 10); display: grid; place-items: center; transform: none; }
 .brand-mark span { width: calc(var(--ui-unit) * 10); height: calc(var(--ui-unit) * 10); border: 2px solid var(--app-accent); border-radius: calc(var(--ui-unit) * 3); }
-.brand-copy { display: flex; flex-direction: column; line-height: 1.14; letter-spacing: -.035em; font-family: "Segoe UI Variable", "Segoe UI", sans-serif; font-size: calc(var(--ui-unit) * 17); }
+.brand-copy { display: flex; flex-direction: column; line-height: 1.14; letter-spacing: -.035em; font-family: "Segoe UI Variable", "Segoe UI", sans-serif; font-size: calc(var(--ui-unit) * 20); }
 .brand-copy strong { color: var(--app-text); font-weight: 800; }
 .brand-copy span { color: var(--app-muted); margin-top: calc(var(--ui-unit) * 3); }
 
