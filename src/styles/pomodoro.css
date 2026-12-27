@@ -464,3 +464,143 @@
   opacity: 1;
 }
 
+/* Büyük Pomodoro görünümü */
+.pomodoro-expand {
+  border: 0;
+  padding: 0;
+  transition: background 160ms ease, box-shadow 160ms ease;
+}
+
+.pomodoro-expand:hover,
+.pomodoro-focus .pomodoro-close:hover {
+  background: var(--app-accent-soft);
+  color: var(--app-accent);
+  box-shadow: inset 0 0 0 1px var(--app-accent-border);
+}
+
+.pomodoro-focus {
+  width: min(66rem, 91vw);
+  max-height: calc(100dvh - 2rem);
+  margin: auto;
+  padding: 0;
+  color: var(--app-text);
+  border-radius: 1.3rem;
+  box-shadow: var(--app-popover-shadow);
+  overscroll-behavior: contain;
+}
+
+.pomodoro-focus::backdrop {
+  background: color-mix(in srgb, var(--app-overlay) 78%, transparent);
+  backdrop-filter: blur(10px);
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  .pomodoro-focus[open] { animation: pomodoro-zoom 220ms cubic-bezier(.2,.8,.3,1); }
+  .pomodoro-focus[open]::backdrop { animation: pomodoro-dim 180ms ease-out; }
+}
+
+@keyframes pomodoro-zoom {
+  from { opacity: 0; transform: scale(.9); }
+}
+
+@keyframes pomodoro-dim {
+  from { opacity: 0; }
+}
+
+.pomodoro-focus .dashboard-pomodoro {
+  padding: clamp(1rem, 2.2vw, 2.2rem);
+  gap: clamp(1rem, 3.2vh, 2rem);
+}
+
+.pomodoro-focus .dashboard-section-top {
+  padding-bottom: 1.1rem;
+  gap: 1rem;
+}
+
+.pomodoro-focus .pomodoro-title-wrap { margin-right: auto; }
+.pomodoro-focus .pomodoro-title-wrap h2 { font-size: 1.3rem; }
+.pomodoro-focus .pomodoro-mode-btn { padding: .48rem .8rem; font-size: .9rem; }
+.pomodoro-focus .pomodoro-close { line-height: 1; }
+
+.pomodoro-focus .pomodoro-cockpit {
+  --ring-size: min(39cqi, 43dvh);
+  grid-template-columns: var(--ring-size) minmax(0, 1fr);
+  gap: clamp(1rem, 3.2vh, 2rem) 5cqi;
+}
+
+.pomodoro-focus .pomodoro-ring-slot {
+  width: var(--ring-size);
+  height: var(--ring-size);
+}
+
+.pomodoro-focus .pomodoro-ring-center { gap: calc(var(--ring-size) * .04); }
+.pomodoro-focus .pomodoro-digits { font-size: calc(var(--ring-size) * .222); }
+.pomodoro-focus .pomodoro-mode-badge { font-size: min(1.05rem, var(--ring-size) * .058); }
+.pomodoro-focus .pomodoro-ring-track,
+.pomodoro-focus .pomodoro-ring-arc { stroke-width: 6; }
+
+.pomodoro-focus .pomodoro-center-col {
+  justify-content: center;
+  gap: clamp(1.2rem, 3.8dvh, 2.4rem);
+}
+
+.pomodoro-focus .pomodoro-center-targets { gap: .7rem; }
+.pomodoro-focus .pomodoro-center-eyebrow { font-size: .8rem; }
+.pomodoro-focus .pomodoro-target-pills {
+  max-height: 22dvh;
+  overflow-y: auto;
+  gap: .55rem;
+  padding-block: 5px;
+  margin-block: -5px;
+}
+
+.pomodoro-focus .pomodoro-target-pill:focus-visible { outline-offset: -3px; }
+
+.pomodoro-focus .pomodoro-target-pill {
+  max-width: 100%;
+  overflow-wrap: anywhere;
+  padding: .5rem .9rem;
+  font-size: .94rem;
+}
+
+.pomodoro-focus .pomodoro-target-progress-meta { font-size: 1.1rem; }
+.pomodoro-focus .pomodoro-target-ratio { font-size: .95rem; }
+.pomodoro-focus .pomodoro-target-bar { height: .55rem; }
+.pomodoro-focus .pomodoro-controls { gap: .8rem; }
+.pomodoro-focus .pomodoro-controls .button { min-height: 3.35rem; font-size: 1.05rem; }
+
+.pomodoro-focus .pomodoro-stats-box {
+  grid-column: 1 / -1;
+  display: grid;
+  grid-template-columns: repeat(4, auto);
+  gap: 1rem;
+  align-items: center;
+  padding: 1rem 1.25rem;
+}
+
+.pomodoro-focus .pomodoro-stat-row { justify-content: start; gap: .6rem; }
+.pomodoro-focus .pomodoro-autobreak-label { border: 0; padding: 0; }
+.pomodoro-focus :is(.pomodoro-stat-row, .pomodoro-autobreak-label, .pomodoro-history-btn) {
+  font-size: .9rem;
+}
+.pomodoro-focus .pomodoro-history-btn { padding: .6rem .85rem; gap: .75rem; }
+
+@container (width < 53rem) {
+  .pomodoro-focus .pomodoro-stats-box { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .pomodoro-focus .pomodoro-stat-row { justify-content: space-between; }
+}
+
+@container (width < 44rem) {
+  .pomodoro-focus .pomodoro-modes { order: 1; width: 100%; justify-content: center; }
+  .pomodoro-focus .pomodoro-mode-btn { padding-inline: .45rem; }
+}
+
+@container (width < 36rem) {
+  .pomodoro-focus .pomodoro-cockpit {
+    --ring-size: min(65cqi, 42dvh);
+    grid-template-columns: 1fr;
+  }
+  .pomodoro-focus .pomodoro-stats-box { grid-template-columns: 1fr; }
+  .pomodoro-focus .pomodoro-modes { flex-wrap: wrap; }
+}
+

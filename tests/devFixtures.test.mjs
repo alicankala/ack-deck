@@ -7,6 +7,7 @@ const { buildDevFixtureBundle } = env.load("../shared/devFixtures");
 const { validMediaItem } = env.load("../shared/media");
 const { validSubscription } = env.load("../shared/subscriptions");
 const { isTask } = env.load("../src/taskStore");
+const { validStudyProgram, studyBlocks } = env.load("../shared/studyPrograms");
 const { buildMediaSections } = env.load("../shared/mediaGrouping");
 
 test("shared/devFixtures produces schema-valid records covering all major UI states", () => {
@@ -18,6 +19,10 @@ test("shared/devFixtures produces schema-valid records covering all major UI sta
   }
   assert.ok(bundle.tasks.some((t) => Boolean(t.recurrence)), "should include recurring task");
   assert.ok(bundle.tasks.some((t) => Array.isArray(t.checklist) && t.checklist.length > 0), "should include checklist task");
+
+  assert.ok(bundle.studyPrograms.every(validStudyProgram));
+  const blocks = studyBlocks(bundle.studyPrograms, new Date(bundle.now), [bundle.today]);
+  assert.ok(blocks.some(block => block.minutes === 180), "should include today's Pomodoro target");
 
   assert.ok(bundle.notes.length >= 2);
   for (const note of bundle.notes) {

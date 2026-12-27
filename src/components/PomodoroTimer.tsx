@@ -1,4 +1,4 @@
-import { useEffect, useState } from "react";
+import { useEffect, useLayoutEffect, useRef, useState } from "react";
 import { Icon } from "./Icon";
 import {
   MODE_LABELS,
@@ -90,7 +90,16 @@ export function PomodoroTimer() {
   } = usePomodoroStore();
   const { studies, attendedIds } = useTodayStudyTargets();
   const [logs, setLogs] = useState<PomodoroLogDay[]>(() => loadPomodoroLogs().entries);
-  const [showHistory, setShowHistory] = useState(false);
+  const focusDialog = useRef<HTMLDialogElement>(null);
+  const [expanded, setExpanded] = useState(false);
+  const [historyTrigger, setHistoryTrigger] = useState<HTMLButtonElement | null>(null);
+
+  useLayoutEffect(() => {
+    const dialog = focusDialog.current;
+    if (!expanded || !dialog) return;
+    dialog.showModal();
+    return () => dialog.close();
+  }, [expanded]);
 
   useEffect(() => {
     const refreshLogs = () => setLogs(loadPomodoroLogs().entries);
@@ -148,14 +157,25 @@ export function PomodoroTimer() {
   const ringCircumference = 2 * Math.PI * ringRadius;
   const ringDashOffset = ringCircumference * (progressPercent / 100);
 
-  return (
-    <section className="dashboard-pomodoro surface" aria-labelledby="pomodoro-heading">
+  const renderPanel = (isDialog: boolean) => (
+    <>
       <div className="dashboard-section-top">
         <div className="pomodoro-title-wrap">
-          <span className="overview-icon-small">
-            <Icon name="spark" size={17} />
-          </span>
-          <h2 id="pomodoro-heading">Pomodoro Sayacı</h2>
+          {isDialog ? (
+            <span className="overview-icon-small"><Icon name="spark" size={20} /></span>
+          ) : (
+            <button
+              type="button"
+              className="overview-icon-small pomodoro-expand"
+              aria-haspopup="dialog"
+              aria-label="Pomodoro sayacını büyüt"
+              title="Pomodoro sayacını büyüt"
+              onClick={() => setExpanded(true)}
+            >
+              <Icon name="spark" size={17} />
+            </button>
+          )}
+          <h2 id={isDialog ? "pomodoro-focus-heading" : "pomodoro-heading"}>Pomodoro Sayacı</h2>
         </div>
 
         {/* Mode Selector Tabs */}
@@ -174,6 +194,17 @@ export function PomodoroTimer() {
             </button>
           ))}
         </div>
+        {isDialog && (
+          <button
+            type="button"
+            className="editor-close pomodoro-close"
+            aria-label="Büyük sayacı kapat"
+            title="Kapat (Esc)"
+            onClick={() => setExpanded(false)}
+          >
+            ×
+          </button>
+        )}
       </div>
 
       <div className="pomodoro-cockpit">
@@ -312,21 +343,47 @@ export function PomodoroTimer() {
           <button
             type="button"
             className="pomodoro-history-btn"
-            onClick={() => setShowHistory(true)}
+            onClick={event => setHistoryTrigger(event.currentTarget)}
           >
             <span>Odak Geçmişi</span>
             <Icon name="arrowRight" size={13} />
           </button>
         </div>
       </div>
+    </>
+  );
 
-      {showHistory && (
+  return (
+    <>
+      <section className="dashboard-pomodoro surface" aria-labelledby="pomodoro-heading">
+        {renderPanel(false)}
+      </section>
+      <dialog
+        ref={focusDialog}
+        className="pomodoro-focus surface"
+        aria-labelledby="pomodoro-focus-heading"
+        onCancel={event => {
+          event.preventDefault();
+          if (!historyTrigger) setExpanded(false);
+        }}
+      >
+        {expanded && (
+          <div className="dashboard-pomodoro" inert={!!historyTrigger}>
+            {renderPanel(true)}
+          </div>
+        )}
+      </dialog>
+      {historyTrigger && (
         <PomodoroHistoryModal
           logs={effectiveLogs}
           todayDate={todayKey}
-          onClose={() => setShowHistory(false)}
+          portalTarget={historyTrigger.closest("dialog") ?? undefined}
+          onClose={() => {
+            setHistoryTrigger(null);
+            requestAnimationFrame(() => historyTrigger.focus({ preventScroll: true }));
+          }}
         />
       )}
-    </section>
+    </>
   );
 }

@@ -17,6 +17,7 @@ import type { Recurrence } from "./recurrence";
 import type { ChecklistItem } from "./productivity";
 import type { Subscription } from "./subscriptions";
 import type { DeckState } from "./deck";
+import type { StudyProgram } from "./studyPrograms";
 
 export type DevFixtureTask = {
   id: string;
@@ -50,6 +51,7 @@ export type DevFixtureBundle = {
   today: string;
   scratch: { id: string; text: string; updatedAt: number };
   tasks: DevFixtureTask[];
+  studyPrograms: StudyProgram[];
   notes: DevFixtureNote[];
   mediaItems: MediaItem[];
   subscriptions: Subscription[];
@@ -405,6 +407,14 @@ export function buildDevFixtureBundle(now: number = Date.now()): DevFixtureBundl
     today,
     scratch: { id: "preview-scratch", text: "Kitapçıya uğra", updatedAt: now },
     tasks,
+    studyPrograms: [{
+      id: "preview-program", name: "Final hazırlığı", startDate: today, endDate: today,
+      timezone: "Europe/Istanbul", active: true, updatedAt: now,
+      sessions: [{
+        id: "preview-focus", subject: "Genel Çalışma", topic: "", weekdays: [weekday || 7],
+        time: "", minutes: 180,
+      }],
+    }],
     notes,
     mediaItems,
     subscriptions,

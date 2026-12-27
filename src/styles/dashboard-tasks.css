@@ -33,7 +33,25 @@
   flex-shrink: 0;
 }
 
-@container tasks-card (max-width: 900px) {
+@container tasks-card (49rem <= width < 58rem) {
+  .dashboard-tasks-header,
+  .dashboard-tasks-header .dashboard-tasks-title-group,
+  .dashboard-tasks-header-right,
+  .dashboard-tasks-primary-actions {
+    gap: 0.4rem;
+  }
+
+  .dashboard-tasks-header .dashboard-task-filter-btn,
+  .dashboard-tasks-header .dashboard-tasks-remaining-pill {
+    padding-inline: 0.45rem;
+  }
+
+  .dashboard-tasks-header .dashboard-tasks-inline-stats {
+    padding-left: 0.4rem;
+  }
+}
+
+@container tasks-card (width < 49rem) {
   .dashboard-tasks-header {
     display: grid;
     grid-template-columns: minmax(0, 1fr) auto;

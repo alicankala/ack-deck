@@ -11,9 +11,10 @@ type Props = {
   logs: PomodoroLogDay[];
   todayDate: string;
   onClose: () => void;
+  portalTarget?: HTMLDialogElement;
 };
 
-export function PomodoroHistoryModal({ logs, todayDate, onClose }: Props) {
+export function PomodoroHistoryModal({ logs, todayDate, onClose, portalTarget }: Props) {
   const titleId = useId();
   const summary = useMemo(
     () => buildPomodoroHistorySummary(logs, todayDate),
@@ -58,6 +59,7 @@ export function PomodoroHistoryModal({ logs, todayDate, onClose }: Props) {
           <button
             type="button"
             className="pomo-history-close"
+            autoFocus={!!portalTarget}
             onClick={onClose}
             aria-label="Kapat"
           >
@@ -181,5 +183,6 @@ export function PomodoroHistoryModal({ logs, todayDate, onClose }: Props) {
     </div>
   );
 
-  return typeof document !== "undefined" ? createPortal(modalNode, document.body) : modalNode;
+  // A native modal makes everything outside its subtree inert, including body portals.
+  return typeof document !== "undefined" ? createPortal(modalNode, portalTarget ?? document.body) : modalNode;
 }

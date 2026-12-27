@@ -29,6 +29,7 @@ const ALL_MOBILE_PAGES = ["today", "routine", "focus", "tasks", "notes", "subscr
 
 const DESKTOP_PAGE_LABELS = {
   home: "Ana Sayfa",
+  pomodoro: "Ana Sayfa",
   calendar: "Aylık plan",
   tasks: "Görevler",
   notes: "Notlar",
@@ -41,8 +42,8 @@ const DESKTOP_PAGE_LABELS = {
 };
 
 const DESKTOP_PROFILES = {
-  primary: { width: 2048, height: 1152, deviceScaleFactor: 1.25 }, // 2560x1440 @ 125%
-  secondary: { width: 2327, height: 1455, deviceScaleFactor: 1.1 }, // 2560x1600 @ 110%
+  primary: { width: 2560, height: 1440, deviceScaleFactor: 1, uiScale: 125 }, // 2560x1440, Windows %100
+  secondary: { width: 1707, height: 1067, deviceScaleFactor: 1.5, uiScale: 110 }, // 2560x1600, Windows %150
 };
 const MOBILE_VIEWPORT = { width: 414, height: 896, deviceScaleFactor: 2 }; // iPhone 11
 
@@ -90,6 +91,15 @@ async function captureTarget(cdp, { name, url, width, height, deviceScaleFactor,
     await new Promise((r) => setTimeout(r, waitMs));
   }
 
+  if (!mobile && desktopProfile.uiScale) {
+    await cdp.evalJson(`
+      const root = document.documentElement;
+      root.style.setProperty("--ui-scale", String(${desktopProfile.uiScale} / 100));
+      root.dataset.uiScale = String(${desktopProfile.uiScale});
+      return true;
+    `);
+  }
+
   if (clickLabel) {
     await cdp.send("Runtime.evaluate", {
       expression: `(() => {
@@ -115,6 +125,18 @@ async function captureTarget(cdp, { name, url, width, height, deviceScaleFactor,
       awaitPromise: false,
     });
     await new Promise((r) => setTimeout(r, 200));
+  }
+
+  if (name.includes("-pomodoro-")) {
+    await waitForSelector(cdp, ".pomodoro-expand");
+    await cdp.evalJson(`
+      const trigger = document.querySelector(".pomodoro-expand");
+      trigger.scrollIntoView({ block: "center", behavior: "instant" });
+      trigger.click();
+      return true;
+    `);
+    await waitForSelector(cdp, ".pomodoro-focus:modal");
+    await new Promise(r => setTimeout(r, 300));
   }
 
   if (args["open-stats"] === "true" && name.includes("-media-")) {
@@ -189,6 +211,8 @@ async function captureTarget(cdp, { name, url, width, height, deviceScaleFactor,
     return {
       scrollWidth: document.documentElement.scrollWidth,
       clientWidth: document.documentElement.clientWidth,
+      deviceScaleFactor: window.devicePixelRatio,
+      uiScale: document.documentElement.dataset.uiScale,
       overflowPx: Math.max(0, document.documentElement.scrollWidth - document.documentElement.clientWidth),
       theme: document.documentElement.dataset.theme || "dark",
       title: document.title
@@ -198,11 +222,16 @@ async function captureTarget(cdp, { name, url, width, height, deviceScaleFactor,
   const shot = await cdp.send("Page.captureScreenshot", { format: "png", clip });
   const filePath = path.join(outDir, `${name}.png`);
   fs.writeFileSync(filePath, Buffer.from(shot.data, "base64"));
+  if (name.includes("-pomodoro-")) {
+    await cdp.evalJson('document.querySelector(".pomodoro-focus:modal .pomodoro-close").click(); return true;');
+  }
 
   return {
     name,
     file: filePath,
     viewport: `${width}x${height}`,
+    deviceScaleFactor: metrics?.deviceScaleFactor,
+    uiScale: metrics?.uiScale,
     theme: metrics?.theme || "dark",
     overflowPx: metrics?.overflowPx ?? 0,
     consoleErrors: cdp.getAppErrors(),
