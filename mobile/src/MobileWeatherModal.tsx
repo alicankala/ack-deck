@@ -1,6 +1,6 @@
 import type { WeatherData } from "../../shared/weather";
-import { weatherSymbol } from "../../shared/weather";
 import { WeatherHourlyChart } from "../../shared/WeatherHourlyChart";
+import { WeatherIcon } from "../../shared/WeatherIcon";
 
 export function MobileWeatherModal({
   weather,
@@ -21,9 +21,9 @@ export function MobileWeatherModal({
         <div className="mobile-weather-top">
           <div className="mobile-weather-lead">
             <span className="mobile-weather-large-icon" aria-hidden="true">
-              {weather.symbol}
+              <WeatherIcon code={weather.code} size={38} />
             </span>
-            <div>
+            <div className="mobile-weather-identity">
               <div className="mobile-weather-temp-row">
                 <span className="mobile-weather-temp">{currentTemp}°C</span>
                 <span className="mobile-weather-desc">{weather.desc}</span>
@@ -33,22 +33,26 @@ export function MobileWeatherModal({
               </div>
             </div>
           </div>
-          <button type="button" className="mobile-modal-close" onClick={onClose} aria-label="Kapat">
-            ✕
-          </button>
+          <div className="mobile-weather-actions">
+            {tempMax !== null && tempMin !== null && (
+              <span className="mobile-weather-range-pill" aria-label={`En yüksek ${tempMax}, en düşük ${tempMin} derece`}>
+                ↑{tempMax}° / ↓{tempMin}°
+              </span>
+            )}
+            <button type="button" className="mobile-modal-close" onClick={onClose} aria-label="Kapat">
+              <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.1" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+                <path d="M18 6 6 18" />
+                <path d="m6 6 12 12" />
+              </svg>
+            </button>
+          </div>
         </div>
 
-        {/* 4 Metric Boxes (Hissedilen, Günün Değerleri, Nem, Rüzgar) */}
+        {/* 3 Metric Cards (Hissedilen, Nem, Rüzgar) */}
         <div className="mobile-weather-grid">
           <div className="mobile-weather-card">
             <span className="metric-label">Hissedilen</span>
             <strong className="metric-val">{apparent}°C</strong>
-          </div>
-          <div className="mobile-weather-card">
-            <span className="metric-label">Günün Değerleri</span>
-            <strong className="metric-val">
-              {tempMax !== null && tempMin !== null ? `↑${tempMax}° / ↓${tempMin}°` : "—"}
-            </strong>
           </div>
           <div className="mobile-weather-card">
             <span className="metric-label">Nem</span>
@@ -60,27 +64,13 @@ export function MobileWeatherModal({
           </div>
         </div>
 
-        {/* 24-Hour Forecast Chart & Scroll */}
+        {/* Hourly Forecast Chart */}
         {weather.hourly && weather.hourly.length > 0 && (
           <div className="mobile-weather-hourly-wrap">
             <span className="mobile-weather-hourly-title">Günün Saatlik Akışı</span>
             <WeatherHourlyChart hourly={weather.hourly} maxPoints={12} />
-            <div className="mobile-weather-hourly-strip">
-              {weather.hourly.map((h, i) => (
-                <div key={i} className="mobile-weather-hour-box">
-                  <span className="hour-time">{h.time}</span>
-                  <span className="hour-symbol" aria-hidden="true">{weatherSymbol(h.code)}</span>
-                  <strong className="hour-temp">{Math.round(h.temperature)}°</strong>
-                </div>
-              ))}
-            </div>
           </div>
         )}
-
-        {/* Footer */}
-        <div className="mobile-weather-footer">
-          <small>Open-Meteo · Gerçek Zamanlı Tahmin</small>
-        </div>
       </div>
     </div>
   );

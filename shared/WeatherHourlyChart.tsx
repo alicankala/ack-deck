@@ -1,5 +1,5 @@
 import { useId, useState, type PointerEvent } from "react";
-import { weatherSymbol } from "./weather";
+import { PrecipDropIcon, WeatherIcon } from "./WeatherIcon";
 import "./weatherChart.css";
 
 export type WeatherHourlyPoint = {
@@ -73,14 +73,15 @@ export function WeatherHourlyChart({
             {safeIdx === 0 ? `Şimdi (${active.time})` : active.time}
           </span>
           <span className="weather-chart-symbol" aria-hidden="true">
-            {weatherSymbol(active.code)}
+            <WeatherIcon code={active.code} size={16} />
           </span>
           <strong className="weather-chart-temp">{Math.round(active.temperature)}°C</strong>
         </div>
         <div className="weather-chart-readout-meta">
           {typeof active.precipProb === "number" ? (
             <span className={`weather-chart-precip ${active.precipProb >= 30 ? "is-wet" : ""}`}>
-              💧 %{active.precipProb}
+              <PrecipDropIcon size={11} />
+              %{active.precipProb}
             </span>
           ) : (
             <span className="weather-chart-range">

@@ -1,11 +1,11 @@
 import { onAppEvent } from "../events";
 import { useEffect, useRef, useState } from "react";
 import { WeatherHourlyChart } from "../../shared/WeatherHourlyChart";
+import { WeatherIcon } from "../../shared/WeatherIcon";
 import {
   fetchWeather,
   loadWeatherCity,
   weatherDescription,
-  weatherSymbol,
   FOOTER_REFRESH_MS,
   type Weather,
 } from "../footerInfo";
@@ -105,7 +105,6 @@ export function WeatherWidget() {
   const apparentTemp = weather?.apparentTemperature !== undefined ? Math.round(weather.apparentTemperature) : currentTemp;
   const tempMax = weather?.tempMax !== undefined ? Math.round(weather.tempMax) : null;
   const tempMin = weather?.tempMin !== undefined ? Math.round(weather.tempMin) : null;
-  const symbol = weather ? weatherSymbol(weather.code) : "🌡️";
   const desc = weather ? weatherDescription(weather.code) : error || (loading ? "Yükleniyor…" : "Alınamadı");
 
   return (
@@ -118,7 +117,7 @@ export function WeatherWidget() {
         aria-label={`Hava durumu: ${weather?.city ?? city}, ${currentTemp !== null ? `${currentTemp}°C` : ""}, ${desc}. Detayları gör`}
       >
         <span className="weather-btn-icon" aria-hidden="true">
-          {symbol}
+          <WeatherIcon code={weather?.code} size={18} />
         </span>
         <span className="weather-btn-temp">
           {currentTemp !== null ? `${currentTemp}°C` : "—"}
@@ -137,9 +136,9 @@ export function WeatherWidget() {
           <div className="weather-popover-header">
             <div className="weather-popover-main">
               <span className="weather-popover-large-icon" aria-hidden="true">
-                {symbol}
+                <WeatherIcon code={weather?.code} size={38} />
               </span>
-              <div>
+              <div className="weather-popover-identity">
                 <div className="weather-popover-temp-row">
                   <strong className="weather-popover-temp">
                     {currentTemp !== null ? `${currentTemp}°C` : "—"}
@@ -151,22 +150,34 @@ export function WeatherWidget() {
                 </div>
               </div>
             </div>
+            <div className="weather-popover-actions">
+              {tempMax !== null && tempMin !== null && (
+                <span className="weather-range-pill" aria-label={`En yüksek ${tempMax}, en düşük ${tempMin} derece`}>
+                  ↑{tempMax}° / ↓{tempMin}°
+                </span>
+              )}
+              <button
+                type="button"
+                className="weather-close-btn"
+                onClick={() => setOpen(false)}
+                aria-label="Kapat"
+              >
+                <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.1" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+                  <path d="M18 6 6 18" />
+                  <path d="m6 6 12 12" />
+                </svg>
+              </button>
+            </div>
           </div>
 
           {error && <p className="tool-feedback error" style={{ margin: "0.5rem 0" }}>{error}</p>}
 
-          {/* Key Metrics Grid */}
+          {/* Key Metrics Strip (3 compact cards) */}
           <div className="weather-metrics-grid">
             <div className="weather-metric-box">
               <span className="weather-metric-label">Hissedilen</span>
               <strong className="weather-metric-val">
                 {apparentTemp !== null ? `${apparentTemp}°C` : "—"}
-              </strong>
-            </div>
-            <div className="weather-metric-box">
-              <span className="weather-metric-label">Günün Değerleri</span>
-              <strong className="weather-metric-val">
-                {tempMax !== null && tempMin !== null ? `↑${tempMax}° / ↓${tempMin}°` : "—"}
               </strong>
             </div>
             <div className="weather-metric-box">
@@ -183,36 +194,13 @@ export function WeatherWidget() {
             </div>
           </div>
 
-          {/* Hourly Forecast Chart & Strip */}
+          {/* Hourly Forecast Chart */}
           {weather?.hourly && weather.hourly.length > 0 && (
             <div className="weather-hourly-section">
               <span className="weather-hourly-title">Günün Saatlik Akışı</span>
               <WeatherHourlyChart hourly={weather.hourly} maxPoints={12} />
-              <div className="weather-hourly-strip">
-                {weather.hourly.slice(0, 8).map((hour, idx) => (
-                  <div className="weather-hour-cell" key={idx}>
-                    <span className="hour-time">{hour.time}</span>
-                    <span className="hour-icon" aria-hidden="true">
-                      {weatherSymbol(hour.code)}
-                    </span>
-                    <strong className="hour-temp">{Math.round(hour.temperature)}°</strong>
-                  </div>
-                ))}
-              </div>
             </div>
           )}
-
-          {/* Footer note */}
-          <div className="weather-popover-footer">
-            <small>Open-Meteo · Gerçek Zamanlı Tahmin</small>
-            <button
-              type="button"
-              className="weather-close-btn"
-              onClick={() => setOpen(false)}
-            >
-              Kapat
-            </button>
-          </div>
         </div>
       )}
     </div>

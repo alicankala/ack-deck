@@ -51,7 +51,7 @@
   background: var(--app-surface-hover, rgba(255, 255, 255, 0.06));
   transform: translateY(-1px);
 }
-.weather-btn-icon { font-size: 1.15rem; line-height: 1; }
+.weather-btn-icon { display: inline-flex; align-items: center; justify-content: center; line-height: 1; flex-shrink: 0; }
 .weather-btn-temp {
   font-family: "Segoe UI Variable", "Segoe UI", sans-serif;
   font-variant-numeric: tabular-nums;
@@ -91,73 +91,65 @@
   to { opacity: 1; transform: translateY(0) scale(1); }
 }
 
-.weather-popover-header { display: flex; justify-content: space-between; align-items: flex-start; margin-bottom: 1rem; }
-.weather-popover-main { display: flex; align-items: center; gap: 0.85rem; }
-.weather-popover-large-icon { font-size: 2.4rem; line-height: 1; }
-.weather-popover-temp-row { display: flex; align-items: baseline; gap: 0.6rem; }
-.weather-popover-temp { font-size: 1.85rem; font-weight: 800; letter-spacing: -0.03em; color: var(--app-text); }
-.weather-popover-desc { font-size: 0.92rem; color: var(--app-muted); font-weight: 500; }
-.weather-popover-city-row { display: flex; align-items: center; gap: 0.6rem; margin-top: 0.2rem; }
-.weather-popover-city-name { font-size: 0.88rem; font-weight: 600; color: var(--app-text); }
+.weather-popover-header { display: flex; justify-content: space-between; align-items: flex-start; gap: 0.65rem; margin-bottom: 0.9rem; }
+.weather-popover-main { display: flex; align-items: center; gap: 0.75rem; min-width: 0; }
+.weather-popover-identity { min-width: 0; }
+.weather-popover-large-icon { display: inline-flex; align-items: center; justify-content: center; line-height: 1; flex-shrink: 0; }
+.weather-popover-temp-row { display: flex; align-items: baseline; gap: 0.45rem; }
+.weather-popover-temp { font-size: 1.75rem; font-weight: 800; line-height: 1; letter-spacing: -0.03em; font-variant-numeric: tabular-nums; color: var(--app-text); }
+.weather-popover-desc { font-size: 0.85rem; color: var(--app-muted); font-weight: 500; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.weather-popover-city-row { display: flex; align-items: center; gap: 0.5rem; margin-top: 0.25rem; }
+.weather-popover-city-name { font-size: 0.84rem; font-weight: 600; color: var(--app-text); }
+.weather-popover-actions { display: inline-flex; align-items: center; gap: 0.45rem; flex-shrink: 0; }
+.weather-range-pill {
+  display: inline-flex;
+  align-items: center;
+  padding: 0.22rem 0.5rem;
+  border-radius: 0.5rem;
+  background: var(--app-control);
+  border: 1px solid var(--app-border);
+  color: var(--app-text);
+  font-size: 0.74rem;
+  font-weight: 650;
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+}
+.weather-close-btn {
+  width: 1.75rem;
+  height: 1.75rem;
+  border-radius: 999px;
+  background: var(--app-control);
+  border: 1px solid var(--app-border);
+  color: var(--app-muted);
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  cursor: pointer;
+  padding: 0;
+  transition: color 0.14s ease, border-color 0.14s ease, background 0.14s ease;
+}
+.weather-close-btn:hover { color: var(--app-text); border-color: var(--app-border-strong); background: var(--app-hover, var(--app-control)); }
 
 .weather-metrics-grid {
   display: grid;
-  grid-template-columns: repeat(2, 1fr);
-  gap: 0.55rem;
-  padding: 0.75rem;
-  background: rgba(0, 0, 0, 0.2);
-  border: 1px solid rgba(255, 255, 255, 0.05);
-  border-radius: 0.85rem;
-  margin-bottom: 1rem;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 0.5rem;
+  margin-bottom: 0.9rem;
 }
-.weather-metric-box { display: flex; flex-direction: column; gap: 0.15rem; }
-.weather-metric-label { font-size: 0.74rem; color: var(--app-muted); font-weight: 500; }
-.weather-metric-val { font-size: 0.95rem; font-weight: 700; color: var(--app-text); }
-
-.weather-hourly-section { margin-bottom: 0.85rem; }
-.weather-hourly-title { display: block; font-size: 0.76rem; font-weight: 600; color: var(--app-muted); text-transform: uppercase; letter-spacing: 0.04em; margin-bottom: 0.45rem; }
-.weather-hourly-strip {
-  display: flex;
-  gap: 0.4rem;
-  overflow-x: auto;
-  padding-bottom: 0.35rem;
-  scrollbar-width: thin;
-}
-.weather-hour-cell {
-  flex: 0 0 46px;
+.weather-metric-box {
   display: flex;
   flex-direction: column;
-  align-items: center;
-  gap: 0.25rem;
-  padding: 0.45rem 0.2rem;
-  background: rgba(255, 255, 255, 0.03);
-  border: 1px solid rgba(255, 255, 255, 0.05);
-  border-radius: 8px;
-  text-align: center;
+  gap: 0.15rem;
+  padding: 0.5rem 0.65rem;
+  background: var(--app-control);
+  border: 1px solid var(--app-border);
+  border-radius: 0.75rem;
 }
-.hour-time { font-size: 0.7rem; color: var(--app-muted); }
-.hour-icon { font-size: 1.05rem; line-height: 1; }
-.hour-temp { font-size: 0.82rem; font-weight: 700; color: var(--app-text); }
+.weather-metric-label { font-size: 0.7rem; color: var(--app-muted); font-weight: 500; }
+.weather-metric-val { font-size: 0.88rem; font-weight: 700; font-variant-numeric: tabular-nums; color: var(--app-text); }
 
-.weather-popover-footer {
-  display: flex;
-  justify-content: space-between;
-  align-items: center;
-  padding-top: 0.65rem;
-  border-top: 1px solid var(--app-border);
-  color: var(--app-muted);
-  font-size: 0.72rem;
-}
-.weather-close-btn {
-  background: transparent;
-  border: 0;
-  color: var(--app-muted);
-  font-size: 0.75rem;
-  cursor: pointer;
-  padding: 0.15rem 0.4rem;
-  border-radius: 4px;
-}
-.weather-close-btn:hover { color: var(--app-text); background: rgba(255, 255, 255, 0.08); }
+.weather-hourly-section { margin-bottom: 0; }
+.weather-hourly-title { display: block; font-size: 0.72rem; font-weight: 600; color: var(--app-muted); text-transform: uppercase; letter-spacing: 0.04em; margin-bottom: 0.4rem; }
 .dashboard-greeting-title { font-size:1.9rem; font-weight:800; letter-spacing:-0.035em; color:var(--app-text); margin:0; line-height:1.2; }
 .dashboard-live-badge { display:flex; flex-direction:column; align-items:flex-end; justify-content:center; gap:0.08rem; padding:0.1rem 0 0.1rem 0.9rem; margin-left:0.15rem; border-left:1px solid var(--app-border); background:transparent; border-radius:0; box-shadow:none; }
 .live-clock-text { font-family:"Segoe UI Variable", "Segoe UI", sans-serif; font-size:1rem; font-weight:700; line-height:1.1; font-variant-numeric:tabular-nums; letter-spacing:-0.02em; color:var(--app-text); }

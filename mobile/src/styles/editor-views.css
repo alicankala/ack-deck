@@ -373,7 +373,11 @@
   background: var(--app-hover, rgba(255, 255, 255, 0.12));
 }
 .mobile-greeting-weather .weather-symbol {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
   font-size: 13px;
+  line-height: 1;
   flex-shrink: 0;
 }
 .mobile-greeting-weather .weather-text {

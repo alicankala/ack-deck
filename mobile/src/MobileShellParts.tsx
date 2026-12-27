@@ -1,5 +1,6 @@
 import { useState, type FormEvent } from "react";
 import type { WeatherData } from "../../shared/weather";
+import { WeatherIcon } from "../../shared/WeatherIcon";
 import type { CloudRecord, Mutation } from "../../shared/phone";
 import { upsertRecord, type MobileState } from "./store";
 import { enablePush } from "./push";
@@ -246,7 +247,9 @@ export function MobileTodayHero(props: {
           onClick={onOpenWeatherModal}
           title={`${weather.city} Hava Durumu: ${weather.temperature}°C, ${weather.desc} — Detaylar için tıkla`}
         >
-          <span className="weather-symbol">{weather.symbol}</span>
+          <span className="weather-symbol" aria-hidden="true">
+            <WeatherIcon code={weather.code} size={15} />
+          </span>
           <span className="weather-text">
             {weather.city} {weather.temperature}°C · {weather.desc}
           </span>
