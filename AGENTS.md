@@ -6,7 +6,7 @@ ACKDeck; tek kişilik, yerel öncelikli (local-first), gizlilik odaklı Windows 
 - **Masaüstü:** Tauri 2 + React 19 + TypeScript + Vite + Rust (`src/`, `src-tauri/`) — ID: `com.alican.ackdeck`
 - **Mobil PWA:** React 19 + TypeScript + Vite (`mobile/`) | **Bulut / Senkronizasyon:** Cloudflare Workers + D1 + KV (`cloud/`)
 - **Aktif Dizin & Oturum Senkronu:** Yalnızca `C:\Users\Alican\Desktop\Projeler\ack-deck\` içinde çalış. Her oturum başında `git fetch origin` çalıştır; çalışma ağacı temizse ve `origin/main` gerisindeyse `git merge --ff-only origin/main` yap (uncommitted değişiklik varsa önce raporla). Worktree içinde `node_modules` ve `src-tauri/target` için mevcut junction'ları yeniden kullan, boş kalan eski worktree'leri `git worktree prune` ile temizle.
-- **Ürün & Tasarım İlkeleri:** Ürün adı her yerde **ACKDeck** olarak korunur. SaaS şişkinliği, hesap sistemi, analitik, telemetri veya reklam yok. Tüm kullanıcı metinleri, hata mesajları ve bildirimler **Türkçe** olmalıdır. Masaüstünde sakin koyu antrasit tonlar, hafif mavi vurgular ve odaklanmaya uygun sade düzen korunur.
+- **Ürün & Tasarım İlkeleri:** Ürün adı her yerde **ACKDeck** olarak korunur. SaaS şişkinliği, hesap sistemi, analitik, telemetri veya reklam yok. Tüm kullanıcı metinleri, hata mesajları ve bildirimler **Türkçe** olmalıdır. Masaüstünde sakin koyu antrasit tonlar, hafif mavi vurgular ve odaklanmaya uygun sade düzen korunur. Üst pencere çubuğu (`TitleBar`) sol kenar çubuğunun da üstünde tam genişlikte uzanır ve sistem imlecini (`cursor: default`) korur; yan yana Pomodoro + Yemek Menüsü düzeninde yemek listesi tek sütun kalır (yalnızca `@container dorm-menu (min-width: 620px)` genişliğinde 2 sütun olur).
 
 ---
 

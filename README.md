@@ -9,9 +9,9 @@ Application ID: `com.alican.ackdeck` · Brand mark: **ACK**
 ## Key Features
 
 ### Desktop Workspace
-- **Home (Today):** Daily tasks and study schedule, **Pomodoro Focus Timer & History**, **Match Schedule**, city/district-based **Prayer Times** (with monthly prayer tracking), auto-refreshing **Dormitory Meal Menu**, and live summary cards.
+- **Home (Today):** Daily tasks and study schedule, **Pomodoro Focus Timer & History** (with daily/untimed study targets, auto-break switch, and automatic target completion), **Match Schedule**, city/district-based **Prayer Times** (with monthly prayer tracking), auto-refreshing **Dormitory Meal Menu** with portion calorie estimates, and live summary cards.
 - **Tasks & 3-State Study Tracking:** Tasks with dates, times, recurrences, and reminders; inline tracking for scheduled study sessions right in the **Tasks** list via a 3-state toggle (**1st click:** *Completed ✓*, **2nd click:** *Skipped ✕*, **3rd click:** *Pending ○*).
-- **Monthly & Weekly Planner:** Unified calendar view for recurring study schedules, tasks, and reminders.
+- **Monthly & Weekly Planner:** Unified calendar view for recurring study schedules, tasks, and reminders, with direct task creation and editing from calendar days.
 - **Notes & 3-Way Line Merge:** Rich local notes with pinning, file attachments, instant search, and a **3-way line merge** engine that combines non-overlapping offline edits without data loss.
 - **Collection (Media Tracker with Auto-Metadata):** Track movies, TV shows, books, and games with automatic catalog lookup for posters, release years, directors/authors/developers, and episode/runtime details — synced **bidirectionally** between desktop and mobile.
 - **Unlimited Local Storage Engine:** Hybrid **IndexedDB + atomic local disk store (`unlimited-storage.v1.json`)** architecture that bypasses browser `localStorage` quotas (~5–10 MB) to hold thousands of long notes and collection items at synchronous speed.
@@ -21,7 +21,7 @@ Application ID: `com.alican.ackdeck` · Brand mark: **ACK**
   - **Workspaces & Shortcuts:** Launch projects, local files/apps (`.exe`), and web URLs together in one click.
   - **Built-in Tools:** File Converter, QR Code Generator, IP Lookup, and Cloudflare Speed Test.
 - **Custom Window Chrome & Live Footer Ticker:**
-  - Frameless custom title bar supporting multi-monitor dragging and double-click maximize/restore.
+  - Full-width frameless custom title bar spanning above the sidebar and workspace, using the native system cursor (`cursor: default`), soft/hard refresh, multi-monitor dragging, and maximize/restore.
   - Live footer ticker displaying **CBRT exchange rates** (`USD`, `EUR`, `GBP`), **Gram Gold** (`GRA`), **BIST 100** (`XU100`), **Crypto** (`BTC`, `ETH`), and hourly **Open-Meteo weather**.
   - Minimize to system tray, launch on Windows startup, and 10-second **Undo** protection.
 

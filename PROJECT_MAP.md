@@ -5,7 +5,7 @@ Tablodaki klasörler sütun başlığındaki dizine göredir. Dosya uzantıları
 
 | Özellik | Ortak kurallar (shared/) | Masaüstü (src/) | Mobil (mobile/src/) | Bulut (cloud/src/) |
 | --- | --- | --- | --- | --- |
-| Uygulama ve gezinme | ActionMenu | App, navigation, events, useDesktop | MobileApp, MobileNav, useMobileAppController, MobileSyncContext | index |
+| Uygulama ve gezinme | ActionMenu | App, navigation, events, useDesktop, components/TitleBar, desktopRefresh | MobileApp, MobileNav, useMobileAppController, MobileSyncContext | index |
 | Görev ve tekrar | phone, recurrence, taskReminders, taskFilters, TaskGroupedLists | taskStore, taskActions, components/DashboardTasksCard, components/TaskEditorDialog | mobileAppHelpers, useMobileEditor, MobileTasksCard, MobileFormModal | sync, reminders |
 | Aylık plan ve sınav | PlanCalendar, ExamDialog, weeklyPlan | components/WeeklyPlan | ProductViews, MobilePlanView | sync |
 | Ders ve katılım | studyPrograms, StudyProgramPanel, studyAttendance | studyProgramStore, studyReminderStore | attendanceSync, studyReminderSync | routes/syncRoutes, reminders |
@@ -15,7 +15,7 @@ Tablodaki klasörler sütun başlığındaki dizine göredir. Dosya uzantıları
 | Abonelik | subscriptions | subscriptionStore, components/Subscriptions | MobilePlanView | reminders |
 | Namaz | prayerTimes, PrayerGuideModal, PrayerMonthModal | prayerStore, components/PrayerWidget | MobilePrayerCard | reminders |
 | Pomodoro | pomodoroHistory, pomodoroState, pomodoroStore, PomodoroHistoryModal | pomodoroStore, components/PomodoroTimer | mobilePomodoroStore, useMobilePomodoroSync, MobilePomodoroCard | sync |
-| Maç ve yemek | matches, matchDetails, dormMenu | useMatchReminder, dormMenuDesktop, components/DormMenuCard | MobileMatchCard, MobileDormMenuCard | matches, mackolikFixtures, matchDetails, dormMenuCache |
+| Maç ve yemek | matches, matchDetails, dormMenu, mealCalories | useMatchReminder, dormMenuDesktop, components/DormMenuCard | MobileMatchCard, MobileDormMenuCard | matches, mackolikFixtures, matchDetails, dormMenuCache, dormCalories |
 | ACK AI | aiReadToolDefs.json, aiReadTools, aiReadToolsExtra, aiSystem.json | components/AckAi, desktopAiTools, geminiClient | MobileAiChat, mobileAiClient | mobileAi, mobileAiTools |
 | Telefon ve çakışma | phone, reminderSync, notificationPreferences | phoneSync, usePhoneCompanion, phoneClient | useMobileSync, store | routes/syncRoutes, sync |
 | Yedek ve geri alma | privacy | backupStore, unlimitedStorage, conversationStore, safeExit, trashStore, trashCapture, trashRestore | — | — |
