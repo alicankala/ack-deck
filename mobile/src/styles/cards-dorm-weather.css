@@ -538,7 +538,14 @@
   min-width: 0;
 }
 .mobile-dorm-icon {
-  font-size: 22px;
+  width: 30px;
+  height: 30px;
+  border-radius: 9px;
+  background: var(--app-accent-soft);
+  color: var(--app-accent);
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
   flex-shrink: 0;
 }
 .mobile-dorm-title-group h3 {

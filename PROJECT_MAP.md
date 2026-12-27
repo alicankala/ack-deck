@@ -14,8 +14,8 @@ Tablodaki klasörler sütun başlığındaki dizine göredir. Dosya uzantıları
 | Film serileri | movieNames, movieSeries, useMovieGroups, MovieSeriesDialog | components/MediaTracker | MobileMediaTracker | movieSeries, routes/publicRoutes |
 | Abonelik | subscriptions | subscriptionStore, components/Subscriptions | MobilePlanView | reminders |
 | Namaz | prayerTimes, PrayerGuideModal, PrayerMonthModal | prayerStore, components/PrayerWidget | MobilePrayerCard | reminders |
-| Pomodoro | pomodoroHistory, pomodoroState, pomodoroStore, PomodoroHistoryModal | pomodoroStore, components/PomodoroTimer | mobilePomodoroStore, useMobilePomodoroSync, MobilePomodoroCard | sync |
-| Maç ve yemek | matches, matchDetails, dormMenu, mealCalories | useMatchReminder, dormMenuDesktop, components/DormMenuCard | MobileMatchCard, MobileDormMenuCard | matches, mackolikFixtures, matchDetails, dormMenuCache, dormCalories |
+| Pomodoro | pomodoroHistory, pomodoroState, pomodoroStore, PomodoroHistoryModal, PomodoroIcon | pomodoroStore, components/PomodoroTimer | mobilePomodoroStore, useMobilePomodoroSync, MobilePomodoroCard | sync |
+| Maç ve yemek | matches, matchDetails, dormMenu, mealCalories, CardIcons | useMatchReminder, dormMenuDesktop, components/DormMenuCard, components/MatchWidget | MobileMatchCard, MobileDormMenuCard | matches, mackolikFixtures, matchDetails, dormMenuCache, dormCalories |
 | ACK AI | aiReadToolDefs.json, aiReadTools, aiReadToolsExtra, aiSystem.json | components/AckAi, desktopAiTools, geminiClient | MobileAiChat, mobileAiClient | mobileAi, mobileAiTools |
 | Telefon ve çakışma | phone, reminderSync, notificationPreferences | phoneSync, usePhoneCompanion, phoneClient | useMobileSync, store | routes/syncRoutes, sync |
 | Yedek ve geri alma | privacy | backupStore, unlimitedStorage, conversationStore, safeExit, trashStore, trashCapture, trashRestore | — | — |

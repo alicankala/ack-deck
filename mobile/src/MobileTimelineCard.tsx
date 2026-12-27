@@ -136,7 +136,7 @@ export function MobileTimelineCard({
       <div className="timeline-card-header-v2">
         <div className="timeline-header-meta">
           <div className="timeline-header-icon-box">
-            <Icon name="grid" size={20} />
+            <Icon name="calendar" size={20} />
           </div>
           <div>
             <h3 className="timeline-title-text">Haftalık Çizelge</h3>

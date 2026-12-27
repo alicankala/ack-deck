@@ -171,7 +171,7 @@ export function Dashboard({ onNavigate, targetId, taskInitialId, taskFocusNew, t
           <section className="dashboard-weekly-preview surface" aria-labelledby="dashboard-weekly-heading">
             <div className="dashboard-section-top">
               <div className="weekly-preview-title">
-                <span className="overview-icon-small"><Icon name="grid" size={17} /></span>
+                <span className="overview-icon-small"><Icon name="calendar" size={17} /></span>
                 <h2 id="dashboard-weekly-heading">Haftalık Çizelge</h2>
               </div>
               <div className="weekly-preview-actions">

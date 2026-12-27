@@ -1,4 +1,5 @@
 import { useState, useEffect, useCallback } from "react";
+import { DormMenuIcon } from "../../shared/CardIcons";
 import { isDevPreviewEnabled } from "./devPreview";
 import {
   fetchDormMenu,
@@ -164,7 +165,9 @@ export function MobileDormMenuCard() {
     <article className="mobile-dorm-menu-card" aria-label="Günün Yemek Menüsü">
       <div className="mobile-dorm-header">
         <div className="mobile-dorm-title-group">
-          <span className="mobile-dorm-icon" aria-hidden="true">🍽️</span>
+          <span className="mobile-dorm-icon" aria-hidden="true">
+            <DormMenuIcon size={17} />
+          </span>
           <div>
             <h3>Günün Yemek Menüsü</h3>
             <span className="mobile-dorm-sub">

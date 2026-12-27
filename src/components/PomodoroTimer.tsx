@@ -192,7 +192,6 @@ export function PomodoroTimer() {
               role="tab"
               aria-selected={mode === m}
             >
-              <span>{MODE_LABELS[m].icon}</span>
               <span>{MODE_LABELS[m].title}</span>
             </button>
           ))}
@@ -320,7 +319,7 @@ export function PomodoroTimer() {
                   className={`pomodoro-dot ${i < (displaySessions % 4) ? "is-done" : ""}`}
                   aria-hidden="true"
                 >
-                  {i < (displaySessions % 4) ? "🍅" : "○"}
+                  {i < (displaySessions % 4) ? "●" : "○"}
                 </span>
               ))}
             </div>

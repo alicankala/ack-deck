@@ -462,6 +462,7 @@
 
 .pomodoro-dot.is-done {
   opacity: 1;
+  color: var(--app-accent);
 }
 
 /* Büyük Pomodoro görünümü */

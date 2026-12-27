@@ -9,7 +9,7 @@ Application ID: `com.alican.ackdeck` · Brand mark: **ACK**
 ## Key Features
 
 ### Desktop Workspace
-- **Home (Today):** Daily tasks and study schedule, **Pomodoro Focus Timer & History** (with daily/untimed study targets, auto-break switch, and automatic target completion), **Match Schedule**, city/district-based **Prayer Times** (with monthly prayer tracking), auto-refreshing **Dormitory Meal Menu** with portion calorie estimates, and live summary cards.
+- **Home (Today):** Daily tasks and study schedule, **Pomodoro Focus Timer & History** (with expandable focus dialog, daily/untimed study targets, auto-break switch, and automatic target completion), **Sports Schedule**, city/district-based **Prayer Times** (with monthly prayer tracking), auto-refreshing **Dormitory Meal Menu** with portion calorie estimates, and live summary cards.
 - **Tasks & 3-State Study Tracking:** Tasks with dates, times, recurrences, and reminders; inline tracking for scheduled study sessions right in the **Tasks** list via a 3-state toggle (**1st click:** *Completed ✓*, **2nd click:** *Skipped ✕*, **3rd click:** *Pending ○*).
 - **Monthly & Weekly Planner:** Unified calendar view for recurring study schedules, tasks, and reminders, with direct task creation and editing from calendar days.
 - **Notes & 3-Way Line Merge:** Rich local notes with pinning, file attachments, instant search, and a **3-way line merge** engine that combines non-overlapping offline edits without data loss.

@@ -76,17 +76,17 @@ Araç güçlü bir sahip anahtarını Windows Credential Manager'a kaydeder ve a
 6. Ana Ekrandaki ACKDeck Mobile'ı açın ve masaüstündeki alternatif kodu girin. Safari'deki eşleştirme kodu Ana Ekran uygulamasına taşınmazsa yeni kod oluşturabilirsiniz.
 7. Mobil **Ayarlar → Bildirimleri Aç**, ardından **Test Bildirimi Gönder** seçin. Bildirim izni yalnızca düğmeye dokununca istenir.
 
-En fazla beş etkin cihaz eşleştirilebilir. Telefona ayrı, kaldırılabilir cihaz token'ı verilir; sunucu token'ın yalnızca hash'ini tutar. Token mobil IndexedDB'de saklanır; telefonunuzu ve Ana Ekran uygulaması erişimini koruyun.
+En fazla beş etkin cihaz eşleştirilebilir. Telefona ayrı, kaldırılabilir cihaz token'ı verilir; sunucu token'ın yalnızca hash'ini tutar. Token mobil IndexedDB'de saklanır ve iOS'ta IndexedDB temizlenmesine karşı `localStorage` oturum yedeği ile `navigator.storage.persist()` tarafından korunur (bağlantı kesildiğinde, kilit sıfırlandığında veya cihaz erişimi kaldırıldığında yedek de silinir); telefonunuzu ve Ana Ekran uygulaması erişimini koruyun.
 
 ## Günlük kullanım ve sınırlar
 
-- **Bugün:** geciken, bugünkü ve yakın görevler; ekleme, düzenleme, tamamlama, yeniden açma ve erteleme. Notlar mevcut masaüstü notlarıyla eşitlenir.
+- **Plan (Bugün):** geciken, bugünkü ve yakın görevler, haftalık çizelge, hava durumu ve yemek menüsü; ekleme, düzenleme, tamamlama, yeniden açma ve erteleme. Notlar **Arşiv** sekmesinde mevcut masaüstü notlarıyla eşitlenir.
 - **Gelenler:** metin, http/https link, fotoğraf/PDF/ses dosyası ve ACK AI'a mesaj bırakma. Mikrofon yalnızca **Sesli Not** seçilince açılır; kayıt en fazla iki dakikadır ve gönder düğmesine kadar telefonda bekler.
 - Dosyalar en fazla **10 MB**, geçici bulut saklama **30 gün**. PNG/JPEG/WebP/HEIC, PDF, MP4/MP3/OGG/WebM/WAV ses ve düz metin desteklenir; çalıştırılabilir dosyalar/script'ler reddedilir. Geçici toplam alan 800 MB ile sınırlıdır. KV yayılımı nedeniyle yeni dosyanın indirilmesi kısa süre gecikebilir.
 - Masaüstü Gelenler dosyayı yalnızca sizin seçtiğiniz yere kaydeder; dosya/link kendiliğinden açılmaz ve ACK AI'a gönderilmez. **ACK AI'da Aç** yalnızca mesaj kutusunu doldurur; Gemini için ayrıca **Gönder** gerekir.
 - Geçici internet kesintisinde görev/notlar IndexedDB kuyruğunda tutulur ve bağlantı dönünce eşitlenir. Dosya/Link/Gelenler gönderileri internet gerektirir. Metin formu hata halinde korunur. PWA kabuğu ilk çevrimiçi açılıştan sonra önbelleğe alınır.
 - Çakışmada iki sürüm korunur; kullanıcı yerel veya bulut sürümünü seçer. Silmeler tombstone kullanır; eski çevrimdışı düzenleme silinmiş kaydı otomatik diriltmez.
-- Masaüstü çalışırken yaklaşık 60 saniyede bir eşitleme/heartbeat yapar. Mobilde **Yenile** veya uygulamayı yeniden açma güncel veriyi alır. **PC çevrimiçi** durumu son heartbeat'e göre yaklaşık 2,5 dakikada eskir; gerçek güç durumunun garantisi değildir.
+- Masaüstü çalışırken yaklaşık 20 saniyede bir heartbeat gönderir ve kapanırken çevrimdışı bildirimi yollar. Mobilde **Yenile** veya uygulamayı yeniden açma güncel veriyi alır. **PC çevrimiçi** durumu son heartbeat'e göre 45 saniyede eskir; gerçek güç durumunun garantisi değildir.
 - Çalışma alanı isteği yalnızca kayıtlı alan kimliğini taşır. Bilgisayar çevrimdışıyken istek **10 dakika** bekler; geri geldiğinde masaüstünde onay gerekir. Bilgisayarı uyandırmaz. Çevrimiçi istek bir sonraki masaüstü eşitlemesinde işlenir.
 - Bulut hatırlatmaları **PC tamamen kapalıyken** de çalışır; dağıtılmış Worker, Cron, geçerli telefon aboneliği ve internet gerekir. Cron dakikada bir, en fazla beş teslimatı işler; anlık teslimat garantisi yoktur. iOS bildirim/odak ve ağ durumu teslimatı etkileyebilir. Belirsiz ağ sonucunda aynı bildirimi tekrar gönderme riski yerine yeniden deneme durdurulur.
 - Windows hatırlatmaları ayrı mevcut yerel davranışını korur; PC/ACKDeck tamamen kapalıyken Windows bildirimi göndermez.

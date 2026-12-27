@@ -3,10 +3,10 @@ import { Icon, type IconName } from "./Icon";
 export type MobileTabId = "today" | "routine" | "notes" | "send";
 
 const tabs: { id: MobileTabId; label: string; icon: IconName }[] = [
-  { id: "today", label: "Plan", icon: "calendar" },
+  { id: "today", label: "Plan", icon: "home" },
   { id: "routine", label: "Rutin", icon: "clock" },
   { id: "notes", label: "Arşiv", icon: "archive" },
-  { id: "send", label: "Motor", icon: "grid" },
+  { id: "send", label: "Motor", icon: "cpu" },
 ];
 
 export function MobileNav({

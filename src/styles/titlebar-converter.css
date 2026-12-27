@@ -430,8 +430,15 @@ dialog,
   border-color: rgba(161, 98, 7, 0.28);
 }
 .dorm-menu-badge-icon {
-  font-size: 1.5rem;
-  line-height: 1;
+  width: 2rem;
+  height: 2rem;
+  border-radius: 0.65rem;
+  background: var(--app-accent-soft);
+  color: var(--app-accent);
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  flex-shrink: 0;
 }
 .dorm-menu-header h3 {
   margin: 0;
@@ -454,7 +461,9 @@ dialog,
   .dorm-menu-badge-icon {
     grid-column: 1;
     grid-row: 1 / span 2;
-    font-size: 1.05rem;
+    width: 1.6rem;
+    height: 1.6rem;
+    border-radius: 0.5rem;
   }
   .dorm-menu-heading {
     display: contents;

@@ -1,4 +1,5 @@
 import { useEffect, useRef, useState } from "react";
+import { SportsIcon } from "../../shared/CardIcons";
 import {
   fetchMatches,
   formatMatchChannels,
@@ -181,7 +182,9 @@ export function MobileMatchCard() {
     <article className="mobile-match-card" aria-label="Spor Takvimi">
       <div className="mobile-match-header">
         <div className="mobile-match-title-group">
-          <span className="mobile-match-icon" aria-hidden="true">⚽</span>
+          <span className="mobile-match-icon" aria-hidden="true">
+            <SportsIcon size={17} />
+          </span>
           <h3>Spor Takvimi</h3>
         </div>
         <span className="mobile-match-scope-pill">Galatasaray · A Milli · F1</span>

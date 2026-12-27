@@ -202,7 +202,6 @@ export function MobilePomodoroCard({
             role="tab"
             aria-selected={mode === m}
           >
-            <span>{MODE_LABELS[m].icon}</span>
             <span>{MODE_LABELS[m].title}</span>
           </button>
         ))}
@@ -265,7 +264,7 @@ export function MobilePomodoroCard({
               className={`mobile-pomodoro-dot ${i < (displaySessions % 4) ? "is-done" : ""}`}
               aria-hidden="true"
             >
-              {i < (displaySessions % 4) ? "🍅" : "○"}
+              {i < (displaySessions % 4) ? "●" : "○"}
             </span>
           ))}
           <span className="mobile-pomodoro-total-badge">Toplam {displaySessions}</span>

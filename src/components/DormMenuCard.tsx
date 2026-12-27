@@ -1,4 +1,5 @@
 import { useState, useEffect } from "react";
+import { DormMenuIcon } from "../../shared/CardIcons";
 import {
   fetchDormMenu,
   findMenuForDate,
@@ -114,7 +115,9 @@ export function DormMenuCard() {
   return (
     <article className="surface dorm-menu-card" aria-label="Günün Yemek Menüsü">
       <div className="dorm-menu-header">
-        <span className="dorm-menu-badge-icon" aria-hidden="true">🍽️</span>
+        <span className="dorm-menu-badge-icon" aria-hidden="true">
+          <DormMenuIcon size={16} desktopScale />
+        </span>
         <div className="dorm-menu-heading">
           <h3>Günün Yemek Menüsü</h3>
           <small className="dorm-menu-source">

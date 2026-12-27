@@ -16,8 +16,8 @@ export type Page =
 const navigationItems: { id: Page; label: string; icon: IconName }[] = [
   { id: "home", label: "Ana Sayfa", icon: "home" },
   { id: "notes", label: "Notlar", icon: "note" },
-  { id: "media", label: "Koleksiyon", icon: "archive" },
-  { id: "subscriptions", label: "Abonelikler", icon: "archive" },
+  { id: "media", label: "Koleksiyon", icon: "layers" },
+  { id: "subscriptions", label: "Abonelikler", icon: "creditCard" },
   { id: "projects", label: "Atölye", icon: "folder" },
   { id: "inbox", label: "Gelenler", icon: "files" },
 ];

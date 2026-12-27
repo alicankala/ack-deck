@@ -1,4 +1,5 @@
 import { useEffect, useRef, useState } from "react";
+import { SportsIcon } from "../../shared/CardIcons";
 import { DESKTOP_WIDGETS_REFRESH_EVENT, type DesktopRefreshDetail } from "../desktopRefresh";
 import {
   fetchMatches,
@@ -195,7 +196,7 @@ export function MatchWidget() {
       <div className="dashboard-section-top">
         <div className="pomodoro-title-wrap">
           <span className="overview-icon-small" aria-hidden="true">
-            ⚽
+            <SportsIcon size={17} desktopScale />
           </span>
           <h2 id="matches-heading">Spor Takvimi</h2>
         </div>

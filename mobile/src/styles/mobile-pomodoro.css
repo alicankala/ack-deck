@@ -265,6 +265,7 @@
 
 .mobile-pomodoro-dot.is-done {
   opacity: 1;
+  color: var(--app-accent);
 }
 
 .mobile-pomodoro-total-badge {
