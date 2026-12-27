@@ -97,10 +97,16 @@ export function MobileTasksCard({
         className={`mobile-task-item study-task-item ${status === "attended" ? "completed is-study-attended" : status === "skipped" ? "is-study-skipped" : ""}`}
         key={block.id}
       >
+        <span className="mobile-study-row-badge" aria-hidden="true">
+          <svg width="11" height="11" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.1" strokeLinecap="round" strokeLinejoin="round">
+            <path d="M4 19.5A2.5 2.5 0 0 1 6.5 17H20" />
+            <path d="M6.5 2H20v20H6.5A2.5 2.5 0 0 1 4 19.5v-15A2.5 2.5 0 0 1 6.5 2z" />
+          </svg>
+        </span>
         <div className="mobile-task-content">
           <strong>{block.label}{block.topic ? ` · ${block.topic}` : ""}</strong>
           <small>
-            📚 Ders · {block.date === today ? "Bugün" : block.date.split("-").reverse().join(".")} · {block.time && block.endTime ? `${block.time} – ${block.endTime}` : `Gün içi · ${block.minutes} dk`}
+            Ders · {block.date === today ? "Bugün" : block.date.split("-").reverse().join(".")} · {block.time && block.endTime ? `${block.time} – ${block.endTime}` : `Gün içi · ${block.minutes} dk`}
             {status === "attended" ? (
               <span className="study-att-inline is-attended">
                 {" · ✓ Çalışıldı"}{formatCompletedTime(att?.at) ? ` (${formatCompletedTime(att?.at)})` : ""}

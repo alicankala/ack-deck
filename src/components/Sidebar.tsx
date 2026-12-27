@@ -13,7 +13,7 @@ export type Page =
   | "settings";
 
 const navigationItems: { id: Page; label: string; icon: IconName }[] = [
-  { id: "home", label: "Ana Sayfa", icon: "grid" },
+  { id: "home", label: "Ana Sayfa", icon: "home" },
   { id: "notes", label: "Notlar", icon: "note" },
   { id: "media", label: "Koleksiyon", icon: "archive" },
   { id: "subscriptions", label: "Abonelikler", icon: "archive" },

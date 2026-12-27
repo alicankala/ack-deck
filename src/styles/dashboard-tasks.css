@@ -186,6 +186,20 @@
   border-radius: 0.34rem;
 }
 
+.dashboard-tasks-item .study-row-badge {
+  width: 1.15rem;
+  height: 1.15rem;
+  min-width: 1.15rem;
+  min-height: 1.15rem;
+  border-radius: 0.34rem;
+  border: 1.5px solid var(--app-accent-border, rgba(56, 189, 248, 0.42));
+  background: var(--app-accent-soft, rgba(56, 189, 248, 0.14));
+  color: var(--app-accent, #38bdf8);
+  display: inline-grid;
+  place-items: center;
+  flex-shrink: 0;
+}
+
 .dashboard-tasks-item .record-menu-trigger {
   width: 1.65rem;
   height: 1.65rem;
@@ -271,53 +285,53 @@
   line-height: 1;
 }
 
-.study-att-choice.is-attended {
-  border-color: rgba(122, 174, 102, 0.48);
-  background: rgba(122, 174, 102, 0.14);
+.main-content .study-att-pair .study-att-choice.is-attended {
+  border-color: rgba(122, 174, 102, 0.52);
+  background: rgba(122, 174, 102, 0.15);
   color: var(--app-success);
 }
 
-.study-att-choice.is-skipped {
-  border-color: rgba(222, 85, 85, 0.48);
-  background: rgba(222, 85, 85, 0.14);
+.main-content .study-att-pair .study-att-choice.is-skipped {
+  border-color: rgba(222, 85, 85, 0.52);
+  background: rgba(222, 85, 85, 0.15);
   color: var(--app-danger);
 }
 
-.study-att-choice.is-attended:hover {
-  border-color: rgba(122, 174, 102, 0.8);
+.main-content .study-att-pair .study-att-choice.is-attended:hover {
+  border-color: rgba(122, 174, 102, 0.85);
   color: #96c784;
-  background: rgba(122, 174, 102, 0.24);
+  background: rgba(122, 174, 102, 0.26);
   transform: translateY(-1px);
 }
 
-.study-att-choice.is-skipped:hover {
-  border-color: rgba(222, 85, 85, 0.8);
+.main-content .study-att-pair .study-att-choice.is-skipped:hover {
+  border-color: rgba(222, 85, 85, 0.85);
   color: #eb7a7a;
-  background: rgba(222, 85, 85, 0.24);
+  background: rgba(222, 85, 85, 0.26);
   transform: translateY(-1px);
 }
 
-.study-att-choice.is-attended.is-active {
+.main-content .study-att-pair .study-att-choice.is-attended.is-active {
   background: var(--app-success);
   border-color: var(--app-success);
   color: #ffffff;
   box-shadow: 0 0 10px rgba(122, 174, 102, 0.32);
 }
 
-.study-att-choice.is-skipped.is-active {
+.main-content .study-att-pair .study-att-choice.is-skipped.is-active {
   background: var(--app-danger);
   border-color: var(--app-danger);
   color: #ffffff;
   box-shadow: 0 0 10px rgba(222, 85, 85, 0.32);
 }
 
-:root[data-theme="light"] .study-att-choice.is-attended:not(.is-active) {
+:root[data-theme="light"] .main-content .study-att-pair .study-att-choice.is-attended:not(.is-active) {
   border-color: rgba(5, 150, 105, 0.48);
   background: rgba(16, 185, 129, 0.12);
   color: #059669;
 }
 
-:root[data-theme="light"] .study-att-choice.is-skipped:not(.is-active) {
+:root[data-theme="light"] .main-content .study-att-pair .study-att-choice.is-skipped:not(.is-active) {
   border-color: rgba(220, 38, 38, 0.45);
   background: rgba(239, 68, 68, 0.11);
   color: #dc2626;

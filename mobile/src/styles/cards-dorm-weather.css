@@ -273,6 +273,20 @@
   font-weight: 600;
 }
 
+.mobile-study-row-badge {
+  width: 20px;
+  height: 20px;
+  min-width: 20px;
+  min-height: 20px;
+  border-radius: 50%;
+  border: 1.5px solid var(--app-accent-border, rgba(56, 189, 248, 0.42));
+  background: var(--app-accent-soft, rgba(56, 189, 248, 0.14));
+  color: var(--app-accent, #38bdf8);
+  display: inline-grid;
+  place-items: center;
+  flex-shrink: 0;
+}
+
 .mobile-study-att-pair {
   display: inline-flex;
   align-items: center;
