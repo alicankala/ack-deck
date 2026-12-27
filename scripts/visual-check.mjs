@@ -29,6 +29,7 @@ const ALL_MOBILE_PAGES = ["today", "routine", "focus", "tasks", "notes", "subscr
 
 const DESKTOP_PAGE_LABELS = {
   home: "Ana Sayfa",
+  dorm: "Ana Sayfa",
   pomodoro: "Ana Sayfa",
   calendar: "Aylık plan",
   tasks: "Görevler",
@@ -150,6 +151,20 @@ async function captureTarget(cdp, { name, url, width, height, deviceScaleFactor,
   }
 
   let clip;
+  if (name.includes("-dorm-")) {
+    await waitForSelector(cdp, ".dorm-menu-header");
+    clip = await cdp.evalJson(`
+      const row = document.querySelector(".dashboard-focus-dorm-row");
+      row.scrollIntoView({ block: "center", behavior: "instant" });
+      const title = row.querySelector(".dorm-menu-header h3").getBoundingClientRect();
+      const badge = row.querySelector(".dorm-calorie-total")?.getBoundingClientRect();
+      if (badge && (badge.left < title.right || badge.top >= title.bottom || badge.bottom <= title.top)) {
+        throw new Error("Kalori rozeti yemek menüsü başlığının sağında değil.");
+      }
+      const r = row.getBoundingClientRect();
+      return { x: r.left - 8, y: r.top - 8, width: r.width + 16, height: r.height + 16, scale: 1 };
+    `);
+  }
   if (args["mixed-series"] === "true" && name.includes("-media-")) {
     await waitForSelector(cdp, ".mobile-series-count-badge, .media-series-count-badge");
     await cdp.evalJson(`

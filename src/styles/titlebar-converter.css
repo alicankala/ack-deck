@@ -394,7 +394,7 @@ dialog,
   box-sizing: border-box;
   container-type: inline-size;
   container-name: dorm-menu;
-  padding: 1.1rem 1.25rem;
+  padding: 1.1rem clamp(0.75rem, 10% - 1rem, 1.25rem);
   border-radius: 16px;
   background: var(--app-surface);
   border: 1px solid var(--app-border, rgba(255, 255, 255, 0.08));
@@ -446,17 +446,15 @@ dialog,
   color: var(--app-text-muted, #94a3b8);
   white-space: nowrap;
 }
-@container dorm-menu (max-width: 340px) {
+@container dorm-menu (width < 20.25rem) {
   .dorm-menu-header {
-    grid-template-columns: auto minmax(0, 1fr);
-    grid-template-rows: auto auto auto;
-    column-gap: 0.55rem;
-    row-gap: 0.18rem;
+    column-gap: 0.32rem;
+    row-gap: 0.12rem;
   }
   .dorm-menu-badge-icon {
     grid-column: 1;
     grid-row: 1 / span 2;
-    align-self: center;
+    font-size: 1.05rem;
   }
   .dorm-menu-heading {
     display: contents;
@@ -464,19 +462,19 @@ dialog,
   .dorm-menu-header h3 {
     grid-column: 2;
     grid-row: 1;
-    font-size: 0.96rem;
+    font-size: min(0.96rem, 5.1cqi);
+    white-space: normal;
   }
   .dorm-menu-source {
-    grid-column: 2;
+    grid-column: 2 / -1;
     grid-row: 2;
+    white-space: normal;
   }
   .dorm-calorie-total {
-    grid-column: 2;
-    grid-row: 3;
-    justify-self: start;
-    margin-top: 0.22rem;
-    font-size: 0.71rem;
-    padding: 0.16rem 0.5rem;
+    grid-column: 3;
+    grid-row: 1;
+    font-size: 0.68rem;
+    padding: 0.14rem 0.32rem;
   }
 }
 .dorm-dishes-list {
