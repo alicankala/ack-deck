@@ -4,8 +4,81 @@ import { mergePomodoroLogDay, type PomodoroLogDay } from "../../shared/pomodoroH
 import { validCloudRecord, validMutation, type CloudRecord, type Mutation, type PhoneNote } from "../../shared/phone";
 export type MobileState = { pullIncomplete?: boolean; taskOrder?: string[]; noteOrder?: string[]; noteOrderUpdatedAt?: number; noteOrderPending?: boolean; baseNotes?: Record<string, PhoneNote>; syncSchema?: 2 | 3 | 4 | 5 | 6 | 7; token: string | null; name: string; cursor: number; records: CloudRecord[]; queue: Mutation[]; conflicts: { mutation: Mutation; server: CloudRecord | null }[] };
 export const emptyState = (): MobileState => ({token:null,name:"iPhone",cursor:0,records:[],queue:[],conflicts:[]});
+const SESSION_BACKUP_KEY = "ack-deck.mobile-session-backup.v1";
+let persistRequested = false;
+function requestPersistentStorage(): void {
+  if (persistRequested) return;
+  persistRequested = true;
+  try {
+    if (typeof navigator !== "undefined" && navigator.storage && typeof navigator.storage.persist === "function") {
+      void navigator.storage.persist().catch(() => {});
+    }
+  } catch {}
+}
+function readSessionBackup(): { token: string; name: string } | null {
+  try {
+    if (typeof localStorage === "undefined") return null;
+    const raw = localStorage.getItem(SESSION_BACKUP_KEY);
+    if (!raw) return null;
+    const parsed: unknown = JSON.parse(raw);
+    if (!parsed || typeof parsed !== "object") return null;
+    const token = (parsed as { token?: unknown }).token;
+    const name = (parsed as { name?: unknown }).name;
+    if (typeof token !== "string" || !token.trim()) return null;
+    return { token, name: typeof name === "string" && name.trim() ? name : "iPhone" };
+  } catch {
+    return null;
+  }
+}
+function writeSessionBackup(token: string | null, name: string): void {
+  try {
+    if (typeof localStorage === "undefined") return;
+    if (token) {
+      localStorage.setItem(SESSION_BACKUP_KEY, JSON.stringify({ token, name: name.trim() || "iPhone" }));
+    } else {
+      localStorage.removeItem(SESSION_BACKUP_KEY);
+    }
+  } catch {}
+}
 function open(): Promise<IDBDatabase> { return new Promise((resolve,reject) => { const request = indexedDB.open("ack-deck-mobile-v1",1); request.onupgradeneeded = () => request.result.createObjectStore("state"); request.onsuccess = () => resolve(request.result); request.onerror = () => reject(new Error("Telefon kayıtlarına erişilemedi.")); }); }
-export async function readState(): Promise<MobileState> { const db = await open(); try { const result = await new Promise<MobileState>((resolve,reject) => { const tx = db.transaction("state","readonly"), request = tx.objectStore("state").get("current"); request.onsuccess = () => {const value=request.result??emptyState();if(!value||!Array.isArray(value.records)||!value.records.every(validCloudRecord)||!Array.isArray(value.queue)||!value.queue.every(validMutation)||!Array.isArray(value.conflicts)||!value.conflicts.every((row:MobileState["conflicts"][number])=>row&&validMutation(row.mutation)&&(row.server===null||validCloudRecord(row.server)))||typeof value.name!=="string"||!Number.isSafeInteger(value.cursor)||value.cursor<0||(value.token!==null&&typeof value.token!=="string")||(value.baseNotes!==undefined&&(typeof value.baseNotes!=="object"||value.baseNotes===null||Array.isArray(value.baseNotes)))){reject(new Error("Telefon kayıtları okunamadı. Mevcut veriler korunuyor."));return;}resolve(value);}; request.onerror = () => reject(new Error("Telefon kayıtları okunamadı.")); }); lastCachedState = result; return result; } finally { db.close(); } }
+export async function readState(): Promise<MobileState> {
+  const db = await open();
+  let recovered = false;
+  let result: MobileState;
+  try {
+    result = await new Promise<MobileState>((resolve,reject) => {
+      const tx = db.transaction("state","readonly"), request = tx.objectStore("state").get("current");
+      request.onsuccess = () => {
+        if (request.result == null) {
+          const backup = readSessionBackup();
+          if (backup) {
+            recovered = true;
+            resolve({ ...emptyState(), token: backup.token, name: backup.name });
+            return;
+          }
+        }
+        const value = request.result ?? emptyState();
+        if(!value||!Array.isArray(value.records)||!value.records.every(validCloudRecord)||!Array.isArray(value.queue)||!value.queue.every(validMutation)||!Array.isArray(value.conflicts)||!value.conflicts.every((row:MobileState["conflicts"][number])=>row&&validMutation(row.mutation)&&(row.server===null||validCloudRecord(row.server)))||typeof value.name!=="string"||!Number.isSafeInteger(value.cursor)||value.cursor<0||(value.token!==null&&typeof value.token!=="string")||(value.baseNotes!==undefined&&(typeof value.baseNotes!=="object"||value.baseNotes===null||Array.isArray(value.baseNotes)))){
+          reject(new Error("Telefon kayıtları okunamadı. Mevcut veriler korunuyor."));
+          return;
+        }
+        resolve(value);
+      };
+      request.onerror = () => reject(new Error("Telefon kayıtları okunamadı."));
+    });
+  } finally {
+    db.close();
+  }
+  if (result.token) {
+    writeSessionBackup(result.token, result.name);
+    requestPersistentStorage();
+  }
+  if (recovered) {
+    try { await saveState(result); } catch {}
+  }
+  lastCachedState = result;
+  return result;
+}
 let prefetchedStatePromise: Promise<MobileState> | null = null;
 let lastCachedState: MobileState | null = null;
 export function peekCachedState(): MobileState | null {
@@ -28,7 +101,23 @@ export function consumePrefetchedState(): Promise<MobileState> {
   }
   return readState();
 }
-export async function saveState(state: MobileState): Promise<void> { prefetchedStatePromise = null; const db = await open(); try { await new Promise<void>((resolve,reject) => { const tx = db.transaction("state","readwrite"); tx.objectStore("state").put(state,"current"); tx.oncomplete = () => resolve(); tx.onabort = tx.onerror = () => reject(new Error("Kaydedilemedi. Telefon depolaması dolu olabilir.")); }); lastCachedState = state; } finally { db.close(); } }
+export async function saveState(state: MobileState): Promise<void> {
+  prefetchedStatePromise = null;
+  const db = await open();
+  try {
+    await new Promise<void>((resolve,reject) => {
+      const tx = db.transaction("state","readwrite");
+      tx.objectStore("state").put(state,"current");
+      tx.oncomplete = () => resolve();
+      tx.onabort = tx.onerror = () => reject(new Error("Kaydedilemedi. Telefon depolaması dolu olabilir."));
+    });
+    writeSessionBackup(state.token, state.name);
+    if (state.token) requestPersistentStorage();
+    lastCachedState = state;
+  } finally {
+    db.close();
+  }
+}
 export function upsertRecord(records: CloudRecord[], next: CloudRecord): CloudRecord[] {
   const index = records.findIndex(row => row.kind === next.kind && row.id === next.id);
   if (index < 0) return [...records, next];

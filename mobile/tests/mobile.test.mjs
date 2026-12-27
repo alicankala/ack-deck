@@ -5,8 +5,8 @@ import {runInNewContext} from 'node:vm';
 import {posix} from 'node:path';
 import ts from 'typescript';
 import {IDBFactory} from 'fake-indexeddb';
-function runtime(database=new IDBFactory()){
-  const modules={};function load(rawPath){const path=rawPath.replace(/\.ts$/,'');if(modules[path])return modules[path];const exports={};modules[path]=exports;const source=readFileSync(new URL('../../'+path+'.ts',import.meta.url),'utf8');runInNewContext(ts.transpileModule(source,{compilerOptions:{module:ts.ModuleKind.CommonJS,target:ts.ScriptTarget.ES2022}}).outputText,{exports,indexedDB:database,require:name=>name==='react'?{}:name==='adhan'?{Coordinates:class{},CalculationMethod:{Turkey:()=>({})},PrayerTimes:class{}}:load(posix.normalize(posix.join(posix.dirname(path),name))),structuredClone,crypto,URL,TextEncoder,TextDecoder,AbortSignal,Headers,Date});return exports;}return{load,database};
+function runtime(database=new IDBFactory(), extras={}){
+  const modules={};function load(rawPath){const path=rawPath.replace(/\.ts$/,'');if(modules[path])return modules[path];const exports={};modules[path]=exports;const source=readFileSync(new URL('../../'+path+'.ts',import.meta.url),'utf8');runInNewContext(ts.transpileModule(source,{compilerOptions:{module:ts.ModuleKind.CommonJS,target:ts.ScriptTarget.ES2022}}).outputText,{exports,indexedDB:database,require:name=>name==='react'?{}:name==='adhan'?{Coordinates:class{},CalculationMethod:{Turkey:()=>({})},PrayerTimes:class{}}:load(posix.normalize(posix.join(posix.dirname(path),name))),structuredClone,crypto,URL,TextEncoder,TextDecoder,AbortSignal,Headers,Date,...extras});return exports;}return{load,database};
 }
 const task={text:'SD kart al',completed:false,dueDate:null,dueTime:null,reminder:false,dueAt:null,timezone:'UTC'};
 const mutation=(kind,id,data,version=0)=>({mutationId:crypto.randomUUID(),kind,id,baseVersion:version,data,deleted:false});
@@ -1438,4 +1438,44 @@ test('Görev tarihi değiştiğinde eski priority alanı yok sayılır ve tekrar
   assert.equal('priority' in data,false);
   assert.equal(data.occurrenceAt,null);
   assert.equal(typeof data.dueAt,'number');
+});
+
+test('IndexedDB silinse bile localStorage oturum yedeği eşleşmeyi kurtarır ve bağlantı kesilince temizlenir', async () => {
+  const backing = new Map();
+  const fakeLocalStorage = {
+    getItem: (k) => (backing.has(k) ? backing.get(k) : null),
+    setItem: (k, v) => { backing.set(k, String(v)); },
+    removeItem: (k) => { backing.delete(k); },
+  };
+  let persistCalls = 0;
+  const fakeNavigator = { storage: { persist: async () => { persistCalls++; return true; } } };
+
+  // 1. Save paired state -> backs up token + requests persistent storage
+  const firstEnv = runtime(new IDBFactory(), { localStorage: fakeLocalStorage, navigator: fakeNavigator });
+  const firstStore = firstEnv.load('mobile/src/store');
+  await firstStore.saveState({ ...firstStore.emptyState(), token: 'iphone-token-123', name: 'IPhone 11', cursor: 42 });
+  assert.ok(backing.has('ack-deck.mobile-session-backup.v1'));
+  assert.equal(persistCalls, 1);
+
+  // 2. Simulate iOS wiping IndexedDB while localStorage survives -> readState recovers token & name
+  const wipedEnv = runtime(new IDBFactory(), { localStorage: fakeLocalStorage, navigator: fakeNavigator });
+  const wipedStore = wipedEnv.load('mobile/src/store');
+  const recovered = await wipedStore.readState();
+  assert.equal(recovered.token, 'iphone-token-123');
+  assert.equal(recovered.name, 'IPhone 11');
+  assert.equal(recovered.cursor, 0);
+
+  // 3. Explicit disconnect / revoke clears the localStorage backup
+  await wipedStore.saveState(wipedStore.revokedState(recovered));
+  assert.equal(backing.has('ack-deck.mobile-session-backup.v1'), false);
+  const afterRevoke = await runtime(new IDBFactory(), { localStorage: fakeLocalStorage }).load('mobile/src/store').readState();
+  assert.equal(afterRevoke.token, null);
+
+  // 4. Existing paired IndexedDB without backup automatically populates backup on readState
+  const legacyDb = new IDBFactory();
+  await runtime(legacyDb).load('mobile/src/store').saveState({ ...firstStore.emptyState(), token: 'legacy-tok', name: 'Eski iPhone' });
+  assert.equal(backing.has('ack-deck.mobile-session-backup.v1'), false);
+  const migrated = await runtime(legacyDb, { localStorage: fakeLocalStorage }).load('mobile/src/store').readState();
+  assert.equal(migrated.token, 'legacy-tok');
+  assert.ok(backing.has('ack-deck.mobile-session-backup.v1'));
 });

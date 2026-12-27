@@ -28,6 +28,7 @@ import {
   resolvePomodoroTargetAction,
 } from "../../shared/pomodoroState";
 import { PomodoroHistoryModal } from "../../shared/PomodoroHistoryModal";
+import { PomodoroIcon } from "../../shared/PomodoroIcon";
 
 export type { PomodoroMode, MobilePomodoroTarget };
 
@@ -142,7 +143,9 @@ export function MobilePomodoroCard({
     <article className="mobile-pomodoro-card" aria-label="Pomodoro Sayacı">
       <div className="mobile-pomodoro-header">
         <div className="mobile-pomodoro-title-group">
-          <span className="mobile-pomodoro-icon" aria-hidden="true">🍅</span>
+          <span className="mobile-pomodoro-icon" aria-hidden="true">
+            <PomodoroIcon size={17} />
+          </span>
           <h3>Pomodoro Sayacı</h3>
         </div>
         <span className={`mobile-card-meta-pill ${isRunning ? "is-live" : ""}`}>

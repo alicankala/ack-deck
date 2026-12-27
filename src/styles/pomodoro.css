@@ -468,6 +468,7 @@
 .pomodoro-expand {
   border: 0;
   padding: 0;
+  box-shadow: inset 0 0 0 1px var(--app-accent-border);
   transition: background 160ms ease, box-shadow 160ms ease;
 }
 
@@ -475,7 +476,7 @@
 .pomodoro-focus .pomodoro-close:hover {
   background: var(--app-accent-soft);
   color: var(--app-accent);
-  box-shadow: inset 0 0 0 1px var(--app-accent-border);
+  box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--app-accent) 55%, var(--app-accent-border));
 }
 
 .pomodoro-focus {
@@ -520,7 +521,12 @@
 .pomodoro-focus .pomodoro-title-wrap { margin-right: auto; }
 .pomodoro-focus .pomodoro-title-wrap h2 { font-size: 1.3rem; }
 .pomodoro-focus .pomodoro-mode-btn { padding: .48rem .8rem; font-size: .9rem; }
-.pomodoro-focus .pomodoro-close { line-height: 1; }
+.pomodoro-focus .pomodoro-close {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  line-height: 1;
+}
 
 .pomodoro-focus .pomodoro-cockpit {
   --ring-size: min(39cqi, 43dvh);

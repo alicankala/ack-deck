@@ -1,5 +1,6 @@
 import { useEffect, useLayoutEffect, useRef, useState } from "react";
 import { Icon } from "./Icon";
+import { PomodoroIcon } from "../../shared/PomodoroIcon";
 import {
   MODE_LABELS,
   clearPomodoroTargetAndReset,
@@ -97,8 +98,10 @@ export function PomodoroTimer() {
   useLayoutEffect(() => {
     const dialog = focusDialog.current;
     if (!expanded || !dialog) return;
-    dialog.showModal();
-    return () => dialog.close();
+    if (!dialog.open) dialog.showModal();
+    return () => {
+      if (dialog.open) dialog.close();
+    };
   }, [expanded]);
 
   useEffect(() => {
@@ -162,7 +165,7 @@ export function PomodoroTimer() {
       <div className="dashboard-section-top">
         <div className="pomodoro-title-wrap">
           {isDialog ? (
-            <span className="overview-icon-small"><Icon name="spark" size={20} /></span>
+            <span className="overview-icon-small"><PomodoroIcon size={20} desktopScale /></span>
           ) : (
             <button
               type="button"
@@ -172,7 +175,7 @@ export function PomodoroTimer() {
               title="Pomodoro sayacını büyüt"
               onClick={() => setExpanded(true)}
             >
-              <Icon name="spark" size={17} />
+              <PomodoroIcon size={17} desktopScale />
             </button>
           )}
           <h2 id={isDialog ? "pomodoro-focus-heading" : "pomodoro-heading"}>Pomodoro Sayacı</h2>
@@ -202,7 +205,7 @@ export function PomodoroTimer() {
             title="Kapat (Esc)"
             onClick={() => setExpanded(false)}
           >
-            ×
+            <Icon name="close" size={16} />
           </button>
         )}
       </div>
@@ -362,6 +365,9 @@ export function PomodoroTimer() {
         ref={focusDialog}
         className="pomodoro-focus surface"
         aria-labelledby="pomodoro-focus-heading"
+        onClick={event => {
+          if (event.target === event.currentTarget && !historyTrigger) setExpanded(false);
+        }}
         onCancel={event => {
           event.preventDefault();
           if (!historyTrigger) setExpanded(false);

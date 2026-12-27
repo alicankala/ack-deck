@@ -1,6 +1,6 @@
 import type { ReactNode, SVGProps } from "react";
 
-export type IconName = "home" | "grid" | "folder" | "tool" | "archive" | "settings" | "cpu" | "memory" | "drive" | "wifi" | "arrowRight" | "arrowUp" | "arrowDown" | "plus" | "check" | "checkCircle" | "trash" | "note" | "qr" | "files" | "globe" | "speed" | "layers" | "info" | "spark" | "bell" | "bellOff" | "back" | "refresh";
+export type IconName = "home" | "grid" | "folder" | "tool" | "archive" | "settings" | "cpu" | "memory" | "drive" | "wifi" | "arrowRight" | "arrowUp" | "arrowDown" | "plus" | "close" | "check" | "checkCircle" | "trash" | "note" | "qr" | "files" | "globe" | "speed" | "layers" | "info" | "spark" | "bell" | "bellOff" | "back" | "refresh";
 
 const paths: Record<IconName, ReactNode> = {
   home: <><path d="M3 10.5 12 3l9 7.5"/><path d="M5 9.5V20a1 1 0 0 0 1 1h12a1 1 0 0 0 1-1V9.5"/><path d="M9.5 21v-6a1 1 0 0 1 1-1h3a1 1 0 0 1 1 1v6"/></>,
@@ -17,6 +17,7 @@ const paths: Record<IconName, ReactNode> = {
   arrowUp: <path d="M12 19V5m-6 6 6-6 6 6"/>,
   arrowDown: <path d="M12 5v14m-6-6 6 6 6-6"/>,
   plus: <path d="M12 5v14M5 12h14"/>,
+  close: <path d="M6 6l12 12M18 6 6 18"/>,
   check: <path d="m5 12 4 4L19 6"/>,
   checkCircle: <><circle cx="12" cy="12" r="9"/><path d="m8 12 3 3 5-5"/></>,
   trash: <><path d="M4 7h16M9 7V4h6v3m-9 0 1 13h10l1-13M10 11v5m4-5v5"/></>,
