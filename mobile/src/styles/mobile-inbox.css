@@ -5,7 +5,7 @@
   border: 1px solid var(--app-border);
   border-radius: 20px;
   margin-bottom: 6px;
-  box-shadow: 0 6px 20px -6px rgba(0, 0, 0, 0.38);
+  box-shadow: var(--app-card-shadow);
 }
 .send-grid {
   display: grid;
@@ -51,20 +51,20 @@
   transition: background 0.15s ease;
 }
 .send-opt-text .send-icon {
-  background: rgba(47, 113, 227, 0.16);
-  color: var(--app-accent);
+  background: rgba(var(--app-accent-rgb), 0.16);
+  color: var(--app-accent-text);
 }
 .send-opt-link .send-icon {
-  background: rgba(168, 85, 247, 0.16);
-  color: #c084fc;
+  background: var(--app-purple-soft);
+  color: var(--app-purple);
 }
 .send-opt-file .send-icon {
-  background: rgba(122, 174, 102, 0.16);
+  background: var(--app-success-soft);
   color: var(--app-success);
 }
 .send-opt-audio .send-icon {
-  background: rgba(244, 63, 94, 0.16);
-  color: #fb7185;
+  background: var(--app-accent-soft);
+  color: var(--app-danger);
 }
 .send-tile-info {
   display: flex;
@@ -180,9 +180,9 @@
   transition: all 0.15s ease;
 }
 .send-record-button.recording {
-  background: rgba(239, 68, 68, 0.15);
-  border-color: #ef4444;
-  color: #fca5a5;
+  background: var(--app-danger-soft);
+  border-color: var(--app-danger-fill-hover);
+  color: var(--app-danger);
   animation: pulseRecording 1.5s infinite;
 }
 .record-mic-badge {
@@ -191,8 +191,8 @@
   border-radius: 12px;
   display: grid;
   place-items: center;
-  background: rgba(244, 63, 94, 0.16);
-  color: #fb7185;
+  background: var(--app-accent-soft);
+  color: var(--app-danger);
   flex-shrink: 0;
 }
 .record-text-block {
@@ -213,7 +213,7 @@
 }
 .record-indicator {
   font-size: 18px;
-  color: #ef4444;
+  color: var(--app-danger);
 }
 .audio-preview-head {
   display: flex;
@@ -227,9 +227,9 @@
   color: var(--app-muted);
 }
 @keyframes pulseRecording {
-  0% { box-shadow: 0 0 0 0 rgba(239, 68, 68, 0.4); }
-  70% { box-shadow: 0 0 0 10px rgba(239, 68, 68, 0); }
-  100% { box-shadow: 0 0 0 0 rgba(239, 68, 68, 0); }
+  0% { box-shadow: 0 0 0 0 color-mix(in srgb, var(--app-danger) 40%, transparent); }
+  70% { box-shadow: 0 0 0 10px transparent; }
+  100% { box-shadow: 0 0 0 0 transparent; }
 }
 
 .sent-history-list { display: flex; flex-direction: column; gap: 10px; }
@@ -255,26 +255,26 @@
   border-radius: 8px;
 }
 .sent-status-chip.is-handled {
-  background: rgba(122, 174, 102, 0.16);
+  background: var(--app-success-soft);
   color: var(--app-success);
-  border: 1px solid rgba(122, 174, 102, 0.34);
+  border: 1px solid var(--app-success-border);
 }
 .sent-status-chip.is-pending {
-  background: rgba(243, 201, 73, 0.15);
+  background: var(--app-warning-soft);
   color: var(--app-warning);
-  border: 1px solid rgba(243, 201, 73, 0.32);
+  border: 1px solid var(--app-warning-border);
 }
 
 
 /* Subscriptions Screen — 350px Mobile Ledger + Budget Bar */
 .subscription-totals {
-  background: linear-gradient(135deg, #16161c 0%, #0f0f13 100%);
-  border: 1px solid rgba(47, 113, 227, 0.22);
+  background: var(--app-surface);
+  border: 1px solid rgba(var(--app-accent-rgb), 0.22);
   border-radius: 18px;
   padding: 15px 16px;
   margin-top: 6px;
   margin-bottom: 14px;
-  box-shadow: 0 8px 24px -4px rgba(0, 0, 0, 0.4);
+  box-shadow: var(--app-card-shadow);
   display: flex;
   flex-direction: column;
   gap: 11px;
@@ -296,7 +296,7 @@
   font-size: 11px;
   font-weight: 700;
   letter-spacing: 0.08em;
-  color: var(--app-accent);
+  color: var(--app-accent-text);
   text-transform: uppercase;
 }
 .subscription-totals-amounts {
@@ -330,7 +330,7 @@
   flex-direction: column;
   gap: 6px;
   padding-top: 9px;
-  border-top: 1px solid rgba(255, 255, 255, 0.08);
+  border-top: 1px solid var(--app-border);
 }
 .mobile-sub-share-track {
   display: flex;
@@ -339,7 +339,7 @@
   width: 100%;
   border-radius: 9999px;
   overflow: hidden;
-  background: rgba(255, 255, 255, 0.07);
+  background: var(--app-control);
 }
 .mobile-sub-share-segment {
   display: block;
@@ -372,7 +372,7 @@
   gap: 5px;
   min-width: 0;
   padding-top: 8px;
-  border-top: 1px solid rgba(255, 255, 255, 0.07);
+  border-top: 1px solid var(--app-border-subtle);
   font-size: 12px;
   font-variant-numeric: tabular-nums;
 }
@@ -393,7 +393,7 @@
 .mobile-sub-upcoming-meta {
   margin-left: auto;
   flex-shrink: 0;
-  color: var(--app-accent);
+  color: var(--app-accent-text);
   font-weight: 600;
   font-size: 11.5px;
 }
@@ -446,9 +446,9 @@
   border-radius: 10px;
   font-size: 14px;
   font-weight: 700;
-  background: rgba(47, 113, 227, 0.11);
-  border: 1px solid rgba(47, 113, 227, 0.25);
-  color: var(--app-accent);
+  background: rgba(var(--app-accent-rgb), 0.11);
+  border: 1px solid rgba(var(--app-accent-rgb), 0.25);
+  color: var(--app-accent-text);
   display: flex;
   align-items: center;
   justify-content: center;
@@ -493,7 +493,7 @@
   font-size: 11.5px;
   color: var(--app-muted);
 }
-.subscription-price { font-size: 13px; font-weight: 600; color: var(--app-accent); margin: 2px 0 4px; }
+.subscription-price { font-size: 13px; font-weight: 600; color: var(--app-accent-text); margin: 2px 0 4px; }
 .subscription-badge {
   display: inline-flex;
   align-items: center;
@@ -506,23 +506,22 @@
   font-variant-numeric: tabular-nums;
 }
 .subscription-badge.status-active {
-  background: rgba(122, 174, 102, 0.14);
+  background: var(--app-success-soft);
   color: var(--app-success);
-  border: 1px solid rgba(122, 174, 102, 0.3);
+  border: 1px solid var(--app-success-border);
 }
 .subscription-badge.status-active.is-soon {
   background: var(--app-accent-soft);
-  color: var(--app-accent-hover);
+  color: var(--app-accent-text);
   border-color: var(--app-accent-border);
 }
 .subscription-badge.status-paused {
-  background: rgba(243, 201, 73, 0.15);
+  background: var(--app-warning-soft);
   color: var(--app-warning);
-  border: 1px solid rgba(243, 201, 73, 0.32);
+  border: 1px solid var(--app-warning-border);
 }
 .subscription-badge.status-cancelled {
-  background: rgba(239, 68, 68, 0.15);
-  color: #fca5a5;
-  border: 1px solid rgba(239, 68, 68, 0.3);
+  background: var(--app-danger-soft);
+  color: var(--app-danger);
+  border: 1px solid var(--app-danger-border);
 }
-

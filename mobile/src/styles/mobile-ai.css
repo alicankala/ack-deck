@@ -114,7 +114,7 @@ body.ios-keyboard-open .mobile-app.ai-page {
 .mobile-ai-history-btn.is-active {
   background: var(--app-accent-soft);
   border-color: var(--app-accent-border);
-  color: var(--app-accent);
+  color: var(--app-accent-text);
 }
 
 .mobile-ai-history-badge {
@@ -126,7 +126,7 @@ body.ios-keyboard-open .mobile-app.ai-page {
   padding: 0 4px;
   border-radius: 999px;
   background: var(--app-accent);
-  color: var(--app-on-accent, #ffffff);
+  color: var(--app-on-accent);
   font-size: 10px;
   font-weight: 800;
   display: inline-flex;
@@ -199,7 +199,7 @@ body.ios-keyboard-open .mobile-app.ai-page {
   border-radius: 14px;
   background: var(--app-accent-soft);
   border: 1px solid var(--app-accent-border);
-  color: var(--app-accent);
+  color: var(--app-accent-text);
   font-size: 20px;
   display: inline-grid;
   place-items: center;
@@ -274,7 +274,7 @@ body.ios-keyboard-open .mobile-app.ai-page {
   border-radius: 8px;
   background: var(--app-accent-soft);
   border: 1px solid var(--app-accent-border);
-  color: var(--app-accent);
+  color: var(--app-accent-text);
   font-size: 12px;
   display: inline-grid;
   place-items: center;
@@ -292,6 +292,7 @@ body.ios-keyboard-open .mobile-app.ai-page {
 }
 
 .mobile-ai-bubble p {
+  color: inherit;
   margin: 0 0 6px;
 }
 
@@ -373,7 +374,7 @@ body.ios-keyboard-open .mobile-app.ai-page {
   justify-content: flex-end;
   margin-top: 6px;
   padding-top: 4px;
-  border-top: 1px solid rgba(148, 163, 184, 0.12);
+  border-top: 1px solid var(--app-border-strong);
 }
 
 .mobile-ai-copy-btn {
@@ -401,8 +402,8 @@ body.ios-keyboard-open .mobile-app.ai-page {
   gap: 8px;
   padding: 8px 10px;
   border-radius: 12px;
-  background: rgba(239, 68, 68, 0.1);
-  border: 1px solid rgba(239, 68, 68, 0.3);
+  background: var(--app-danger-soft);
+  border: 1px solid var(--app-danger-border);
   font-size: 12px;
   color: var(--app-text);
 }
@@ -414,7 +415,7 @@ body.ios-keyboard-open .mobile-app.ai-page {
   font-size: 12px;
   font-weight: 600;
   background: var(--app-accent);
-  color: var(--app-on-accent, #fff);
+  color: var(--app-on-accent);
   border: none;
   cursor: pointer;
   white-space: nowrap;
@@ -433,8 +434,8 @@ body.ios-keyboard-open .mobile-app.ai-page {
   align-items: flex-end;
   gap: 6px;
   background: var(--app-field);
-  border: 1px solid var(--app-border-strong, var(--app-border));
-  box-shadow: 0 4px 18px rgba(0, 0, 0, 0.14);
+  border: 1px solid var(--app-border-strong);
+  box-shadow: var(--app-card-shadow);
 }
 
 .mobile-ai-composer.mobile-ai-capsule:focus-within {
@@ -521,7 +522,7 @@ body.ios-keyboard-open .mobile-app.ai-page {
   border-radius: 999px;
   font-size: 11px;
   font-weight: 600;
-  background: rgba(255, 255, 255, 0.14);
+  background: var(--app-control);
   color: inherit;
 }
 
@@ -551,7 +552,7 @@ body.ios-keyboard-open .mobile-app.ai-page {
   font-size: 16px;
   font-weight: 800;
   background: var(--app-accent);
-  color: var(--app-on-accent, #fff);
+  color: var(--app-on-accent);
   border: none;
   display: inline-grid;
   place-items: center;

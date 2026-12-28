@@ -46,7 +46,11 @@ export function installDesktopDevPreview(): void {
   const bundle = buildDevFixtureBundle();
   cachedAiMessages = bundle.aiMessages;
 
+  const theme = params.get("theme");
+  const initialTheme = theme === "light" || theme === "dark" ? theme : "dark";
+
   const memoryStorage = createMemoryStorage({
+    "ack-deck.preferences.v1": JSON.stringify({ theme: initialTheme }),
     "ack-deck.scratches.v1": JSON.stringify([bundle.scratch]),
     "ack-deck.tasks.v1": JSON.stringify(bundle.tasks),
     "ack-deck.study-programs.v1": JSON.stringify(bundle.studyPrograms),
@@ -61,7 +65,6 @@ export function installDesktopDevPreview(): void {
     value: memoryStorage,
   });
 
-  const theme = params.get("theme");
   if (theme === "light" || theme === "dark") {
     document.documentElement.dataset.theme = theme;
   }

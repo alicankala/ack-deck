@@ -64,7 +64,7 @@
 .mobile-markets-sym {
   font-size: 0.95rem;
   line-height: 1;
-  color: var(--app-accent);
+  color: var(--app-accent-text);
 }
 
 .mobile-markets-label {
@@ -91,12 +91,12 @@
 
 .mobile-markets-chg.is-up {
   color: var(--app-success);
-  background: rgba(122, 174, 102, 0.16);
+  background: var(--app-success-soft);
 }
 
 .mobile-markets-chg.is-down {
   color: var(--app-danger);
-  background: rgba(222, 85, 85, 0.16);
+  background: var(--app-danger-soft);
 }
 
 .mobile-markets-chevron {
@@ -108,7 +108,7 @@
 .mobile-markets-backdrop {
   position: fixed;
   inset: 0;
-  background: rgba(0, 0, 0, 0.68);
+  background: var(--app-overlay);
   display: flex;
   align-items: flex-end;
   justify-content: center;
@@ -275,14 +275,4 @@
 @keyframes mobile-market-sheet-up {
   from { transform: translateY(18px); opacity: 0.6; }
   to { transform: translateY(0); opacity: 1; }
-}
-
-:root[data-theme="light"] .mobile-markets-chg.is-up {
-  color: #059669;
-  background: rgba(5, 150, 105, 0.12);
-}
-
-:root[data-theme="light"] .mobile-markets-chg.is-down {
-  color: #dc2626;
-  background: rgba(220, 38, 38, 0.12);
 }

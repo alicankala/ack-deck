@@ -60,9 +60,9 @@
 }
 
 .weather-chart-precip.is-wet {
-  color: var(--app-accent);
-  border-color: rgba(47, 113, 227, 0.35);
-  background: rgba(47, 113, 227, 0.12);
+  color: var(--app-accent-text);
+  border-color: rgba(var(--app-accent-rgb), 0.35);
+  background: rgba(var(--app-accent-rgb), 0.12);
 }
 
 .weather-chart-range {
@@ -94,12 +94,12 @@
 }
 
 .weather-chart-rain-bar {
-  fill: rgba(47, 113, 227, 0.25);
+  fill: rgba(var(--app-accent-rgb), 0.25);
   transition: fill 0.12s ease;
 }
 
 .weather-chart-rain-bar.is-active {
-  fill: rgba(47, 113, 227, 0.55);
+  fill: rgba(var(--app-accent-rgb), 0.55);
 }
 
 .weather-chart-zero-line {
@@ -141,7 +141,7 @@
 }
 
 .weather-chart-axis-tick.is-active {
-  color: var(--app-accent);
+  color: var(--app-accent-text);
   font-weight: 700;
   opacity: 1;
 }

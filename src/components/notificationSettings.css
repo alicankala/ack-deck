@@ -55,12 +55,12 @@
 }
 
 .notification-status-chip.is-desktop-on {
-  color: #4ade80;
+  color: var(--app-success);
   font-weight: 600;
 }
 
 .notification-status-chip.is-mobile-on {
-  color: var(--app-accent);
+  color: var(--app-accent-text);
   font-weight: 600;
 }
 
@@ -79,7 +79,7 @@
 }
 
 .notification-action-btn.is-danger {
-  color: #fca5a5;
+  color: var(--app-danger);
 }
 
 .notification-feedback {
@@ -91,7 +91,7 @@
   max-width: min(420px, calc(100vw - 2rem));
   padding: 0.75rem 1rem;
   border-radius: 0.75rem;
-  box-shadow: 0 12px 32px rgba(0, 0, 0, 0.42);
+  box-shadow: var(--app-popover-shadow);
   backdrop-filter: blur(10px);
   cursor: pointer;
   animation: notifToastIn 0.18s ease-out;
@@ -123,8 +123,8 @@
 }
 
 .notification-master-toggle.is-desktop-active {
-  background: rgba(34, 197, 94, 0.14);
-  border-color: rgba(34, 197, 94, 0.38);
+  background: var(--app-success-soft);
+  border-color: var(--app-success-border);
 }
 
 .notification-master-toggle.is-mobile-active {
@@ -171,12 +171,12 @@
 }
 
 .notification-device-state.is-allowed {
-  color: #4ade80;
+  color: var(--app-success);
   font-weight: 600;
 }
 
 .notification-device-state.is-missing {
-  color: #f87171;
+  color: var(--app-danger);
   font-weight: 600;
 }
 
@@ -189,21 +189,6 @@
   font-size: 0.82rem;
   padding: 0.42rem 0.85rem;
   flex-shrink: 0;
-}
-
-:root[data-theme="light"] .notification-status-chip.is-desktop-on,
-:root[data-theme="light"] .notification-device-state.is-allowed {
-  color: var(--app-success);
-}
-
-:root[data-theme="light"] .notification-action-btn.is-danger,
-:root[data-theme="light"] .notification-device-state.is-missing {
-  color: var(--app-danger);
-}
-
-:root[data-theme="light"] .notification-master-toggle.is-desktop-active {
-  background: var(--app-success-soft);
-  border-color: var(--app-success-border);
 }
 
 .notification-matrix-header {

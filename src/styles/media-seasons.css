@@ -15,9 +15,9 @@
   height: 40px;
   flex-shrink: 0;
   border-radius: 9px;
-  border: 1px solid rgba(47, 113, 227, 0.32);
-  background: rgba(47, 113, 227, 0.1);
-  color: #2f71e3;
+  border: 1px solid rgba(var(--app-accent-rgb), 0.32);
+  background: rgba(var(--app-accent-rgb), 0.1);
+  color: var(--app-accent-text);
   font-size: 0.76rem;
   font-weight: 600;
   cursor: pointer;
@@ -26,20 +26,20 @@
 }
 
 .media-date-quick-btn:hover {
-  background: rgba(47, 113, 227, 0.2);
-  border-color: rgba(47, 113, 227, 0.55);
+  background: rgba(var(--app-accent-rgb), 0.2);
+  border-color: rgba(var(--app-accent-rgb), 0.55);
 }
 
 .media-date-quick-btn.is-clear {
-  border-color: rgba(255, 255, 255, 0.14);
-  background: rgba(255, 255, 255, 0.04);
-  color: var(--app-muted, #9aa4b2);
+  border-color: var(--app-border-strong);
+  background: var(--app-surface-subtle);
+  color: var(--app-muted);
 }
 
 .media-date-quick-btn.is-clear:hover {
-  background: rgba(239, 68, 68, 0.14);
-  border-color: rgba(239, 68, 68, 0.35);
-  color: #f87171;
+  background: color-mix(in srgb, var(--app-danger) 14%, transparent);
+  border-color: var(--app-danger-border);
+  color: var(--app-danger);
 }
 
 .media-rating-label-row {
@@ -52,21 +52,21 @@
 .media-avg-sync-btn {
   padding: 1px 7px;
   border-radius: 999px;
-  border: 1px solid rgba(47, 113, 227, 0.32);
-  background: rgba(47, 113, 227, 0.1);
-  color: #2f71e3;
+  border: 1px solid rgba(var(--app-accent-rgb), 0.32);
+  background: rgba(var(--app-accent-rgb), 0.1);
+  color: var(--app-accent-text);
   font-size: 0.7rem;
   font-weight: 600;
   cursor: pointer;
 }
 
 .media-avg-sync-btn:hover {
-  background: rgba(47, 113, 227, 0.2);
+  background: rgba(var(--app-accent-rgb), 0.2);
 }
 
 .media-avg-auto-tag {
   font-size: 0.7rem;
-  color: #4ade80;
+  color: var(--app-success);
   font-weight: 600;
 }
 
@@ -76,8 +76,8 @@
   gap: 8px;
   padding: 10px 12px;
   border-radius: 10px;
-  border: 1px solid var(--app-border, rgba(255, 255, 255, 0.1));
-  background: rgba(255, 255, 255, 0.02);
+  border: 1px solid var(--app-border);
+  background: var(--app-surface-subtle);
 }
 
 .media-seasons-header {
@@ -97,31 +97,31 @@
 .media-seasons-title {
   font-size: 0.8rem;
   font-weight: 650;
-  color: var(--app-text, #e6edf3);
+  color: var(--app-text);
 }
 
 .media-seasons-avg-pill {
   font-size: 0.72rem;
   padding: 2px 7px;
   border-radius: 999px;
-  background: rgba(250, 204, 21, 0.14);
-  color: #facc15;
+  background: var(--app-warning-soft);
+  color: var(--app-warning);
   font-weight: 650;
 }
 
 .media-seasons-add-btn {
   padding: 4px 10px;
   border-radius: 7px;
-  border: 1px solid rgba(47, 113, 227, 0.35);
-  background: rgba(47, 113, 227, 0.1);
-  color: #2f71e3;
+  border: 1px solid rgba(var(--app-accent-rgb), 0.35);
+  background: rgba(var(--app-accent-rgb), 0.1);
+  color: var(--app-accent-text);
   font-size: 0.75rem;
   font-weight: 600;
   cursor: pointer;
 }
 
 .media-seasons-add-btn:hover {
-  background: rgba(47, 113, 227, 0.22);
+  background: rgba(var(--app-accent-rgb), 0.22);
 }
 
 .media-seasons-grid {
@@ -136,14 +136,14 @@
   gap: 6px;
   padding: 5px 8px;
   border-radius: 8px;
-  background: rgba(255, 255, 255, 0.035);
-  border: 1px solid rgba(255, 255, 255, 0.08);
+  background: var(--app-surface-subtle);
+  border: 1px solid var(--app-border);
 }
 
 .media-season-label {
   font-size: 0.76rem;
   font-weight: 600;
-  color: var(--app-muted, #9aa4b2);
+  color: var(--app-muted);
   white-space: nowrap;
 }
 
@@ -151,9 +151,9 @@
   width: 58px;
   padding: 3px 6px;
   border-radius: 6px;
-  border: 1px solid rgba(255, 255, 255, 0.14);
-  background: var(--app-surface, #11141b);
-  color: #fff;
+  border: 1px solid var(--app-border-strong);
+  background: var(--app-surface);
+  color: var(--app-text);
   font-size: 0.82rem;
   text-align: center;
 }
@@ -163,30 +163,30 @@
   padding: 2px 5px;
   border: none;
   background: transparent;
-  color: var(--app-muted, #9aa4b2);
+  color: var(--app-muted);
   font-size: 0.74rem;
   cursor: pointer;
   border-radius: 4px;
 }
 
 .media-season-remove-btn:hover {
-  background: rgba(239, 68, 68, 0.16);
-  color: #f87171;
+  background: color-mix(in srgb, var(--app-danger) 16%, transparent);
+  color: var(--app-danger);
 }
 
 .media-seasons-hint {
   margin: 0;
   font-size: 0.74rem;
-  color: var(--app-muted, #9aa4b2);
+  color: var(--app-muted);
 }
 
 .media-seasons-tag {
   font-size: 0.74rem;
   padding: 2px 7px;
   border-radius: 999px;
-  background: rgba(148, 163, 184, 0.12);
-  color: #cbd5e1;
-  border: 1px solid rgba(148, 163, 184, 0.22);
+  background: var(--app-border-strong);
+  color: var(--app-secondary);
+  border: 1px solid var(--app-border-strong);
   white-space: nowrap;
 }
 
@@ -219,7 +219,7 @@
   border: none;
   border-bottom: 2px solid transparent;
   background: transparent;
-  color: var(--app-muted, #94a3b8);
+  color: var(--app-muted);
   font-size: 0.84rem;
   font-weight: 600;
   cursor: pointer;
@@ -232,7 +232,7 @@
 }
 
 .media-type-tab:hover {
-  color: var(--app-text, #f1f5f9);
+  color: var(--app-text);
   opacity: 1;
 }
 
@@ -240,21 +240,21 @@
   font-size: 0.72rem;
   padding: 1px 6px;
   border-radius: 999px;
-  background: rgba(255, 255, 255, 0.06);
-  color: var(--app-muted, #94a3b8);
+  background: var(--app-hover-subtle);
+  color: var(--app-muted);
   font-weight: 650;
 }
 
 /* Calm Neutral Active Tab Accent (no neon per-type color clashes) */
 .media-type-tab.is-selected {
-  color: var(--app-text, #f1f5f9);
-  border-bottom-color: var(--app-accent, #2f71e3);
+  color: var(--app-text);
+  border-bottom-color: var(--app-accent-text);
   opacity: 1;
 }
 
 .media-type-tab.is-selected .media-tab-count {
-  background: rgba(47, 113, 227, 0.16);
-  color: var(--app-accent-hover);
+  background: rgba(var(--app-accent-rgb), 0.16);
+  color: var(--app-accent-text);
 }
 
 .media-toolbar-subrow {
@@ -276,9 +276,9 @@
   height: 36px;
   padding: 0 0.75rem;
   border-radius: 10px;
-  border: 1px solid var(--app-border, rgba(255, 255, 255, 0.1));
-  background: var(--app-field, rgba(255, 255, 255, 0.04));
-  color: var(--app-text, #e2e8f0);
+  border: 1px solid var(--app-border);
+  background: var(--app-field);
+  color: var(--app-text);
   font-size: 0.82rem;
   font-weight: 600;
   cursor: pointer;
@@ -286,7 +286,7 @@
 
 .media-status-select:focus {
   outline: none;
-  border-color: var(--app-accent, #2f71e3);
+  border-color: var(--app-accent);
 }
 
 .media-refresh-icon-btn {
@@ -295,9 +295,9 @@
   min-width: 36px;
   padding: 0;
   border-radius: 10px;
-  border: 1px solid var(--app-border, rgba(255, 255, 255, 0.1));
-  background: rgba(255, 255, 255, 0.04);
-  color: var(--app-muted, #94a3b8);
+  border: 1px solid var(--app-border);
+  background: var(--app-surface-subtle);
+  color: var(--app-muted);
   font-size: 1rem;
   display: inline-grid;
   place-items: center;
@@ -306,26 +306,12 @@
 }
 
 .media-refresh-icon-btn:hover:not(:disabled) {
-  background: rgba(255, 255, 255, 0.09);
-  color: var(--app-text, #f1f5f9);
-  border-color: rgba(255, 255, 255, 0.2);
+  background: var(--app-hover-subtle);
+  color: var(--app-text);
+  border-color: var(--app-border-strong);
 }
 
 .media-refresh-icon-btn:disabled {
   opacity: 0.5;
   cursor: wait;
 }
-
-:root[data-theme="light"] .media-rating-star {
-  color: #d97706;
-}
-
-:root[data-theme="light"] .media-rating-val {
-  color: var(--app-text);
-}
-
-:root[data-theme="light"] .media-rating-max {
-  color: var(--app-muted);
-}
-
-

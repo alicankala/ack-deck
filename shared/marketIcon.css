@@ -3,7 +3,7 @@
   align-items: center;
   justify-content: center;
   flex: 0 0 auto;
-  color: var(--app-accent);
+  color: var(--app-accent-text);
   line-height: 1;
 }
 
@@ -36,7 +36,7 @@
 }
 
 .ack-market-icon.is-badge.is-gold {
-  background: rgba(243, 201, 73, 0.14);
+  background: var(--app-warning-soft);
 }
 
 .ack-market-icon.is-stock {
@@ -44,13 +44,5 @@
 }
 
 .ack-market-icon.is-badge.is-stock {
-  background: rgba(122, 174, 102, 0.16);
-}
-
-:root[data-theme="light"] .ack-market-icon.is-badge.is-gold {
-  background: rgba(161, 98, 7, 0.12);
-}
-
-:root[data-theme="light"] .ack-market-icon.is-badge.is-stock {
-  background: rgba(21, 128, 61, 0.12);
+  background: var(--app-success-soft);
 }

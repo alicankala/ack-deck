@@ -17,7 +17,7 @@
   border-radius: 999px;
   border: 1px solid var(--app-accent-border);
   background: var(--app-accent-soft);
-  color: var(--app-accent);
+  color: var(--app-accent-text);
   font-size: 11px;
   font-weight: 600;
   cursor: pointer;
@@ -51,7 +51,7 @@
   border-radius: 7px;
   border: 1px solid var(--app-accent-border);
   background: var(--app-accent-soft);
-  color: var(--app-accent);
+  color: var(--app-accent-text);
   font-size: 12px;
   font-weight: 600;
   cursor: pointer;
@@ -115,7 +115,7 @@ input.mobile-media-season-input {
   border-radius: 8px;
   border: 1px solid var(--app-accent-border);
   background: var(--app-accent-soft);
-  color: var(--app-accent);
+  color: var(--app-accent-text);
   font-size: 12px;
   font-weight: 650;
   cursor: pointer;
@@ -132,8 +132,8 @@ input.mobile-media-season-input {
   font-size: 11px;
   padding: 1px 6px;
   border-radius: 999px;
-  background: rgba(148, 163, 184, 0.14);
-  color: var(--app-muted);
+  background: var(--app-border-strong);
+  color: var(--app-secondary);
   font-weight: 600;
 }
 
@@ -157,8 +157,8 @@ input.mobile-media-season-input {
   padding: 6px 2px;
   background: transparent;
   border: none;
-  border-bottom: 1px solid rgba(255, 255, 255, 0.08);
-  color: var(--app-text, #f1f5f9);
+  border-bottom: 1px solid var(--app-border);
+  color: var(--app-text);
   cursor: pointer;
 }
 .mobile-media-section-title-group {
@@ -172,9 +172,9 @@ input.mobile-media-season-input {
   border-radius: 50%;
 }
 .mobile-media-section-dot.is-in_progress { background: var(--app-accent); }
-.mobile-media-section-dot.is-planned { background: #eab308; }
+.mobile-media-section-dot.is-planned { background: var(--app-warning); }
 .mobile-media-section-dot.is-completed { background: var(--app-success); }
-.mobile-media-section-dot.is-dropped { background: #f97316; }
+.mobile-media-section-dot.is-dropped { background: var(--app-orange); }
 .mobile-media-section-title {
   font-size: 13.5px;
   font-weight: 650;
@@ -184,13 +184,13 @@ input.mobile-media-season-input {
   font-weight: 600;
   padding: 1px 7px;
   border-radius: 9999px;
-  background: rgba(255, 255, 255, 0.05);
-  border: 1px solid rgba(255, 255, 255, 0.08);
-  color: var(--app-muted, #94a3b8);
+  background: var(--app-control);
+  border: 1px solid var(--app-border);
+  color: var(--app-muted);
 }
 .mobile-media-section-chevron {
   font-size: 12px;
-  color: var(--app-muted, #94a3b8);
+  color: var(--app-muted);
 }
 
 .mobile-series-group {
@@ -199,8 +199,8 @@ input.mobile-media-season-input {
   gap: 8px;
 }
 .mobile-series-card {
-  background: var(--app-surface, #11141b);
-  border: 1px solid rgba(47, 113, 227, 0.24);
+  background: var(--app-surface);
+  border: 1px solid rgba(var(--app-accent-rgb), 0.24);
   border-radius: 14px;
   padding: 12px 13px;
   cursor: pointer;
@@ -212,9 +212,9 @@ input.mobile-media-season-input {
   font-weight: 650;
   padding: 2px 7px;
   border-radius: 9999px;
-  background: rgba(47, 113, 227, 0.12);
-  border: 1px solid rgba(47, 113, 227, 0.32);
-  color: var(--app-accent);
+  background: rgba(var(--app-accent-rgb), 0.12);
+  border: 1px solid rgba(var(--app-accent-rgb), 0.32);
+  color: var(--app-accent-text);
 }
 .mobile-series-toggle-row {
   display: flex;
@@ -227,15 +227,15 @@ input.mobile-media-season-input {
 .mobile-series-toggle-hint {
   font-size: .78rem;
   font-weight: 600;
-  color: var(--app-accent);
+  color: var(--app-accent-text);
   padding: 5px 10px;
   min-height: 30px;
   box-sizing: border-box;
   display: inline-flex;
   align-items: center;
   border-radius: 7px;
-  background: rgba(47, 113, 227, 0.1);
-  border: 1px solid rgba(47, 113, 227, 0.25);
+  background: rgba(var(--app-accent-rgb), 0.1);
+  border: 1px solid rgba(var(--app-accent-rgb), 0.25);
 }
 .mobile-series-children {
   display: flex;
@@ -243,6 +243,6 @@ input.mobile-media-season-input {
   gap: 8px;
   padding: 8px;
   border-radius: 12px;
-  background: rgba(255, 255, 255, 0.015);
-  border: 1px dashed rgba(255, 255, 255, 0.1);
+  background: var(--app-surface-subtle);
+  border: 1px dashed var(--app-border-strong);
 }

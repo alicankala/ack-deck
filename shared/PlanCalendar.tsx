@@ -208,10 +208,10 @@ export function PlanCalendar({
                 <small className="calendar-event-program">{b.programName}</small>
                 {conflicts.has(b.id) && <small className="calendar-conflict">Saatler çakışıyor</small>}
                 {attendance[b.id]?.status === "attended" && (
-                  <small style={{ color: "#34d399", fontWeight: 600 }}>✓ Çalışıldı</small>
+                  <small style={{ color: "var(--app-success)", fontWeight: 600 }}>✓ Çalışıldı</small>
                 )}
                 {attendance[b.id]?.status === "skipped" && (
-                  <small style={{ color: "#f87171", fontWeight: 600 }}>✗ Çalışılmadı</small>
+                  <small style={{ color: "var(--app-danger)", fontWeight: 600 }}>✗ Çalışılmadı</small>
                 )}
               </button>
             ) : e && (

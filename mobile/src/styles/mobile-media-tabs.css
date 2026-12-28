@@ -62,20 +62,13 @@
 .mobile-media-type-tab.is-selected {
   background: var(--app-accent-soft);
   border-color: var(--app-accent-border);
-  color: var(--app-accent);
+  color: var(--app-accent-text);
   font-weight: 700;
   opacity: 1;
 }
 
 .mobile-media-type-tab.is-selected .mobile-media-tab-count {
   opacity: 0.92;
-}
-
-:root[data-theme="light"] .mobile-media-type-tab.is-selected {
-  background: var(--app-surface);
-  border-color: var(--app-border-strong);
-  color: var(--app-accent);
-  box-shadow: 0 1px 3px rgba(15, 23, 42, 0.08);
 }
 
 @media (max-width: 360px) {
@@ -136,16 +129,10 @@
   font-weight: 600;
   padding: 1px 6px;
   border-radius: 5px;
-  background: rgba(255, 255, 255, 0.06);
-  color: var(--app-text);
-  border: 1px solid rgba(255, 255, 255, 0.12);
-  white-space: nowrap;
-}
-
-:root[data-theme="light"] .mobile-media-type-pill {
   background: var(--app-control);
   color: var(--app-text);
-  border-color: var(--app-border-strong);
+  border: 1px solid var(--app-border-strong);
+  white-space: nowrap;
 }
 
 .mobile-media-row-sub .status-badge {
@@ -160,16 +147,9 @@
 }
 
 .mobile-media-row-sub .status-badge.is-dropped {
-  background: rgba(249, 115, 22, 0.16);
-  color: #fb923c;
-  border: 1px solid rgba(249, 115, 22, 0.34);
-}
-
-:root[data-theme="light"] .mobile-media-row-sub .status-badge.is-dropped,
-:root[data-theme="light"] .mobile-media-card-top .status-badge.is-dropped {
-  background: rgba(234, 88, 12, 0.12);
-  color: #c2410c;
-  border-color: rgba(234, 88, 12, 0.32);
+  background: var(--app-orange-soft);
+  color: var(--app-orange);
+  border: 1px solid var(--app-orange-border);
 }
 
 .mobile-media-row-sub .mobile-imdb-badge,
@@ -179,8 +159,8 @@
   gap: 4px;
   padding: 1px 6px 1px 2px;
   border-radius: 5px;
-  background: rgba(255, 255, 255, 0.06);
-  border: 1px solid rgba(255, 255, 255, 0.12);
+  background: var(--app-control);
+  border: 1px solid var(--app-border-strong);
   color: var(--app-text);
 }
 
@@ -198,8 +178,8 @@
   display: inline-flex;
   align-items: center;
   gap: 2px;
-  background: rgba(255, 255, 255, 0.06);
-  border: 1px solid rgba(255, 255, 255, 0.12);
+  background: var(--app-control);
+  border: 1px solid var(--app-border-strong);
   color: var(--app-text);
   padding: 1px 6px;
   border-radius: 5px;
@@ -207,7 +187,7 @@
 }
 
 .mobile-media-row-sub .rating-star {
-  color: #f5c518;
+  color: var(--app-warning);
   line-height: 1;
 }
 
@@ -220,18 +200,6 @@
   color: var(--app-muted);
   font-size: 0.9em;
   font-weight: 550;
-}
-
-:root[data-theme="light"] .mobile-media-row-sub .mobile-imdb-badge,
-:root[data-theme="light"] .mobile-imdb-badge,
-:root[data-theme="light"] .mobile-media-row-sub .rating-tag {
-  background: var(--app-control);
-  border-color: var(--app-border-strong);
-  color: var(--app-text);
-}
-
-:root[data-theme="light"] .mobile-media-row-sub .rating-star {
-  color: #d97706;
 }
 
 /* Clean Mobile Media Add / Edit Sheet (matches Yeni Görev) */
@@ -319,8 +287,8 @@
   gap: 0.65rem;
   flex-wrap: wrap;
   padding: 0.65rem 0.8rem;
-  background: rgba(245, 158, 11, 0.06);
-  border: 1px solid rgba(245, 158, 11, 0.22);
+  background: var(--app-warning-soft);
+  border: 1px solid var(--app-warning-border);
   border-radius: 12px;
 }
 .mobile-editor-imdb-left {
@@ -348,8 +316,8 @@
   font-weight: 600;
   padding: 2px 7px;
   border-radius: 7px;
-  background: rgba(245, 158, 11, 0.14);
-  border: 1px solid rgba(245, 158, 11, 0.3);
+  background: var(--app-warning-soft);
+  border: 1px solid var(--app-warning-border);
   white-space: nowrap;
 }
 .mobile-editor-imdb-connected code {
@@ -408,8 +376,8 @@
   gap: 0.6rem;
   padding: 0.75rem 0.85rem;
   border-radius: 12px;
-  background: rgba(239, 68, 68, 0.1);
-  border: 1px solid rgba(239, 68, 68, 0.3);
+  background: var(--app-danger-soft);
+  border: 1px solid var(--app-danger-border);
   color: var(--app-text);
   font-size: 0.85rem;
   font-weight: 600;

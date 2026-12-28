@@ -61,8 +61,6 @@ import "./styles/media-seasons.css";
 import "./styles/update-settings.css";
 import "./components/ackAi.css";
 import "./components/ackAi-messages.css";
-import "./styles/light-theme.css";
-import "./styles/light-theme-components.css";
 
 const LAST_PAGE_KEY = "ack-deck.last-active-page.v1";
 

@@ -97,7 +97,7 @@
 .mobile-bul-bakam-type.is-selected {
   background: var(--app-accent-soft);
   border-color: var(--app-accent-border);
-  color: var(--app-accent);
+  color: var(--app-accent-text);
 }
 
 .mobile-bul-bakam-type.is-dim {
@@ -142,7 +142,7 @@
   margin: 0 auto 8px;
   border-radius: 50%;
   border: 2px solid var(--app-border-strong);
-  border-top-color: var(--app-accent);
+  border-top-color: var(--app-accent-text);
   animation: bul-bakam-spin 0.8s linear infinite;
 }
 
@@ -297,7 +297,7 @@
 }
 
 .mobile-bul-bakam-pick-actions .is-started {
-  background: rgba(122, 174, 102, 0.16);
+  background: var(--app-success-soft);
   border-color: var(--app-success);
   color: var(--app-success);
 }

@@ -27,7 +27,7 @@
 }
 
 .pomodoro-target-pill.is-active {
-  color: var(--app-accent);
+  color: var(--app-accent-text);
   background: var(--app-accent-soft);
   border-color: var(--app-accent-border);
 }
@@ -88,10 +88,6 @@
   border: 1px solid var(--app-accent-border);
 }
 
-:root[data-theme="light"] .dashboard-matches-card .dashboard-section-top .match-scope-pill {
-  color: var(--app-accent);
-}
-
 @keyframes match-refresh-spin {
   from { transform: rotate(0deg); }
   to { transform: rotate(360deg); }
@@ -148,28 +144,23 @@
   padding: 0.1rem 0.38rem;
   border-radius: 0.35rem;
   flex-shrink: 0;
-  background: rgba(255, 255, 255, 0.08);
+  background: var(--app-control);
   color: var(--app-text);
 }
 
 .match-team-pill.is-galatasaray {
-  background: rgba(243, 201, 73, 0.16);
+  background: var(--app-warning-soft);
   color: var(--app-warning);
 }
 
 .match-team-pill.is-turkey {
-  background: rgba(222, 85, 85, 0.16);
+  background: var(--app-danger-soft);
   color: var(--app-danger);
 }
 
 .match-team-pill.is-f1 {
-  background: rgba(56, 189, 248, 0.16);
-  color: #38bdf8;
-}
-
-:root[data-theme="light"] .match-team-pill.is-f1 {
-  background: rgba(2, 132, 199, 0.14);
-  color: #0284c7;
+  background: var(--app-accent-soft);
+  color: var(--app-accent-text);
 }
 
 .match-item-title {
@@ -198,7 +189,7 @@
 }
 
 .match-when.is-today {
-  color: var(--app-accent);
+  color: var(--app-accent-text);
   font-weight: 600;
 }
 
@@ -266,4 +257,3 @@
     max-height: 22rem;
   }
 }
-

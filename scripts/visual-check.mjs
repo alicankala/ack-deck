@@ -78,6 +78,35 @@ async function waitForSelector(cdp, selector, timeoutMs = 8000) {
   }
 }
 
+// Yalnızca düz renkli yüzeyler üzerindeki etiketleri ölçer.
+function measureLabelContrast() {
+  const rgb = value => value.match(/[\d.]+/g).map(Number);
+  const luminance = channels => channels.slice(0, 3).reduce((sum, channel, index) => {
+    const c = channel / 255;
+    return sum + [0.2126, 0.7152, 0.0722][index] * (c <= 0.04045 ? c / 12.92 : ((c + 0.055) / 1.055) ** 2.4);
+  }, 0);
+  const ratios = {};
+  for (const item of document.querySelectorAll(
+    ".media-status-chip, .media-action-btn.is-start, .media-action-btn.is-finish, .media-seasons-tag, .mobile-seasons-chip, .mobile-media-quick-btn, .mobile-ai-bubble.is-user p"
+  )) {
+    if (!item.getClientRects().length) continue;
+    const layers = [];
+    for (let el = item; el; el = el.parentElement) {
+      const layer = rgb(getComputedStyle(el).backgroundColor);
+      layers.unshift(layer);
+      if ((layer[3] ?? 1) === 1) break;
+    }
+    const surface = layers.reduce((base, [r, g, b, a = 1]) =>
+      [r, g, b].map((channel, i) => channel * a + base[i] * (1 - a)), [255, 255, 255]);
+    const fg = luminance(rgb(getComputedStyle(item).color));
+    const bg = luminance(surface);
+    const key = item.className || item.parentElement.className;
+    const ratio = (Math.max(fg, bg) + 0.05) / (Math.min(fg, bg) + 0.05);
+    ratios[key] = Math.min(ratios[key] ?? Infinity, Number(ratio.toFixed(2)));
+  }
+  return ratios;
+}
+
 async function captureTarget(cdp, { name, url, width, height, deviceScaleFactor, mobile, theme, clickLabel, readySelector, waitMs = 700, navigate = true }) {
   cdp.consoleErrors = [];
   await cdp.send("Emulation.setDeviceMetricsOverride", {
@@ -102,6 +131,10 @@ async function captureTarget(cdp, { name, url, width, height, deviceScaleFactor,
   }
 
   if (clickLabel) {
+    if (clickLabel === "ACK AI" || clickLabel === "Aylık plan") {
+      await cdp.evalJson('document.querySelector(\'button[aria-label="Ana Sayfa"]\').click(); return true;');
+      await waitForSelector(cdp, clickLabel === "ACK AI" ? ".dashboard-ai-btn" : ".weekly-header-pill");
+    }
     await cdp.send("Runtime.evaluate", {
       expression: `(() => {
         const btn = ${JSON.stringify(clickLabel)} === "Aylık plan" ? document.querySelector(".weekly-header-pill:not(.is-today-return)") : document.querySelector('button[aria-label=' + JSON.stringify(${JSON.stringify(clickLabel)}) + ']');
@@ -110,6 +143,17 @@ async function captureTarget(cdp, { name, url, width, height, deviceScaleFactor,
       awaitPromise: false,
     });
     await new Promise((r) => setTimeout(r, 450));
+    const content = {
+      "Notlar": ".notes-layout",
+      "Koleksiyon": ".media-search-input",
+      "Ayarlar": ".settings-navigation",
+    }[clickLabel];
+    if (content) {
+      await waitForSelector(cdp, content);
+      if (!await cdp.evalJson(`return Boolean(document.querySelector(${JSON.stringify(content)}));`)) {
+        throw new Error(`${clickLabel} ekranı yüklenemedi.`);
+      }
+    }
   }
 
   if (clickLabel === "Aylık plan" || name.includes("-calendar-")) await waitForSelector(cdp, ".plan-calendar");
@@ -222,6 +266,8 @@ async function captureTarget(cdp, { name, url, width, height, deviceScaleFactor,
     `);
   }
 
+  await cdp.evalJson('document.getAnimations().filter(a => a instanceof CSSTransition).forEach(a => a.finish()); return true;');
+  const contrast = await cdp.evalJson(`return (${measureLabelContrast})();`);
   const metrics = await cdp.evalJson(`
     return {
       scrollWidth: document.documentElement.scrollWidth,
@@ -249,6 +295,7 @@ async function captureTarget(cdp, { name, url, width, height, deviceScaleFactor,
     uiScale: metrics?.uiScale,
     theme: metrics?.theme || "dark",
     overflowPx: metrics?.overflowPx ?? 0,
+    contrast,
     consoleErrors: cdp.getAppErrors(),
   };
 }
@@ -278,7 +325,7 @@ async function main() {
               mobile: false,
               theme,
               clickLabel: label || undefined,
-              readySelector: 'button[aria-label="Görevler"]',
+              readySelector: 'button[aria-label="Ana Sayfa"]',
               navigate: !loadedDesktop,
               waitMs: loadedDesktop ? 350 : 600,
             }),

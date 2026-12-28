@@ -137,7 +137,7 @@ export function MultiImageTab({
               type="button"
               className="dashboard-text-button"
               onClick={() => { setMultiImages([]); setBatchResults([]); }}
-              style={{ color: "#ef4444", fontSize: "0.78rem" }}
+              style={{ color: "var(--app-danger)", fontSize: "0.78rem" }}
             >
               Tümünü Temizle
             </button>
@@ -152,7 +152,7 @@ export function MultiImageTab({
                 </span>
                 <div style={{ display: "flex", justifyContent: "center", gap: "0.3rem", marginTop: "0.25rem" }}>
                   <button type="button" onClick={(e) => { e.stopPropagation(); moveMultiImage(idx, -1); }} disabled={idx === 0} style={{ border: "none", background: "transparent", color: "var(--app-text)", cursor: "pointer", fontSize: "0.78rem", padding: "0 0.2rem" }} title="Öne taşı">◀</button>
-                  <button type="button" onClick={(e) => { e.stopPropagation(); removeMultiImage(img.id); setBatchResults([]); }} style={{ border: "none", background: "transparent", color: "#ef4444", cursor: "pointer", fontSize: "0.78rem", padding: "0 0.2rem" }} title="Kaldır">✕</button>
+                  <button type="button" onClick={(e) => { e.stopPropagation(); removeMultiImage(img.id); setBatchResults([]); }} style={{ border: "none", background: "transparent", color: "var(--app-danger)", cursor: "pointer", fontSize: "0.78rem", padding: "0 0.2rem" }} title="Kaldır">✕</button>
                   <button type="button" onClick={(e) => { e.stopPropagation(); moveMultiImage(idx, 1); }} disabled={idx === multiImages.length - 1} style={{ border: "none", background: "transparent", color: "var(--app-text)", cursor: "pointer", fontSize: "0.78rem", padding: "0 0.2rem" }} title="Arkaya taşı">▶</button>
                 </div>
               </div>

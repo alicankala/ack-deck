@@ -2,7 +2,7 @@
 body:has(.notes-page) { background: var(--app-bg); }
 .notes-page :is(.mobile-sync-status,.mobile-page-heading) { display: none; }
 .notes-page .mobile-nav { background: var(--app-nav); border-color: var(--app-hover); }
-.notes-page .mobile-nav button[aria-current] { background: var(--app-accent-soft); color: var(--app-accent); }
+.notes-page .mobile-nav button[aria-current] { background: var(--app-accent-soft); color: var(--app-accent-text); }
 .phone-notebook { --note-accent: var(--app-accent); color: var(--app-text); padding-top: 0; }
 
 .notebook-heading { display: flex; flex-wrap: nowrap; justify-content: space-between; align-items: center; gap: 12px; margin: 0 0 14px; }
@@ -10,10 +10,10 @@ body:has(.notes-page) { background: var(--app-bg); }
 .notebook-heading h1 { font-size: 30px; font-weight: 700; letter-spacing: -.04em; line-height: 1.1; color: var(--app-text); margin: 0; }
 .notebook-heading p { margin: 6px 0 0; font-size: 12px; color: var(--app-muted); }
 .notebook-heading p > span { padding-inline: 4px; color: var(--app-border-strong); }
-.notebook-heading .new-note-button { display: flex; align-items: center; justify-content: center; flex-shrink: 0; gap: 7px; padding: 12px 15px; min-height: 46px; border: 0; border-radius: 15px; background: var(--note-accent); color: var(--app-on-accent); font-size: 13px; font-weight: 650; box-shadow: 0 5px 20px #0002; }
+.notebook-heading .new-note-button { display: flex; align-items: center; justify-content: center; flex-shrink: 0; gap: 7px; padding: 12px 15px; min-height: 46px; border: 0; border-radius: 15px; background: var(--note-accent); color: var(--app-on-accent); font-size: 13px; font-weight: 650; box-shadow: var(--app-card-shadow); }
 .phone-subscriptions .notebook-heading .new-note-button { background: var(--app-accent); color: var(--app-on-accent); border: 1px solid var(--app-accent); }
 .notebook-search { display: flex; align-items: center; gap: 10px; background: var(--app-surface); border: 1px solid var(--app-border); border-radius: 14px; padding: 0 14px; color: var(--app-muted); }
-.notebook-search:focus-within { border-color: var(--app-accent-border); box-shadow: 0 0 0 3px rgb(155 200 245 / 6%); }
+.notebook-search:focus-within { border-color: var(--app-accent-border); box-shadow: 0 0 0 3px var(--app-accent-soft); }
 .notebook-search > svg { flex-shrink: 0; }
 .notebook-search input { min-height: 48px; padding: 12px 0; background: transparent; border: 0; border-radius: 0; color: var(--app-text); font-size: 16px !important; }
 .notebook-search input:focus-visible { outline: 0; }
@@ -23,14 +23,14 @@ body:has(.notes-page) { background: var(--app-bg); }
 .notebook-section-heading h2 { margin: 0; color: var(--app-secondary); font-size: 12px; font-weight: 500; letter-spacing: .035em; }
 .notebook-section-heading > span { color: var(--app-muted); font-size: 11px; }
 .notebook-list { display: grid; grid-template-columns: minmax(0,1fr); gap: 12px; }
-.notebook-row { display: flex; flex-direction: column; min-width: 0; width: 100%; min-height: 205px; gap: 0; padding: 18px; text-align: left; border: 1px solid var(--app-border); border-radius: 18px; background: linear-gradient(145deg,var(--app-control),var(--app-surface)); color: var(--app-text); box-shadow: 0 5px 18px #0001; cursor: pointer; user-select: none; }
+.notebook-row { display: flex; flex-direction: column; min-width: 0; width: 100%; min-height: 205px; gap: 0; padding: 18px; text-align: left; border: 1px solid var(--app-border); border-radius: 18px; background: linear-gradient(145deg,var(--app-control),var(--app-surface)); color: var(--app-text); box-shadow: var(--app-card-shadow); cursor: pointer; user-select: none; }
 .notebook-row:active { background: var(--app-hover); border-color: var(--app-accent-border); }
 .notebook-card-top { display: flex; align-items: center; justify-content: space-between; width: 100%; margin-bottom: 13px; }
-.notebook-page-icon { display: inline-flex; color: var(--app-accent); }
+.notebook-page-icon { display: inline-flex; color: var(--app-accent-text); }
 .notebook-card-top-right { display: flex; align-items: center; gap: 8px; }
 .notebook-reorder-group { display: inline-flex; align-items: center; gap: 4px; }
 .notebook-reorder-btn { display: inline-flex; align-items: center; justify-content: center; width: 28px; height: 28px; padding: 0; border-radius: 8px; background: var(--app-surface); border: 1px solid var(--app-border); color: var(--app-text); font-size: 13px; font-weight: bold; line-height: 1; }
-.notebook-reorder-btn:active { background: var(--app-accent); color: #fff; border-color: transparent; }
+.notebook-reorder-btn:active { background: var(--app-accent); color: var(--app-on-accent); border-color: transparent; }
 .notebook-reorder-btn:disabled { opacity: 0.25; pointer-events: none; }
 .notebook-open-arrow { color: var(--app-muted); font-size: 18px; }
 .notebook-row > strong { font-size: 19px; font-weight: 600; line-height: 1.4; letter-spacing: -.025em; display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 2; overflow: hidden; overflow-wrap: anywhere; }
@@ -41,7 +41,7 @@ body:has(.notes-page) { background: var(--app-bg); }
 .notebook-empty h2 { margin: 26px 0 10px; font-size: 24px; letter-spacing: -.035em; font-weight: 600; }
 .notebook-empty p { max-width: 260px; margin: auto; color: var(--app-muted); font-size: 14px; line-height: 1.75; }
 .notebook-empty button { margin-top: 24px; color: var(--note-accent); background: transparent; border: 1px solid var(--app-accent-border); border-radius: 12px; font-size: 14px; }
-.phone-notebook button:focus-visible { outline-color: var(--app-accent); }
+.phone-notebook button:focus-visible { outline-color: var(--app-accent-text); }
 @media (min-width: 560px) { .notebook-list { grid-template-columns: repeat(2,minmax(0,1fr)); } .notebook-row { padding: 17px; } .notebook-row > strong { font-size: 17px; } .notebook-preview { font-size: 13px; -webkit-line-clamp: 4; } }
 @media (max-width: 360px) { .mobile-app.notes-page { padding-inline: 16px; } .notebook-heading h1 { font-size: 26px; } .notebook-heading .new-note-button { padding-inline: 12px; } }
 
@@ -60,7 +60,6 @@ body:has(.notes-page) { background: var(--app-bg); }
   overflow: hidden;
   background: var(--app-bg);
   color: var(--app-text);
-  color-scheme: dark;
   z-index: 200;
 }
 .editor.note-editor > .note-sheet {
@@ -76,7 +75,7 @@ body:has(.notes-page) { background: var(--app-bg); }
   flex-direction: column;
 }
 .note-toolbar { display: flex; flex-wrap: nowrap; flex-shrink: 0; align-items: center; gap: 12px; padding: max(8px, env(safe-area-inset-top)) 18px 12px; border-bottom: 1px solid var(--app-border); background: var(--app-bg); }
-.note-toolbar .note-back { display: grid; place-items: center; width: 44px; flex: 0 0 44px; padding: 0; border: 1px solid var(--app-border); border-radius: 13px; background: var(--app-surface); color: var(--app-accent); }
+.note-toolbar .note-back { display: grid; place-items: center; width: 44px; flex: 0 0 44px; padding: 0; border: 1px solid var(--app-border); border-radius: 13px; background: var(--app-surface); color: var(--app-accent-text); }
 .note-toolbar-title { flex: 1; min-width: 0; }
 .note-toolbar-title > span { display: block; color: var(--app-muted); font-size: 9px; letter-spacing: .12em; font-weight: 600; }
 .note-toolbar-title h2 { margin: 3px 0 0; font-size: 14px; font-weight: 600; letter-spacing: -.02em; color: var(--app-text); }
@@ -92,6 +91,6 @@ body:has(.notes-page) { background: var(--app-bg); }
 .note-bottom-bar { flex-shrink: 0; display: flex; align-items: center; justify-content: space-between; gap: 10px; min-height: 52px; padding: 6px 22px max(8px,env(safe-area-inset-bottom)); border-top: 1px solid var(--app-border); background: var(--app-surface); }
 .note-bottom-bar > span { color: var(--app-muted); font-size: 11px; }
 .note-bottom-bar > span > span { padding-inline: 3px; }
-.note-bottom-bar button { display: flex; align-items: center; gap: 6px; flex-shrink: 0; padding: 8px 0 8px 8px; border: 0; background: transparent; color: #dfa7a4; font-size: 12px; }
-.note-sheet button:focus-visible { outline-color: var(--app-accent); }
+.note-bottom-bar button { display: flex; align-items: center; gap: 6px; flex-shrink: 0; padding: 8px 0 8px 8px; border: 0; background: transparent; color: var(--app-danger); font-size: 12px; }
+.note-sheet button:focus-visible { outline-color: var(--app-accent-text); }
 @media (max-width: 360px) { .note-writing-area { padding-inline: 22px; } .note-toolbar { padding-inline: 14px; gap: 9px; } .note-bottom-bar { padding-inline: 18px; } }

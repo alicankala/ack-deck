@@ -1,3 +1,4 @@
+import "@fontsource-variable/inter";
 import { lazy, Suspense, useEffect, useState } from "react";
 import { createRoot } from "react-dom/client";
 import { isDevPreviewEnabled } from "./devPreview";

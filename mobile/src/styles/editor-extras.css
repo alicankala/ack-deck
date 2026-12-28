@@ -76,7 +76,7 @@
 .segment-btn.is-active {
   background: var(--app-control);
   color: var(--app-text);
-  box-shadow: 0 2px 8px rgba(0, 0, 0, 0.25);
+  box-shadow: var(--app-card-shadow);
 }
 .primary-action-round {
   width: 44px;
@@ -113,7 +113,7 @@
 .hidden-subs-container {
   margin-top: 14px;
   padding: 10px 12px;
-  background: var(--app-surface-soft, rgba(255, 255, 255, 0.03));
+  background: var(--app-surface-subtle);
   border: 1px dashed var(--app-border);
   border-radius: 10px;
 }
@@ -132,7 +132,7 @@
 }
 .subscription-row.is-hidden-sub {
   opacity: 0.75;
-  background: var(--app-surface-soft, rgba(255, 255, 255, 0.02));
+  background: var(--app-surface-subtle);
   border: 1px dashed var(--app-border);
 }
 .unhide-btn {
@@ -141,9 +141,8 @@
   border-radius: 6px;
   background: var(--app-control);
   border: 1px solid var(--app-border);
-  color: var(--app-accent);
+  color: var(--app-accent-text);
   cursor: pointer;
 }
 
 /* Study reminders on mobile */
-

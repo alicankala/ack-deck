@@ -24,7 +24,7 @@
   color: var(--app-muted);
 }
 .collection-stats summary::-webkit-details-marker { display: none; }
-.collection-stats summary svg { color: var(--app-accent-hover); }
+.collection-stats summary svg { color: var(--app-accent-text); }
 .collection-stats summary strong {
   margin-right: auto;
   font-size: 15px;
@@ -75,7 +75,7 @@
 }
 .collection-stats-controls button:is(:hover,[aria-expanded=true]) {
   background: var(--app-accent-soft);
-  color: var(--app-accent-hover);
+  color: var(--app-accent-text);
 }
 .collection-stats-info { color: var(--app-muted); line-height: 1.55; }
 .collection-stats-types {

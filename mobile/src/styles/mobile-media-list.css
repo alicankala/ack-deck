@@ -13,8 +13,8 @@
   width: 100%;
   box-sizing: border-box;
   overflow: hidden;
-  background: var(--app-surface-elevated, #1c1c1f);
-  border: 1px solid var(--app-border-strong, rgba(255, 255, 255, 0.1));
+  background: var(--app-surface-elevated);
+  border: 1px solid var(--app-border-strong);
   border-radius: 13px;
   cursor: pointer;
   -webkit-tap-highlight-color: transparent;
@@ -57,7 +57,7 @@
   position: fixed;
   inset: 0;
   z-index: 9999;
-  background: rgba(0, 0, 0, 0.56);
+  background: var(--app-overlay);
   display: flex;
   align-items: flex-end;
   justify-content: center;
@@ -69,14 +69,14 @@
   overflow-y: auto;
   width: 100%;
   max-width: 420px;
-  background: var(--app-surface-elevated, #1c1f27);
-  border: 1px solid var(--app-border-strong, rgba(255, 255, 255, 0.14));
+  background: var(--app-surface-elevated);
+  border: 1px solid var(--app-border-strong);
   border-radius: 16px;
   padding: 12px;
   display: flex;
   flex-direction: column;
   gap: 6px;
-  box-shadow: 0 18px 44px rgba(0, 0, 0, 0.5);
+  box-shadow: var(--app-popover-shadow);
 }
 
 .mobile-media-sheet-title {
@@ -105,7 +105,7 @@
 }
 
 .mobile-media-sheet-btn.is-primary {
-  background: rgba(122, 174, 102, 0.18);
+  background: color-mix(in srgb, var(--app-success) 18%, transparent);
   color: var(--app-success);
 }
 
@@ -240,20 +240,20 @@
 .mobile-media-quick-row .mobile-media-quick-btn.is-primary {
   background: var(--app-accent-soft);
   border-color: var(--app-accent-border);
-  color: var(--app-accent);
+  color: var(--app-accent-text);
 }
 
 .mobile-media-year {
   font-size: 12px;
   font-weight: 400;
-  color: var(--app-muted, #94a3b8);
+  color: var(--app-muted);
 }
 
 .mobile-media-creator,
 .mobile-media-review {
   font-size: 12px;
   font-weight: 400;
-  color: var(--app-muted, #8b949e);
+  color: var(--app-muted);
 }
 
 .mobile-media-review {
@@ -270,9 +270,9 @@
 .mobile-progress-tag {
   font-size: 11.5px;
   font-weight: 600;
-  color: var(--app-accent);
-  background: rgba(47, 113, 227, 0.12);
-  border: 1px solid rgba(47, 113, 227, 0.28);
+  color: var(--app-accent-text);
+  background: rgba(var(--app-accent-rgb), 0.12);
+  border: 1px solid rgba(var(--app-accent-rgb), 0.28);
   padding: 2px 7px;
   border-radius: 6px;
   white-space: nowrap;
@@ -283,9 +283,9 @@
   display: inline-flex;
   align-items: center;
   gap: 3px;
-  background: rgba(243, 201, 73, 0.16);
+  background: var(--app-warning-soft);
   color: var(--app-warning);
-  border: 1px solid rgba(243, 201, 73, 0.34);
+  border: 1px solid var(--app-warning-border);
   font-size: 11.5px;
   font-weight: 700;
   padding: 2px 6px;
@@ -295,9 +295,9 @@
 
 /* Mobile Media Assistant ("Bul Bakam") & Editor Token Helpers */
 .mobile-media-ai-trigger {
-  background: linear-gradient(135deg, rgba(96, 165, 250, 0.2) 0%, rgba(168, 85, 247, 0.2) 100%);
-  border: 1px solid rgba(168, 85, 247, 0.4);
-  color: #e0e7ff;
+  background: linear-gradient(135deg, color-mix(in srgb, var(--app-accent) 20%, transparent) 0%, color-mix(in srgb, var(--app-purple) 20%, transparent) 100%);
+  border: 1px solid var(--app-purple-border);
+  color: var(--app-purple);
   font-weight: 700;
   font-size: 12px;
   padding: 6px 11px;
@@ -344,7 +344,7 @@
 }
 
 .mobile-media-progress-text {
-  color: var(--app-accent);
+  color: var(--app-accent-text);
 }
 
 .mobile-media-field-input {
@@ -363,7 +363,7 @@
 .mobile-media-loading-box {
   text-align: center;
   padding: 24px 0;
-  color: var(--app-accent);
+  color: var(--app-accent-text);
   font-size: 13px;
 }
 
@@ -374,8 +374,8 @@
 .mobile-media-error-box {
   padding: 8px 10px;
   border-radius: 8px;
-  background: rgba(239, 68, 68, 0.12);
-  border: 1px solid rgba(239, 68, 68, 0.3);
+  background: var(--app-danger-soft);
+  border: 1px solid var(--app-danger-border);
   color: var(--app-danger);
   font-size: 12px;
   display: flex;
@@ -399,7 +399,7 @@
   border-radius: 8px;
   border: 1px solid var(--app-accent-border);
   background: var(--app-accent-soft);
-  color: var(--app-accent);
+  color: var(--app-accent-text);
   font-size: 12px;
   font-weight: 650;
   cursor: pointer;
@@ -409,14 +409,14 @@
 
 .mobile-media-rec-btn.is-added {
   border-color: var(--app-success);
-  background: rgba(122, 174, 102, 0.16);
+  background: var(--app-success-soft);
   color: var(--app-success);
   cursor: default;
 }
 
 .mobile-media-search-status {
   font-size: 11px;
-  color: var(--app-accent);
+  color: var(--app-accent-text);
   display: inline-flex;
   align-items: center;
   gap: 4px;
@@ -432,7 +432,7 @@
   border-radius: 8px;
   border: 1px solid var(--app-accent-border);
   background: var(--app-accent-soft);
-  color: var(--app-accent);
+  color: var(--app-accent-text);
   font-size: 12px;
   font-weight: 600;
   cursor: pointer;
@@ -443,7 +443,7 @@
   font-size: 10px;
   padding: 1px 5px;
   border-radius: 4px;
-  background: rgba(245, 158, 11, 0.2);
+  background: color-mix(in srgb, var(--app-warning) 20%, transparent);
   color: var(--app-warning);
   font-weight: 700;
 }
@@ -467,44 +467,4 @@
 
 .mobile-media-delete-btn {
   color: var(--app-danger);
-}
-
-:root[data-theme="light"] .mobile-media-ai-trigger {
-  background: linear-gradient(135deg, rgba(2, 132, 199, 0.12) 0%, rgba(124, 58, 237, 0.12) 100%);
-  border-color: rgba(124, 58, 237, 0.34);
-  color: #4338ca;
-}
-
-:root[data-theme="light"] .mobile-media-card-top .status-badge.is-completed {
-  color: var(--app-success);
-}
-
-:root[data-theme="light"] .mobile-media-card-top .status-badge.is-in_progress {
-  color: var(--app-accent);
-}
-
-:root[data-theme="light"] .mobile-media-card-top .status-badge.is-planned,
-:root[data-theme="light"] .mobile-imdb-badge {
-  color: var(--app-warning);
-}
-
-:root[data-theme="light"] .mobile-ai-mode-badge.is-ready {
-  color: var(--app-success);
-  border-color: rgba(4, 120, 87, 0.34);
-  background: rgba(4, 120, 87, 0.1);
-}
-
-:root[data-theme="light"] .mobile-ai-mode-badge.is-warn {
-  color: var(--app-warning);
-  border-color: rgba(180, 83, 9, 0.34);
-  background: rgba(180, 83, 9, 0.1);
-}
-
-:root[data-theme="light"] .mobile-ai-history-drawer,
-:root[data-theme="light"] .mobile-media-suggestions {
-  box-shadow: 0 8px 24px rgba(15, 23, 42, 0.12);
-}
-
-:root[data-theme="light"] .mobile-media-editor-modal {
-  box-shadow: 0 16px 40px rgba(15, 23, 42, 0.16);
 }

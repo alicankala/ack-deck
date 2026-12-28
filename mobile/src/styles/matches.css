@@ -30,7 +30,7 @@
   height: 30px;
   border-radius: 9px;
   background: var(--app-accent-soft);
-  color: var(--app-accent);
+  color: var(--app-accent-text);
   display: inline-flex;
   align-items: center;
   justify-content: center;
@@ -118,23 +118,18 @@
 }
 
 .mobile-match-pill.is-galatasaray {
-  background: rgba(243, 201, 73, 0.16);
+  background: var(--app-warning-soft);
   color: var(--app-warning);
 }
 
 .mobile-match-pill.is-turkey {
-  background: rgba(222, 85, 85, 0.16);
+  background: var(--app-danger-soft);
   color: var(--app-danger);
 }
 
 .mobile-match-pill.is-f1 {
-  background: rgba(56, 189, 248, 0.16);
-  color: #38bdf8;
-}
-
-:root[data-theme="light"] .mobile-match-pill.is-f1 {
-  background: rgba(2, 132, 199, 0.14);
-  color: #0284c7;
+  background: var(--app-accent-soft);
+  color: var(--app-accent-text);
 }
 
 .mobile-match-title {
@@ -169,7 +164,7 @@
 }
 
 .mobile-match-when.is-today {
-  color: var(--app-accent);
+  color: var(--app-accent-text);
   font-weight: 600;
 }
 
@@ -200,51 +195,5 @@
   color: var(--app-muted);
   padding: 8px 10px;
   border-radius: 10px;
-  background: rgba(255, 255, 255, 0.02);
-}
-
-:root[data-theme="light"] .mobile-match-card {
-  background: var(--app-surface);
-  border-color: var(--app-border);
-}
-
-:root[data-theme="light"] .mobile-match-empty {
-  color: var(--app-muted);
-}
-
-:root[data-theme="light"] .mobile-match-scope-pill {
-  color: var(--app-accent);
-}
-
-:root[data-theme="light"] .mobile-match-row {
-  background: var(--app-control);
-  border-color: var(--app-border);
-}
-
-:root[data-theme="light"] .mobile-match-row.is-today {
-  background: var(--app-accent-soft);
-  border-color: var(--app-accent-border);
-}
-
-:root[data-theme="light"] .mobile-match-title {
-  color: var(--app-text);
-}
-
-:root[data-theme="light"] .mobile-match-when {
-  color: var(--app-secondary);
-}
-
-:root[data-theme="light"] .mobile-match-when.is-today {
-  color: var(--app-accent);
-}
-
-:root[data-theme="light"] .mobile-match-channel {
-  background: var(--app-surface);
-  border-color: var(--app-border);
-  color: var(--app-text);
-}
-
-:root[data-theme="light"] .mobile-match-channel.is-pending {
-  color: var(--app-muted);
-  background: transparent;
+  background: var(--app-surface-subtle);
 }

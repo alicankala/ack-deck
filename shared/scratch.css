@@ -21,7 +21,7 @@
 .mobile-tasks-actions .scratch-trigger { width: 40px; height: 40px; border-radius: 50%; }
 .mobile-tasks-title-group .mobile-tasks-inline-stats { white-space: normal; }
 .scratch-trigger:has(.scratch-dot) {
-  color: var(--app-accent);
+  color: var(--app-accent-text);
 }
 .scratch-trigger .scratch-dot {
   position: absolute;
@@ -35,7 +35,7 @@
   pointer-events: none;
 }
 .scratch-trigger[aria-expanded=true], .scratch-trigger:hover, .scratch-panel button:enabled:hover {
-  color: var(--app-accent);
+  color: var(--app-accent-text);
   background: color-mix(in srgb, var(--app-accent) 10%, transparent);
 }
 .scratch-panel {
@@ -50,7 +50,7 @@
   border-radius: 17px;
   background: var(--app-surface);
   color: var(--app-text);
-  box-shadow: 0 14px 48px #0004;
+  box-shadow: var(--app-popover-shadow);
   overflow: hidden;
   font-size: 14px;
 }
@@ -61,7 +61,7 @@
   border-radius: 22px 22px 0 0;
   font-size: 15px;
 }
-.scratch-sheet::backdrop { background: #0007; }
+.scratch-sheet::backdrop { background: var(--app-overlay); }
 body:has(.scratch-panel[open]) { overflow: hidden; }
 .scratch-inner {
   display: flex;
@@ -107,7 +107,7 @@ body:has(.scratch-panel[open]) { overflow: hidden; }
 }
 .scratch-sheet form input { font-size: 16px !important; }
 .scratch-sheet button { height: 42px; width: 42px; }
-.scratch-panel button[type=submit], .scratch-panel .scratch-feedback button { color: var(--app-accent); }
+.scratch-panel button[type=submit], .scratch-panel .scratch-feedback button { color: var(--app-accent-text); }
 .scratch-panel button:disabled:not(.scratch-text) { opacity: .45; cursor: default; }
 .scratch-list { overflow-y: auto; overscroll-behavior: contain; }
 .scratch-list .scratch-line + .scratch-line { border-top: 1px solid var(--app-border); }

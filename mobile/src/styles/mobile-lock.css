@@ -47,7 +47,7 @@ body:has(.mobile-lock-overlay) {
   border-radius: 50%;
   background: var(--app-accent-soft);
   border: 1.5px solid var(--app-accent-border);
-  color: var(--app-accent);
+  color: var(--app-accent-text);
   display: grid;
   place-items: center;
   box-shadow: 0 0 24px var(--app-accent-soft);
@@ -143,7 +143,7 @@ body:has(.mobile-lock-overlay) {
   border-radius: 999px;
   background: var(--app-accent-soft);
   border: 1px solid var(--app-accent-border);
-  color: var(--app-accent);
+  color: var(--app-accent-text);
   font-size: 13.5px;
   font-weight: 650;
   cursor: pointer;
@@ -186,16 +186,6 @@ body:has(.mobile-lock-overlay) {
   user-select: none;
   -webkit-user-select: none;
   -webkit-tap-highlight-color: transparent;
-}
-
-:root[data-theme="light"] .lock-key {
-  background: var(--app-surface);
-  box-shadow: 0 2px 8px rgba(15, 23, 42, 0.06);
-}
-
-:root[data-theme="light"] .lock-key-action {
-  background: transparent;
-  box-shadow: none;
 }
 
 .lock-key:disabled {
@@ -312,8 +302,8 @@ body:has(.mobile-lock-overlay) {
 
 button.active-bio-btn,
 .active-bio-btn {
-  background: rgba(122, 174, 102, 0.16);
-  border-color: rgba(122, 174, 102, 0.4);
+  background: var(--app-success-soft);
+  border-color: var(--app-success-border);
   color: var(--app-success);
 }
 
@@ -323,8 +313,8 @@ button.active-bio-btn,
   border-radius: 8px;
   font-size: 12px;
   font-weight: 600;
-  background: rgba(239, 68, 68, 0.15);
-  border: 1px solid rgba(239, 68, 68, 0.35);
+  background: var(--app-danger-soft);
+  border: 1px solid var(--app-danger-border);
   color: var(--app-danger);
   cursor: pointer;
 }

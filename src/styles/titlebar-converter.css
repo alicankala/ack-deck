@@ -37,7 +37,7 @@
 }
 
 .converter-tab-btn.is-active {
-  color: var(--app-accent);
+  color: var(--app-accent-text);
   background: var(--app-accent-soft);
   font-weight: 650;
 }
@@ -55,7 +55,7 @@
 .converter-dropzone:hover,
 .converter-dropzone.is-dragover {
   border-color: var(--app-accent);
-  background: rgba(47, 113, 227, 0.06);
+  background: rgba(var(--app-accent-rgb), 0.06);
 }
 
 .converter-dropzone.has-file {
@@ -93,7 +93,7 @@
   margin-top: 0.6rem;
   padding: 0.4rem 1rem;
   background: var(--app-accent);
-  color: #fff;
+  color: var(--app-on-accent);
   border-radius: 0.5rem;
   font-size: 0.82rem;
   font-weight: 600;
@@ -143,9 +143,9 @@
 }
 
 .file-remove-btn:hover {
-  background: rgba(239, 68, 68, 0.15);
-  border-color: #ef4444;
-  color: #ef4444;
+  background: color-mix(in srgb, var(--app-danger) 15%, transparent);
+  border-color: var(--app-danger-fill-hover);
+  color: var(--app-danger);
 }
 
 .target-format-btn {
@@ -171,7 +171,7 @@
 .target-format-btn.is-selected {
   border-color: var(--app-accent);
   background: var(--app-accent-soft);
-  color: var(--app-accent);
+  color: var(--app-accent-text);
   font-weight: 600;
 }
 
@@ -194,21 +194,16 @@
 .converter-subtab-btn.is-active {
   background: var(--app-accent-soft);
   border-color: var(--app-accent);
-  color: var(--app-accent);
+  color: var(--app-accent-text);
   font-weight: 600;
 }
 
 .html-document-preview {
-  background: #ffffff;
-  color: #111827;
+  background: var(--app-field);
+  color: var(--app-text);
   padding: 1rem;
   border-radius: 0.4rem;
-  border: 1px solid #e2e8f0;
-}
-
-:root[data-theme="light"] .html-document-preview {
-  background: #ffffff;
-  color: #0f172a;
+  border: 1px solid var(--app-border-strong);
 }
 
 html, body, #root {
@@ -227,17 +222,12 @@ html, body, #root {
   display: flex;
   align-items: center;
   justify-content: space-between;
-  background: var(--app-sidebar, #111114);
-  border-bottom: 1px solid var(--app-border, rgba(255, 255, 255, 0.08));
+  background: var(--app-sidebar);
+  border-bottom: 1px solid var(--app-border);
   user-select: none;
   -webkit-user-select: none;
   z-index: 40;
   box-sizing: border-box;
-}
-
-:root[data-theme="light"] .desktop-window-bar {
-  background: #d8e0e9;
-  border-bottom-color: var(--app-border);
 }
 
 .window-drag-region {
@@ -276,7 +266,7 @@ dialog,
   pointer-events: auto;
   -webkit-app-region: no-drag;
   app-region: no-drag;
-  border-left: 1px solid var(--app-border, rgba(255, 255, 255, 0.06));
+  border-left: 1px solid var(--app-border);
 }
 
 .window-ctrl-btn {
@@ -287,7 +277,7 @@ dialog,
   width: 46px;
   background: transparent;
   border: none;
-  color: var(--app-text-muted, #94a3b8);
+  color: var(--app-muted);
   cursor: pointer;
   transition: background 0.12s ease, color 0.12s ease;
   pointer-events: auto;
@@ -295,28 +285,18 @@ dialog,
   app-region: no-drag;
 }
 
-:root[data-theme="light"] .window-ctrl-btn {
-  color: #475569;
-}
-
 .window-ctrl-btn:hover {
-  background: rgba(255, 255, 255, 0.1);
-  color: #ffffff;
-}
-
-:root[data-theme="light"] .window-ctrl-btn:hover {
-  background: rgba(15, 23, 42, 0.1);
-  color: #0f172a;
+  background: var(--app-hover-subtle);
+  color: var(--app-text);
 }
 
 .window-ctrl-btn.btn-close {
   width: 50px;
 }
 
-.window-ctrl-btn.btn-close:hover,
-:root[data-theme="light"] .window-ctrl-btn.btn-close:hover {
-  background: #e81123;
-  color: #ffffff;
+.window-ctrl-btn.btn-close:hover {
+  background: var(--app-danger-fill);
+  color: var(--app-on-solid);
 }
 
 .desktop-window-container {
@@ -324,7 +304,7 @@ dialog,
   height: 100vh;
   width: 100vw;
   overflow: hidden;
-  background: var(--app-bg, #070708);
+  background: var(--app-bg);
   display: flex;
   flex-direction: column;
 }
@@ -397,7 +377,7 @@ dialog,
   padding: 1.1rem clamp(0.75rem, 10% - 1rem, 1.25rem);
   border-radius: 16px;
   background: var(--app-surface);
-  border: 1px solid var(--app-border, rgba(255, 255, 255, 0.08));
+  border: 1px solid var(--app-border);
   margin-bottom: 0;
 }
 .dorm-menu-header {
@@ -422,19 +402,15 @@ dialog,
   white-space: nowrap;
   flex-shrink: 0;
   color: var(--app-warning);
-  background: rgba(243, 201, 73, 0.14);
-  border: 1px solid rgba(243, 201, 73, 0.32);
-}
-:root[data-theme="light"] .dorm-calorie-total {
-  background: rgba(161, 98, 7, 0.1);
-  border-color: rgba(161, 98, 7, 0.28);
+  background: var(--app-warning-soft);
+  border: 1px solid var(--app-warning-border);
 }
 .dorm-menu-badge-icon {
   width: 2rem;
   height: 2rem;
   border-radius: 0.65rem;
   background: var(--app-accent-soft);
-  color: var(--app-accent);
+  color: var(--app-accent-text);
   display: inline-flex;
   align-items: center;
   justify-content: center;
@@ -444,13 +420,13 @@ dialog,
   margin: 0;
   font-size: 1rem;
   font-weight: 650;
-  color: var(--app-text, #f1f5f9);
+  color: var(--app-text);
   white-space: nowrap;
 }
 .dorm-menu-source {
   display: block;
   font-size: 0.75rem;
-  color: var(--app-text-muted, #94a3b8);
+  color: var(--app-muted);
   white-space: nowrap;
 }
 @container dorm-menu (width < 20.25rem) {
@@ -496,8 +472,8 @@ dialog,
   align-items: center;
   gap: 0.5rem;
   padding: 0.55rem 0.85rem;
-  background: var(--app-field, #0b0b0d);
-  border: 1px solid var(--app-border-subtle, rgba(255, 255, 255, 0.06));
+  background: var(--app-field);
+  border: 1px solid var(--app-border-subtle);
   border-radius: 10px;
 }
 .dorm-dish-icon {
@@ -509,7 +485,7 @@ dialog,
   min-width: 0;
   font-size: 0.86rem;
   font-weight: 550;
-  color: var(--app-text, #f1f5f9);
+  color: var(--app-text);
   overflow: hidden;
   text-overflow: ellipsis;
   white-space: nowrap;
@@ -520,19 +496,19 @@ dialog,
   font-size: 0.73rem;
   font-weight: 600;
   font-variant-numeric: tabular-nums;
-  color: var(--app-muted, #87888f);
+  color: var(--app-muted);
   white-space: nowrap;
 }
 .dorm-sub-heading {
   display: block;
   font-size: 0.8rem;
   font-weight: 600;
-  color: var(--app-text-muted, #94a3b8);
+  color: var(--app-muted);
   margin: 0.8rem 0 0.4rem;
 }
 .dorm-menu-empty {
   padding: 0.8rem 0;
-  color: var(--app-text-muted, #94a3b8);
+  color: var(--app-muted);
   font-size: 0.88rem;
 }
 
@@ -546,7 +522,7 @@ dialog,
 }
 
 .window-ctrl-btn.btn-refresh:hover svg {
-  color: var(--app-accent);
+  color: var(--app-accent-text);
 }
 
 @keyframes titlebar-refresh-spin {
@@ -561,8 +537,3 @@ dialog,
 .window-ctrl-btn.btn-refresh.spinning svg {
   animation: titlebar-refresh-spin 0.75s linear infinite;
 }
-
-:root[data-theme="light"] .window-ctrl-btn.btn-refresh:hover svg {
-  color: var(--app-accent, #0284c7);
-}
-

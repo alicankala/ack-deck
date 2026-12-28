@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { existsSync, readFileSync } from 'node:fs';
+import { existsSync, readFileSync, readdirSync } from 'node:fs';
 import { runInNewContext } from 'node:vm';
 import { webcrypto } from 'node:crypto';
 import { posix } from 'node:path';
@@ -1917,6 +1917,25 @@ test('shared/tokens.css defines dark and light semantic theme tokens imported by
     assert.equal(tokensCss.includes(token), true, `shared/tokens.css must define ${token}`);
   }
   assert.match(tokensCss, /:root\[data-theme="light"\][\s\S]*--app-danger:/);
+});
+
+test('Masaüstü ve mobil aynı tema değişkenlerini kullanır', () => {
+  const tokens = readFileSync(new URL('../shared/tokens.css', import.meta.url), 'utf8');
+  const [common, dark, light] = tokens.split(/:root(?:\[data-theme="light"\])?\s*\{/).slice(1);
+  const names = css => new Set(css.match(/--app-[\w-]+(?=:)/g));
+  const palette = names(common + dark);
+  assert.deepEqual(names(light), names(dark));
+  for (const dir of ['src', 'mobile/src', 'shared']) {
+    const base = new URL('../' + dir + '/', import.meta.url);
+    for (const name of readdirSync(base, { recursive: true })) {
+      if (!name.endsWith('.css') || name === 'tokens.css') continue;
+      const css = readFileSync(new URL(name.replaceAll('\\', '/'), base), 'utf8');
+      assert.doesNotMatch(css, /\[data-theme\s*=/, name);
+      for (const [, token] of css.matchAll(/var\((--app-[\w-]+)/g)) {
+        assert.ok(palette.has(token), name + ' içinde tanımsız değişken ' + token);
+      }
+    }
+  }
 });
 
 test('normalizeRoute maps legacy desktop routes cleanly and preserves valid modern routes', () => {

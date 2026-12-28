@@ -175,9 +175,9 @@ export function PhoneSettings() {
             Görevler, notlar ve hatırlatıcılar iPhone ACKDeck Mobile PWA ile güvenli bulut üzerinden eşitlenir.
           </p>
         </div>
-        <div style={{ display: "flex", alignItems: "center", gap: "0.4rem", padding: "0.3rem 0.65rem", background: status?.enabled ? "rgba(16, 185, 129, 0.1)" : "rgba(148, 163, 184, 0.1)", borderRadius: "999px", border: `1px solid ${status?.enabled ? "rgba(16, 185, 129, 0.25)" : "rgba(148, 163, 184, 0.2)"}` }}>
-          <span style={{ width: "8px", height: "8px", borderRadius: "50%", background: status?.enabled ? "#10b981" : "#94a3b8" }} />
-          <span style={{ fontSize: "0.78rem", fontWeight: 600, color: status?.enabled ? "#10b981" : "#94a3b8" }}>
+        <div style={{ display: "flex", alignItems: "center", gap: "0.4rem", padding: "0.3rem 0.65rem", background: status?.enabled ? "var(--app-success-soft)" : "var(--app-control)", borderRadius: "999px", border: `1px solid ${status?.enabled ? "var(--app-success-border)" : "var(--app-border-strong)"}` }}>
+          <span style={{ width: "8px", height: "8px", borderRadius: "50%", background: status?.enabled ? "var(--app-success)" : "var(--app-secondary)" }} />
+          <span style={{ fontSize: "0.78rem", fontWeight: 600, color: status?.enabled ? "var(--app-success)" : "var(--app-secondary)" }}>
             {status?.enabled ? "Bulut Aktif" : "Kapalı"}
           </span>
         </div>
@@ -207,7 +207,7 @@ export function PhoneSettings() {
       </div>
 
       {pair && (
-        <div className="phone-pair-card" style={{ padding: "1.1rem", background: "rgba(0, 0, 0, 0.2)", borderRadius: "10px", border: "1px solid var(--app-border)" }}>
+        <div className="phone-pair-card" style={{ padding: "1.1rem", background: "var(--app-control)", borderRadius: "10px", border: "1px solid var(--app-border)" }}>
           <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", marginBottom: "0.75rem" }}>
             <h3 style={{ margin: 0, fontSize: "1.05rem" }}>iPhone Eşleştirme</h3>
             <button type="button" className="button button-secondary" style={{ padding: "0.2rem 0.5rem", fontSize: "0.75rem" }} onClick={() => setPair(null)}>Kapat</button>
@@ -223,7 +223,7 @@ export function PhoneSettings() {
                   2. Ana Ekrandaki ACKDeck'i açıp aşağıdaki 8 haneli kodu girin:
                 </p>
                 <div style={{ display: "flex", alignItems: "center", gap: "0.6rem", flexWrap: "wrap" }}>
-                  <div style={{ display: "inline-block", padding: "0.45rem 0.9rem", background: "rgba(255, 255, 255, 0.06)", border: "1px dashed rgba(255, 255, 255, 0.2)", borderRadius: "6px", fontFamily: "monospace", fontSize: "1.35rem", letterSpacing: "3px", fontWeight: "bold", color: "var(--app-accent)", userSelect: "all" }}>
+                  <div style={{ display: "inline-block", padding: "0.45rem 0.9rem", background: "var(--app-border)", border: "1px dashed var(--app-border-strong)", borderRadius: "6px", fontFamily: "monospace", fontSize: "1.35rem", letterSpacing: "3px", fontWeight: "bold", color: "var(--app-accent)", userSelect: "all" }}>
                     {pair.code}
                   </div>
                   <button
@@ -235,14 +235,14 @@ export function PhoneSettings() {
                     {copiedCode ? "Kopyalandı ✓" : "Kopyala"}
                   </button>
                 </div>
-                <p style={{ marginTop: "0.55rem", fontSize: "0.75rem", color: "#eab308" }}>
+                <p style={{ marginTop: "0.55rem", fontSize: "0.75rem", color: "var(--app-warning)" }}>
                   ⏱ Kalan süre: {Math.floor(remaining / 60)}:{String(remaining % 60).padStart(2, "0")} · Telefon bağlanınca otomatik kapanır
                 </p>
               </div>
             </div>
           ) : (
             <div style={{ textAlign: "center", padding: "1rem" }}>
-              <p style={{ color: "#ef4444", marginBottom: "0.75rem" }}>Eşleştirme kodunun süresi doldu.</p>
+              <p style={{ color: "var(--app-danger)", marginBottom: "0.75rem" }}>Eşleştirme kodunun süresi doldu.</p>
               <button type="button" className="button button-primary" onClick={handleStartPair}>Yeni Kod Oluştur</button>
             </div>
           )}
@@ -261,21 +261,21 @@ export function PhoneSettings() {
                   justifyContent: "space-between",
                   alignItems: "center",
                   padding: "0.75rem 1rem",
-                  background: "rgba(255, 255, 255, 0.02)",
-                  border: "1px solid rgba(255, 255, 255, 0.06)",
+                  background: "var(--app-surface-subtle)",
+                  border: "1px solid var(--app-border)",
                   borderRadius: "8px",
                 }}
               >
                 <div>
                   <strong style={{ display: "block", fontSize: "0.9rem" }}>📱 {device.name}</strong>
-                  <small style={{ color: "#94a3b8", fontSize: "0.75rem" }}>
+                  <small style={{ color: "var(--app-secondary)", fontSize: "0.75rem" }}>
                     Son erişim: {new Date(device.lastSeen).toLocaleString("tr-TR")} · Bildirimler: {device.notifications ? "Açık" : "Kapalı"}
                   </small>
                 </div>
                 <button
                   type="button"
                   className="button button-secondary"
-                  style={{ fontSize: "0.75rem", padding: "0.3rem 0.65rem", color: "#f87171" }}
+                  style={{ fontSize: "0.75rem", padding: "0.3rem 0.65rem", color: "var(--app-danger)" }}
                   disabled={busy}
                   onClick={() => handleRevoke(device)}
                 >

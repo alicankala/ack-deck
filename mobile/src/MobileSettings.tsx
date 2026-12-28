@@ -160,7 +160,7 @@ export function MobileSettings({
     document.documentElement.setAttribute("data-theme", theme);
     localStorage.setItem("ack-deck.mobile-theme", theme);
     const meta = document.querySelector('meta[name="theme-color"]');
-    if (meta) meta.setAttribute("content", theme === "light" ? "#e6e3dc" : "#070708");
+    if (meta) meta.setAttribute("content", theme === "light" ? "#ebedea" : "#141413");
   }, [theme]);
 
   const cities = Object.values(TURKEY_CITIES)

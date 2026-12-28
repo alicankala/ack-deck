@@ -54,14 +54,6 @@
   border-color: var(--app-accent-border);
 }
 
-:root[data-theme="light"] .weekly-header-pill {
-  color: var(--app-accent);
-}
-
-:root[data-theme="light"] .weekly-header-pill.is-today-return {
-  color: var(--app-text);
-}
-
 .overview-icon-small {
   display: grid;
   place-items: center;
@@ -69,7 +61,7 @@
   height: 2.2rem;
   border-radius: 0.6rem;
   background: var(--app-accent-soft);
-  color: var(--app-accent);
+  color: var(--app-accent-text);
   flex-shrink: 0;
 }
 
@@ -131,7 +123,7 @@
 .timeline-clock {
   font-size: 0.76rem;
   font-weight: 650;
-  color: var(--app-accent);
+  color: var(--app-accent-text);
   white-space: nowrap;
 }
 .timeline-clock.task-clock {
@@ -168,11 +160,11 @@
   white-space: nowrap;
 }
 .timeline-status-badge.is-attended {
-  background: rgba(122, 174, 102, 0.16);
+  background: var(--app-success-soft);
   color: var(--app-success);
 }
 .timeline-status-badge.is-skipped {
-  background: rgba(222, 85, 85, 0.16);
+  background: var(--app-danger-soft);
   color: var(--app-danger);
 }
 .timeline-tag {
@@ -181,11 +173,11 @@
   padding: 0.15rem 0.45rem;
   border-radius: 0.3rem;
   background: var(--app-accent-soft);
-  color: var(--app-accent);
+  color: var(--app-accent-text);
   white-space: nowrap;
 }
 .timeline-tag.task-tag {
-  background: rgba(243, 201, 73, 0.14);
+  background: var(--app-warning-soft);
   color: var(--app-warning);
 }
 .schedule-today-empty {
@@ -228,7 +220,7 @@
   background: var(--app-accent-soft);
 }
 .week-mini-cell.is-selected .mini-cell-day {
-  color: var(--app-accent);
+  color: var(--app-accent-text);
 }
 .mini-cell-day {
   font-size: 0.68rem;
@@ -236,7 +228,7 @@
   font-weight: 600;
 }
 .is-today .mini-cell-day {
-  color: var(--app-accent);
+  color: var(--app-accent-text);
 }
 .mini-cell-num {
   font-size: 0.95rem;
@@ -309,7 +301,7 @@
   display: flex;
   gap: 0.4rem;
   padding: 0.35rem;
-  background: var(--app-field, rgba(0, 0, 0, 0.2));
+  background: var(--app-field);
   border-radius: 0.65rem;
   width: fit-content;
   margin-bottom: 1rem;
@@ -332,7 +324,7 @@
 .tasks-page .task-filters button[aria-pressed="true"] {
   background: var(--app-surface);
   color: var(--app-text);
-  box-shadow: 0 1px 4px rgba(0, 0, 0, 0.25);
+  box-shadow: var(--app-card-shadow);
   font-weight: 650;
 }
 .tasks-page .task-list {
@@ -506,18 +498,7 @@
   background: var(--app-field);
 }
 .projects-view-pill.active {
-  color: var(--app-accent);
+  color: var(--app-accent-text);
   background: var(--app-accent-soft);
   font-weight: 600;
 }
-
-:root[data-theme="light"] .projects-tools-pills {
-  background: #f8fafc;
-  border-color: #e2e8f0;
-}
-:root[data-theme="light"] .projects-view-pill.active {
-  background: #ffffff;
-  color: #0284c7;
-  box-shadow: 0 1px 3px rgba(0, 0, 0, 0.08);
-}
-

@@ -27,7 +27,7 @@
   font-weight: 650;
   white-space: nowrap;
   cursor: pointer;
-  box-shadow: 0 5px 18px #0002;
+  box-shadow: var(--app-card-shadow);
 }
 
 .mobile-media-filters {
@@ -60,9 +60,9 @@
   transform: scale(0.97);
 }
 .pill-btn.is-selected {
-  background: rgba(47, 113, 227, 0.14);
-  color: var(--app-accent-hover);
-  border-color: rgba(47, 113, 227, 0.42);
+  background: rgba(var(--app-accent-rgb), 0.14);
+  color: var(--app-accent-text);
+  border-color: rgba(var(--app-accent-rgb), 0.42);
   font-weight: 650;
 }
 
@@ -94,7 +94,7 @@
 .mobile-type-btn.is-selected {
   background: var(--app-accent-soft);
   border-color: var(--app-accent);
-  color: var(--app-accent);
+  color: var(--app-accent-text);
   font-weight: 700;
 }
 .mobile-type-label {
@@ -105,7 +105,7 @@
 .mobile-search-input {
   padding: 8px 12px;
   border-radius: 10px;
-  border: 1px solid var(--app-border-strong, rgba(255, 255, 255, 0.12));
+  border: 1px solid var(--app-border-strong);
   background: var(--app-field);
   color: var(--app-text);
   font-size: 16px;
@@ -119,11 +119,11 @@
 .mobile-media-editor-modal {
   width: 100%;
   max-width: 440px;
-  background: var(--app-surface-elevated, #1c1c1f);
-  border: 1px solid var(--app-border-strong, rgba(255, 255, 255, 0.15));
+  background: var(--app-surface-elevated);
+  border: 1px solid var(--app-border-strong);
   border-radius: 22px;
   padding: 18px 20px;
-  box-shadow: 0 16px 40px rgba(0, 0, 0, 0.7);
+  box-shadow: var(--app-popover-shadow);
   animation: scaleUp 0.18s cubic-bezier(0.16, 1, 0.3, 1);
   max-height: calc(100dvh - 40px);
   overflow-y: auto;
@@ -153,26 +153,26 @@
   white-space: nowrap;
 }
 .mobile-media-card-top .status-badge.is-completed {
-  background: rgba(34, 197, 94, 0.15);
-  color: #4ade80;
+  background: var(--app-success-soft);
+  color: var(--app-success);
 }
 .mobile-media-card-top .status-badge.is-in_progress {
-  background: rgba(96, 165, 250, 0.15);
-  color: #60a5fa;
+  background: var(--app-accent-soft);
+  color: var(--app-accent-text);
 }
 .mobile-media-card-top .status-badge.is-planned {
-  background: rgba(234, 179, 8, 0.15);
-  color: #facc15;
+  background: var(--app-warning-soft);
+  color: var(--app-warning);
 }
 .mobile-media-card-top .status-badge.is-dropped {
-  background: rgba(249, 115, 22, 0.16);
-  color: #fb923c;
-  border: 1px solid rgba(249, 115, 22, 0.34);
+  background: var(--app-orange-soft);
+  color: var(--app-orange);
+  border: 1px solid var(--app-orange-border);
 }
 .mobile-media-title {
   font-size: 15px;
   font-weight: 650;
-  color: var(--app-text, #fff);
+  color: var(--app-text);
   margin-top: 2px;
 }
 
@@ -261,7 +261,7 @@
   border: 1px solid var(--app-border-strong);
   border-radius: 12px;
   background: var(--app-surface-elevated);
-  box-shadow: 0 8px 24px rgba(0, 0, 0, 0.35);
+  box-shadow: var(--app-popover-shadow);
   overflow: hidden;
   display: flex;
   flex-direction: column;
@@ -311,6 +311,5 @@
 }
 .mobile-media-suggestion-info small {
   font-size: 11px;
-  color: var(--app-muted, #94a3b8);
+  color: var(--app-muted);
 }
-

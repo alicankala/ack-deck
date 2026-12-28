@@ -19,8 +19,8 @@
 }
 
 .prayer-date-modal-trigger:hover {
-  background: var(--app-hover, rgba(255, 255, 255, 0.08));
-  border-color: var(--app-border-strong, rgba(56, 189, 248, 0.35));
+  background: var(--app-hover);
+  border-color: var(--app-border-strong);
 }
 
 .prayer-date-cal-icon {
@@ -33,7 +33,7 @@
   position: fixed;
   inset: 0;
   z-index: 1000;
-  background: rgba(5, 10, 20, 0.72);
+  background: var(--app-overlay);
   backdrop-filter: blur(6px);
   display: flex;
   align-items: center;
@@ -47,14 +47,14 @@
   max-height: min(90vh, 760px);
   overflow-y: auto;
   border-radius: 1rem;
-  background: var(--app-surface, #111827);
-  border: 1px solid var(--app-border, rgba(255, 255, 255, 0.1));
-  box-shadow: 0 24px 60px rgba(0, 0, 0, 0.45);
+  background: var(--app-surface);
+  border: 1px solid var(--app-border);
+  box-shadow: var(--app-popover-shadow);
   padding: 1.2rem 1.3rem;
   display: flex;
   flex-direction: column;
   gap: 0.95rem;
-  color: var(--app-text, #f1f5f9);
+  color: var(--app-text);
   box-sizing: border-box;
 }
 
@@ -76,8 +76,8 @@
   width: 2.25rem;
   height: 2.25rem;
   border-radius: 0.65rem;
-  background: rgba(16, 185, 129, 0.14);
-  border: 1px solid rgba(16, 185, 129, 0.28);
+  background: var(--app-success-soft);
+  border: 1px solid var(--app-success-border);
   display: grid;
   place-items: center;
   font-size: 1.05rem;
@@ -88,13 +88,13 @@
   margin: 0;
   font-size: 1.05rem;
   font-weight: 700;
-  color: var(--app-text, #f8fafc);
+  color: var(--app-text);
 }
 
 .pm-subtitle {
   margin: 0.15rem 0 0;
   font-size: 0.78rem;
-  color: var(--app-muted, #94a3b8);
+  color: var(--app-muted);
 }
 
 .pm-modal .pm-close {
@@ -103,9 +103,9 @@
   min-height: 2rem;
   padding: 0;
   border-radius: 0.55rem;
-  border: 1px solid var(--app-border, rgba(255, 255, 255, 0.1));
-  background: var(--app-control, rgba(255, 255, 255, 0.05));
-  color: var(--app-muted, #94a3b8);
+  border: 1px solid var(--app-border);
+  background: var(--app-control);
+  color: var(--app-muted);
   display: grid;
   place-items: center;
   cursor: pointer;
@@ -114,8 +114,8 @@
 }
 
 .pm-close:hover {
-  background: rgba(255, 255, 255, 0.12);
-  color: var(--app-text, #f8fafc);
+  background: var(--app-border-strong);
+  color: var(--app-text);
 }
 
 .pm-kpis {
@@ -127,8 +127,8 @@
 .pm-kpi {
   padding: 0.65rem 0.75rem;
   border-radius: 0.7rem;
-  background: var(--app-control, rgba(255, 255, 255, 0.035));
-  border: 1px solid var(--app-border, rgba(255, 255, 255, 0.08));
+  background: var(--app-control);
+  border: 1px solid var(--app-border);
   display: flex;
   flex-direction: column;
   gap: 0.2rem;
@@ -137,14 +137,14 @@
 
 .pm-kpi-label {
   font-size: 0.7rem;
-  color: var(--app-muted, #94a3b8);
+  color: var(--app-muted);
   font-weight: 550;
 }
 
 .pm-kpi-val {
   font-size: 0.88rem;
   font-weight: 700;
-  color: var(--app-text, #f1f5f9);
+  color: var(--app-text);
   font-variant-numeric: tabular-nums;
   white-space: nowrap;
   overflow: hidden;
@@ -154,8 +154,8 @@
 .pm-section {
   padding: 0.85rem 0.95rem;
   border-radius: 0.8rem;
-  background: var(--app-control, rgba(255, 255, 255, 0.025));
-  border: 1px solid var(--app-border, rgba(255, 255, 255, 0.07));
+  background: var(--app-control);
+  border: 1px solid var(--app-border);
   display: flex;
   flex-direction: column;
   gap: 0.65rem;
@@ -181,9 +181,9 @@
   min-height: 28px;
   padding: 0;
   border-radius: 0.48rem;
-  border: 1px solid var(--app-border, rgba(255, 255, 255, 0.1));
-  background: var(--app-field, rgba(255, 255, 255, 0.04));
-  color: var(--app-text, #f1f5f9);
+  border: 1px solid var(--app-border);
+  background: var(--app-field);
+  color: var(--app-text);
   font-size: 0.95rem;
   font-weight: 700;
   display: grid;
@@ -193,8 +193,8 @@
 }
 
 .pm-nav-btn:hover:not(:disabled) {
-  border-color: var(--app-accent, #38bdf8);
-  color: var(--app-accent, #38bdf8);
+  border-color: var(--app-accent);
+  color: var(--app-accent-text);
 }
 
 .pm-nav-btn:disabled {
@@ -208,16 +208,16 @@
   font-size: 0.88rem;
   font-weight: 700;
   text-transform: capitalize;
-  color: var(--app-text, #f8fafc);
+  color: var(--app-text);
 }
 
 .pm-cal-toolbar .pm-pill-btn {
   padding: 0.24rem 0.6rem;
   min-height: 26px;
   border-radius: 999px;
-  border: 1px solid var(--app-accent-border, rgba(56, 189, 248, 0.3));
-  background: var(--app-accent-soft, rgba(56, 189, 248, 0.12));
-  color: var(--app-accent, #38bdf8);
+  border: 1px solid var(--app-accent-border);
+  background: var(--app-accent-soft);
+  color: var(--app-accent-text);
   font-size: 0.72rem;
   font-weight: 600;
   cursor: pointer;
@@ -233,7 +233,7 @@
 .pm-weekday {
   font-size: 0.68rem;
   font-weight: 600;
-  color: var(--app-muted, #94a3b8);
+  color: var(--app-muted);
 }
 
 .pm-calendar-grid {
@@ -257,7 +257,7 @@
   justify-content: center;
   gap: 0.08rem;
   cursor: pointer;
-  color: var(--app-text, #f1f5f9);
+  color: var(--app-text);
   font-variant-numeric: tabular-nums;
   transition: transform 120ms ease, border-color 120ms ease;
 }
@@ -267,10 +267,10 @@
   border-color: var(--app-border-strong);
 }
 
-.pm-day-cell.level-0 { background: rgba(255, 255, 255, 0.05); }
-.pm-day-cell.level-1 { background: rgba(16, 185, 129, 0.18); }
-.pm-day-cell.level-2 { background: rgba(16, 185, 129, 0.38); }
-.pm-day-cell.level-3 { background: rgba(16, 185, 129, 0.72); color: #ffffff; }
+.pm-day-cell.level-0 { background: var(--app-surface-subtle); }
+.pm-day-cell.level-1 { background: color-mix(in srgb, var(--app-success) 18%, transparent); }
+.pm-day-cell.level-2 { background: color-mix(in srgb, var(--app-success) 38%, transparent); }
+.pm-day-cell.level-3 { background: var(--app-success); color: var(--app-on-accent); }
 
 .pm-day-cell.is-future {
   opacity: 0.3;
@@ -278,11 +278,11 @@
 }
 
 .pm-day-cell.is-today {
-  box-shadow: inset 0 0 0 1.5px #60a5fa;
+  box-shadow: inset 0 0 0 1.5px var(--app-accent-text);
 }
 
 .pm-day-cell.is-selected {
-  border-color: #f8fafc;
+  border-color: var(--app-border-strong);
 }
 
 .pm-day-num {
@@ -308,7 +308,7 @@
 
 .pm-cal-hint {
   font-size: 0.72rem;
-  color: var(--app-muted, #94a3b8);
+  color: var(--app-muted);
 }
 
 .pm-legend {
@@ -316,7 +316,7 @@
   align-items: center;
   gap: 0.25rem;
   font-size: 0.68rem;
-  color: var(--app-muted, #94a3b8);
+  color: var(--app-muted);
 }
 
 .pm-swatch {
@@ -326,10 +326,10 @@
   display: inline-block;
 }
 
-.pm-swatch.level-0 { background: rgba(255, 255, 255, 0.09); }
-.pm-swatch.level-1 { background: rgba(16, 185, 129, 0.22); }
-.pm-swatch.level-2 { background: rgba(16, 185, 129, 0.44); }
-.pm-swatch.level-3 { background: rgba(16, 185, 129, 0.76); }
+.pm-swatch.level-0 { background: var(--app-hover-subtle); }
+.pm-swatch.level-1 { background: color-mix(in srgb, var(--app-success) 22%, transparent); }
+.pm-swatch.level-2 { background: color-mix(in srgb, var(--app-success) 44%, transparent); }
+.pm-swatch.level-3 { background: var(--app-success); }
 
 .pm-editor-head {
   display: flex;
@@ -348,7 +348,7 @@
 
 .pm-editor-title strong {
   font-size: 0.86rem;
-  color: var(--app-text, #f8fafc);
+  color: var(--app-text);
   text-transform: capitalize;
 }
 
@@ -363,17 +363,17 @@
 }
 
 .pm-editor-badge.is-full {
-  background: rgba(16, 185, 129, 0.2);
-  color: #34d399;
+  background: color-mix(in srgb, var(--app-success) 20%, transparent);
+  color: var(--app-success);
 }
 
 .pm-modal .pm-jump-btn {
   padding: 0.22rem 0.55rem;
   min-height: 26px;
   border-radius: 0.45rem;
-  border: 1px solid var(--app-border, rgba(255, 255, 255, 0.1));
+  border: 1px solid var(--app-border);
   background: transparent;
-  color: var(--app-accent, #38bdf8);
+  color: var(--app-accent-text);
   font-size: 0.72rem;
   font-weight: 600;
   cursor: pointer;
@@ -394,9 +394,9 @@
   min-height: 48px;
   padding: 0.4rem 0.25rem;
   border-radius: 0.6rem;
-  border: 1px solid var(--app-border, rgba(255, 255, 255, 0.1));
-  background: var(--app-field, rgba(255, 255, 255, 0.03));
-  color: var(--app-secondary, #cbd5e1);
+  border: 1px solid var(--app-border);
+  background: var(--app-field);
+  color: var(--app-secondary);
   font-size: 0.76rem;
   font-weight: 600;
   cursor: pointer;
@@ -404,52 +404,18 @@
 }
 
 .pm-prayer-btn:hover {
-  border-color: rgba(16, 185, 129, 0.45);
+  border-color: var(--app-success-border);
 }
 
 .pm-prayer-btn.is-prayed {
-  background: rgba(16, 185, 129, 0.18);
-  border-color: rgba(16, 185, 129, 0.48);
-  color: #34d399;
+  background: color-mix(in srgb, var(--app-success) 18%, transparent);
+  border-color: var(--app-success-border);
+  color: var(--app-success);
 }
 
 .pm-prayer-mark {
   font-size: 0.82rem;
   line-height: 1;
-}
-
-:root[data-theme="light"] .pm-modal {
-  background: #ffffff;
-  border-color: rgba(15, 23, 42, 0.12);
-  color: #0f172a;
-}
-
-:root[data-theme="light"] .pm-title,
-:root[data-theme="light"] .pm-kpi-val,
-:root[data-theme="light"] .pm-month-label,
-:root[data-theme="light"] .pm-editor-title strong {
-  color: #0f172a;
-}
-
-:root[data-theme="light"] .pm-day-cell {
-  color: #0f172a;
-}
-
-:root[data-theme="light"] .pm-day-cell.level-3 {
-  color: #ffffff;
-}
-
-:root[data-theme="light"] .pm-day-cell.is-selected {
-  border-color: #0f172a;
-}
-
-:root[data-theme="light"] .pm-prayer-btn {
-  color: #334155;
-}
-
-:root[data-theme="light"] .pm-prayer-btn.is-prayed,
-:root[data-theme="light"] .pm-editor-badge.is-full {
-  color: #047857;
 }
 
 @media (max-width: 520px) {

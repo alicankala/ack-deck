@@ -2,24 +2,24 @@
 
 .editor-dialog.task-editor-dialog {
   width: min(32.5rem, calc(100vw - 2rem));
-  background: var(--app-surface, #151d28);
-  border: 1px solid var(--app-border-strong, rgba(148, 163, 184, 0.22));
+  background: var(--app-surface);
+  border: 1px solid var(--app-border-strong);
   border-radius: 16px;
-  color: var(--app-text, #f1f5f9);
-  box-shadow: 0 24px 64px rgba(0, 0, 0, 0.55);
+  color: var(--app-text);
+  box-shadow: var(--app-popover-shadow);
 }
 
 .editor-dialog.task-editor-dialog .editor-dialog-heading {
   align-items: center;
   padding: 1.05rem 1.35rem;
-  border-bottom: 1px solid var(--app-border, rgba(148, 163, 184, 0.14));
+  border-bottom: 1px solid var(--app-border);
   background: transparent;
 }
 
 .editor-dialog.task-editor-dialog .editor-dialog-heading h2 {
   font-size: 1.08rem;
   font-weight: 700;
-  color: var(--app-text, #f1f5f9);
+  color: var(--app-text);
   letter-spacing: -0.015em;
 }
 
@@ -33,9 +33,9 @@
   display: inline-flex;
   align-items: center;
   justify-content: center;
-  background: var(--app-control, rgba(255, 255, 255, 0.05));
-  border: 1px solid var(--app-border, rgba(148, 163, 184, 0.16));
-  color: var(--app-muted, #94a3b8);
+  background: var(--app-control);
+  border: 1px solid var(--app-border);
+  color: var(--app-muted);
   font-size: 1.15rem;
   line-height: 1;
   cursor: pointer;
@@ -43,8 +43,8 @@
 }
 
 .editor-dialog.task-editor-dialog .editor-close:hover {
-  background: var(--app-surface-hover, rgba(255, 255, 255, 0.1));
-  color: var(--app-text, #f1f5f9);
+  background: var(--app-surface-hover);
+  color: var(--app-text);
 }
 
 .editor-dialog.task-editor-dialog .editor-dialog-body {
@@ -82,7 +82,7 @@
   min-height: 22px;
   font-size: 0.78rem;
   font-weight: 600;
-  color: var(--app-muted, #94a3b8);
+  color: var(--app-muted);
   letter-spacing: 0.01em;
 }
 
@@ -97,9 +97,9 @@
   height: auto;
   padding: 0.16rem 0.55rem;
   border-radius: 999px;
-  border: 1px solid var(--app-border, rgba(148, 163, 184, 0.18));
-  background: var(--app-control, rgba(255, 255, 255, 0.04));
-  color: var(--app-muted, #94a3b8);
+  border: 1px solid var(--app-border);
+  background: var(--app-control);
+  color: var(--app-muted);
   font-size: 0.72rem;
   font-weight: 600;
   line-height: 1.25;
@@ -108,15 +108,15 @@
 }
 
 .ack-task-chip:hover {
-  color: var(--app-text, #f1f5f9);
-  border-color: var(--app-accent-border, rgba(47, 113, 227, 0.4));
-  background: var(--app-accent-soft, rgba(47, 113, 227, 0.12));
+  color: var(--app-text);
+  border-color: var(--app-accent-border);
+  background: var(--app-accent-soft);
 }
 
 .ack-task-chip.is-active {
-  color: var(--app-accent, #38bdf8);
-  border-color: var(--app-accent-border, rgba(47, 113, 227, 0.45));
-  background: var(--app-accent-soft, rgba(47, 113, 227, 0.14));
+  color: var(--app-accent-text);
+  border-color: var(--app-accent-border);
+  background: var(--app-accent-soft);
 }
 
 .ack-task-form input:not([type="checkbox"]),
@@ -127,9 +127,9 @@
   min-height: 42px;
   padding: 0.55rem 0.78rem;
   border-radius: 10px;
-  border: 1px solid var(--app-border, rgba(148, 163, 184, 0.2));
-  background: var(--app-field, rgba(15, 23, 35, 0.72));
-  color: var(--app-text, #f1f5f9);
+  border: 1px solid var(--app-border);
+  background: var(--app-field);
+  color: var(--app-text);
   font: inherit;
   font-size: 0.9rem;
   box-sizing: border-box;
@@ -140,8 +140,8 @@
 .ack-task-form select:focus,
 .ack-task-form textarea:focus {
   outline: none;
-  border-color: var(--app-accent, #38bdf8);
-  box-shadow: 0 0 0 3px var(--app-accent-soft, rgba(47, 113, 227, 0.16));
+  border-color: var(--app-accent);
+  box-shadow: 0 0 0 3px var(--app-accent-soft);
 }
 
 .ack-task-row-2 {
@@ -165,8 +165,8 @@
   gap: 0.75rem;
   padding: 0.85rem;
   border-radius: 12px;
-  background: var(--app-control, rgba(255, 255, 255, 0.035));
-  border: 1px solid var(--app-border, rgba(148, 163, 184, 0.15));
+  background: var(--app-control);
+  border: 1px solid var(--app-border);
   min-width: 0;
 }
 
@@ -192,9 +192,9 @@
   min-height: 34px;
   padding: 0.25rem 0;
   border-radius: 8px;
-  border: 1px solid var(--app-border, rgba(148, 163, 184, 0.2));
-  background: var(--app-field, rgba(15, 23, 35, 0.6));
-  color: var(--app-muted, #94a3b8);
+  border: 1px solid var(--app-border);
+  background: var(--app-field);
+  color: var(--app-muted);
   font-size: 0.76rem;
   font-weight: 600;
   cursor: pointer;
@@ -202,14 +202,14 @@
 }
 
 .ack-weekday-pills button[aria-pressed="true"] {
-  background: var(--app-accent-soft, rgba(47, 113, 227, 0.18));
-  border-color: var(--app-accent, #38bdf8);
-  color: var(--app-accent, #38bdf8);
+  background: var(--app-accent-soft);
+  border-color: var(--app-accent);
+  color: var(--app-accent-text);
 }
 
 .ack-recurrence-note {
   font-size: 0.74rem;
-  color: var(--app-muted, #94a3b8);
+  color: var(--app-muted);
   line-height: 1.35;
 }
 
@@ -220,13 +220,13 @@
   gap: 0.75rem;
   padding: 0.8rem 0.9rem;
   border-radius: 12px;
-  background: var(--app-control, rgba(255, 255, 255, 0.035));
-  border: 1px solid var(--app-border, rgba(148, 163, 184, 0.15));
+  background: var(--app-control);
+  border: 1px solid var(--app-border);
   transition: border-color 0.15s ease, background 0.15s ease;
 }
 
 .ack-reminder-card.is-enabled {
-  border-color: var(--app-accent-border, rgba(47, 113, 227, 0.35));
+  border-color: var(--app-accent-border);
 }
 
 .ack-reminder-row {
@@ -253,12 +253,12 @@
 .ack-reminder-title {
   font-size: 0.88rem;
   font-weight: 600;
-  color: var(--app-text, #f1f5f9);
+  color: var(--app-text);
 }
 
 .ack-reminder-sub {
   font-size: 0.74rem;
-  color: var(--app-muted, #94a3b8);
+  color: var(--app-muted);
 }
 
 .ack-reminder-header {
@@ -275,8 +275,8 @@
   gap: 0.35rem;
   padding: 0.22rem;
   border-radius: 10px;
-  background: var(--app-field, rgba(15, 23, 35, 0.72));
-  border: 1px solid var(--app-border, rgba(148, 163, 184, 0.16));
+  background: var(--app-field);
+  border: 1px solid var(--app-border);
 }
 
 .ack-reminder-modes.is-two-col {
@@ -295,7 +295,7 @@
   border-radius: 8px;
   border: 1px solid transparent;
   background: transparent;
-  color: var(--app-muted, #94a3b8);
+  color: var(--app-muted);
   font: inherit;
   font-size: 0.76rem;
   font-weight: 600;
@@ -308,14 +308,14 @@
 }
 
 .ack-reminder-mode-btn:hover:not(:disabled) {
-  color: var(--app-text, #f1f5f9);
-  background: var(--app-control, rgba(255, 255, 255, 0.05));
+  color: var(--app-text);
+  background: var(--app-control);
 }
 
 .ack-reminder-mode-btn.is-active {
-  background: var(--app-accent-soft, rgba(47, 113, 227, 0.16));
-  border-color: var(--app-accent-border, rgba(47, 113, 227, 0.45));
-  color: var(--app-accent, #38bdf8);
+  background: var(--app-accent-soft);
+  border-color: var(--app-accent-border);
+  color: var(--app-accent-text);
 }
 
 .ack-reminder-mode-btn:disabled {
@@ -327,7 +327,7 @@
   grid-template-columns: minmax(0, 1fr);
   gap: 0.65rem;
   padding-top: 0.55rem;
-  border-top: 1px solid var(--app-border, rgba(148, 163, 184, 0.12));
+  border-top: 1px solid var(--app-border);
   min-width: 0;
 }
 
@@ -342,9 +342,9 @@
   min-height: 40px;
   padding: 0.48rem 0.72rem;
   border-radius: 10px;
-  border: 1px solid var(--app-border, rgba(148, 163, 184, 0.2));
-  background: var(--app-field, rgba(15, 23, 35, 0.72));
-  color: var(--app-text, #f1f5f9);
+  border: 1px solid var(--app-border);
+  background: var(--app-field);
+  color: var(--app-text);
   font: inherit;
   font-size: 0.88rem;
   box-sizing: border-box;
@@ -353,15 +353,15 @@
 .ack-reminder-controls select:focus,
 .ack-reminder-controls input[type="time"]:focus {
   outline: none;
-  border-color: var(--app-accent, #38bdf8);
-  box-shadow: 0 0 0 3px var(--app-accent-soft, rgba(47, 113, 227, 0.16));
+  border-color: var(--app-accent);
+  box-shadow: 0 0 0 3px var(--app-accent-soft);
 }
 
 .ack-reminder-hint {
   margin: 0;
   font-size: 0.72rem;
   line-height: 1.35;
-  color: var(--app-muted, #94a3b8);
+  color: var(--app-muted);
 }
 
 .ack-switch {
@@ -386,8 +386,8 @@
   width: 100%;
   height: 100%;
   border-radius: 999px;
-  background: var(--app-field, rgba(15, 23, 35, 0.85));
-  border: 1px solid var(--app-border-strong, rgba(148, 163, 184, 0.28));
+  background: var(--app-field);
+  border: 1px solid var(--app-border-strong);
   transition: background 0.18s ease, border-color 0.18s ease;
   position: relative;
 }
@@ -400,27 +400,27 @@
   width: 18px;
   height: 18px;
   border-radius: 50%;
-  background: var(--app-muted, #94a3b8);
+  background: var(--app-muted);
   transition: transform 0.18s ease, background 0.18s ease;
 }
 
 .ack-switch input:checked + .ack-switch-track {
-  background: var(--app-accent, #38bdf8);
-  border-color: var(--app-accent, #38bdf8);
+  background: var(--app-accent);
+  border-color: var(--app-accent);
 }
 
 .ack-switch input:checked + .ack-switch-track::after {
   transform: translateX(18px);
-  background: #ffffff;
+  background: var(--app-switch-thumb);
 }
 
 .ack-switch input:focus-visible + .ack-switch-track {
-  box-shadow: 0 0 0 3px var(--app-accent-soft, rgba(47, 113, 227, 0.25));
+  box-shadow: 0 0 0 3px var(--app-accent-soft);
 }
 
 .ack-reminder-lead {
   padding-top: 0.7rem;
-  border-top: 1px solid var(--app-border, rgba(148, 163, 184, 0.14));
+  border-top: 1px solid var(--app-border);
 }
 
 /* Footer Action Bar */
@@ -431,7 +431,7 @@
   gap: 0.6rem;
   padding-top: 0.9rem;
   margin-top: 0.2rem;
-  border-top: 1px solid var(--app-border, rgba(148, 163, 184, 0.14));
+  border-top: 1px solid var(--app-border);
 }
 
 .ack-task-btn {
@@ -454,19 +454,19 @@
 }
 
 .ack-task-btn-secondary {
-  background: var(--app-control, rgba(255, 255, 255, 0.05));
-  border-color: var(--app-border, rgba(148, 163, 184, 0.2));
-  color: var(--app-text, #e2e8f0);
+  background: var(--app-control);
+  border-color: var(--app-border);
+  color: var(--app-text);
 }
 
 .ack-task-btn-secondary:hover:not(:disabled) {
-  background: var(--app-surface-hover, rgba(255, 255, 255, 0.1));
+  background: var(--app-surface-hover);
 }
 
 .ack-task-btn-primary {
   background: var(--app-accent);
   border-color: var(--app-accent);
-  color: var(--app-on-accent, #ffffff);
+  color: var(--app-on-accent);
 }
 
 .ack-task-btn-primary:hover:not(:disabled) {
@@ -474,16 +474,16 @@
 }
 
 .ack-task-btn-danger {
-  background: rgba(239, 68, 68, 0.12);
-  border-color: rgba(239, 68, 68, 0.35);
-  color: #f87171;
+  background: var(--app-danger-soft);
+  border-color: var(--app-danger-border);
+  color: var(--app-danger);
   margin-right: auto;
 }
 
 /* Mobile Bottom-Sheet / Responsive Adjustments */
 .editor.is-task-modal > div {
-  background: var(--app-surface, #151d28);
-  border: 1px solid var(--app-border-strong, rgba(148, 163, 184, 0.2));
+  background: var(--app-surface);
+  border: 1px solid var(--app-border-strong);
   border-radius: 20px 20px 0 0;
   padding: 1.1rem 1rem calc(1.1rem + env(safe-area-inset-bottom, 0px));
   max-height: 88dvh;
@@ -493,7 +493,7 @@
 .editor.is-task-modal .editor-heading {
   margin-bottom: 0.85rem;
   padding-bottom: 0.7rem;
-  border-bottom: 1px solid var(--app-border, rgba(148, 163, 184, 0.14));
+  border-bottom: 1px solid var(--app-border);
 }
 
 .editor.is-task-modal .ack-task-form input:not([type="checkbox"]),
@@ -528,12 +528,4 @@
     font-size: 16px !important;
     min-height: 44px;
   }
-}
-
-:root[data-theme="light"] .ack-task-btn-primary {
-  color: #ffffff;
-}
-
-:root[data-theme="light"] .editor-dialog.task-editor-dialog {
-  box-shadow: 0 20px 56px rgba(15, 23, 42, 0.18);
 }

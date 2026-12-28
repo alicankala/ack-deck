@@ -6,7 +6,7 @@
   position: fixed;
   inset: 0;
   z-index: 9999;
-  background: rgba(6, 8, 12, 0.72);
+  background: var(--app-overlay);
   backdrop-filter: blur(8px);
   -webkit-backdrop-filter: blur(8px);
   display: flex;
@@ -32,7 +32,7 @@
   border-radius: 16px;
   display: flex;
   flex-direction: column;
-  box-shadow: 0 24px 60px rgba(0, 0, 0, 0.55);
+  box-shadow: var(--app-popover-shadow);
   overflow: hidden;
   overscroll-behavior: contain;
   color: var(--app-text);
@@ -357,7 +357,7 @@
   padding: 2px 8px;
   border-radius: 999px;
   background: var(--app-accent-soft);
-  color: var(--app-accent);
+  color: var(--app-accent-text);
 }
 
 .pg-prayer-meta {
@@ -402,8 +402,8 @@
   padding: 10px 14px;
   margin-bottom: 4px;
   border-radius: 10px;
-  border: 1px solid rgba(243, 201, 73, 0.28);
-  background: rgba(243, 201, 73, 0.08);
+  border: 1px solid var(--app-warning-border);
+  background: var(--app-warning-soft);
   color: var(--app-warning);
   text-align: left;
   cursor: pointer;
@@ -411,8 +411,8 @@
 }
 
 .pg-kamet-strip:hover {
-  background: rgba(243, 201, 73, 0.13);
-  border-color: rgba(243, 201, 73, 0.42);
+  background: color-mix(in srgb, var(--app-warning) 13%, transparent);
+  border-color: var(--app-warning-border);
 }
 
 .pg-kamet-strip-text {
@@ -534,7 +534,7 @@
 }
 
 .pg-read-chip:hover {
-  background: rgba(47, 113, 227, 0.26);
+  background: rgba(var(--app-accent-rgb), 0.26);
   color: var(--app-text);
 }
 
@@ -574,7 +574,7 @@
   font-size: 0.81rem;
   font-weight: 560;
   text-decoration: underline;
-  text-decoration-color: rgba(122, 176, 255, 0.35);
+  text-decoration-color: color-mix(in srgb, var(--app-accent) 35%, transparent);
   text-underline-offset: 3px;
   cursor: pointer;
 }
@@ -599,4 +599,3 @@
   color: var(--app-muted);
   line-height: 1.45;
 }
-

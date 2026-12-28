@@ -1,4 +1,6 @@
 fn main() {
+    // Simge tek başına değiştiğinde de Windows kaynaklarını yeniden derle.
+    println!("cargo:rerun-if-changed=icons/icon.ico");
     tauri_build::try_build(tauri_build::Attributes::new().app_manifest(
         tauri_build::AppManifest::new().commands(&[
             "gemini_key_status",

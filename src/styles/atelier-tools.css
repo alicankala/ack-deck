@@ -50,7 +50,7 @@
 }
 
 .projects-expand-btn.is-active {
-  color: var(--app-accent);
+  color: var(--app-accent-text);
   border-color: var(--app-accent-border);
   background: var(--app-accent-soft);
 }
@@ -233,7 +233,7 @@
   padding: 0.9rem 1rem;
   border-radius: 0.85rem;
   border: 1px solid var(--app-border);
-  background: rgba(255, 255, 255, 0.02);
+  background: var(--app-surface-subtle);
 }
 
 .network-card h2,
@@ -268,7 +268,7 @@
 }
 
 .network-dl dd.is-online {
-  color: #34d399;
+  color: var(--app-success);
 }
 
 .network-public-card {
@@ -294,7 +294,7 @@
   border-radius: 0.45rem;
   border: 1px solid var(--app-accent-border);
   background: var(--app-accent-soft);
-  color: var(--app-accent);
+  color: var(--app-accent-text);
   font-size: 0.72rem;
   font-weight: 600;
 }
@@ -318,7 +318,7 @@
   padding: 0.85rem 1rem;
   border-radius: 0.85rem;
   border: 1px solid var(--app-border);
-  background: rgba(255, 255, 255, 0.02);
+  background: var(--app-surface-subtle);
   display: flex;
   flex-direction: column;
   gap: 0.55rem;
@@ -371,7 +371,7 @@
   font-family: var(--font-mono, monospace);
   font-size: 0.82rem;
   font-weight: 700;
-  color: var(--app-accent);
+  color: var(--app-accent-text);
   background: var(--app-accent-soft);
   padding: 0.16rem 0.48rem;
   border-radius: 0.4rem;
@@ -420,13 +420,13 @@
 }
 
 .network-port-btn.is-danger {
-  border-color: rgba(248, 113, 113, 0.35);
-  color: #fca5a5;
-  background: rgba(248, 113, 113, 0.1);
+  border-color: var(--app-danger-border);
+  color: var(--app-danger);
+  background: var(--app-danger-soft);
 }
 
 .network-port-btn.is-danger:hover:not(:disabled) {
-  background: rgba(248, 113, 113, 0.2);
+  background: color-mix(in srgb, var(--app-danger) 20%, transparent);
 }
 
 /* Çevirici: PDF Araçları & Toplu Görsel alt bileşenleri */
@@ -452,7 +452,7 @@
 
 .converter-sub-tab.is-active {
   background: var(--app-control);
-  color: var(--app-accent);
+  color: var(--app-accent-text);
 }
 
 .converter-pdf-list {

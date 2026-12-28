@@ -25,13 +25,13 @@
 
 .prayer-city-label {
   font-size: 0.7rem;
-  color: var(--app-muted, #8fa3b8);
+  color: var(--app-muted);
   display: block;
 }
 
 .dashboard-prayer .prayer-guide-btn {
-  background: rgba(243, 201, 73, 0.12);
-  border: 1px solid rgba(243, 201, 73, 0.34);
+  background: var(--app-warning-soft);
+  border: 1px solid var(--app-warning-border);
   color: var(--app-warning);
   font-size: 0.72rem;
   font-weight: 650;
@@ -48,35 +48,23 @@
 }
 
 .dashboard-prayer .prayer-guide-btn:hover {
-  background: rgba(243, 201, 73, 0.22);
+  background: color-mix(in srgb, var(--app-warning) 22%, transparent);
   border-color: var(--app-warning);
-  color: #fae18c;
-  box-shadow: 0 0 10px rgba(243, 201, 73, 0.18);
-}
-
-:root[data-theme="light"] .dashboard-prayer .prayer-guide-btn {
-  background: rgba(245, 158, 11, 0.16);
-  border-color: rgba(217, 119, 6, 0.38);
-  color: #92400e;
-}
-
-:root[data-theme="light"] .dashboard-prayer .prayer-guide-btn:hover {
-  background: rgba(245, 158, 11, 0.26);
-  border-color: #d97706;
-  color: #78350f;
+  color: var(--app-warning);
+  box-shadow: 0 0 10px color-mix(in srgb, var(--app-warning) 18%, transparent);
 }
 
 .prayer-countdown-bar {
   font-size: 0.78rem;
-  color: var(--app-secondary, #b9cbe0);
-  background: var(--app-field, rgba(255, 255, 255, 0.03));
+  color: var(--app-secondary);
+  background: var(--app-field);
   padding: 0.35rem 0.65rem;
   border-radius: 0.5rem;
-  border-left: 3px solid var(--app-accent, #38bdf8);
+  border-left: 3px solid var(--app-accent);
 }
 
 .countdown-highlight {
-  color: var(--app-accent, #38bdf8);
+  color: var(--app-accent-text);
   font-weight: 650;
 }
 
@@ -86,21 +74,21 @@
   gap: 0.55rem;
   padding: 0.45rem 0.65rem;
   border-radius: 0.55rem;
-  background: rgba(245, 158, 11, 0.12);
-  border: 1px solid rgba(245, 158, 11, 0.35);
-  border-left: 4px solid #f59e0b;
+  background: var(--app-warning-soft);
+  border: 1px solid var(--app-warning-border);
+  border-left: 4px solid var(--app-warning);
 }
 
 .prayer-kerahat-badge.warning strong {
   display: block;
   font-size: 0.78rem;
-  color: #fbbf24;
+  color: var(--app-warning);
 }
 
 .prayer-kerahat-badge.warning small {
   display: block;
   font-size: 0.7rem;
-  color: #fde68a;
+  color: var(--app-warning);
 }
 
 .prayer-times-grid {
@@ -110,8 +98,8 @@
 }
 
 .prayer-time-cell {
-  background: var(--app-field, rgba(255, 255, 255, 0.02));
-  border: 1px solid var(--app-border, #233446);
+  background: var(--app-field);
+  border: 1px solid var(--app-border);
   border-radius: 0.5rem;
   padding: 0.38rem 0.2rem;
   text-align: center;
@@ -123,33 +111,33 @@
 
 .prayer-cell-name {
   font-size: 0.64rem;
-  color: var(--app-muted, #8fa3b8);
+  color: var(--app-muted);
   font-weight: 550;
 }
 
 .prayer-cell-time {
   font-size: 0.76rem;
   font-weight: 650;
-  color: var(--app-text, #e8f1fb);
+  color: var(--app-text);
   font-variant-numeric: tabular-nums;
 }
 
 .prayer-time-cell.is-next {
-  border-color: var(--app-accent, #38bdf8);
-  background: var(--app-accent-soft, rgba(56, 189, 248, 0.08));
+  border-color: var(--app-accent);
+  background: var(--app-accent-soft);
 }
 
 .prayer-time-cell.is-next .prayer-cell-name {
-  color: var(--app-accent, #38bdf8);
+  color: var(--app-accent-text);
 }
 
 .prayer-time-cell.is-next .prayer-cell-time {
-  color: var(--app-text, #ffffff);
+  color: var(--app-text);
 }
 
 .prayer-time-cell.is-current {
   border-color: var(--app-success);
-  background: rgba(122, 174, 102, 0.12);
+  background: var(--app-success-soft);
 }
 
 .prayer-time-cell.is-current .prayer-cell-name {
@@ -158,7 +146,7 @@
 
 /* Prayer Tracker & Daily Spiritual Notes */
 .prayer-tracker-section {
-  border-top: 1px solid var(--app-border, rgba(255, 255, 255, 0.07));
+  border-top: 1px solid var(--app-border);
   padding-top: 0.55rem;
   display: flex;
   flex-direction: column;
@@ -170,8 +158,8 @@
   display: flex;
   align-items: center;
   justify-content: space-between;
-  background: var(--app-field, rgba(255, 255, 255, 0.025));
-  border: 1px solid var(--app-border, rgba(255, 255, 255, 0.06));
+  background: var(--app-field);
+  border: 1px solid var(--app-border);
   border-radius: 0.5rem;
   padding: 0.15rem 0.35rem;
 }
@@ -179,7 +167,7 @@
 .prayer-date-nav .prayer-nav-arrow {
   background: transparent;
   border: none;
-  color: var(--app-secondary, #b9cbe0);
+  color: var(--app-secondary);
   font-size: 0.95rem;
   font-weight: 700;
   padding: 0.1rem 0.5rem;
@@ -189,7 +177,7 @@
 }
 
 .prayer-nav-arrow:hover:not(:disabled) {
-  background: var(--app-hover, rgba(255, 255, 255, 0.08));
+  background: var(--app-hover);
 }
 
 .prayer-nav-arrow:disabled {
@@ -205,9 +193,9 @@
 }
 
 .prayer-date-center .prayer-today-jump {
-  background: var(--app-accent-soft, rgba(56, 189, 248, 0.14));
-  border: 1px solid var(--app-accent-border, rgba(56, 189, 248, 0.3));
-  color: var(--app-accent, #38bdf8);
+  background: var(--app-accent-soft);
+  border: 1px solid var(--app-accent-border);
+  color: var(--app-accent-text);
   font-size: 0.65rem;
   padding: 0.08rem 0.4rem;
   min-height: 1.45rem;
@@ -229,15 +217,15 @@
   padding: 0.35rem 0.15rem;
   min-height: 3.1rem;
   border-radius: 0.5rem;
-  background: var(--app-field, rgba(255, 255, 255, 0.025));
-  border: 1px solid var(--app-border, rgba(255, 255, 255, 0.08));
-  color: var(--app-secondary, #cbd5e1);
+  background: var(--app-field);
+  border: 1px solid var(--app-border);
+  color: var(--app-secondary);
   cursor: pointer;
   transition: all 0.14s ease;
 }
 
 .prayer-check-btn:hover {
-  border-color: var(--app-border-strong, rgba(255, 255, 255, 0.2));
+  border-color: var(--app-border-strong);
 }
 
 .check-btn-icon {
@@ -253,12 +241,12 @@
 
 .check-btn-state {
   font-size: 0.56rem;
-  color: var(--app-muted, #8fa3b8);
+  color: var(--app-muted);
 }
 
 .prayer-check-btn.is-prayed {
-  background: rgba(122, 174, 102, 0.14);
-  border-color: rgba(122, 174, 102, 0.45);
+  background: var(--app-success-soft);
+  border-color: var(--app-success-border);
   color: var(--app-success);
 }
 
@@ -267,17 +255,17 @@
 }
 
 .prayer-check-btn.is-missed {
-  background: var(--app-field, rgba(255, 255, 255, 0.025));
-  border-color: var(--app-border, rgba(255, 255, 255, 0.08));
-  color: var(--app-muted, #8fa3b8);
+  background: var(--app-field);
+  border-color: var(--app-border);
+  color: var(--app-muted);
 }
 
 .prayer-check-btn.is-missed .check-btn-state {
-  color: var(--app-muted, #8fa3b8);
+  color: var(--app-muted);
 }
 
 .prayer-check-btn.is-missed .check-btn-icon {
-  color: var(--app-muted, #64748b);
+  color: var(--app-muted);
   opacity: 0.7;
 }
 

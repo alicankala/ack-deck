@@ -1,21 +1,14 @@
 @import "../../shared/tokens.css";
 
 :root {
-  --app-nav: rgba(17, 17, 20, 0.92);
-  font-family: -apple-system, BlinkMacSystemFont, "SF Pro Text", "SF Pro Display", system-ui, "Segoe UI", Roboto, sans-serif;
+  font-family: var(--app-font-sans);
   background: var(--app-bg);
   color: var(--app-text);
   font-size: 16px;
-  color-scheme: dark;
   line-height: 1.5;
   -webkit-font-smoothing: antialiased;
   -webkit-tap-highlight-color: transparent;
   -webkit-text-size-adjust: 100%;
-}
-
-:root[data-theme="light"] {
-  --app-nav: rgba(243, 241, 235, 0.96);
-  color-scheme: light;
 }
 
 * { 
@@ -68,8 +61,8 @@ main {
 
 /* Headers and Titles */
 header { display: flex; gap: 12px; align-items: center; }
-h1 { font-size: 26px; font-weight: 700; letter-spacing: -0.035em; flex: 1; margin: 0; }
-h2 { font-size: 20px; font-weight: 650; letter-spacing: -0.02em; margin-top: 24px; }
+h1 { font-size: 24px; font-weight: 600; letter-spacing: -0.025em; flex: 1; margin: 0; }
+h2 { font-size: 18px; font-weight: 600; letter-spacing: -0.015em; margin-top: 24px; }
 h3 { font-size: 16px; font-weight: 600; overflow-wrap: anywhere; margin: 0; }
 p { color: var(--app-secondary); overflow-wrap: anywhere; margin: 0; line-height: 1.5; }
 
@@ -85,7 +78,7 @@ button, .file {
   cursor: pointer;
   max-width: 100%;
   overflow-wrap: anywhere;
-  font-weight: 550;
+  font-weight: 500;
   touch-action: manipulation;
   transition: transform 0.15s cubic-bezier(0.2, 0.8, 0.2, 1), background 0.12s ease, border-color 0.12s ease;
   user-select: none;
@@ -133,7 +126,7 @@ input[type="date"], input[type="time"] {
 
 label { display: grid; gap: 6px; margin: 12px 0; min-width: 0; font-size: 13px; font-weight: 550; color: var(--app-secondary); }
 .toggle { display: flex; align-items: center; gap: 10px; cursor: pointer; }
-.toggle input { width: 20px; height: 20px; accent-color: var(--app-accent); min-height: 0; }
+.toggle input { width: 20px; height: 20px; accent-color: var(--app-accent-text); min-height: 0; }
 
 article {
   background: var(--app-surface);
@@ -141,7 +134,7 @@ article {
   border-radius: 18px;
   padding: 16px;
   margin: 12px 0;
-  box-shadow: 0 4px 16px -4px rgba(0, 0, 0, 0.3);
+  box-shadow: var(--app-card-shadow);
 }
 
 .actions { display: flex; gap: 8px; flex-wrap: wrap; }
@@ -151,14 +144,14 @@ article {
   border-color: var(--app-accent);
   min-height: 44px;
   font-weight: 650;
-  box-shadow: 0 2px 12px rgba(47, 113, 227, 0.28);
+  box-shadow: 0 2px 12px rgba(var(--app-accent-rgb), 0.28);
 }
 .primary-action:active { background: var(--app-accent-hover); }
 
 .error {
-  color: #fecdd3;
-  background: rgba(225, 29, 72, 0.16);
-  border: 1px solid rgba(225, 29, 72, 0.35);
+  color: var(--app-danger);
+  background: var(--app-accent-soft);
+  border: 1px solid var(--app-accent-border);
   padding: 12px 16px;
   border-radius: 12px;
   font-size: 13px;
@@ -183,7 +176,7 @@ nav {
   backdrop-filter: blur(28px) saturate(190%);
   -webkit-backdrop-filter: blur(28px) saturate(190%);
   border-top: 1px solid var(--app-border);
-  box-shadow: 0 -4px 20px rgba(0, 0, 0, 0.35);
+  box-shadow: var(--app-card-shadow);
   box-sizing: border-box;
 }
 nav button {
@@ -221,13 +214,13 @@ nav button:active {
 nav button[aria-current],
 nav button.is-active {
   background: var(--app-accent-soft);
-  color: var(--app-accent);
+  color: var(--app-accent-text);
   font-weight: 650;
 }
 nav button[aria-current] svg,
 nav button.is-active svg {
   transform: scale(1.1);
-  filter: drop-shadow(0 2px 6px rgba(47, 113, 227, 0.45));
+  filter: drop-shadow(0 2px 6px rgba(var(--app-accent-rgb), 0.45));
 }
 html:has(.editor),
 body:has(.editor) {
@@ -253,8 +246,8 @@ body.ios-keyboard-open nav { display: none; visibility: hidden; }
   width: 36px;
   height: 36px;
   border-radius: 10px;
-  box-shadow: 0 2px 8px rgba(0, 0, 0, 0.4);
-  border: 1px solid rgba(255, 255, 255, 0.1);
+  box-shadow: var(--app-card-shadow);
+  border: 1px solid var(--app-border);
 }
 .mobile-brand strong {
   display: block;
@@ -322,4 +315,3 @@ body.ios-keyboard-open nav { display: none; visibility: hidden; }
 /* Sync Status Bar */
 
 /* Page Heading */
-

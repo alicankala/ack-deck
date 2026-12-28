@@ -72,7 +72,7 @@ export function MediaHistory({ editor, savedItem, onChange, seasonAvg, mobile }:
             value={editor.historicalYear ?? ""}
             onChange={e => onChange({ ...editor, historicalYear: e.target.value ? Number(e.target.value) : undefined })} />
           {earlyYear ? (
-            <small role="status" style={{ color: "var(--app-warning, #e5ad54)" }}>
+            <small role="status" style={{ color: "var(--app-warning)" }}>
               Girdiğin yıl, eserin çıkış yılından ({releaseYear}) önce. Yılı kontrol et.
             </small>
           ) : null}

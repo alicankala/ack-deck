@@ -188,7 +188,7 @@ export function TrashSettings() {
             type="button"
             className="button button-secondary"
             disabled={busy}
-            style={{ fontSize: "0.78rem", padding: "0.35rem 0.7rem", color: "var(--app-danger, #f87171)", flexShrink: 0 }}
+            style={{ fontSize: "0.78rem", padding: "0.35rem 0.7rem", color: "var(--app-danger)", flexShrink: 0 }}
             onClick={() => setConfirmEmptyAll(true)}
           >
             Tümünü Boşalt
@@ -214,8 +214,8 @@ export function TrashSettings() {
                   alignItems: "stretch",
                   padding: "0.75rem 1rem",
                   borderRadius: "8px",
-                  background: "var(--app-surface-elevated, rgba(255, 255, 255, 0.02))",
-                  border: "1px solid var(--app-border, rgba(255, 255, 255, 0.08))",
+                  background: "var(--app-surface-elevated)",
+                  border: "1px solid var(--app-border)",
                   gap: "0.35rem",
                 }}
               >
@@ -233,7 +233,7 @@ export function TrashSettings() {
                     <strong style={{ display: "block", fontSize: "0.9rem", color: "var(--app-text)", overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap" }}>
                       {t.title}
                     </strong>
-                    <small style={{ color: "var(--app-text-muted, var(--app-muted, #94a3b8))", fontSize: "0.75rem" }}>
+                    <small style={{ color: "var(--app-muted)", fontSize: "0.75rem" }}>
                       {labels[t.source]} · Silinme: {new Date(t.deletedAt).toLocaleDateString("tr-TR")} · {daysLeft} gün kaldı
                     </small>
                   </div>
@@ -253,7 +253,7 @@ export function TrashSettings() {
                       type="button"
                       className="button button-secondary"
                       disabled={busy}
-                      style={{ fontSize: "0.78rem", padding: "0.35rem 0.65rem", color: "var(--app-danger, #f87171)" }}
+                      style={{ fontSize: "0.78rem", padding: "0.35rem 0.65rem", color: "var(--app-danger)" }}
                       onClick={() => setConfirmRow(t)}
                     >
                       Kalıcı Sil

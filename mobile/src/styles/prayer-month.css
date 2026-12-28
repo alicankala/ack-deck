@@ -7,12 +7,12 @@
   display: inline-flex;
   align-items: center;
   gap: 5px;
-  background: rgba(255, 255, 255, 0.04);
-  border: 1px solid rgba(255, 255, 255, 0.08);
+  background: var(--app-surface-subtle);
+  border: 1px solid var(--app-border);
   border-radius: 8px;
   padding: 4px 9px;
   min-height: 28px;
-  color: var(--app-text, #f8fafc);
+  color: var(--app-text);
   font-size: 12px;
   cursor: pointer;
   -webkit-tap-highlight-color: transparent;
@@ -20,14 +20,8 @@
 
 .mobile-date-modal-trigger:active {
   transform: scale(0.97);
-  background: rgba(47, 113, 227, 0.14);
-  border-color: rgba(47, 113, 227, 0.35);
-}
-
-:root[data-theme="light"] .mobile-date-modal-trigger {
-  background: rgba(15, 23, 42, 0.04);
-  border-color: rgba(15, 23, 42, 0.1);
-  color: #0f172a;
+  background: rgba(var(--app-accent-rgb), 0.14);
+  border-color: rgba(var(--app-accent-rgb), 0.35);
 }
 
 .prayer-date-cal-icon {

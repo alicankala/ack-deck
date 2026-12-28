@@ -17,21 +17,21 @@
   font-weight: 600;
   padding: 4px 9px;
   border-radius: 8px;
-  border: 1px solid var(--app-border, rgba(255, 255, 255, 0.12));
-  background: var(--app-control, rgba(255, 255, 255, 0.04));
-  color: var(--app-muted, #94a3b8);
+  border: 1px solid var(--app-border);
+  background: var(--app-control);
+  color: var(--app-muted);
   cursor: pointer;
 }
 
 .ack-standings-tab.is-active {
-  background: rgba(47, 113, 227, 0.16);
-  border-color: rgba(47, 113, 227, 0.45);
-  color: var(--app-text, #f1f5f9);
+  background: rgba(var(--app-accent-rgb), 0.16);
+  border-color: rgba(var(--app-accent-rgb), 0.45);
+  color: var(--app-text);
 }
 
 .ack-standings-group-label {
   font-size: 0.72rem;
-  color: var(--app-muted, #94a3b8);
+  color: var(--app-muted);
   padding: 0 2px;
 }
 
@@ -46,9 +46,9 @@
   text-align: center;
   font-weight: 600;
   font-size: 0.68rem;
-  color: var(--app-muted, #94a3b8);
+  color: var(--app-muted);
   padding: 5px 3px;
-  border-bottom: 1px solid var(--app-border, rgba(255, 255, 255, 0.08));
+  border-bottom: 1px solid var(--app-border);
 }
 
 .ack-standings-table th.is-team,
@@ -85,19 +85,14 @@
 
 .ack-standings-table td {
   padding: 5px 3px;
-  color: var(--app-text, #e2e8f0);
-  border-bottom: 1px solid rgba(255, 255, 255, 0.04);
+  color: var(--app-text);
+  border-bottom: 1px solid var(--app-border-subtle);
 }
 
 .ack-standings-table tr.is-highlighted td {
-  background: rgba(47, 113, 227, 0.14);
-  color: var(--app-accent-hover, #4281ee);
+  background: rgba(var(--app-accent-rgb), 0.14);
+  color: var(--app-accent-text);
   font-weight: 650;
-}
-
-:root[data-theme="light"] .ack-standings-table tr.is-highlighted td {
-  background: rgba(37, 99, 235, 0.1);
-  color: #1d4ed8;
 }
 
 @media (max-width: 480px) {
@@ -110,7 +105,7 @@
 .ack-lineup-box {
   margin-top: 8px;
   padding-top: 8px;
-  border-top: 1px solid rgba(255, 255, 255, 0.08);
+  border-top: 1px solid var(--app-border);
   display: flex;
   flex-direction: column;
   gap: 8px;
@@ -122,7 +117,7 @@
   justify-content: space-between;
   gap: 8px;
   font-size: 0.74rem;
-  color: var(--app-muted, #94a3b8);
+  color: var(--app-muted);
 }
 
 .ack-lineup-check-btn {
@@ -130,9 +125,9 @@
   font-weight: 600;
   padding: 3px 8px;
   border-radius: 7px;
-  border: 1px solid var(--app-border, rgba(255, 255, 255, 0.14));
-  background: var(--app-control, rgba(255, 255, 255, 0.06));
-  color: var(--app-text, #e2e8f0);
+  border: 1px solid var(--app-border);
+  background: var(--app-control);
+  color: var(--app-text);
   cursor: pointer;
   white-space: nowrap;
   flex-shrink: 0;
@@ -149,9 +144,9 @@
   font-weight: 600;
   padding: 5px 8px;
   border-radius: 8px;
-  border: 1px solid var(--app-border, rgba(255, 255, 255, 0.12));
-  background: var(--app-control, rgba(255, 255, 255, 0.04));
-  color: var(--app-muted, #94a3b8);
+  border: 1px solid var(--app-border);
+  background: var(--app-control);
+  color: var(--app-muted);
   cursor: pointer;
   white-space: nowrap;
   overflow: hidden;
@@ -159,13 +154,9 @@
 }
 
 .ack-lineup-team-btn.is-active {
-  background: rgba(16, 185, 129, 0.18);
-  border-color: rgba(16, 185, 129, 0.45);
-  color: #6ee7b7;
-}
-
-:root[data-theme="light"] .ack-lineup-team-btn.is-active {
-  color: #047857;
+  background: color-mix(in srgb, var(--app-success) 18%, transparent);
+  border-color: var(--app-success-border);
+  color: var(--app-success);
 }
 
 .ack-pitch {
@@ -235,9 +226,9 @@
   width: 24px;
   height: 24px;
   border-radius: 9999px;
-  background: rgba(15, 23, 42, 0.88);
+  background: rgba(20, 20, 19, 0.92);
   border: 1.5px solid #34d399;
-  color: #f8fafc;
+  color: var(--app-on-solid);
   font-size: 0.68rem;
   font-weight: 700;
   display: grid;
@@ -253,7 +244,7 @@
 .ack-pitch-name {
   font-size: 0.65rem;
   font-weight: 600;
-  color: #f8fafc;
+  color: var(--app-on-solid);
   text-shadow: 0 1px 2px rgba(0, 0, 0, 0.85);
   max-width: 64px;
   white-space: nowrap;

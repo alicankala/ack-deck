@@ -334,12 +334,13 @@ async function scratchFlow(cdp) {
   const visible = await cdp.evalJson(`
     const dot = document.querySelector(".scratch-dot");
     const box = dot.getBoundingClientRect(), button = dot.parentElement.getBoundingClientRect();
-    const color = getComputedStyle(dot).backgroundColor.match(/\\d+/g).map(Number);
+    const accent = getComputedStyle(dot).getPropertyValue("--app-accent-rgb").split(",").map(Number);
+    const color = getComputedStyle(dot).backgroundColor;
     return dot.checkVisibility({ opacityProperty: true, visibilityProperty: true }) &&
       box.width >= 8 && box.height >= 8 && box.right <= button.right && box.top >= button.top &&
-      color[2] > color[0] && color[2] > color[1] && dot.parentElement.title === "Yaz Dostum";
+      color === "rgb(" + accent.join(", ") + ")" && dot.parentElement.title === "Yaz Dostum";
   `);
-  if (!visible) throw Error("Yaz Dostum mavi göstergesi görünmüyor.");
+  if (!visible) throw Error("Yaz Dostum göstergesi tema vurgu renginde görünmüyor.");
   await clickSelector(cdp, ".scratch-trigger");
   await waitFor(cdp, 'document.querySelector(".scratch-text")?.textContent === "Kargoyu al"', "Yaz Dostum geri alma");
   await click(".scratch-top button");

@@ -273,8 +273,8 @@ export function BackupSettings({ desktop }: { desktop: DesktopStatus | null }) {
           style={{
             marginTop: "1.25rem",
             padding: "0.65rem 0.85rem",
-            background: "rgba(47, 113, 227, 0.08)",
-            border: "1px solid rgba(47, 113, 227, 0.2)",
+            background: "rgba(var(--app-accent-rgb), 0.08)",
+            border: "1px solid rgba(var(--app-accent-rgb), 0.2)",
             borderRadius: "0.6rem",
             fontSize: "0.82rem",
             display: "flex",

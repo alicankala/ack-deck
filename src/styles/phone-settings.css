@@ -41,7 +41,7 @@
   font-size: 0.75rem;
   font-weight: 700;
   background: var(--app-accent-soft);
-  color: var(--app-accent);
+  color: var(--app-accent-text);
   border: 1px solid var(--app-accent-border);
   margin-top: 1px;
 }
@@ -105,9 +105,9 @@
 }
 
 .phone-advanced-badge.is-ready {
-  color: #10b981;
-  border-color: rgba(16, 185, 129, 0.28);
-  background: rgba(16, 185, 129, 0.08);
+  color: var(--app-success);
+  border-color: var(--app-success-border);
+  background: var(--app-success-soft);
 }
 
 .phone-advanced-form {

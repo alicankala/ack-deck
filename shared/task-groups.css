@@ -14,7 +14,7 @@
   -webkit-appearance: none;
   appearance: none;
   border-radius: 0.55rem;
-  border: 1px solid var(--app-border-subtle, var(--app-border));
+  border: 1px solid var(--app-border-subtle);
   background: var(--app-field);
   color: var(--app-text);
   padding: 0.4rem 0.68rem;
@@ -38,8 +38,8 @@
 
 .task-group-search-clear {
   flex-shrink: 0;
-  border: 1px solid var(--app-border-subtle, var(--app-border));
-  background: var(--app-surface-elevated, var(--app-field));
+  border: 1px solid var(--app-border-subtle);
+  background: var(--app-surface-elevated);
   color: var(--app-muted);
   border-radius: 0.48rem;
   padding: 0.34rem 0.55rem;
@@ -55,8 +55,8 @@
 .task-group-accordion {
   flex-shrink: 0;
   border-radius: 0.65rem;
-  border: 1px solid var(--app-border-subtle, var(--app-border));
-  background: var(--app-surface-elevated, rgba(255, 255, 255, 0.02));
+  border: 1px solid var(--app-border-subtle);
+  background: var(--app-surface-elevated);
 }
 
 .task-group-summary {
@@ -71,7 +71,7 @@
   user-select: none;
   font-size: 0.78rem;
   font-weight: 600;
-  color: var(--app-secondary, var(--app-text));
+  color: var(--app-secondary);
   transition: background 0.14s ease, color 0.14s ease;
 }
 

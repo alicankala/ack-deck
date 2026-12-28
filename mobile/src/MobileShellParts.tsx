@@ -41,7 +41,7 @@ export function MobilePairingScreen(props: {
   return (
     <main className="pairing-page">
       <header>
-        <img src="/icon-192.png" alt="ACK" />
+        <img src="/ack-mark.svg" alt="ACK" />
         <h1>ACKDeck</h1>
       </header>
       <div className="pairing-intro">
@@ -134,7 +134,7 @@ export function MobilePostPairPushPrompt(props: {
   return (
     <main className="pairing-page">
       <header>
-        <img src="/icon-192.png" alt="ACK" />
+        <img src="/ack-mark.svg" alt="ACK" />
         <h1>ACKDeck</h1>
       </header>
       <div className="pairing-intro">
@@ -178,7 +178,7 @@ export function MobileAppHeader(props: {
   return (
     <header className="mobile-header">
       <div className="mobile-brand">
-        <img src="/icon-192.png" alt="ACK" className="mobile-brand-icon" />
+        <img src="/ack-mark.svg" alt="ACK" className="mobile-brand-icon" />
         <div>
           <strong>ACKDeck</strong>
           <span>{new Date().toLocaleDateString("tr-TR", { day: "numeric", month: "long", weekday: "short" })}</span>

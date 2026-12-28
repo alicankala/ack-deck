@@ -20,7 +20,7 @@
 .recurrence-fields { display: grid; gap: 8px; min-width: 0; }
 .weekday-options { display: flex; flex-wrap: wrap; gap: 6px; }
 .weekday-options button { padding-inline: 8px; min-width: 44px; }
-.weekday-options button[aria-pressed="true"] { background: var(--app-accent-soft); border-color: var(--app-accent); color: var(--app-accent); }
+.weekday-options button[aria-pressed="true"] { background: var(--app-accent-soft); border-color: var(--app-accent); color: var(--app-accent-text); }
 .recurrence-custom { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 10px; }
 .reminder-toggle { display: flex; gap: 10px; align-items: center; cursor: pointer; }
 .reminder-toggle input { width: 20px; height: 20px; }
@@ -39,7 +39,7 @@
   height: 100%;
   height: 100dvh;
   padding: max(16px, env(safe-area-inset-top)) 16px max(16px, env(safe-area-inset-bottom));
-  background: rgba(0, 0, 0, 0.78);
+  background: var(--app-overlay);
   backdrop-filter: blur(16px);
   -webkit-backdrop-filter: blur(16px);
   display: flex;
@@ -61,7 +61,7 @@
   overflow-y: auto;
   overflow-x: hidden;
   -webkit-overflow-scrolling: touch;
-  box-shadow: 0 16px 40px rgba(0, 0, 0, 0.75);
+  box-shadow: var(--app-popover-shadow);
   position: relative;
   box-sizing: border-box;
 }
@@ -136,13 +136,13 @@
   background: var(--app-accent);
   color: var(--app-on-accent);
   border-color: var(--app-accent);
-  box-shadow: 0 2px 10px rgba(47, 113, 227, 0.25);
+  box-shadow: 0 2px 10px rgba(var(--app-accent-rgb), 0.25);
 }
 .editor .actions > button:nth-child(3) {
   flex-basis: 100%;
-  background: rgba(239, 68, 68, 0.12);
-  color: #fca5a5;
-  border: 1px solid rgba(239, 68, 68, 0.28);
+  background: var(--app-danger-soft);
+  color: var(--app-danger);
+  border: 1px solid var(--app-danger-border);
   font-weight: 550;
   margin-top: 4px;
 }
@@ -161,7 +161,7 @@
   border: 1px solid var(--app-accent-border);
   border-radius: 14px;
   z-index: 30;
-  box-shadow: 0 8px 24px rgba(0, 0, 0, 0.5);
+  box-shadow: var(--app-popover-shadow);
   font-size: 13px;
   font-weight: 600;
 }
@@ -182,20 +182,20 @@
   bottom: auto;
   width: max-content;
   max-width: min(360px, calc(100vw - 32px));
-  background: rgba(24, 24, 27, 0.94);
+  background: var(--app-surface);
   backdrop-filter: blur(12px);
   -webkit-backdrop-filter: blur(12px);
-  border: 1px solid rgba(255, 255, 255, 0.14);
+  border: 1px solid var(--app-border-strong);
   border-radius: 20px;
   padding: 9px 18px;
   z-index: 100;
   font-size: 13px;
   font-weight: 600;
   line-height: 1.35;
-  color: #fafafa;
+  color: var(--app-text);
   text-align: center;
   text-wrap: balance;
-  box-shadow: 0 8px 28px rgba(0, 0, 0, 0.55);
+  box-shadow: var(--app-popover-shadow);
   pointer-events: none;
   display: flex;
   align-items: center;
@@ -219,7 +219,7 @@
 .pairing-page { padding-top: max(24px, env(safe-area-inset-top)); text-align: center; }
 .pairing-page header { justify-content: center; }
 .pairing-intro { padding: 32px 0 20px; }
-.mobile-eyebrow { font-size: 11px; font-weight: 700; letter-spacing: 0.14em; color: var(--app-accent); text-transform: uppercase; }
+.mobile-eyebrow { font-size: 11px; font-weight: 700; letter-spacing: 0.14em; color: var(--app-accent-text); text-transform: uppercase; }
 .pairing-intro h2 { font-size: 32px; font-weight: 800; margin: 10px 0; letter-spacing: -0.04em; }
 .pairing-subtitle {
   font-size: 14px;
@@ -318,13 +318,13 @@
   inset: 0;
   border: 1px solid var(--app-border);
   background: var(--app-surface);
-  box-shadow: 0 16px 40px rgba(0, 0, 0, 0.75);
+  box-shadow: var(--app-popover-shadow);
   z-index: 100;
   overscroll-behavior: contain;
   -webkit-overflow-scrolling: touch;
 }
 .study-dialog::backdrop {
-  background: rgba(0, 0, 0, 0.78);
+  background: var(--app-overlay);
   backdrop-filter: blur(16px);
   -webkit-backdrop-filter: blur(16px);
 }
@@ -358,10 +358,10 @@
   font-size: 11.5px;
   font-weight: 550;
   color: var(--app-muted);
-  background: var(--app-card-bg, rgba(255, 255, 255, 0.05));
+  background: var(--app-surface-elevated);
   padding: 3px 9px;
   border-radius: 9999px;
-  border: 1px solid var(--app-border, rgba(255, 255, 255, 0.08));
+  border: 1px solid var(--app-border);
   white-space: nowrap;
   cursor: pointer;
   max-width: 55%;
@@ -370,7 +370,7 @@
   -webkit-tap-highlight-color: transparent;
 }
 .mobile-greeting-weather:active {
-  background: var(--app-hover, rgba(255, 255, 255, 0.12));
+  background: var(--app-hover);
 }
 .mobile-greeting-weather .weather-symbol {
   display: inline-flex;
@@ -389,11 +389,10 @@
 .text-action {
   background: none;
   border: none;
-  color: var(--app-accent);
+  color: var(--app-accent-text);
   font-size: 12px;
   font-weight: 600;
   padding: 0;
   min-height: auto;
   cursor: pointer;
 }
-
