@@ -117,7 +117,7 @@ export function WeatherWidget() {
         aria-label={`Hava durumu: ${weather?.city ?? city}, ${currentTemp !== null ? `${currentTemp}°C` : ""}, ${desc}. Detayları gör`}
       >
         <span className="weather-btn-icon" aria-hidden="true">
-          <WeatherIcon code={weather?.code} size={18} />
+          <WeatherIcon code={weather?.code} size={19} desktopScale />
         </span>
         <span className="weather-btn-temp">
           {currentTemp !== null ? `${currentTemp}°C` : "—"}
@@ -136,7 +136,7 @@ export function WeatherWidget() {
           <div className="weather-popover-header">
             <div className="weather-popover-main">
               <span className="weather-popover-large-icon" aria-hidden="true">
-                <WeatherIcon code={weather?.code} size={38} />
+                <WeatherIcon code={weather?.code} size={38} desktopScale />
               </span>
               <div className="weather-popover-identity">
                 <div className="weather-popover-temp-row">

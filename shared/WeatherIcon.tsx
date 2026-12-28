@@ -1,14 +1,21 @@
 type Props = {
   code?: number | null;
   size?: number;
+  desktopScale?: boolean;
   className?: string;
 };
+
+function iconStyle(size: number, desktopScale: boolean) {
+  return desktopScale
+    ? { width: `calc(var(--ui-unit, 1px) * ${size})`, height: `calc(var(--ui-unit, 1px) * ${size})` }
+    : undefined;
+}
 
 /**
  * Shared minimalist SVG weather icon for Desktop and Mobile.
  * Replaces platform-inconsistent emojis (notably Windows' white-box fog emoji).
  */
-export function WeatherIcon({ code, size = 18, className }: Props) {
+export function WeatherIcon({ code, size = 18, desktopScale = false, className }: Props) {
   const c = typeof code === "number" && Number.isFinite(code) ? code : -1;
   const baseProps = {
     width: size,
@@ -20,6 +27,7 @@ export function WeatherIcon({ code, size = 18, className }: Props) {
     strokeLinejoin: "round" as const,
     "aria-hidden": true as const,
     className,
+    style: iconStyle(size, desktopScale),
   };
 
   // 0: Açık (Güneşli)

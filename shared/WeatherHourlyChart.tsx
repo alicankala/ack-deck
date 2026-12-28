@@ -73,14 +73,14 @@ export function WeatherHourlyChart({
             {safeIdx === 0 ? `Şimdi (${active.time})` : active.time}
           </span>
           <span className="weather-chart-symbol" aria-hidden="true">
-            <WeatherIcon code={active.code} size={16} />
+            <WeatherIcon code={active.code} size={17} />
           </span>
           <strong className="weather-chart-temp">{Math.round(active.temperature)}°C</strong>
         </div>
         <div className="weather-chart-readout-meta">
           {typeof active.precipProb === "number" ? (
             <span className={`weather-chart-precip ${active.precipProb >= 30 ? "is-wet" : ""}`}>
-              <PrecipDropIcon size={11} />
+              <PrecipDropIcon size={12} />
               %{active.precipProb}
             </span>
           ) : (

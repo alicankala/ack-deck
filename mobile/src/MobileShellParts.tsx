@@ -245,13 +245,13 @@ export function MobileTodayHero(props: {
           type="button"
           className="mobile-greeting-weather"
           onClick={onOpenWeatherModal}
-          title={`${weather.city} Hava Durumu: ${weather.temperature}°C, ${weather.desc} — Detaylar için tıkla`}
+          title={`${weather.city} Hava Durumu: ${Math.round(weather.temperature)}°C, ${weather.desc} — Detaylar için tıkla`}
         >
           <span className="weather-symbol" aria-hidden="true">
-            <WeatherIcon code={weather.code} size={15} />
+            <WeatherIcon code={weather.code} size={16} />
           </span>
           <span className="weather-text">
-            {weather.city} {weather.temperature}°C · {weather.desc}
+            {weather.city} {Math.round(weather.temperature)}°C · {weather.desc}
           </span>
         </button>
       ) : (

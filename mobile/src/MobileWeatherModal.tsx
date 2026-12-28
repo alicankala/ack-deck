@@ -21,7 +21,7 @@ export function MobileWeatherModal({
         <div className="mobile-weather-top">
           <div className="mobile-weather-lead">
             <span className="mobile-weather-large-icon" aria-hidden="true">
-              <WeatherIcon code={weather.code} size={38} />
+              <WeatherIcon code={weather.code} size={42} />
             </span>
             <div className="mobile-weather-identity">
               <div className="mobile-weather-temp-row">

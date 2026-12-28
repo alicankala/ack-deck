@@ -1,6 +1,6 @@
 [package]
 name = "ack-deck"
-version = "3.4.0"
+version = "3.4.1"
 description = "ACKDeck personal desktop dashboard"
 authors = ["Alican"]
 edition = "2021"
@@ -13,7 +13,7 @@ default-run = "ack-deck"
 # to make the lib name unique and wouldn't conflict with the bin name.
 # This seems to be only an issue on Windows, see https://github.com/rust-lang/cargo/issues/8519
 name = "ack_deck_lib"
-crate-type = ["staticlib", "cdylib", "rlib"]
+crate-type = ["rlib"]
 
 [build-dependencies]
 tauri-build = { version = "2", features = [] }
@@ -65,6 +65,6 @@ incremental = false
 [profile.release]
 codegen-units = 16
 lto = false
-opt-level = 3
+opt-level = 2
 panic = "abort"
 strip = true
