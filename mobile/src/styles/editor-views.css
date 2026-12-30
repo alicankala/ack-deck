@@ -218,6 +218,8 @@
 /* Pairing Page */
 .pairing-page { padding-top: max(24px, env(safe-area-inset-top)); text-align: center; }
 .pairing-page header { justify-content: center; }
+.pairing-page header > h1 { flex: none; }
+.pairing-page header > img { display: block; width: 48px; height: 48px; flex: none; object-fit: contain; }
 .pairing-intro { padding: 32px 0 20px; }
 .mobile-eyebrow { font-size: 11px; font-weight: 700; letter-spacing: 0.14em; color: var(--app-accent-text); text-transform: uppercase; }
 .pairing-intro h2 { font-size: 32px; font-weight: 800; margin: 10px 0; letter-spacing: -0.04em; }

@@ -4,6 +4,7 @@ import { api, json, readState, saveState, type MobileState } from "./store";
 export async function reconcileMobileNoteOrder(
   current: MobileState,
   remoteNoteOrder: NoteOrderState | null | undefined,
+  persist = saveState,
 ): Promise<MobileState> {
   if (current.noteOrderPending && current.noteOrder && typeof current.noteOrderUpdatedAt === "number") {
     try {
@@ -17,7 +18,7 @@ export async function reconcileMobileNoteOrder(
         winning && winning.updatedAt > current.noteOrderUpdatedAt
           ? { ...current, noteOrder: winning.ids, noteOrderUpdatedAt: winning.updatedAt, noteOrderPending: false }
           : { ...current, noteOrderPending: false };
-      await saveState(updated);
+      await persist(updated);
       return updated;
     } catch {
       return current;
@@ -33,7 +34,7 @@ export async function reconcileMobileNoteOrder(
       noteOrderUpdatedAt: remoteNoteOrder.updatedAt,
       noteOrderPending: false,
     };
-    await saveState(updated);
+    await persist(updated);
     return updated;
   }
   return current;

@@ -398,7 +398,7 @@ export function MobileLockScreen({ onUnlock }: { onUnlock: () => void }) {
       disableSecurity();
       resetFailedAttempts();
       try {
-        await saveState(emptyState());
+        await saveState({ ...emptyState(), sessionClosed: true });
       } catch {}
       try {
         const keysToRemove: string[] = [];

@@ -1,3 +1,4 @@
+import { MobileStart } from "./MobileStart";
 import { useEffect, useMemo, useRef, useState } from "react";
 import { MAX_ATTACHMENT, type PhoneNote, type PhoneTask } from "../../shared/phone";
 import { isOccurrenceCompleted } from "../../shared/recurrence";
@@ -274,8 +275,16 @@ export default function MobileApp({
   if (isLocked) {
     return null;
   }
+  if (import.meta.env.DEV && new URLSearchParams(location.search).get("preview") === "1" && new URLSearchParams(location.search).get("page") === "startup") return <MobileStart failed />;
+  if (!ready && error) {
+    return <main className="pairing-page">
+      <header><img src="/ack-mark.svg" alt="ACK" /><h1>ACKDeck</h1></header>
+      <p role="alert">{error}</p>
+      <button className="pairing-primary-btn" onClick={() => location.reload()}>Tekrar dene</button>
+    </main>;
+  }
   if (!ready) {
-    return <main className="mobile-app" style={{ background: "var(--app-bg)", minHeight: "100vh" }} />;
+    return <MobileStart />;
   }
   if (!state.token) {
     return (

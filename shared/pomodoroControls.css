@@ -1,0 +1,29 @@
+/* Kaydet açıldığında ilk iki sütun paylaşılır, Sıfırla sabit kalır. */
+.pomodoro-center-col .pomodoro-controls,
+.mobile-pomodoro-card .mobile-pomodoro-controls {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  container-type: inline-size;
+}
+
+:is(.pomodoro-controls, .mobile-pomodoro-controls) > button:first-child:nth-last-child(2) {
+  grid-column: span 2;
+}
+
+:is(.pomodoro-controls, .mobile-pomodoro-controls) > button.pomodoro-save {
+  background: var(--app-accent-soft);
+  border-color: var(--app-accent-border);
+  color: var(--app-accent-text);
+}
+
+:is(.pomodoro-controls, .mobile-pomodoro-controls) > button.pomodoro-save:hover {
+  border-color: var(--app-accent);
+}
+
+@container (max-width: 390px) {
+  :is(.pomodoro-controls, .mobile-pomodoro-controls) > button[class] {
+    padding-inline: 2px;
+    font-size: clamp(12px, 4.1cqi, 15px);
+    white-space: nowrap;
+  }
+}

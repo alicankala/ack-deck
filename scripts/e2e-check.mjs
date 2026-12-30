@@ -346,6 +346,56 @@ async function scratchFlow(cdp) {
   await click(".scratch-top button");
 }
 
+async function checkFocusSave(cdp, port, mobile, expanded = false, zoom = 100) {
+  if (mobile || (!expanded && zoom === 125)) {
+    await cdp.send("Page.navigate", { url: `http://127.0.0.1:${port}/?preview=1&page=focus` });
+    if (!mobile) await clickSelector(cdp, 'button[aria-label="Ana Sayfa"]');
+  }
+  const root = mobile ? ".mobile-pomodoro-card" : expanded ? ".pomodoro-focus:modal" : "section.dashboard-pomodoro";
+  const controls = root + (mobile ? " .mobile-pomodoro-controls" : " .pomodoro-controls");
+  if (expanded) await clickSelector(cdp, ".pomodoro-expand");
+  await waitFor(cdp, `document.querySelector("${controls}")`, "Pomodoro");
+  if (!mobile) await cdp.evalJson(`
+    document.documentElement.style.setProperty("--ui-scale", "${zoom / 100}");
+    document.documentElement.dataset.uiScale = "${zoom}";
+    return true;
+  `);
+  await cdp.send("Runtime.evaluate", { expression: "document.fonts.ready.then(() => true)", awaitPromise: true });
+  await sleep(450);
+  const measure = () => cdp.evalJson(`
+    const row = document.querySelector("${controls}");
+    const reset = row.lastElementChild;
+    const stats = document.querySelector("${root} ${mobile ? ".mobile-card-meta-pill" : ".pomodoro-stat-val"}");
+    return {
+      position: [reset.offsetLeft, reset.offsetWidth, row.offsetHeight, reset.offsetTop],
+      minutes: Number(stats.textContent.match(/(\\d+) dk/)?.[1] || 0),
+      fits: [...row.children].every(b => b.scrollWidth <= b.clientWidth + 1)
+    };
+  `);
+  const before = await measure();
+  await clickSelector(cdp, controls + " button:first-child");
+  await sleep(220);
+  const running = await measure();
+  await cdp.evalJson(`
+    const now = Date.now;
+    try {
+      Date.now = () => now() + 61000;
+      document.querySelector("${controls} button:first-child").click();
+    } finally { Date.now = now; }
+    return true;
+  `);
+  await waitFor(cdp, `document.querySelector("${controls} .pomodoro-save")`, "Kaydet");
+  await sleep(220);
+  const paused = await measure();
+  await clickSelector(cdp, controls + " .pomodoro-save");
+  await sleep(300);
+  const saved = await measure();
+  if (expanded) await clickSelector(cdp, ".pomodoro-focus:modal .pomodoro-close");
+  if (saved.minutes !== before.minutes + 1 || [running, paused, saved].some(
+    m => !m.fits || m.position.some((n, i) => Math.abs(n - before.position[i]) > 1)
+  )) throw new Error(JSON.stringify({ before, running, paused, saved }));
+}
+
 async function runDesktopFlows(cdp, port) {
   await cdp.send("Emulation.setDeviceMetricsOverride", {
     width: 2048,
@@ -522,6 +572,13 @@ async function runDesktopFlows(cdp, port) {
   );
 
   results.push(await runFlow(cdp, "desktop-collection-series-save", () => checkCollection(cdp, port, false)));
+  for (const [width, height, scale, zoom] of [[2560, 1440, 1, 125], [1707, 1067, 1.5, 110]]) {
+    await cdp.send("Emulation.setDeviceMetricsOverride", { width, height, deviceScaleFactor: scale, mobile: false });
+    for (const expanded of [false, true]) {
+      results.push(await runFlow(cdp, `desktop-focus-${width}-${expanded ? "expanded" : "normal"}`,
+        () => checkFocusSave(cdp, port, false, expanded, zoom)));
+    }
+  }
   return results;
 }
 
@@ -719,6 +776,7 @@ async function runMobileFlows(cdp, port) {
   );
 
   results.push(await runFlow(cdp, "mobile-collection-series-save", () => checkCollection(cdp, port, true)));
+  results.push(await runFlow(cdp, "mobile-focus-save", () => checkFocusSave(cdp, port, true)));
   return results;
 }
 

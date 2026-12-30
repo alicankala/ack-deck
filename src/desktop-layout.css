@@ -373,11 +373,11 @@
 }
 
 .swatch-dark {
-  background: linear-gradient(135deg, #141413 0%, #1e1d1b 55%, #559685 100%);
+  background: linear-gradient(135deg, #141413 0%, #22211f 55%, #5cac96 100%);
 }
 
 .swatch-light {
-  background: linear-gradient(135deg, #ebedea 0%, #fcfcf9 55%, #2d6b5c 100%);
+  background: linear-gradient(135deg, #ebedea 0%, #fffefa 55%, #196e59 100%);
 }
 
 .projects-split-layout {

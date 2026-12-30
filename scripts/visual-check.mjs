@@ -121,6 +121,10 @@ async function captureTarget(cdp, { name, url, width, height, deviceScaleFactor,
     await new Promise((r) => setTimeout(r, waitMs));
   }
 
+  if (mobile && name.startsWith("mobile-settings-") && args.history === "true") {
+    await waitForSelector(cdp, ".mobile-history");
+    await cdp.evalJson("const panel=document.querySelector('.mobile-history'); panel.open=true; panel.scrollIntoView({block:'center'}); return true;");
+  }
   if (!mobile && desktopProfile.uiScale) {
     await cdp.evalJson(`
       const root = document.documentElement;
@@ -347,7 +351,7 @@ async function main() {
               deviceScaleFactor: MOBILE_VIEWPORT.deviceScaleFactor,
               mobile: true,
               theme,
-              readySelector: ".mobile-nav",
+              readySelector: page === "startup" ? ".mobile-start button" : page === "pairing" ? ".pairing-page" : ".mobile-nav",
               waitMs: 450,
             }),
           );

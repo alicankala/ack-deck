@@ -295,9 +295,6 @@
 
 /* Mobile Media Assistant ("Bul Bakam") & Editor Token Helpers */
 .mobile-media-ai-trigger {
-  background: linear-gradient(135deg, color-mix(in srgb, var(--app-accent) 20%, transparent) 0%, color-mix(in srgb, var(--app-purple) 20%, transparent) 100%);
-  border: 1px solid var(--app-purple-border);
-  color: var(--app-purple);
   font-weight: 700;
   font-size: 12px;
   padding: 6px 11px;

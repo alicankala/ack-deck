@@ -153,6 +153,8 @@ export function toggleMobilePomodoroPause() {
   store.togglePause();
 }
 
+export const savePausedFocus = store.savePausedFocus;
+
 export function resetMobilePomodoro() {
   store.reset();
 }

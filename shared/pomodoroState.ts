@@ -421,6 +421,10 @@ export function resolvePomodoroTargetAction(params: {
   return { kind: "none" };
 }
 
+export function canSavePausedFocus(state: Pick<PomodoroState, "mode" | "isRunning" | "totalSeconds" | "timeLeft">) {
+  return state.mode === "pomodoro" && !state.isRunning && state.timeLeft > 0 && state.totalSeconds - state.timeLeft >= 60;
+}
+
 /** Derives shared timer display labels, progress percentages, and target remaining time. */
 export function derivePomodoroDisplay(state: {
   mode: PomodoroMode;
@@ -443,6 +447,7 @@ export function derivePomodoroDisplay(state: {
 
   return {
     isFocusMode,
+    canSaveFocus: canSavePausedFocus(state),
     isPausedMidway: !isRunning && timeLeft < totalSeconds && timeLeft > 0,
     progressPercent,
     timeFormatted,

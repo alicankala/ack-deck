@@ -13,7 +13,7 @@
 
 .pomodoro-cockpit {
   display: grid;
-  grid-template-columns: minmax(195px, 1fr) minmax(260px, 420px) minmax(196px, 232px);
+  grid-template-columns: minmax(195px, 26cqi) minmax(260px, 1fr) minmax(196px, 24cqi);
   align-items: stretch;
   gap: clamp(1rem, 3.2cqi, 2.6rem);
   flex: 1;
@@ -102,7 +102,6 @@
 }
 
 .pomodoro-center-col .pomodoro-controls {
-  display: flex;
   align-items: center;
   gap: 0.55rem;
   flex-wrap: nowrap;
@@ -192,8 +191,8 @@
   justify-self: center;
   align-self: center;
   margin-left: 0;
-  width: clamp(168px, 23cqi, 218px);
-  height: clamp(168px, 23cqi, 218px);
+  width: clamp(168px, 23cqi, 268px);
+  height: clamp(168px, 23cqi, 268px);
   flex-shrink: 0;
   display: flex;
   align-items: center;
@@ -365,7 +364,7 @@
 
 .pomodoro-digits {
   font-family: var(--font-mono, monospace);
-  font-size: clamp(1.85rem, 3.6cqi, 2.4rem);
+  font-size: clamp(1.85rem, 4.2cqi, 2.65rem);
   font-weight: 800;
   letter-spacing: -0.04em;
   color: var(--app-text);

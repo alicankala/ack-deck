@@ -1,3 +1,5 @@
+import { readDiagnostics, messages } from "./mobileDiagnostics";
+import { isDevPreviewEnabled } from "./devPreview";
 import { useEffect, useState, type FormEvent } from "react";
 import { Icon } from "./Icon";
 import { ConfirmDialog } from "../../shared/ConfirmDialog";
@@ -152,7 +154,7 @@ export function MobileSettings({
       } catch {}
       disableSecurity();
       resetFailedAttempts();
-      await commit(emptyState());
+      await commit({ ...emptyState(), sessionClosed: true });
     })().catch(e => onError(e instanceof Error ? e.message : "Bağlantı kesilemedi."));
   }
 
@@ -463,6 +465,16 @@ export function MobileSettings({
       )}
 
 
+      <div className="settings-group">
+        <span className="settings-group-label">Tanılama</span>
+        <section className="settings-card">
+          <details className="mobile-history">
+            <summary>Yerel işlem geçmişi</summary>
+            <p className="settings-hint">Son 20 olay yalnızca bu telefonda tutulur. Bekleyen işlem sayısı {state.queue.length}.</p>
+            <DiagnosticRows />
+          </details>
+        </section>
+      </div>
       {/* 5. Bağlantı */}
       <div className="settings-group">
         <span className="settings-group-label">Bağlantı</span>
@@ -500,4 +512,12 @@ export function MobileSettings({
       />
     </div>
   );
+}
+
+function DiagnosticRows() {
+  const entries = import.meta.env.DEV && isDevPreviewEnabled() ? [] : readDiagnostics();
+  return entries.length ? <ol>{entries.map(({code,time,count},i) =>
+    <li key={i}><time>{new Date(time).toLocaleString("tr-TR")}</time>
+      {messages[code]}{count > 1 ? " × " + count : ""}</li>)}</ol>
+    : <p className="settings-hint">Henüz kayıt yok.</p>;
 }

@@ -50,6 +50,7 @@ export function MobilePairingScreen(props: {
         <p>Görevlerin, notların, derslerin ve namaz vakitlerin tek yerde.</p>
       </div>
 
+      {error && <p role="alert" className="error">{error}</p>}
       {iosSafari && !bypassSafariGuide ? (
         <section className="pairing-ios-guide" aria-label="Ana Ekrana Ekle rehberi">
           <h3>Önce Ana Ekrana Ekle</h3>
@@ -103,7 +104,6 @@ export function MobilePairingScreen(props: {
           </form>
         </>
       )}
-      {error && <p role="alert" className="error">{error}</p>}
     </main>
   );
 }

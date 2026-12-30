@@ -7,20 +7,18 @@ import { completeOccurrence, finishRecurringSeries, isOccurrenceCompleted, uncom
 import type { Subscription } from "../../shared/subscriptions";
 import { buildTaskMutationData } from "./mobileAppHelpers";
 import { isDevPreviewEnabled } from "./devPreview";
-import { pushMobileNoteOrder } from "./noteOrderSync";
-import { api, enqueue, json, readState, type MobileState } from "./store";
+import { api, enqueue, json, type MobileState } from "./store";
 
 type UseMobileEditorParams = {
   state: MobileState;
   stateRef: { current: MobileState };
-  lockedRef: { current: boolean };
+  editLocal: (change: (latest: MobileState) => MobileState) => Promise<MobileState>;
   sendingRef: { current: boolean };
   ready: boolean;
   busy: boolean;
   setBusy: (busy: boolean) => void;
   setError: (error: string) => void;
   setNotice: (notice: string) => void;
-  commit: (value: MobileState) => Promise<void>;
   refresh: (value?: MobileState, silent?: boolean) => Promise<void>;
   setPage: (page: string) => void;
 };
@@ -29,14 +27,13 @@ type UseMobileEditorParams = {
 export function useMobileEditor({
   state,
   stateRef,
-  lockedRef,
+  editLocal,
   sendingRef,
   ready,
   busy,
   setBusy,
   setError,
   setNotice,
-  commit,
   refresh,
   setPage,
 }: UseMobileEditorParams) {
@@ -96,21 +93,15 @@ export function useMobileEditor({
   }, [ready, state.records, notificationTask]);
 
   async function saveMutation(mutation: Mutation) {
-    if (lockedRef.current) throw new Error("Eşitleme sürüyor. Biraz sonra deneyin.");
-    if (form && editing && mutation.kind === editing.kind && mutation.id === editing.id) {
-      const latest = stateRef.current.records.find((r) => r.kind === editing.kind && r.id === editing.id);
-      if (!latest || latest.deleted || latest.version !== editing.version) {
-        throw new Error("Kayıt başka bir cihazda değişti. Taslağın burada; güncel kaydı yeniden açıp kontrol et.");
+    const next = await editLocal(current => {
+      if (form && editing && mutation.kind === editing.kind && mutation.id === editing.id) {
+        const latest = current.records.find(r => r.kind === editing.kind && r.id === editing.id);
+        if (!latest || latest.deleted || latest.version !== editing.version) {
+          throw new Error("Kayıt başka bir cihazda değişti. Taslağın burada. Güncel kaydı kontrol et.");
+        }
       }
-    }
-    lockedRef.current = true;
-    let next: MobileState;
-    try {
-      next = enqueue(stateRef.current, mutation);
-      await commit(next);
-    } finally {
-      lockedRef.current = false;
-    }
+      return enqueue(current, mutation);
+    });
     if (mutation.kind === "scratches") {
       // Save locally first and group rapid edits before taking the sync lock.
       window.clearTimeout(scratchSync.current);
@@ -118,7 +109,7 @@ export function useMobileEditor({
       return;
     }
     setNotice(navigator.onLine ? "Kaydedildi; eşitleniyor…" : "Çevrimdışı — bağlantı gelince eşitlenecek.");
-    void refresh(next);
+    void refresh(next, true);
   }
 
   function closeForm() {
@@ -234,24 +225,18 @@ export function useMobileEditor({
 
 
   async function reorderNote(id: string, direction: number) {
-    const current = stateRef.current;
-    const rawNotes = current.records.filter((r) => r.kind === "notes" && !r.deleted && r.data);
-    const sorted = applyNoteOrderToList(rawNotes, current.noteOrder);
-    const ordered = moveBy(sorted, id, direction).map((row) => row.id);
-    const now = Date.now();
-    const isDevPreview = import.meta.env.DEV && isDevPreviewEnabled();
     try {
-      const latest = !isDevPreview && current.token ? await readState() : current;
-      const next: MobileState = {
-        ...latest,
-        noteOrder: ordered,
-        noteOrderUpdatedAt: now,
-        noteOrderPending: !isDevPreview && Boolean(latest.token),
-      };
-      await commit(next);
-      if (next.token && !isDevPreview) {
-        pushMobileNoteOrder(next, ordered, now, commit);
-      }
+      const next = await editLocal(current => {
+        const rawNotes = current.records.filter(r => r.kind === "notes" && !r.deleted && r.data);
+        const sorted = applyNoteOrderToList(rawNotes, current.noteOrder);
+        return {
+          ...current,
+          noteOrder: moveBy(sorted, id, direction).map(row => row.id),
+          noteOrderUpdatedAt: Date.now(),
+          noteOrderPending: !(import.meta.env.DEV && isDevPreviewEnabled()),
+        };
+      });
+      void refresh(next, true);
     } catch {
       setError("Not sırası kaydedilemedi.");
     }

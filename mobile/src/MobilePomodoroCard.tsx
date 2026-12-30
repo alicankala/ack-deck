@@ -3,6 +3,7 @@ import {
   MODE_LABELS,
   clearMobilePomodoroTargetAndReset,
   resetMobilePomodoro,
+  savePausedFocus,
   setMobilePomodoroAutoBreaks,
   setMobilePomodoroTarget,
   switchMobilePomodoroMode,
@@ -133,6 +134,7 @@ export function MobilePomodoroCard({
 
   const {
     isPausedMidway,
+    canSaveFocus,
     timeFormatted,
     targetProgressPercent,
     progressTitle,
@@ -244,6 +246,11 @@ export function MobilePomodoroCard({
         >
           {isRunning ? "Duraklat" : isPausedMidway ? "Devam Et" : "Başlat"}
         </button>
+        {canSaveFocus && (
+          <button type="button" className="mobile-pomodoro-sec-btn pomodoro-save" onClick={savePausedFocus}>
+            Kaydet
+          </button>
+        )}
         <button
           type="button"
           className="mobile-pomodoro-sec-btn"

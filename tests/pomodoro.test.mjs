@@ -660,3 +660,32 @@ test("studyPrograms supports untimed (Gün içi) daily goals up to 480 minutes w
     0,
   );
 });
+
+test("Duraklatılan odak yalnızca tam dakikaları bir kez kaydeder", (t) => {
+  t.mock.timers.enable({ apis: ["Date"], now: new Date(2026, 9, 20, 12).getTime() });
+  const env = setupModules([], { react: reactStub });
+  const timer = env.load("pomodoroStore");
+  const history = env.load("../shared/pomodoroHistory");
+  const id = "study:" + timer.getPomodoroSnapshot().sessionDate;
+  timer.setPomodoroTarget({ id, kind: "study", label: "Ders", durationMinutes: 30 });
+  timer.togglePomodoroPause();
+  t.mock.timers.tick(59000);
+  timer.togglePomodoroPause();
+  timer.savePausedFocus();
+  assert.equal(timer.getPomodoroSnapshot().timeLeft, 1500 - 59);
+  timer.togglePomodoroPause();
+  t.mock.timers.tick(16 * 60000);
+  timer.savePausedFocus();
+  assert.equal(timer.getPomodoroSnapshot().isRunning, true);
+  timer.togglePomodoroPause();
+  timer.savePausedFocus();
+  timer.savePausedFocus();
+  assert.equal(timer.getPomodoroSnapshot().timeLeft, 14 * 60);
+  timer.switchPomodoroMode("shortBreak");
+  timer.savePausedFocus();
+  assert.equal(timer.getPomodoroSnapshot().mode, "shortBreak");
+  const [day] = history.loadPomodoroLogs().entries;
+  assert.equal(day.targetMinutes[id], 16);
+  assert.equal(day.minutes, 16);
+  assert.equal(day.sessions, 0);
+});

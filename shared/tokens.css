@@ -15,23 +15,23 @@
   --app-bg: #141413;
   --app-sidebar: #191917;
   --app-nav: rgba(25, 25, 23, 0.92);
-  --app-surface: #1e1d1b;
+  --app-surface: #22211f;
   --app-surface-elevated: #262522;
   --app-surface-hover: #2d2c28;
   --app-control: #242320;
   --app-field: #171615;
-  --app-border: rgba(240, 235, 224, 0.08);
+  --app-border: rgba(240, 235, 224, 0.105);
   --app-border-subtle: rgba(240, 235, 224, 0.055);
   --app-border-strong: rgba(240, 235, 224, 0.14);
-  --app-text: #eceae4;
-  --app-secondary: #bab6ad;
-  --app-muted: #a39f96;
-  --app-accent: #559685;
-  --app-accent-rgb: 85, 150, 133;
-  --app-accent-hover: #64a896;
-  --app-accent-text: #7bc0ad;
-  --app-accent-soft: rgba(85, 150, 133, 0.15);
-  --app-accent-border: rgba(85, 150, 133, 0.36);
+  --app-text: #f3f1eb;
+  --app-secondary: #c8c4bb;
+  --app-muted: #b2aea5;
+  --app-accent: #5cac96;
+  --app-accent-rgb: 92, 172, 150;
+  --app-accent-hover: #70bfa9;
+  --app-accent-text: #85d6bd;
+  --app-accent-soft: rgba(92, 172, 150, 0.15);
+  --app-accent-border: rgba(92, 172, 150, 0.36);
   --app-on-accent: #0f1614;
   --app-hover: #2c2b27;
   --app-surface-subtle: rgba(240, 235, 224, 0.03);
@@ -39,18 +39,18 @@
   --app-card-shadow: 0 4px 20px -4px rgba(0, 0, 0, 0.36);
   --app-popover-shadow: 0 18px 42px rgba(0, 0, 0, 0.48);
   --app-overlay: rgba(12, 12, 11, 0.72);
-  --app-success: #7ab374;
+  --app-success: #83c77c;
   --app-success-soft: rgba(122, 179, 116, 0.14);
   --app-success-border: rgba(122, 179, 116, 0.32);
-  --app-warning: #d5a758;
+  --app-warning: #e9b65c;
   --app-warning-soft: rgba(213, 167, 88, 0.13);
   --app-warning-border: rgba(213, 167, 88, 0.30);
-  --app-danger: #ef9292;
+  --app-danger: #ff9797;
   --app-danger-soft: rgba(212, 108, 108, 0.14);
   --app-danger-border: rgba(212, 108, 108, 0.32);
-  --app-purple: #b5a3d4;
-  --app-purple-soft: rgba(181, 163, 212, 0.14);
-  --app-purple-border: rgba(181, 163, 212, 0.32);
+  --app-purple: #cfb5ff;
+  --app-purple-soft: rgba(207, 181, 255, 0.14);
+  --app-purple-border: rgba(207, 181, 255, 0.32);
 }
 
 :root[data-theme="light"] {
@@ -61,7 +61,7 @@
   --app-bg: #ebedea;
   --app-sidebar: #e2e5e1;
   --app-nav: rgba(248, 249, 246, 0.92);
-  --app-surface: #fcfcf9;
+  --app-surface: #fffefa;
   --app-surface-elevated: #f2f3ef;
   --app-surface-hover: #e5e9e4;
   --app-control: #e9ece7;
@@ -72,12 +72,12 @@
   --app-text: #1e211f;
   --app-secondary: #404842;
   --app-muted: #535b55;
-  --app-accent: #2d6b5c;
-  --app-accent-rgb: 45, 107, 92;
+  --app-accent: #196e59;
+  --app-accent-rgb: 25, 110, 89;
   --app-accent-hover: #23574a;
-  --app-accent-text: #245b4e;
-  --app-accent-soft: rgba(45, 107, 92, 0.11);
-  --app-accent-border: rgba(45, 107, 92, 0.30);
+  --app-accent-text: #145c49;
+  --app-accent-soft: rgba(25, 110, 89, 0.11);
+  --app-accent-border: rgba(25, 110, 89, 0.30);
   --app-on-accent: #f7faf9;
   --app-hover: #dfe4df;
   --app-surface-subtle: rgba(32, 39, 34, 0.032);
@@ -94,7 +94,7 @@
   --app-danger: #a72f2f;
   --app-danger-soft: rgba(181, 56, 56, 0.10);
   --app-danger-border: rgba(181, 56, 56, 0.28);
-  --app-purple: #6d4fa8;
-  --app-purple-soft: rgba(109, 79, 168, 0.11);
-  --app-purple-border: rgba(109, 79, 168, 0.28);
+  --app-purple: #65409e;
+  --app-purple-soft: rgba(101, 64, 158, 0.11);
+  --app-purple-border: rgba(101, 64, 158, 0.28);
 }

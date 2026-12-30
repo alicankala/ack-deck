@@ -403,3 +403,9 @@
   min-height: 42px;
   border-radius: 10px;
 }
+
+.mobile-history { padding: 14px 0; font-size: 14px; }
+.mobile-history summary { font-weight: 600; }
+.mobile-history ol { padding: 0; margin: 0; list-style: none; }
+.mobile-history li { padding: 10px 0; border-top: 1px solid var(--app-border); }
+.mobile-history time { display: block; color: var(--app-muted); font-size: 12px; }

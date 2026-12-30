@@ -1479,3 +1479,110 @@ test('IndexedDB silinse bile localStorage oturum yedeği eşleşmeyi kurtarır v
   assert.equal(migrated.token, 'legacy-tok');
   assert.ok(backing.has('ack-deck.mobile-session-backup.v1'));
 });
+
+test('Açılışta geçici yedek okuma hatası yeniden denenir, kalıcı hata ilk kurulum sayılmaz', async () => {
+  let blocked = true;
+  const store = runtime(new IDBFactory(), {
+    localStorage: { getItem() { if (blocked) throw Error('blocked'); return JSON.stringify({ token:'saved', name:'Iphone 11' }); } },
+    setTimeout: (fn) => { blocked = false; fn(); },
+  }).load('mobile/src/store');
+  assert.equal((await store.consumePrefetchedState()).token, 'saved');
+  const failed = runtime(new IDBFactory(), { localStorage: { getItem() { throw Error('blocked'); } }, setTimeout: fn => fn() }).load('mobile/src/store');
+  await assert.rejects(failed.consumePrefetchedState(), /yedeği okunamadı/i);
+});
+
+test('Boş eski kayıtta yedek sunucuda doğrulanır, kapatılan oturum geri açılmaz', async () => {
+  const db = new IDBFactory();
+  const legacy = runtime(db).load('mobile/src/store');
+  await legacy.saveState(legacy.emptyState());
+  let calls = 0;
+  const store = runtime(db, {
+    localStorage: { getItem: () => JSON.stringify({token:'saved', name:'Iphone 11'}) },
+    fetch: async () => { calls++; return {ok:true, json:async () => ({id:'phone', name:'Iphone 11'})}; },
+  }).load('mobile/src/store');
+  const state = await store.readState();
+  assert.equal(state.token,'saved');
+  assert.equal(calls,1);
+  await store.saveState(store.revokedState(state));
+  assert.equal((await store.readState()).token,null);
+  assert.equal(calls,1);
+});
+
+test('Tek yetki hatasında geçerli oturum korunur, ikinci 401 iptali doğrular', async () => {
+  let status = 200;
+  const store = runtime(new IDBFactory(), {fetch:async () => ({ok:status===200,status,json:async()=>({id:'phone'})})}).load('mobile/src/store');
+  const state = {...store.emptyState(),token:'mock'};
+  assert.equal(await store.confirmRevocation(state),false);
+  status = 503;
+  assert.equal(await store.confirmRevocation(state),false);
+  status = 401;
+  assert.equal(await store.confirmRevocation(state),true);
+});
+
+test('Yedek doğrulanırken yapılan yeni eşleşme eski yedekle ezilmez', async () => {
+  const db = new IDBFactory();
+  const writer = runtime(db).load('mobile/src/store');
+  await writer.saveState(writer.emptyState());
+  const reader = runtime(db, {
+    localStorage: { getItem: () => JSON.stringify({token:'old', name:'old'}) },
+    fetch: async () => {
+      await writer.saveState({...writer.emptyState(),token:'new',name:'new'});
+      return {ok:true, json:async () => ({id:'old'})};
+    },
+  }).load('mobile/src/store');
+  assert.equal((await reader.readState()).token,'new');
+  assert.equal((await writer.readState()).token,'new');
+});
+
+
+test('Oturum ana kayıttan bağımsız kurtarılır, bağlantı kesilince yedek canlanmaz', async () => {
+  const db = new IDBFactory();
+  const store = runtime(db).load('mobile/src/store');
+  async function loseCurrent() {
+    const req = db.open('ack-deck-mobile-v1',1);
+    await new Promise(resolve => { req.onsuccess = () => {
+      const tx = req.result.transaction('state','readwrite');
+      tx.objectStore('state').delete('current');
+      tx.oncomplete = () => {req.result.close();resolve();};
+    }; });
+  }
+  await store.saveState({...store.emptyState(),token:'fixture',name:'test'});
+  await loseCurrent();
+  const recovered = await store.readState();
+  assert.equal(recovered.token,'fixture');
+  await store.saveState(store.revokedState(recovered));
+  await loseCurrent();
+  const stale = runtime(db,{localStorage:{getItem:()=>JSON.stringify({token:'old'})}}).load('mobile/src/store');
+  assert.equal((await stale.readState()).token,null);
+});
+
+test('Ağ yanıtı beklerken iki yerel kayıt tamamlanır, eski yanıt kuyruğu ezmez', async () => {
+  const env=runtime(), store=env.load('mobile/src/store');
+  const writes=env.load('mobile/src/mobileWrites').createMobileWrites();
+  let state={...store.emptyState(),token:'mock'};
+  const version=writes.version();
+  let release;
+  const network=new Promise(resolve=>{release=resolve});
+  const pull=store.synchronize(state,async()=>network, next=>writes.checkpoint(version,async()=>{await store.saveState(next);state=next}));
+  await Promise.all(['a','b'].map(id=>writes.edit(async()=>{
+    state=store.enqueue(state,mutation('tasks',id,task));
+    await store.saveState(state);
+  })));
+  release({records:[],cursor:12,more:false});
+  await assert.rejects(pull, err=>err===writes.superseded);
+  const saved=await store.readState();
+  assert.equal(saved.queue.length,2);
+  assert.equal(saved.cursor,0);
+  assert.equal(saved.records.length,2);
+});
+
+test('Tanılama geçmişi sınırlı, tekrarları birleştirir ve bozuk girdileri reddeder',()=>{
+  const data=new Map();
+  const log=runtime(undefined,{localStorage:{getItem:k=>data.get(k),setItem:(k,v)=>data.set(k,v)}}).load('mobile/src/mobileDiagnostics');
+  for(let i=0;i<40;i++)log.diagnostic(i%2?'syncError':'recovered');
+  log.diagnostic('syncError');
+  assert.equal(log.readDiagnostics().length,20);
+  assert.equal(log.readDiagnostics()[0].count,2);
+  log.diagnostic('secret-token');
+  assert.ok(!JSON.stringify([...data]).includes('secret-token'));
+});

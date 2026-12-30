@@ -1,4 +1,6 @@
 @import "../shared/tokens.css";
+@import "../shared/pomodoroControls.css";
+@import "../shared/bulBakam.css";
 
 :root {
   --ui-unit: calc(1rem / 15);

@@ -1,3 +1,5 @@
+import { createMobileWrites } from "./mobileWrites";
+import { diagnostic } from "./mobileDiagnostics";
 import { listenForSyncEvents } from "./mobileSyncEvents";
 import { useEffect, useRef, useState, type FormEvent } from "react";
 import type { NoteOrderState } from "../../shared/noteOrder";
@@ -7,7 +9,7 @@ import { reconcileMobileNoteOrder } from "./noteOrderSync";
 import { runMobilePostSyncRefresh } from "./mobileRefresh";
 import type { MobileInboxItem } from "./MobileSendView";
 import { buildDevPreviewState, isDevPreviewEnabled } from "./devPreview";
-import { api, consumePrefetchedState, emptyState, isAuthRevokedError, json, peekCachedState, readState, revokedState, saveState, synchronize, type MobileState } from "./store";
+import { api, sessionStartupNotice, confirmRevocation, consumePrefetchedState, emptyState, isAuthRevokedError, json, peekCachedState, revokedState, saveState, synchronize, type MobileState } from "./store";
 import { createStudyReminderWriter, readPendingStudyReminders, readStudyReminders, writeStudyRemindersLocally, type StudyReminderPreference } from "./studyReminderSync";
 
 type UseMobileSyncParams = {
@@ -43,7 +45,8 @@ export function useMobileSync({ stopRecordingRef, isLocked, setIsLocked }: UseMo
   const isLockedRef = useRef(isLocked);
   const wasLockedRef = useRef(isLocked);
   const bootstrappedRef = useRef(false);
-  ref.current = state;
+  const [writes] = useState(createMobileWrites);
+  const rerun = useRef(false);
   isLockedRef.current = isLocked;
 
   const lastSyncTimeRef = useRef<number>(Date.now());
@@ -69,52 +72,80 @@ export function useMobileSync({ stopRecordingRef, isLocked, setIsLocked }: UseMo
     return () => clearTimeout(timer);
   }, [notice]);
 
-  async function commit(value: MobileState) {
-    if (syncing.current) throw new Error("Eşitleme sürüyor. Biraz sonra deneyin.");
-    if (import.meta.env.DEV && isDevPreviewEnabled()) {
-      ref.current = value;
-      setState(value);
-      return;
+  async function publish(value: MobileState) {
+    if (!(import.meta.env.DEV && isDevPreviewEnabled())) {
+      try { await saveState(value); }
+      catch (error) { diagnostic("writeError"); throw error; }
     }
-    await saveState(value);
     ref.current = value;
     setState(value);
   }
 
+  function editLocal(change: (current: MobileState) => MobileState) {
+    const token = ref.current.token;
+    return writes.edit(async () => {
+      const current = ref.current;
+      if (!token || current.token !== token || isLockedRef.current) throw new Error("Oturum değişti. Tekrar dene.");
+      const next = change(current);
+      await publish(next);
+      return next;
+    });
+  }
+
+  async function commit(value: MobileState) {
+    const expected = ref.current;
+    if (syncing.current && !value.sessionClosed) throw new Error("Eşitleme sürüyor. Biraz sonra deneyin.");
+    await writes.edit(async () => {
+      if (expected !== ref.current) throw new Error("Kayıt değişti. Tekrar dene.");
+      await publish(value);
+    });
+  }
+
   async function clearRevokedSession(current: MobileState) {
-    const next = revokedState(current);
-    ref.current = next;
-    setState(next);
-    setInbox([]);
-    setInboxLoaded(false);
-    setOnline(false);
-    setPush(false);
-    retryNeeded.current = false;
-    try {
-      await saveState(next);
-      setError(next.queue.length || next.conflicts.length
-        ? "Cihaz erişimi kaldırıldı. Bekleyen değişiklikler telefonda korundu. Devam etmek için yeniden eşleştirin."
-        : "Cihaz erişimi kaldırıldı. Yeniden eşleştirmek için masaüstünden yeni kod oluşturun.");
-    } catch {
-      setError("Erişim kaldırıldı ancak oturum değişikliği telefona kaydedilemedi. Depolama alanını kontrol edin.");
-    }
+    await writes.edit(async () => {
+      if (current.token !== ref.current.token) return;
+      const next = revokedState(ref.current);
+      ref.current = next;
+      setState(next);
+      setInbox([]);
+      setInboxLoaded(false);
+      setOnline(false);
+      setPush(false);
+      retryNeeded.current = false;
+      try {
+        await saveState(next);
+        setError(next.queue.length || next.conflicts.length
+          ? "Cihaz erişimi kaldırıldı. Bekleyen değişiklikler telefonda korundu. Devam etmek için yeniden eşleştirin."
+          : "Cihaz erişimi kaldırıldı. Yeniden eşleştirmek için masaüstünden yeni kod oluşturun.");
+      } catch {
+        setError("Erişim kaldırıldı ancak oturum değişikliği telefona kaydedilemedi. Depolama alanını kontrol edin.");
+      }
+    });
   }
 
   async function refresh(value = ref.current, silent = false) {
     if (import.meta.env.DEV && isDevPreviewEnabled()) return;
-    if (!value.token || value.token !== ref.current.token || locked.current) return;
+    if (!value.token || value.token !== ref.current.token || isLockedRef.current) return;
+    if (locked.current) {
+      if (syncing.current && ref.current.queue.length) rerun.current = true;
+      return;
+    }
     locked.current = true;
     syncing.current = true;
-    if (!silent) {
-      setBusy(true);
-      setError("");
-    }
+    if (!silent) setError("");
+    const revision = writes.version();
+    await writes.idle();
+    const checkpoint = (snapshot: MobileState) => writes.checkpoint(revision, async () => {
+      // synchronize değiştirilebilir kopyayla devam eder. Arayüz ayrı kopya görür.
+      await publish(structuredClone(snapshot));
+    });
     const startTime = Date.now();
     const reminderVersionAtStart = studyRemindersVersionRef.current;
     try {
-      const next = await synchronize(ref.current);
-      ref.current = next;
-      setState(next);
+      if (revision !== writes.version()) throw writes.superseded;
+      if (value.token !== ref.current.token) return;
+      const next = await synchronize(ref.current, api, checkpoint);
+      if (revision !== writes.version()) throw writes.superseded;
       retryNeeded.current = next.queue.length > 0;
       if (next.queue.length) {
         setNotice(`Bekleyen ${next.queue.length} işlem var. Eşitleme otomatik devam edecek.`);
@@ -131,6 +162,7 @@ export function useMobileSync({ stopRecordingRef, isLocked, setIsLocked }: UseMo
         }>(next, "status"),
         api<{ items: MobileInboxItem[] }>(next, "inbox"),
       ]);
+      if (revision !== writes.version()) throw writes.superseded;
       setOnline(status.online);
       setPush(status.notifications);
       setInbox(list.items);
@@ -139,11 +171,8 @@ export function useMobileSync({ stopRecordingRef, isLocked, setIsLocked }: UseMo
         savePrayerConfig(status.prayerConfig);
         window.dispatchEvent(new Event("ack-weather-city-changed"));
       }
-      const syncedState = await reconcileMobileNoteOrder(next, status.noteOrder);
-      if (syncedState !== next) {
-        ref.current = syncedState;
-        setState(syncedState);
-      }
+      await reconcileMobileNoteOrder(next, status.noteOrder, checkpoint);
+      if (revision !== writes.version()) throw writes.superseded;
       if (Array.isArray(status.studyReminders)) {
         if (studyRemindersVersionRef.current !== reminderVersionAtStart) {
           const current = studyRemindersRef.current;
@@ -173,12 +202,15 @@ export function useMobileSync({ stopRecordingRef, isLocked, setIsLocked }: UseMo
         setNotice("Eşitleme çakışması var; iki sürüm de korundu.");
       }
     } catch (e) {
-      let saved = ref.current;
-      try {
-        const checkpoint = await readState();
-        if (checkpoint.token === value.token) saved = checkpoint;
-      } catch { /* Keep the last known local state. */ }
-      if (isAuthRevokedError(e)) { await clearRevokedSession(saved); return; }
+      if (isAuthRevokedError(e) && await confirmRevocation(value)) {
+        await clearRevokedSession(value);
+        return;
+      }
+      if (e === writes.superseded || revision !== writes.version()) {
+        rerun.current = true;
+        return;
+      }
+      diagnostic(navigator.onLine ? "syncError" : "offline");
       retryNeeded.current = true;
       if (!silent) {
         setError(
@@ -189,18 +221,20 @@ export function useMobileSync({ stopRecordingRef, isLocked, setIsLocked }: UseMo
             : "Çevrimdışı — bağlantı gelince eşitlenecek."
         );
       }
-      ref.current = saved;
-      setState(saved);
+
     } finally {
       syncing.current = false;
       locked.current = false;
-      if (!silent) setBusy(false);
+      if (rerun.current) {
+        rerun.current = false;
+        if (ref.current.token && !isLockedRef.current && navigator.onLine) void refresh(ref.current, true);
+      }
     }
   }
 
   useEffect(() => {
     if (import.meta.env.DEV && isDevPreviewEnabled()) {
-      const preview = buildDevPreviewState();
+      const preview = new URLSearchParams(location.search).get("page") === "pairing" ? emptyState() : buildDevPreviewState();
       ref.current = preview;
       setState(preview);
       setName(preview.name);
@@ -213,19 +247,24 @@ export function useMobileSync({ stopRecordingRef, isLocked, setIsLocked }: UseMo
     if (isLocked || bootstrappedRef.current) return;
     bootstrappedRef.current = true;
     let active = true;
+    let completed = false;
     void consumePrefetchedState()
       .then(async (value) => {
         if (active) {
           const initial = await migrateLegacyMobileStorage(value);
+          if (!active) return;
+          if (!initial.token) setError(sessionStartupNotice());
           ref.current = initial;
           setState(initial);
+          completed = true;
           setName(initial.name);
           setReady(true);
           void refresh(initial, true);
         }
       })
-      .catch(() => setError("Telefon kayıtları okunamadı. Mevcut veriler korundu."));
+      .catch(err => { if (active) setError(err instanceof Error ? err.message : "Telefon kayıtları okunamadı."); });
     return () => {
+      if (!completed) bootstrappedRef.current = false;
       active = false;
     };
   }, [isLocked]);
@@ -253,7 +292,10 @@ export function useMobileSync({ stopRecordingRef, isLocked, setIsLocked }: UseMo
     } catch (e) {
       if (isAuthRevokedError(e) && current === ref.current && !locked.current) {
         locked.current = syncing.current = true;
-        try { await clearRevokedSession(current); }
+        try {
+          if (await confirmRevocation(current) && current === ref.current) await clearRevokedSession(current);
+          else retryNeeded.current = true;
+        }
         finally { locked.current = syncing.current = false; }
       }
     }
@@ -289,8 +331,9 @@ export function useMobileSync({ stopRecordingRef, isLocked, setIsLocked }: UseMo
       const current = ref.current;
       const cleanName = name.trim() || "iPhone";
       const result = await api<{ token: string }>(current, "pair/exchange", json({ code: code.trim(), name: cleanName }));
-      const next = { ...current, token: result.token, name: cleanName };
+      const next = { ...current, sessionClosed: false, token: result.token, name: cleanName };
       await commit(next);
+      diagnostic("paired");
       history.replaceState(null, "", location.pathname);
       setCode("");
       setShowPostPairPush(true);
@@ -312,6 +355,6 @@ export function useMobileSync({ stopRecordingRef, isLocked, setIsLocked }: UseMo
     code, setCode, name, setName, online, push, setPush,
     showPostPairPush, dismissPostPairPush: () => setShowPostPairPush(false),
     isLocked, setIsLocked, inbox, setInbox, inboxLoaded,
-    studyReminders, updateStudyReminder, commit, refresh, pair,
+    studyReminders, updateStudyReminder, editLocal, commit, refresh, pair,
   };
 }

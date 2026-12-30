@@ -1,3 +1,5 @@
+import { diagnostic } from "./mobileDiagnostics";
+import { MobileStart, MobileBoundary } from "./MobileStart";
 import "@fontsource-variable/inter";
 import { lazy, Suspense, useEffect, useState } from "react";
 import { createRoot } from "react-dom/client";
@@ -50,7 +52,7 @@ function Root() {
       {hasUnlockedOnce && (
         <Suspense
           fallback={
-            <main className="mobile-app" style={{ background: "var(--app-bg)", minHeight: "100vh" }} />
+            <MobileStart />
           }
         >
           <MobileApp isLocked={isLocked} setIsLocked={setIsLocked} />
@@ -74,26 +76,15 @@ try {
 } catch {}
 
 if ("serviceWorker" in navigator) {
-  let pendingReload = false;
-  const hadController = Boolean(navigator.serviceWorker.controller);
-  navigator.serviceWorker
-    .register("/sw.js")
+  navigator.serviceWorker.register("/sw.js", { updateViaCache: "none" })
     .then(reg => {
-      // Delay SW update check slightly so it never competes with first paint / Face ID
-      window.setTimeout(() => void reg.update().catch(() => {}), 3000);
+      window.setTimeout(() => {
+        if (navigator.onLine) void reg.update().catch(() => diagnostic("updateError"));
+      }, 3000);
     })
-    .catch(() => {});
-  navigator.serviceWorker.addEventListener("controllerchange", () => {
-    if (hadController) {
-      pendingReload = true;
-    }
-  });
-  document.addEventListener("visibilitychange", () => {
-    if (pendingReload && !document.hidden && !isSecurityLocked()) {
-      pendingReload = false;
-      window.location.reload();
-    }
-  });
+    .catch(() => { if (navigator.onLine) diagnostic("updateError"); });
+  // Güncelleme açık taslakları yenilemez. Yeni paket sonraki açılışta kullanılır.
+  if (new URLSearchParams(location.search).has("previous")) diagnostic("fallback");
 }
 
-createRoot(document.getElementById("root")!).render(<Root />);
+createRoot(document.getElementById("root")!).render(<MobileBoundary><Root /></MobileBoundary>);

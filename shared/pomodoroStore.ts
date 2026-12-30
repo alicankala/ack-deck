@@ -7,6 +7,7 @@ import { dateKey } from "./weeklyPlan";
 import {
   MODE_DURATIONS,
   POMODORO_STORAGE_KEY,
+  canSavePausedFocus,
   computeUpdatedTargetSeconds,
   getPomodoroStorage,
   isStaleStudyTarget,
@@ -314,12 +315,22 @@ export function createPomodoroStore(options: PomodoroStoreOptions = {}) {
   function switchMode(mode: PomodoroMode, nowOrEvent?: number | unknown) {
     const now = typeof nowOrEvent === "number" ? nowOrEvent : Date.now();
     syncDay(now);
+    transitionMode(mode, now, mode !== "pomodoro");
+  }
+
+  function savePausedFocus() {
+    const now = Date.now();
+    syncDay(now);
+    if (canSavePausedFocus(state)) transitionMode("pomodoro", now, true);
+  }
+
+  function transitionMode(mode: PomodoroMode, now: number, saveElapsed: boolean) {
     let nextFocusMinutes = state.completedFocusMinutes;
     let nextTarget = state.target;
     let nextTargetRemaining = state.targetRemainingSeconds;
     let nextPendingConfirm = state.pendingConfirm;
 
-    if (state.mode === "pomodoro" && mode !== "pomodoro") {
+    if (state.mode === "pomodoro" && saveElapsed) {
       const elapsed = getCurrentFocusElapsedSeconds(now);
       const workedMinutes = Math.floor(elapsed / 60);
       if (workedMinutes >= 1) {
@@ -481,6 +492,7 @@ export function createPomodoroStore(options: PomodoroStoreOptions = {}) {
     startFocus,
     togglePause,
     reset,
+    savePausedFocus,
     switchMode,
     skipPhase,
     setTarget,

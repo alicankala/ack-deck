@@ -35,3 +35,33 @@ test('service worker displays decoded push and notification click stays on the r
   handlers.notificationclick({notification:{close:()=>{},data:shown[0].options.data},waitUntil:value=>pending=value});await pending;assert.equal(navigation[0],origin+'/#task=task-1');
   handlers.push({data:{json:()=>{throw Error('damaged payload');}},waitUntil:()=>assert.fail('malformed payload must not display raw content')});
 });
+
+test('JS veya CSS yerine gelen HTML önbellekten kullanılmaz ve kaydedilmez',async()=>{
+  const handlers = {};
+  const self = {location:{origin:'https://example.test'},addEventListener:(k,v)=>handlers[k]=v};
+  let writes = 0;
+  const bad = () => new Response('<html/>',{headers:{'Content-Type':'text/html'}});
+  const cache = {match:async()=>bad(),put:async()=>{writes++}};
+  const caches = {...cache,open:async()=>cache};
+  let live = new Response('script',{headers:{'Content-Type':'application/javascript'}});
+  runInNewContext(readFileSync(new URL('../public/sw.js',import.meta.url),'utf8'),{self,URL,Response,caches,fetch:async()=>live});
+  const load = path => new Promise(resolve=>handlers.fetch({request:{url:self.location.origin+path,method:'GET'},respondWith:resolve}));
+  assert.equal(await (await load('/assets/a.js')).text(),'script');
+  const before=writes;
+  live=bad();
+  assert.equal((await load('/assets/a.css')).ok,false);
+  assert.equal(writes,before);
+});
+
+
+test('Eksik sürüm yerine önceki tam sürüm çevrimdışı açılır', async()=>{
+  const handlers={},origin='https://example.test';
+  const self={location:{origin},addEventListener:(k,v)=>handlers[k]=v};
+  const prev='ack-mobile-shell-good',current='ack-mobile-shell-__ACK_BUILD__';
+  const entries=new Map([['/',new Response('<script src="/assets/old.js"></script>',{headers:{'content-type':'text/html'}})],['/assets/old.js',new Response('old-js',{headers:{'content-type':'application/javascript'}})]]);
+  const caches={keys:async()=>[prev,current],open:async key=>({keys:async()=>[{url:origin+'/assets/old.js'}],match:async path=>key===prev?entries.get(typeof path==='string'?path:new URL(path.url).pathname)?.clone():undefined})};
+  runInNewContext(readFileSync(new URL('../public/sw.js',import.meta.url),'utf8'),{self,URL,Response,caches,fetch:async()=>{throw Error('offline')}});
+  const load=path=>new Promise(resolve=>handlers.fetch({request:{url:origin+path,method:'GET'},respondWith:resolve}));
+  assert.match(await (await load('/')).text(),/old.js/);
+  assert.equal(await (await load('/assets/old.js')).text(),'old-js');
+});

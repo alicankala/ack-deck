@@ -48,14 +48,13 @@ export function useMobileAppController({ audio, setAudio, stopRecording, isLocke
   const editorState = useMobileEditor({
     state: sync.state,
     stateRef: sync.stateRef,
-    lockedRef: sync.lockedRef,
+    editLocal: sync.editLocal,
     sendingRef: sending,
     ready: sync.ready,
     busy: sync.busy,
     setBusy: sync.setBusy,
     setError: sync.setError,
     setNotice: sync.setNotice,
-    commit: sync.commit,
     refresh: sync.refresh,
     setPage,
   });

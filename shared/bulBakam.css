@@ -1,0 +1,21 @@
+/* Bul Bakam */
+.button.media-ai-btn,
+button.mobile-media-ai-trigger {
+  background: linear-gradient(115deg, var(--app-purple-soft), color-mix(in srgb, var(--app-purple) 23%, transparent));
+  border: 1px solid var(--app-purple-border);
+  color: var(--app-purple);
+}
+
+.button.media-ai-btn:hover,
+button.mobile-media-ai-trigger:active {
+  background: color-mix(in srgb, var(--app-purple) 26%, transparent);
+  border-color: var(--app-purple);
+}
+
+.media-ai-modal, .mobile-bul-bakam-modal {
+  --app-accent: var(--app-purple);
+  --app-accent-hover: color-mix(in srgb, var(--app-purple) 84%, var(--app-text));
+  --app-accent-text: var(--app-purple);
+  --app-accent-border: var(--app-purple-border);
+  --app-accent-soft: var(--app-purple-soft);
+}

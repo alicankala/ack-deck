@@ -125,6 +125,8 @@ export function togglePomodoroPause() {
   store.togglePause();
 }
 
+export const savePausedFocus = store.savePausedFocus;
+
 export function resetPomodoro() {
   store.reset();
 }

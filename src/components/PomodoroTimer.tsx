@@ -5,6 +5,7 @@ import {
   MODE_LABELS,
   clearPomodoroTargetAndReset,
   resetPomodoro,
+  savePausedFocus,
   setPomodoroAutoBreaks,
   setPomodoroTarget,
   switchPomodoroMode,
@@ -149,6 +150,7 @@ export function PomodoroTimer() {
 
   const {
     isPausedMidway,
+    canSaveFocus,
     progressPercent,
     timeFormatted,
     targetProgressPercent,
@@ -297,6 +299,11 @@ export function PomodoroTimer() {
             >
               {isRunning ? "Duraklat" : isPausedMidway ? "Devam Et" : "Başlat"}
             </button>
+            {canSaveFocus && (
+              <button type="button" className="button button-secondary pomodoro-reset-btn pomodoro-save" onClick={savePausedFocus}>
+                Kaydet
+              </button>
+            )}
             <button
               type="button"
               className="button button-secondary pomodoro-reset-btn"

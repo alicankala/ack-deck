@@ -1,17 +1,23 @@
+import { diagnostic } from "./mobileDiagnostics";
 import { scrubSync } from "../../shared/privacy";
 import { tryMergeNoteRecords } from "../../shared/textMerge";
 import { mergePomodoroLogDay, type PomodoroLogDay } from "../../shared/pomodoroHistory";
 import { validCloudRecord, validMutation, type CloudRecord, type Mutation, type PhoneNote } from "../../shared/phone";
-export type MobileState = { pullIncomplete?: boolean; taskOrder?: string[]; noteOrder?: string[]; noteOrderUpdatedAt?: number; noteOrderPending?: boolean; baseNotes?: Record<string, PhoneNote>; syncSchema?: 2 | 3 | 4 | 5 | 6 | 7; token: string | null; name: string; cursor: number; records: CloudRecord[]; queue: Mutation[]; conflicts: { mutation: Mutation; server: CloudRecord | null }[] };
+export type MobileState = { sessionClosed?: boolean; pullIncomplete?: boolean; taskOrder?: string[]; noteOrder?: string[]; noteOrderUpdatedAt?: number; noteOrderPending?: boolean; baseNotes?: Record<string, PhoneNote>; syncSchema?: 2 | 3 | 4 | 5 | 6 | 7; token: string | null; name: string; cursor: number; records: CloudRecord[]; queue: Mutation[]; conflicts: { mutation: Mutation; server: CloudRecord | null }[] };
 export const emptyState = (): MobileState => ({token:null,name:"iPhone",cursor:0,records:[],queue:[],conflicts:[]});
 const SESSION_BACKUP_KEY = "ack-deck.mobile-session-backup.v1";
+let startupNotice = "";
+export function sessionStartupNotice() { return startupNotice; }
+
 let persistRequested = false;
 function requestPersistentStorage(): void {
   if (persistRequested) return;
   persistRequested = true;
   try {
     if (typeof navigator !== "undefined" && navigator.storage && typeof navigator.storage.persist === "function") {
-      void navigator.storage.persist().catch(() => {});
+      void navigator.storage.persist().then(granted => {
+        if (!granted) diagnostic("denied");
+      }).catch(() => diagnostic("storageError"));
     }
   } catch {}
 }
@@ -21,13 +27,13 @@ function readSessionBackup(): { token: string; name: string } | null {
     const raw = localStorage.getItem(SESSION_BACKUP_KEY);
     if (!raw) return null;
     const parsed: unknown = JSON.parse(raw);
-    if (!parsed || typeof parsed !== "object") return null;
+    if (!parsed || typeof parsed !== "object") throw Error();
     const token = (parsed as { token?: unknown }).token;
     const name = (parsed as { name?: unknown }).name;
-    if (typeof token !== "string" || !token.trim()) return null;
+    if (typeof token !== "string" || !token.trim()) throw Error();
     return { token, name: typeof name === "string" && name.trim() ? name : "iPhone" };
   } catch {
-    return null;
+    throw new Error("Oturum yedeği okunamadı.");
   }
 }
 function writeSessionBackup(token: string | null, name: string): void {
@@ -35,28 +41,57 @@ function writeSessionBackup(token: string | null, name: string): void {
     if (typeof localStorage === "undefined") return;
     if (token) {
       localStorage.setItem(SESSION_BACKUP_KEY, JSON.stringify({ token, name: name.trim() || "iPhone" }));
+      localStorage.setItem("ack-deck.was-paired.v1", "1");
     } else {
       localStorage.removeItem(SESSION_BACKUP_KEY);
+      localStorage.removeItem("ack-deck.was-paired.v1");
     }
-  } catch {}
+  } catch { diagnostic("backupError"); }
+}
+// Bu kayıt ve ana veri aynı işlemde yazılır. Kapatılmış oturum eski yedekten dönmez.
+type Session = {token:string; name:string} | {closed:true};
+function putState(store: IDBObjectStore, state: MobileState) {
+  store.put(state, "current");
+  if (state.sessionClosed) store.put({closed:true}, "session");
+  else if (state.token) store.put({token:state.token, name:state.name}, "session");
 }
 function open(): Promise<IDBDatabase> { return new Promise((resolve,reject) => { const request = indexedDB.open("ack-deck-mobile-v1",1); request.onupgradeneeded = () => request.result.createObjectStore("state"); request.onsuccess = () => resolve(request.result); request.onerror = () => reject(new Error("Telefon kayıtlarına erişilemedi.")); }); }
+// Doğrulama sırasında başka bir açılış kayıt yaptıysa güncel veriyi ezme.
+async function saveRecoveredState(previous: MobileState | undefined, next: MobileState) {
+  const db = await open();
+  try {
+    return await new Promise<boolean>((resolve, reject) => {
+      const tx = db.transaction("state", "readwrite");
+      const store = tx.objectStore("state");
+      const request = store.get("current");
+      let saved = false;
+      request.onsuccess = () => {
+        if (JSON.stringify(request.result) !== JSON.stringify(previous)) return;
+        putState(store, next);
+        saved = true;
+      };
+      tx.oncomplete = () => resolve(saved);
+      tx.onabort = tx.onerror = () => reject(new Error("Kurtarılan oturum kaydedilemedi."));
+    });
+  } finally {
+    db.close();
+  }
+}
 export async function readState(): Promise<MobileState> {
   const db = await open();
-  let recovered = false;
+  let missing = false;
+  const session: { value?: Session } = {};
   let result: MobileState;
   try {
     result = await new Promise<MobileState>((resolve,reject) => {
-      const tx = db.transaction("state","readonly"), request = tx.objectStore("state").get("current");
+      const tx = db.transaction("state","readonly");
+      const store = tx.objectStore("state");
+      const backupRequest = store.get("session");
+      const request = store.get("current");
+      tx.onabort = () => reject(new Error("Telefon kayıtları okunamadı."));
       request.onsuccess = () => {
-        if (request.result == null) {
-          const backup = readSessionBackup();
-          if (backup) {
-            recovered = true;
-            resolve({ ...emptyState(), token: backup.token, name: backup.name });
-            return;
-          }
-        }
+        session.value = backupRequest.result;
+        missing = request.result == null;
         const value = request.result ?? emptyState();
         if(!value||!Array.isArray(value.records)||!value.records.every(validCloudRecord)||!Array.isArray(value.queue)||!value.queue.every(validMutation)||!Array.isArray(value.conflicts)||!value.conflicts.every((row:MobileState["conflicts"][number])=>row&&validMutation(row.mutation)&&(row.server===null||validCloudRecord(row.server)))||typeof value.name!=="string"||!Number.isSafeInteger(value.cursor)||value.cursor<0||(value.token!==null&&typeof value.token!=="string")||(value.baseNotes!==undefined&&(typeof value.baseNotes!=="object"||value.baseNotes===null||Array.isArray(value.baseNotes)))){
           reject(new Error("Telefon kayıtları okunamadı. Mevcut veriler korunuyor."));
@@ -69,24 +104,75 @@ export async function readState(): Promise<MobileState> {
   } finally {
     db.close();
   }
+  const stored = session.value;
+  if (!result.token && stored && "closed" in stored && stored.closed) result.sessionClosed = true;
+  if (!result.token && !result.sessionClosed) {
+    const backup = stored && "token" in stored && typeof stored.token === "string" && stored.token.trim() && typeof stored.name === "string"
+      ? stored : readSessionBackup();
+    if (backup && (missing || (result.cursor === 0 && !result.records.length && !result.queue.length && !result.conflicts.length))) {
+      const restored = { ...result, ...backup };
+      if (!missing) {
+        // Eski boş kaydı yalnızca sunucu cihazı doğrularsa kullan.
+        try {
+          const device = await api<{id:string}>(restored, "me", {}, 5000);
+          if (!device?.id) throw Error();
+        } catch (err) {
+          if (!isAuthRevokedError(err) || !await confirmRevocation(restored)) {
+            throw new Error("Oturum yedeği doğrulanamadı. Bağlantını kontrol et.");
+          }
+          const closed = revokedState(result);
+          if (!await saveRecoveredState(result, closed)) return readState();
+          writeSessionBackup(null, closed.name);
+          lastCachedState = closed;
+          return closed;
+        }
+      }
+      if (!await saveRecoveredState(missing ? undefined : result, restored)) return readState();
+      diagnostic("recovered");
+      result = restored;
+    }
+  }
   if (result.token) {
     writeSessionBackup(result.token, result.name);
     requestPersistentStorage();
   }
-  if (recovered) {
-    try { await saveState(result); } catch {}
-  }
+
   lastCachedState = result;
   return result;
 }
 let prefetchedStatePromise: Promise<MobileState> | null = null;
 let lastCachedState: MobileState | null = null;
 export function peekCachedState(): MobileState | null {
-  return lastCachedState;
+  return lastCachedState?.token ? lastCachedState : null;
+}
+async function readAtStartup(): Promise<MobileState> {
+  startupNotice = "";
+  for (const delay of [0, 250, 750]) {
+    if (delay) await new Promise(resolve => setTimeout(resolve, delay));
+    try {
+      const value = await readState();
+      if (value.token || value.sessionClosed) return value;
+      if (delay === 750) {
+        try {
+          if (localStorage.getItem("ack-deck.was-paired.v1") === "1") {
+            diagnostic("missing");
+            startupNotice = "Önceki oturum ve yedeği bulunamadı. Yeniden eşleştirmeden önce uygulamayı kapatıp tekrar açmayı dene.";
+          }
+        } catch { /* İlk kurulumda önceki oturum bilgisi olmayabilir. */ }
+        return value;
+      }
+    } catch (err) {
+      if (delay === 750) {
+        diagnostic("readError");
+        throw err;
+      }
+    }
+  }
+  throw new Error("Telefon kayıtları okunamadı.");
 }
 export function prefetchState(): Promise<MobileState> {
   if (!prefetchedStatePromise) {
-    prefetchedStatePromise = readState().catch(err => {
+    prefetchedStatePromise = readAtStartup().catch(err => {
       prefetchedStatePromise = null;
       throw err;
     });
@@ -99,7 +185,7 @@ export function consumePrefetchedState(): Promise<MobileState> {
     prefetchedStatePromise = null;
     return pending;
   }
-  return readState();
+  return readAtStartup();
 }
 export async function saveState(state: MobileState): Promise<void> {
   prefetchedStatePromise = null;
@@ -107,7 +193,7 @@ export async function saveState(state: MobileState): Promise<void> {
   try {
     await new Promise<void>((resolve,reject) => {
       const tx = db.transaction("state","readwrite");
-      tx.objectStore("state").put(state,"current");
+      putState(tx.objectStore("state"), state);
       tx.oncomplete = () => resolve();
       tx.onabort = tx.onerror = () => reject(new Error("Kaydedilemedi. Telefon depolaması dolu olabilir."));
     });
@@ -149,7 +235,7 @@ export function revokedState(state: MobileState): MobileState {
   const baseNotes = Object.fromEntries(Object.entries(state.baseNotes ?? {})
     .filter(([id]) => keys.has("notes:" + id)));
   return {
-    ...emptyState(), name: state.name, records, queue: state.queue, baseNotes,
+    ...emptyState(), sessionClosed: true, name: state.name, records, queue: state.queue, baseNotes,
     conflicts: state.conflicts.map(({ mutation }) => ({ mutation, server: null })),
   };
 }
@@ -166,6 +252,16 @@ export async function api<T>(state: MobileState, path: string, options: RequestI
   return result;
 }
 export const json = (body: unknown): RequestInit => ({method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify(body)});
+export async function confirmRevocation(state: MobileState): Promise<boolean> {
+  try {
+    await api(state, "me", {}, 5000);
+    return false;
+  } catch (err) {
+    const revoked = isAuthRevokedError(err);
+    diagnostic(revoked ? "revoked" : "authError");
+    return revoked;
+  }
+}
 export async function synchronize(initial: MobileState, request = api, persist = saveState): Promise<MobileState> {
   let state = structuredClone(initial);
   if (!state.token) return state;

@@ -6,5 +6,5 @@ const distAssets=readdirSync(new URL('../dist/assets',import.meta.url)).sort().m
 const assets=[...new Set([...htmlAssets,...distAssets])];
 const files=['/','/manifest.webmanifest','/icon-192.png','/icon-512.png',...assets];
 let worker=readFileSync(new URL('../public/sw.js',import.meta.url),'utf8');
-worker=worker.replace('__ACK_BUILD__',createHash('sha256').update(JSON.stringify(files)).digest('hex').slice(0,12)).replace("'__ACK_PRECACHE__'",JSON.stringify(files));
+worker=worker.replace('__ACK_BUILD__',createHash('sha256').update(JSON.stringify(files)).update(html).update(worker).digest('hex').slice(0,12)).replace("'__ACK_PRECACHE__'",JSON.stringify(files));
 writeFileSync(new URL('../dist/sw.js',import.meta.url),worker);

@@ -2,15 +2,10 @@
 .media-ai-btn {
   gap: 0.45rem;
   border-radius: 10px;
-  background: linear-gradient(135deg, rgba(var(--app-accent-rgb), 0.16) 0%, color-mix(in srgb, var(--app-purple) 18%, transparent) 100%);
-  border: 1px solid var(--app-purple-border);
-  color: var(--app-text);
   transition: background 0.16s ease, border-color 0.16s ease, transform 0.16s ease;
 }
 
 .media-ai-btn:hover {
-  background: linear-gradient(135deg, rgba(var(--app-accent-rgb), 0.24) 0%, color-mix(in srgb, var(--app-purple) 28%, transparent) 100%);
-  border-color: var(--app-purple-border);
   transform: translateY(-1px);
 }
 
