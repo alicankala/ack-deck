@@ -20,11 +20,11 @@
 .mobile-segmented-bar {
   flex: 1;
   display: flex;
-  background: var(--app-surface);
+  background: var(--app-control);
   border: 1px solid var(--app-border);
   border-radius: 14px;
   padding: 3px;
-  gap: 4px;
+  gap: 3px;
 }
 .plan-toggle-bar {
   margin-bottom: 16px;
@@ -61,22 +61,23 @@
 .segment-btn {
   flex: 1;
   background: none;
-  border: none;
-  border-radius: 10px;
+  border: 1px solid transparent;
+  border-radius: 11px;
   color: var(--app-muted);
-  font-size: 12px;
-  font-weight: 600;
-  padding: 8px 4px;
+  font-size: 12.5px;
+  font-weight: 550;
+  padding: 7px 6px;
   min-height: auto;
   cursor: pointer;
-  transition: all 0.12s ease;
+  transition: all 0.14s ease;
   white-space: nowrap;
   text-align: center;
 }
 .segment-btn.is-active {
-  background: var(--app-control);
-  color: var(--app-text);
-  box-shadow: var(--app-card-shadow);
+  background: var(--app-accent-soft);
+  color: var(--app-accent-text);
+  border-color: var(--app-accent-border);
+  font-weight: 650;
 }
 .primary-action-round {
   width: 44px;

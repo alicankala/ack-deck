@@ -69,7 +69,7 @@
   display: flex;
   flex-direction: column;
   gap: 8px;
-  max-height: 412px;
+  max-height: max(412px, calc(100dvh - 305px - env(safe-area-inset-top, 0px) - env(safe-area-inset-bottom, 0px)));
   overflow-y: auto;
   overscroll-behavior: contain;
   -webkit-overflow-scrolling: touch;
@@ -78,7 +78,7 @@
 }
 
 .mobile-match-card .ack-standings-wrap {
-  max-height: 412px;
+  max-height: max(412px, calc(100dvh - 305px - env(safe-area-inset-top, 0px) - env(safe-area-inset-bottom, 0px)));
   overflow-y: auto;
   overscroll-behavior: contain;
   -webkit-overflow-scrolling: touch;

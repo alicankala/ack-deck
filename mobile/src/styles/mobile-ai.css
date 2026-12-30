@@ -20,7 +20,7 @@ body:has(.mobile-app.ai-page),
   display: flex;
   flex-direction: column;
   overflow: hidden;
-  padding-bottom: calc(64px + env(safe-area-inset-bottom, 8px));
+  padding-bottom: calc(76px + env(safe-area-inset-bottom, 10px));
 }
 
 body.ios-keyboard-open .mobile-app.ai-page {

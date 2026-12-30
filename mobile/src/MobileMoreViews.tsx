@@ -3,10 +3,13 @@ import type { CloudRecord } from "../../shared/phone";
 import type { Subscription } from "../../shared/subscriptions";
 import type { AttendanceEntry } from "../../shared/studyAttendance";
 import type { StudyBlock } from "../../shared/studyPrograms";
+import { getMobileDevPreviewAiMessages, isDevPreviewEnabled } from "./devPreview";
+import { MobileAiChat, type ChatNavigate } from "./MobileAiChat";
+import { MobileMatchCard } from "./MobileMatchCard";
 import { MobileMediaTracker } from "./MobileMediaTracker";
 import { MobileCalendarView, MobileSubscriptionsView } from "./MobilePlanView";
-import { MobileRoutineView, type RoutineTabId } from "./MobileRoutineView";
-import { MobileEvrenView } from "./MobileEvrenView";
+import { MobilePomodoroCard } from "./MobilePomodoroCard";
+import { MobileRoutineView } from "./MobileRoutineView";
 import { MobileSettings } from "./MobileSettings";
 import { useMobileSyncContext } from "./MobileSyncContext";
 import { NotesList } from "./NotesList";
@@ -15,14 +18,6 @@ export type MobileMoreViewsProps = {
   page: string;
   onChangePage: (next: string) => void;
   onCloseSettings: () => void;
-  tabs: {
-    routineTab: RoutineTabId;
-    setRoutineTab: (tab: RoutineTabId) => void;
-    notesTab: "notes" | "subscriptions";
-    setNotesTab: (tab: "notes" | "subscriptions") => void;
-    sendTab: "media" | "ai";
-    setSendTab: (tab: "media" | "ai") => void;
-  };
   study: {
     todayStudyBlocks: StudyBlock[];
     attendance: Record<string, AttendanceEntry>;
@@ -39,12 +34,11 @@ export type MobileMoreViewsProps = {
   };
 };
 
-/** Secondary mobile tab views: Notes, Plan/Subscriptions, Media Collection, Evren, and Settings. */
+/** Secondary mobile views: Routine, Sports, Notes, Pomodoro, Subscriptions, Collection, ACK AI, and Settings. */
 export function MobileMoreViews({
   page,
   onChangePage,
   onCloseSettings,
-  tabs,
   study,
   counts,
   actions,
@@ -65,61 +59,75 @@ export function MobileMoreViews({
     onNotice,
     onError,
   } = useMobileSyncContext();
-  const { routineTab, setRoutineTab, notesTab, setNotesTab, sendTab, setSendTab } = tabs;
   const { todayStudyBlocks, attendance } = study;
   const { tasksCount, notesCount } = counts;
   const { onOpenForm, onOpenSubscription, onDeleteSubscription, onReorderNote } = actions;
   const [mediaTarget, setMediaTarget] = useState<string>();
+
+  const handleAiNavigate: ChatNavigate = (targetPage, id) => {
+    const kind = targetPage === "media" ? "mediaItems" : targetPage;
+    const row = id ? state.records.find(r => r.kind === kind && r.id === id && !r.deleted && r.data) : undefined;
+    if (id && !row) { onError("Kayıt artık bulunamıyor."); return; }
+    if (row && (targetPage === "notes" || targetPage === "tasks")) {
+      onOpenForm(targetPage === "tasks" ? "task" : "note", row);
+      return;
+    }
+    if (row && targetPage === "subscriptions") {
+      onOpenSubscription(row.data as Subscription);
+      return;
+    }
+    if (targetPage === "media") {
+      setMediaTarget(id);
+      onChangePage("media");
+      return;
+    }
+    onChangePage(targetPage);
+  };
+
   return (
     <>
-      {page === "routine" && (
+      {(page === "routine" || page === "prayer") && (
         <MobileRoutineView
-          routineTab={routineTab}
-          setRoutineTab={setRoutineTab}
           records={state.records}
-          todayStudyBlocks={todayStudyBlocks}
-          attendance={attendance}
           onSaveMutation={onSaveMutation}
         />
       )}
 
-      {page === "notes" && (
-        <>
-          <div className="mobile-segmented-bar plan-toggle-bar">
-            <button
-              type="button"
-              className={`segment-btn ${notesTab === "notes" ? "is-active" : ""}`}
-              onClick={() => setNotesTab("notes")}
-            >
-              Notlar
-            </button>
-            <button
-              type="button"
-              className={`segment-btn ${notesTab === "subscriptions" ? "is-active" : ""}`}
-              onClick={() => setNotesTab("subscriptions")}
-            >
-              Abonelikler
-            </button>
-          </div>
-          {notesTab === "notes" ? (
-            <NotesList
-              syncLabel={busy ? "Eşitleniyor…" : state.queue.length ? "Eşitleme bekliyor" : "Güncel"}
-              records={state.records}
-              noteOrder={state.noteOrder}
-              onReorder={onReorderNote}
-              onNew={() => onOpenForm("note")}
-              onOpen={row => onOpenForm("note", row)}
-            />
-          ) : (
-            <MobileSubscriptionsView
-              busy={busy}
-              records={state.records}
-              onOpenSubscription={onOpenSubscription}
-              onDeleteSubscription={onDeleteSubscription}
-            />
+      {page === "sports" && (
+        <section className="mobile-routine-page" aria-label="Spor">
+          <MobileMatchCard />
+        </section>
+      )}
 
-          )}
-        </>
+      {page === "focus" && (
+        <section className="mobile-routine-page" aria-label="Pomodoro">
+          <MobilePomodoroCard
+            todayStudyBlocks={todayStudyBlocks}
+            attendance={attendance}
+            records={state.records}
+            onSave={onSaveMutation}
+          />
+        </section>
+      )}
+
+      {page === "notes" && (
+        <NotesList
+          syncLabel={busy ? "Eşitleniyor…" : state.queue.length ? "Eşitleme bekliyor" : "Güncel"}
+          records={state.records}
+          noteOrder={state.noteOrder}
+          onReorder={onReorderNote}
+          onNew={() => onOpenForm("note")}
+          onOpen={row => onOpenForm("note", row)}
+        />
+      )}
+
+      {page === "subscriptions" && (
+        <MobileSubscriptionsView
+          busy={busy}
+          records={state.records}
+          onOpenSubscription={onOpenSubscription}
+          onDeleteSubscription={onDeleteSubscription}
+        />
       )}
 
       {(page === "plan" || page === "calendar") && (
@@ -135,39 +143,31 @@ export function MobileMoreViews({
         />
       )}
 
-      {page === "send" && (
-        <MobileEvrenView
-          onNavigate={(page,id)=>{
-            const kind = page==="media" ? "mediaItems" : page;
-            const row = id ? state.records.find(r=>r.kind===kind && r.id===id && !r.deleted && r.data) : undefined;
-            if (id && !row) { onError("Kayıt artık bulunamıyor."); return; }
-            if (row && (page==="notes" || page==="tasks")) { onOpenForm(page==="tasks"?"task":"note",row); return; }
-            if (row && page==="subscriptions") { onOpenSubscription(row.data as Subscription); return; }
-            if (page==="media") { setMediaTarget(id); setSendTab("media"); return; }
-            if (page==="subscriptions" || page==="notes") {
-              onChangePage("notes");
-              setNotesTab(page);
-              setMediaTarget(id);
-            } else onChangePage(page);
-          }}
-          sendTab={sendTab}
-          setSendTab={setSendTab}
-          state={state}
-          collection={
-            <MobileMediaTracker
-              initialId={mediaTarget}
-              onOpened={()=>setMediaTarget(undefined)}
-              state={state}
-              records={state.records}
-              onSave={onSaveMutation}
-              disabled={busy}
-              onNotice={onNotice}
-              onError={onError}
-            />
-          }
-          onNotice={onNotice}
-          onError={onError}
-        />
+      {(page === "media" || page === "send") && (
+        <section className="phone-send-view" aria-label="Koleksiyon">
+          <MobileMediaTracker
+            initialId={mediaTarget}
+            onOpened={() => setMediaTarget(undefined)}
+            state={state}
+            records={state.records}
+            onSave={onSaveMutation}
+            disabled={busy}
+            onNotice={onNotice}
+            onError={onError}
+          />
+        </section>
+      )}
+
+      {page === "ai" && (
+        <section className="phone-send-view is-ai-tab" aria-label="ACK AI">
+          <MobileAiChat
+            onNavigate={handleAiNavigate}
+            state={state}
+            onNotice={onNotice}
+            onError={onError}
+            previewMessages={isDevPreviewEnabled() ? getMobileDevPreviewAiMessages() : undefined}
+          />
+        </section>
       )}
 
       {page === "settings" && (

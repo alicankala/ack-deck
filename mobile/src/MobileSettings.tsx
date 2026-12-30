@@ -1,3 +1,4 @@
+import mobilePkg from "../package.json";
 import { readDiagnostics, messages } from "./mobileDiagnostics";
 import { isDevPreviewEnabled } from "./devPreview";
 import { useEffect, useState, type FormEvent } from "react";
@@ -29,9 +30,9 @@ export function MobileSettings({
   busy,
   push,
   setPush,
+  online = false,
   onNotice,
   onError,
-  onBack,
 }: {
   state: MobileState;
   commit: (next: MobileState) => Promise<void>;
@@ -232,15 +233,11 @@ export function MobileSettings({
     <div className="mobile-settings-page">
       <div className="settings-header-bar">
         <h2>Ayarlar</h2>
-        <button type="button" className="back-to-send-btn" onClick={onBack} aria-label="Geri">
-          <Icon name="back" size={16} />
-          <span>Geri</span>
-        </button>
       </div>
 
-      {/* 1. Görünüm */}
+      {/* 1. Genel */}
       <div className="settings-group">
-        <span className="settings-group-label">Görünüm</span>
+        <span className="settings-group-label">Genel</span>
         <section className="settings-card">
           <div className="settings-row">
             <div className="settings-row-text">
@@ -252,24 +249,19 @@ export function MobileSettings({
                 className={`theme-btn ${theme === "dark" ? "is-active" : ""}`}
                 onClick={() => setTheme("dark")}
               >
-                🌙 Koyu
+                <Icon name="moon" size={14} />
+                <span>Koyu</span>
               </button>
               <button
                 type="button"
                 className={`theme-btn ${theme === "light" ? "is-active" : ""}`}
                 onClick={() => setTheme("light")}
               >
-                ☀️ Açık
+                <Icon name="sun" size={14} />
+                <span>Açık</span>
               </button>
             </div>
           </div>
-        </section>
-      </div>
-
-      {/* 2. Konum & Namaz */}
-      <div className="settings-group">
-        <span className="settings-group-label">Konum & Namaz</span>
-        <section className="settings-card">
           <div className="settings-row">
             <label htmlFor="city-select" className="settings-row-title">Şehir</label>
             <select
@@ -284,6 +276,29 @@ export function MobileSettings({
                 </option>
               ))}
             </select>
+          </div>
+        </section>
+      </div>
+
+      {/* 2. Bildirimler */}
+      <div className="settings-group">
+        <span className="settings-group-label">Bildirimler</span>
+        <section className="settings-card">
+          <div className="settings-row">
+            <div className="settings-row-text">
+              <span className="settings-row-title">Push Bildirimleri</span>
+              <span className="settings-row-sub">Vakitler ve hatırlatmalar kilit ekranında gösterilir.</span>
+            </div>
+            <label className="settings-switch">
+              <input
+                type="checkbox"
+                checked={push}
+                disabled={busy || pushBusy}
+                aria-label="Push Bildirimleri"
+                onChange={e => void handleTogglePush(e.target.checked)}
+              />
+              <span className="slider" />
+            </label>
           </div>
           <div className="settings-row">
             <div className="settings-row-text">
@@ -316,35 +331,9 @@ export function MobileSettings({
             </select>
           </div>
         </section>
-        <p className="settings-group-note">
-          Diyanet İşleri Başkanlığı · Hanefi takvimiyle uyumludur.
-        </p>
       </div>
 
-      {/* 3. Bildirimler */}
-      <div className="settings-group">
-        <span className="settings-group-label">Bildirimler</span>
-        <section className="settings-card">
-          <div className="settings-row">
-            <div className="settings-row-text">
-              <span className="settings-row-title">Push Bildirimleri</span>
-              <span className="settings-row-sub">Vakitler ve hatırlatmalar kilit ekranında gösterilir.</span>
-            </div>
-            <label className="settings-switch">
-              <input
-                type="checkbox"
-                checked={push}
-                disabled={busy || pushBusy}
-                aria-label="Push Bildirimleri"
-                onChange={e => void handleTogglePush(e.target.checked)}
-              />
-              <span className="slider" />
-            </label>
-          </div>
-        </section>
-      </div>
-
-      {/* 4. Güvenlik & Kilit */}
+      {/* 3. Güvenlik & Kilit */}
       <div className="settings-group">
         <span className="settings-group-label">Güvenlik & Kilit</span>
         <section className="settings-card">
@@ -464,32 +453,36 @@ export function MobileSettings({
         />
       )}
 
-
-      <div className="settings-group">
-        <span className="settings-group-label">Tanılama</span>
-        <section className="settings-card">
-          <details className="mobile-history">
-            <summary>Yerel işlem geçmişi</summary>
-            <p className="settings-hint">Son 20 olay yalnızca bu telefonda tutulur. Bekleyen işlem sayısı {state.queue.length}.</p>
-            <DiagnosticRows />
-          </details>
-        </section>
-      </div>
-      {/* 5. Bağlantı */}
+      {/* 4. Bağlantı */}
       <div className="settings-group">
         <span className="settings-group-label">Bağlantı</span>
-        <section className="settings-card danger-zone">
-          <p className="settings-hint">
-            Bu cihazın bilgisayar bağlantısı kesilir; görev ve notların silinmez.
-          </p>
-          <button
-            type="button"
-            className="disconnect-button"
-            disabled={busy}
-            onClick={() => setSettingsConfirm("disconnect")}
-          >
-            Cihaz Bağlantısını Kes
-          </button>
+        <section className="settings-card">
+          <div className="settings-row">
+            <div className="settings-row-text">
+              <span className="settings-row-title">Bilgisayar Eşitleme</span>
+              <span className="settings-row-sub">Sürüm v{mobilePkg.version}</span>
+            </div>
+            <span className={`settings-badge ${online ? "success" : "muted"}`}>
+              {online ? "PC Açık" : "Çevrimdışı"}
+            </span>
+          </div>
+          <div className="settings-row">
+            <details className="mobile-history">
+              <summary>Yerel işlem geçmişi</summary>
+              <p className="settings-hint">Son 20 olay yalnızca bu telefonda tutulur. Bekleyen işlem sayısı {state.queue.length}.</p>
+              <DiagnosticRows />
+            </details>
+          </div>
+          <div className="settings-disconnect-row">
+            <button
+              type="button"
+              className="disconnect-button"
+              disabled={busy}
+              onClick={() => setSettingsConfirm("disconnect")}
+            >
+              Cihaz Bağlantısını Kes
+            </button>
+          </div>
         </section>
       </div>
       <ConfirmDialog

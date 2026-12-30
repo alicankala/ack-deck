@@ -1,4 +1,4 @@
-export type IconName = "home" | "check" | "files" | "folder" | "grid" | "note" | "archive" | "settings" | "refresh" | "link" | "mic" | "spark" | "trash" | "compose" | "search" | "back" | "calendar" | "clock" | "chevron" | "plus" | "checkCircle" | "send" | "play" | "pause" | "skipBack" | "skipForward" | "volume" | "volumeMute" | "lock" | "monitor" | "moon" | "power" | "planet";
+export type IconName = "home" | "check" | "files" | "folder" | "grid" | "note" | "archive" | "settings" | "refresh" | "link" | "mic" | "spark" | "trash" | "compose" | "search" | "back" | "calendar" | "clock" | "chevron" | "plus" | "checkCircle" | "send" | "play" | "pause" | "skipBack" | "skipForward" | "volume" | "volumeMute" | "lock" | "monitor" | "moon" | "sun" | "power" | "planet" | "trophy" | "card" | "layers";
 
 export function Icon({ name, size = 22 }: { name: IconName; size?: number }) {
   const paths = {
@@ -33,11 +33,15 @@ export function Icon({ name, size = 22 }: { name: IconName; size?: number }) {
     lock: <><rect x="4" y="11" width="16" height="10" rx="2" /><path d="M8 11V7a4 4 0 0 1 8 0v4" /></>,
     monitor: <><rect x="2" y="3" width="20" height="14" rx="2" /><path d="M8 21h8M12 17v4" /></>,
     moon: <path d="M21 12.8A9 9 0 1 1 11.2 3a7 7 0 0 0 9.8 9.8Z" />,
+    sun: <><circle cx="12" cy="12" r="4" /><path d="M12 2v2M12 20v2M4.93 4.93l1.41 1.41M17.66 17.66l1.41 1.41M2 12h2M20 12h2M4.93 19.07l1.41-1.41M17.66 6.34l1.41-1.41" /></>,
     power: <><path d="M12 2v10" /><path d="M18.4 6.6a9 9 0 1 1-12.8 0" /></>,
     planet: <g transform="rotate(-30 12 12)">
       <circle cx="12" cy="12" r="7.5" />
       <path d="M5 9.4C2.6 10 1 10.9 1 12c0 1.8 4.9 3.2 11 3.2s11-1.4 11-3.2c0-1.1-1.6-2-4-2.6"/>
     </g>,
+    trophy: <><path d="M6 9H4.5a2.5 2.5 0 0 1 0-5H6M18 9h1.5a2.5 2.5 0 0 0 0-5H18M4 22h16M10 14.66V17c0 .55-.47.98-.97 1.21C7.85 18.75 7 20.24 7 22M14 14.66V17c0 .55.47.98.97 1.21C16.15 18.75 17 20.24 17 22M18 2H6v7a6 6 0 0 0 12 0V2Z" /></>,
+    card: <><rect x="2" y="5" width="20" height="14" rx="2.5" /><path d="M2 10h20" /></>,
+    layers: <><path d="m12 2 9 5-9 5-9-5 9-5Z" /><path d="m3 12 9 5 9-5" /><path d="m3 17 9 5 9-5" /></>,
   };
   return <svg width={size} height={size} viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">{paths[name]}</svg>;
 }

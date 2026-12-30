@@ -78,12 +78,7 @@ export function buildDevPreviewState(): MobileState {
   };
 }
 
-export function applyDevPreviewParams(
-  setPage: (p: string) => void,
-  setRoutineTab: (t: "daily" | "focus") => void,
-  setNotesTab: (t: "notes" | "subscriptions") => void,
-  setSendTab: (t: "media" | "ai") => void,
-): void {
+export function applyDevPreviewParams(setPage: (p: string) => void): void {
   if (!isDevPreviewEnabled()) return;
   const params = new URLSearchParams(window.location.search);
   const theme = params.get("theme");
@@ -92,22 +87,8 @@ export function applyDevPreviewParams(
   }
   const page = params.get("page");
   if (!page) return;
-  if (page === "routine") {
-    setRoutineTab("daily");
-    setPage("routine");
-  } else if (page === "focus" || page === "pomodoro") {
-    setRoutineTab("focus");
-    setPage("routine");
-  } else if (page === "subscriptions") {
-    setNotesTab(page);
-    setPage("notes");
-  } else if (page === "media" || page === "send") {
-    setSendTab("media");
-    setPage("send");
-  } else if (page === "ai") {
-    setSendTab("ai");
-    setPage("send");
-  } else {
-    setPage(page);
-  }
+  if (page === "pomodoro") setPage("focus");
+  else if (page === "send") setPage("media");
+  else if (page === "prayer") setPage("routine");
+  else setPage(page);
 }

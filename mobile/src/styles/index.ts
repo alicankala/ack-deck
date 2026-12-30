@@ -17,4 +17,5 @@ import "./mobile-lock.css";
 import "./mobile-pomodoro.css";
 import "./mobile-routine.css";
 import "./matches.css";
+import "./mobile-subscriptions.css";
 import "../notes.css";

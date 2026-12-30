@@ -2,12 +2,9 @@ import { useEffect } from "react";
 
 export function useMobileHashRouting(params: {
   setPage: (p: string) => void;
-  setRoutineTab: (t: "daily" | "focus") => void;
-  setNotesTab: (t: "notes" | "subscriptions") => void;
-  setSendTab: (t: "media" | "ai") => void;
   setNotificationTask: (id: string | null) => void;
 }) {
-  const { setPage, setRoutineTab, setNotesTab, setSendTab, setNotificationTask } = params;
+  const { setPage, setNotificationTask } = params;
 
   useEffect(() => {
     function handleHashRoute(urlOrHash?: string) {
@@ -22,7 +19,6 @@ export function useMobileHashRouting(params: {
 
       if (hashStr === "prayer" || hashStr.startsWith("prayer")) {
         setPage("routine");
-        setRoutineTab("focus");
         setTimeout(() => {
           document.querySelector(".mobile-prayer-card")?.scrollIntoView({ behavior: "smooth" });
         }, 200);
@@ -40,33 +36,28 @@ export function useMobileHashRouting(params: {
       const p = urlParams.get("page");
       if (p === "prayer") {
         setPage("routine");
-        setRoutineTab("focus");
         setTimeout(() => {
           document.querySelector(".mobile-prayer-card")?.scrollIntoView({ behavior: "smooth" });
         }, 200);
       } else if (p === "routine") {
         setPage("routine");
-        setRoutineTab("daily");
+      } else if (p === "sports") {
+        setPage("sports");
       } else if (p === "focus" || p === "pomodoro") {
-        setPage("routine");
-        setRoutineTab("focus");
+        setPage("focus");
       } else if (p === "subscriptions") {
-        setPage("notes");
-        setNotesTab("subscriptions");
+        setPage("subscriptions");
       } else if (p === "plan" || p === "calendar") {
         setPage("plan");
       } else if (p === "notes") {
         setPage("notes");
-        setNotesTab("notes");
       } else if (p === "today" || p === "tasks") {
         setPage("today");
       } else if (p === "media" || p === "send") {
-        setPage("send");
-        setSendTab("media");
+        setPage("media");
       } else if (p === "ai") {
-        setPage("send");
-        setSendTab("ai");
-        } else if (p === "settings") {
+        setPage("ai");
+      } else if (p === "settings") {
         setPage("settings");
       }
     }

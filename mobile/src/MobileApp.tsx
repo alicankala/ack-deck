@@ -44,7 +44,7 @@ export default function MobileApp({
     form, setForm, editing,
     title, setTitle, content, setContent, date, setDate, time, setTime,
     reminder, setReminder, recurrence, setRecurrence, subscriptionDraft, setSubscriptionDraft,
-    reminderLead, setReminderLead, reminderDaily, setReminderDaily, reminderTime, setReminderTime, undo, setUndo, routineTab, setRoutineTab, notesTab, setNotesTab, sendTab, setSendTab,
+    reminderLead, setReminderLead, reminderDaily, setReminderDaily, reminderTime, setReminderTime, undo, setUndo,
     studyReminders, updateStudyReminder,
     code, setCode, name, setName,
     online, push, setPush, showPostPairPush, dismissPostPairPush,
@@ -262,18 +262,16 @@ export default function MobileApp({
     notesCount,
   } = deriveMobileAppData(state.records);
 
-  const isAiPage = page === "send" && sendTab === "ai";
+  const isAiPage = page === "ai";
 
   return (
     <MobileSyncProvider value={syncContextValue}>
-    <main className={"mobile-app " + (page==="notes" && notesTab==="notes" ? "notes-page" : "") + (isAiPage ? " ai-page" : "")}>
+    <main className={"mobile-app " + (page==="notes" ? "notes-page" : "") + (isAiPage ? " ai-page" : "")}>
       <div className="mobile-content" inert={!!form || !!subscriptionDraft}>
         <MobileAppHeader
           online={online}
           busy={busy}
-          settingsOpen={page === "settings"}
           onRefresh={() => refresh()}
-          onOpenSettings={toggleSettings}
         />
         {error && <p role="alert" className="error">{error}</p>}
 
@@ -320,7 +318,6 @@ export default function MobileApp({
           page={page}
           onChangePage={changePage}
           onCloseSettings={closeSettings}
-          tabs={{ routineTab, setRoutineTab, notesTab, setNotesTab, sendTab, setSendTab }}
           study={{ todayStudyBlocks, attendance }}
           counts={{ tasksCount: tasks.length, notesCount }}
           actions={{

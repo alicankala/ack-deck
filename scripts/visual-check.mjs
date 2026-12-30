@@ -25,7 +25,7 @@ if (args.clean === "true") {
 }
 
 const ALL_DESKTOP_PAGES = ["home", "notes", "media", "ai", "subscriptions", "settings"];
-const ALL_MOBILE_PAGES = ["today", "routine", "focus", "tasks", "notes", "subscriptions", "media", "ai", "send", "settings"];
+const ALL_MOBILE_PAGES = ["today", "routine", "sports", "focus", "tasks", "notes", "subscriptions", "media", "ai", "settings"];
 
 const DESKTOP_PAGE_LABELS = {
   home: "Ana Sayfa",

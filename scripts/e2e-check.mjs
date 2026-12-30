@@ -636,34 +636,21 @@ async function runMobileFlows(cdp, port) {
 
   results.push(
     await runFlow(cdp, "mobile-nav-tabs", async () => {
-      for (const tab of ["Rutin", "Arşiv", "Evren", "Plan"]) {
+      for (const tab of ["Rutin", "Spor", "Plan"]) {
         await clickButtonText(cdp, tab, ".mobile-nav");
         await waitFor(
           cdp,
           `Array.from(document.querySelectorAll(".mobile-nav-btn.is-active")).some(b => (b.textContent || "").includes(${JSON.stringify(tab)}))`,
           `aktif sekme: ${tab}`,
         );
-        if (tab === "Rutin") {
-          for (const subTab of ["Odak", "Günlük"]) {
-            await clickButtonText(cdp, subTab, ".plan-toggle-bar");
-            await waitFor(
-              cdp,
-              `Array.from(document.querySelectorAll(".plan-toggle-bar .segment-btn.is-active")).some(b => (b.textContent || "").includes(${JSON.stringify(subTab)}))`,
-              `aktif Rutin alt sekmesi: ${subTab}`,
-            );
-          }
-        }
-        if (tab === "Arşiv") {
-          for (const subTab of ["Abonelikler", "Notlar"]) {
-            await clickButtonText(cdp, subTab, ".plan-toggle-bar");
-            await waitFor(
-              cdp,
-              `Array.from(document.querySelectorAll(".plan-toggle-bar .segment-btn.is-active")).some(b => (b.textContent || "").includes(${JSON.stringify(subTab)}))`,
-              `aktif Arşiv alt sekmesi: ${subTab}`,
-            );
-          }
-        }
       }
+      for (const drawerItem of ["Notlar", "Pomodoro", "Abonelikler", "Koleksiyon", "ACK AI"]) {
+        await clickSelector(cdp, ".mobile-more-fab", "Diğer ekranlar düğmesi");
+        await waitFor(cdp, `document.querySelector(".mobile-more-sheet")`, "Diğer ekranlar çekmecesi");
+        await clickButtonText(cdp, drawerItem, ".mobile-more-sheet");
+        await waitFor(cdp, `!document.querySelector(".mobile-more-sheet")`, `çekmece kapandı: ${drawerItem}`);
+      }
+      await clickButtonText(cdp, "Plan", ".mobile-nav");
     }),
   );
 
@@ -697,7 +684,9 @@ async function runMobileFlows(cdp, port) {
 
   results.push(
     await runFlow(cdp, "mobile-note-create-and-save", async () => {
-      await clickButtonText(cdp, "Arşiv", ".mobile-nav");
+      await clickSelector(cdp, ".mobile-more-fab", "Diğer ekranlar düğmesi");
+      await waitFor(cdp, `document.querySelector(".mobile-more-sheet")`, "Diğer ekranlar çekmecesi");
+      await clickButtonText(cdp, "Notlar", ".mobile-more-sheet");
       await clickSelector(cdp, ".new-note-button", "Yeni not butonu");
       await fillControl(cdp, "#mobile-note-title", "Mobil E2E Notu");
       await fillControl(cdp, "#mobile-note-content", "Mobil önizleme E2E içerik testi.");
@@ -778,16 +767,13 @@ async function runMobileFlows(cdp, port) {
 
   results.push(
     await runFlow(cdp, "mobile-segments-and-settings", async () => {
-      await clickButtonText(cdp, "Arşiv", ".mobile-nav");
-      await clickButtonText(cdp, "Abonelikler", ".mobile-segmented-bar");
-      await waitFor(
-        cdp,
-        `document.querySelector(".mobile-segmented-bar .segment-btn.is-active")?.textContent?.includes("Abonelikler")`,
-        "Abonelikler segmenti",
-      );
-      await clickButtonText(cdp, "Evren", ".mobile-nav");
-      await waitFor(cdp, 'document.querySelector(".mobile-segmented-bar .is-active")?.textContent.trim() === "Koleksiyon" && !document.querySelector(".send-card")', "Evren açılışı");
-      await clickButtonText(cdp, "ACK AI", ".mobile-segmented-bar");
+      await clickSelector(cdp, ".mobile-more-fab", "Diğer ekranlar düğmesi");
+      await waitFor(cdp, `document.querySelector(".mobile-more-sheet")`, "Diğer ekranlar çekmecesi");
+      await clickButtonText(cdp, "Abonelikler", ".mobile-more-sheet");
+      await waitFor(cdp, `document.querySelector(".phone-subscriptions")`, "Abonelikler açılışı");
+      await clickSelector(cdp, ".mobile-more-fab", "Diğer ekranlar düğmesi");
+      await waitFor(cdp, `document.querySelector(".mobile-more-sheet")`, "Diğer ekranlar çekmecesi");
+      await clickButtonText(cdp, "ACK AI", ".mobile-more-sheet");
       await waitFor(cdp, 'document.querySelector(".mobile-ai-messages")', "Sohbet açılışı");
       await cdp.send("Emulation.setSafeAreaInsetsOverride", { insets: { top: 44, bottom: 34 } });
       try {
@@ -812,11 +798,12 @@ async function runMobileFlows(cdp, port) {
       await clickButtonText(cdp, "Severance", ".chat-record-links");
       await waitFor(cdp, 'Array.from(document.querySelectorAll("input")).some(i=>i.value==="Severance")', "Mobil sohbetten doğru dizi açıldı");
       await clickButtonText(cdp,"Vazgeç","form:has(.collection-summary)");
-      await clickButtonText(cdp, "Evren", ".mobile-nav");
-      await clickSelector(cdp, 'button[aria-label="Ayarlar"], button[title="Ayarlar"]', "Mobil Ayarlar butonu");
-      await waitFor(cdp, `document.querySelector(".back-to-send-btn")`, "Ayarlar sayfası açıldı");
-      await clickSelector(cdp, ".back-to-send-btn", "Evren’a dön butonu");
-      await waitFor(cdp, `document.querySelector(".mobile-segmented-bar")`, "Evren sayfasına dönüş");
+      await clickSelector(cdp, ".mobile-more-fab", "Diğer ekranlar düğmesi");
+      await waitFor(cdp, `document.querySelector(".mobile-more-sheet")`, "Diğer ekranlar çekmecesi");
+      await clickButtonText(cdp, "Ayarlar", ".mobile-more-sheet");
+      await waitFor(cdp, `document.querySelector(".mobile-settings-page")`, "Ayarlar sayfası açıldı");
+      await clickButtonText(cdp, "Spor", ".mobile-nav");
+      await waitFor(cdp, `!document.querySelector(".mobile-settings-page")`, "Ayarlardan dönüş");
     }),
   );
 

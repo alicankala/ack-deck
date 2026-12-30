@@ -12,9 +12,6 @@ type UseMobileAppControllerParams = {
 /** Thin controller composing mobile sync, weather, editor, attendance, and hash routing hooks. */
 export function useMobileAppController({ isLocked, setIsLocked }: UseMobileAppControllerParams) {
   const [page, setPage] = useState<string>("today");
-  const [routineTab, setRoutineTab] = useState<"daily" | "focus">("daily");
-  const [notesTab, setNotesTab] = useState<"notes" | "subscriptions">("notes");
-  const [sendTab, setSendTab] = useState<"media" | "ai">("media");
 
   const pageRef = useRef(page);
   pageRef.current = page;
@@ -47,15 +44,12 @@ export function useMobileAppController({ isLocked, setIsLocked }: UseMobileAppCo
 
   useMobileHashRouting({
     setPage,
-    setRoutineTab,
-    setNotesTab,
-    setSendTab,
     setNotificationTask: editorState.setNotificationTask,
   });
 
   useEffect(() => {
     if (import.meta.env.DEV && isDevPreviewEnabled()) {
-      applyDevPreviewParams(setPage, setRoutineTab, setNotesTab, setSendTab);
+      applyDevPreviewParams(setPage);
     }
   }, []);
 
@@ -94,22 +88,9 @@ export function useMobileAppController({ isLocked, setIsLocked }: UseMobileAppCo
       openSettings();
       return;
     }
-    if (next === "subscriptions") {
-      setNotesTab(next);
-      setPage("notes");
-      window.scrollTo(0, 0);
-      return;
-    }
-    if (next === "focus") {
-      setRoutineTab("focus");
-      setPage("routine");
-      window.scrollTo(0, 0);
-      return;
-    }
-    if (next === "routine") setRoutineTab("daily");
-    if (next === "notes") setNotesTab("notes");
-    if (next === "media") next = "send";
-    if (next === "send") setSendTab("media");
+    if (next === "prayer") next = "routine";
+    if (next === "pomodoro") next = "focus";
+    if (next === "send") next = "media";
     setPage(next);
     window.scrollTo(0, 0);
   }
@@ -152,12 +133,6 @@ export function useMobileAppController({ isLocked, setIsLocked }: UseMobileAppCo
     setReminderTime: editorState.setReminderTime,
     undo: editorState.undo,
     setUndo: editorState.setUndo,
-    routineTab,
-    setRoutineTab,
-    notesTab,
-    setNotesTab,
-    sendTab,
-    setSendTab,
     studyReminders: sync.studyReminders,
     updateStudyReminder: sync.updateStudyReminder,
     code: sync.code,

@@ -19,7 +19,7 @@ Tablodaki klasörler sütun başlığındaki dizine göredir. Dosya uzantıları
 | Hava durumu | weather, WeatherHourlyChart, WeatherIcon | footerInfo, components/WeatherWidget | — | — |
 | ACK AI | aiReadToolDefs.json, aiReadTools, aiReadToolsExtra, aiSystem.json | components/AckAi, desktopAiTools, geminiClient | MobileAiChat, mobileAiClient | mobileAi, mobileAiTools |
 | Yaz Dostum | ScratchPanel, scratchPhotos, phone | components/DesktopScratch, scratchStore, phoneSync | MobileTasksCard, useMobileEditor, store | routes/syncRoutes, sync |
-| Evren | phone | usePhoneCompanion | MobileEvrenView, MobileMediaTracker, MobileAiChat | routes/syncRoutes, routes/attachmentRoutes |
+| Evren | phone | usePhoneCompanion | MobileMoreViews, MobileMediaTracker, MobileAiChat | routes/syncRoutes, routes/attachmentRoutes |
 | Telefon ve çakışma | phone, reminderSync, notificationPreferences | phoneSync, usePhoneCompanion, phoneClient | useMobileSync, store, mobileWrites, mobileDiagnostics, MobileSettings | routes/syncRoutes, sync |
 | Yedek ve geri alma | privacy | backupStore, unlimitedStorage, conversationStore, safeExit, trashCapture, trashRestore | — | — |
 | Geliştirme verisi | devFixtures | devPreview | devPreview | — |

@@ -168,11 +168,9 @@ export function MobilePostPairPushPrompt(props: {
 export function MobileAppHeader(props: {
   online: boolean;
   busy: boolean;
-  settingsOpen?: boolean;
   onRefresh: () => Promise<void>;
-  onOpenSettings: () => void;
 }) {
-  const { online, busy, settingsOpen = false, onRefresh, onOpenSettings } = props;
+  const { online, busy, onRefresh } = props;
   const [refreshing, setRefreshing] = useState(false);
 
   async function handleRefresh() {
@@ -192,32 +190,23 @@ export function MobileAppHeader(props: {
     <header className="mobile-header">
       <div className="mobile-brand">
         <img src="/ack-mark.svg" alt="ACK" className="mobile-brand-icon" />
-        <div>
-          <strong>ACKDeck</strong>
-          <span>{new Date().toLocaleDateString("tr-TR", { day: "numeric", month: "long", weekday: "short" })}</span>
-        </div>
+        <strong>ACKDeck</strong>
+        <span
+          className={`mobile-status-dot ${online ? "online" : ""}`}
+          title={online ? "PC Açık" : "Çevrimdışı"}
+          aria-label={online ? "PC Açık" : "Çevrimdışı"}
+        />
       </div>
       <div className="mobile-header-tools">
         <button
           type="button"
-          className={`mobile-connection-pill ${online ? "online" : ""}`}
-          onClick={onOpenSettings}
-          aria-pressed={settingsOpen}
-          aria-label={settingsOpen ? "Ayarları kapat" : "Ayarlar"}
-          title={settingsOpen ? "Ayarları kapat" : "Ayarlar"}
-        >
-          <span className="pill-dot" />
-          <span>{online ? "PC Açık" : "Çevrimdışı"}</span>
-        </button>
-        <button
-          type="button"
-          className={`refresh-button ${refreshing ? "is-busy" : ""}`}
+          className={`mobile-header-btn refresh-button ${refreshing ? "is-busy" : ""}`}
           aria-label="Kayıtları yenile"
           aria-busy={refreshing}
           disabled={busy || refreshing}
           onClick={handleRefresh}
         >
-          <Icon name="refresh" size={19} />
+          <Icon name="refresh" size={18} />
         </button>
       </div>
     </header>
