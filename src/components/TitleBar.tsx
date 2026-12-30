@@ -14,7 +14,8 @@ const navigationItems: { id: Page; label: string; icon: IconName }[] = [
   { id: "ai", label: "ACK AI", icon: "spark" },
 ];
 
-export function TitleBar({ page, onNavigate, onNotice, children }: {
+export function TitleBar({ page, onNavigate, onNotice, leftSlot, children }: {
+  leftSlot?: React.ReactNode;
   children?: React.ReactNode;
   page: Page;
   onNavigate: (page: Page) => void;
@@ -125,11 +126,12 @@ export function TitleBar({ page, onNavigate, onNotice, children }: {
 
   return (
     <header className="desktop-window-bar" aria-label="Pencere Çubuğu">
-      <div
-        className="window-drag-region"
-        data-tauri-drag-region="deep"
-      >
-        <img src="/ack-mark.svg" alt="" /><strong>ACKDeck</strong>
+      <div className="window-left-slot">
+        <div className="window-brand" data-tauri-drag-region="deep">
+          <img src="/ack-mark.svg" alt="" /><strong>ACKDeck</strong>
+        </div>
+        {leftSlot}
+        <div className="window-drag-region" data-tauri-drag-region="deep" />
       </div>
       <nav className="window-tabs" aria-label="Ana menü">
         {navigationItems.map(({ id, label, icon }) => (

@@ -720,7 +720,6 @@ test('prayer widgets omit the expandable 0/5 stats toggle and dropdown panel on 
 });
 
 test('Genel Özet page and trigger buttons are removed on desktop and mobile while keeping live header layout', () => {
-  const headerSrc = readFileSync(new URL('../src/components/Header.tsx', import.meta.url), 'utf8');
   const appSrc = readFileSync(new URL('../src/App.tsx', import.meta.url), 'utf8');
   const dashboardSrc = readFileSync(new URL('../src/components/Dashboard.tsx', import.meta.url), 'utf8');
   const titleBarSrc = readFileSync(new URL('../src/components/TitleBar.tsx', import.meta.url), 'utf8');
@@ -728,14 +727,12 @@ test('Genel Özet page and trigger buttons are removed on desktop and mobile whi
   const mobileMainSrc = readFileSync(new URL('../mobile/src/main.tsx', import.meta.url), 'utf8');
   const mobileNavSrc = readFileSync(new URL('../mobile/src/MobileNav.tsx', import.meta.url), 'utf8');
 
-  assert.equal(headerSrc.includes('Genel Özet'), false);
-  assert.equal(headerSrc.includes('dashboard-overview-btn'), false);
-  assert.equal(headerSrc.includes('<WeatherWidget />'), true);
+  assert.equal(appSrc.includes('<WeatherWidget />'), true);
   assert.equal(appSrc.includes('ActivityOverview'), false);
   assert.equal(titleBarSrc.includes('"overview"'), false);
   assert.match(titleBarSrc, /label: "ACK AI"/);
   assert.doesNotMatch(titleBarSrc, /Atölye/);
-  assert.doesNotMatch(headerSrc, /dashboard-ai-btn/);
+  assert.equal(dashboardSrc.includes('<Header'), false);
   assert.equal(dashboardSrc.includes('live-status-overview'), false);
 
   assert.equal(mobileShellSrc.includes('Genel Özet'), false);

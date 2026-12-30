@@ -5,7 +5,6 @@ import { scheduleDate } from "../../shared/recurrence";
 import { cleanTaskTitle } from "../../shared/taskReminders";
 import { loadStudyAttendance, setStudyBlockStatus, cycleAttendanceStatus } from "../../shared/studyAttendance";
 import { useEffect, useRef, useState } from "react";
-import { Header } from "./Header";
 import { PomodoroTimer } from "./PomodoroTimer";
 import { MatchWidget } from "./MatchWidget";
 import { Icon } from "./Icon";
@@ -159,7 +158,6 @@ export function Dashboard({ onNavigate, targetId, taskInitialId, taskFocusNew, t
 
   return (
     <div className="dashboard work-dashboard">
-      <Header />
       <div className="dashboard-workbench">
         {/* Sol ana sütun */}
         <div className="dashboard-main-stack">

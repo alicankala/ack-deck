@@ -2,6 +2,7 @@ import { nativeNavigation } from "./nativeNavigation";
 import { onAppEvent } from "./events";
 import { TitleBar } from "./components/TitleBar";
 import { FooterTicker } from "./components/FooterTicker";
+import { WeatherWidget } from "./components/WeatherWidget";
 import { UpdateNotice } from "./components/UpdateNotice";
 import { storageWarning } from "./unlimitedStorage";
 import { Subscriptions } from "./components/Subscriptions";
@@ -255,7 +256,12 @@ function App() {
   return (
     <>
       <div className="desktop-window-container">
-        <TitleBar page={page} onNavigate={setPage} onNotice={setNotice}>
+        <TitleBar
+          page={page}
+          onNavigate={setPage}
+          onNotice={setNotice}
+          leftSlot={desktop.visible && !restoring ? <WeatherWidget /> : undefined}
+        >
           {desktop.visible && !restoring && <FooterTicker />}
         </TitleBar>
         <div className={`app-shell${page === "ai" ? " is-ai-page" : ""}`} inert={restoring}>

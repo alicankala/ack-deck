@@ -226,9 +226,6 @@ dialog { max-width: calc(100vw - 2rem); max-height: calc(100dvh - 2rem); overflo
 @container (max-width: 40rem) {
   .archive-form-grid { grid-template-columns: minmax(0, 1fr); }
 }
-@container (max-width: 34rem) {
-  .dashboard-header { flex-wrap: wrap; }
-}
 @media (max-width: 900px) {
   .task-item .task-text { flex-basis: calc(100% - 5rem); }
   .archive-form-grid { grid-template-columns: minmax(0, 1fr); }
