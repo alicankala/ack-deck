@@ -1,7 +1,7 @@
-import { boundedConversation } from "./conversationContext";
+import { boundedConversation } from "../shared/conversationContext";
 import { invoke } from "@tauri-apps/api/core";
 import type { AckContext, AckSource } from "./ackIntegration";
-import { recordAiUsage } from "./aiQuotaStore";
+import { recordAiUsage } from "../shared/aiQuotaStore";
 
 export type AiToolCall = { id?: string; name: string; args: Record<string, unknown> };
 export type AiMessage = { role: "user" | "model"; text: string; sources?: AckSource[]; references?: {source:string;id:string;label:string}[]; attachments?: { name: string; mime: string; size: number }[] };

@@ -2,7 +2,7 @@ import { emitAppEvent } from "./events";
 import { chatSources } from "../shared/aiChatSources";
 import { validReference } from "../shared/productivity";
 import type { AiMessage, AiModel } from "./geminiClient";
-import { redactSecrets } from "./privacy";
+import { redactSecrets } from "../shared/privacy";
 export type Conversation = { id: string; title: string; createdAt: number; updatedAt: number; messages: AiMessage[]; model?: AiModel };
 export type ConversationTrashItem = { id: string; deletedAt: number; conversation: Conversation };
 export const CONVERSATION_TRASH_RETENTION = 30 * 86400000;

@@ -78,7 +78,7 @@ test('tasks, notes, backups, and privacy boundaries keep local data safe and cre
   const tasks = env.load('taskStore');
   const notes = env.load('notesStore');
   const backup = env.load('backupStore');
-  const privacy = env.load('privacy');
+  const privacy = env.load('../shared/privacy');
 
   assert.equal(tasks.saveTasks([{ id: 't1', text: 'Raporu tamamla', completed: false, priority: 'important', reminder: false }], tasks.loadTasks()), true);
   assert.equal(notes.saveNotes([{ id: 'n1', title: 'Ders Notu', content: 'EMD özet', updatedAt: 10 }]), true);
@@ -1972,7 +1972,7 @@ test('Task 10 Fix Round 1: MediaFormModal suppresses initial lookup across Stric
           });
           return formExports;
         }
-        if (id === './MediaPoster') return { MediaPoster: () => null };
+        if (id === '../../shared/MediaPoster') return { MediaPoster: () => null };
         if (id === '../../shared/MediaHistory') return { MediaHistory: () => null, MediaRunHistory: () => null, ExistingMediaHint: () => null };
         if (id === '../../shared/MediaEditorPanels') return { MediaMetadata: () => null, SeasonScores: () => null };
         throw new Error('Unexpected import: ' + id);
@@ -2396,7 +2396,7 @@ test('testGeminiConnection records desktop AI quota usage for fast and powerful 
     invoke: async () => undefined,
   });
   const gemini = vm.load('geminiClient');
-  const quota = vm.load('aiQuotaStore');
+  const quota = vm.load('../shared/aiQuotaStore');
 
   assert.equal(quota.getAiQuotaUsage().fastUsed, 0);
   assert.equal(quota.getAiQuotaUsage().powerfulUsed, 0);

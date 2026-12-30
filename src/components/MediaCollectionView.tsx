@@ -21,7 +21,7 @@ import {
   type MediaCollectionEntry,
   type MediaSectionStatus,
 } from "../../shared/mediaGrouping";
-import { MediaPoster, sanitizeMediaProgress } from "./MediaPoster";
+import { MediaPoster, sanitizeMediaProgress } from "../../shared/MediaPoster";
 
 type MediaCollectionViewProps = {
   items: MediaItem[];

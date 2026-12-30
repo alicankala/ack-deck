@@ -15,7 +15,7 @@ import { loadPrayerConfig, applyRemotePrayerConfig } from "./prayerStore";
 import { loadNoteOrder, applyRemoteNoteOrder } from "./noteOrderStore";
 import { loadStudyReminders, STUDY_REMINDER_KEY } from "./studyReminderStore";
 import { loadNotificationPreferences, saveNotificationPreferences } from "./notificationStore";
-import { desktopAiUsage, syncCloudAiUsage } from "./aiQuotaStore";
+import { desktopAiUsage, syncCloudAiUsage } from "../shared/aiQuotaStore";
 import { DESKTOP_SYNC_REFRESH_EVENT, type DesktopRefreshDetail } from "./desktopRefresh";
 
 const PAUSE_MESSAGE=/güvenli biçimde duraklatıldı/;

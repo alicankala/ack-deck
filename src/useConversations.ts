@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState, type Dispatch, type SetStateAction } from "react";
-import { redactSecrets } from "./privacy";
+import { redactSecrets } from "../shared/privacy";
 import type { AiMessage } from "./geminiClient";
 import { conversationTitle, deleteConversation, loadConversations, discardConversationWrite, queueConversationSave, visibleMessages, type Conversation } from "./conversationStore";
 import { deleteDesktopAiThreadRemote, pushDesktopAiThread, syncDesktopAiThreads } from "./aiThreadSync";

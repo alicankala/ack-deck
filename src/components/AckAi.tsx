@@ -1,7 +1,7 @@
 import { onAppEvent } from "../events";
 import { MarkdownText } from "./MarkdownText";
 import { useEffect, useRef, useState, type Dispatch, type FormEvent, type KeyboardEvent, type SetStateAction } from "react";
-import { getSavedAiModel, saveAiModel } from "../aiModelPreference";
+import { getSavedAiModel, saveAiModel } from "../../shared/aiModelPreference";
 import {
   aiErrorMessage,
   getGeminiKeyStatus,
@@ -15,7 +15,7 @@ import { Icon } from "./Icon";
 import { redactSecrets, SOURCE_LABELS } from "../ackIntegration";
 import type { NavigationTarget } from "../navigation";
 import { takeDashboardPrompt, type AiPromptHandoff } from "../aiPromptHandoff";
-import { getAiQuotaUsage, type QuotaInfo } from "../aiQuotaStore";
+import { getAiQuotaUsage, type QuotaInfo } from "../../shared/aiQuotaStore";
 import { AiQuotaMeter } from "./AiQuotaMeter";
 
 type Props = {

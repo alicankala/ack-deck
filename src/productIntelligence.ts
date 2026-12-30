@@ -7,7 +7,7 @@ import { studyBlocks, type StudyProgram } from "../shared/studyPrograms";
 import { loadStudyAttendance } from "../shared/studyAttendance";
 import { todaySummary, weeklyPlan, weekDates } from "../shared/weeklyPlan";
 import type { Subscription } from "../shared/subscriptions";
-import { redactSecrets } from "./privacy";
+import { redactSecrets } from "../shared/privacy";
 export type IntelligenceData = {
     tasks: Task[];
     notes: Note[];

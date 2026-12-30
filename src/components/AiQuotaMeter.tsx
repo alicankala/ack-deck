@@ -1,6 +1,6 @@
 import { onAppEvent } from "../events";
 import { useEffect, useState } from "react";
-import { getAiQuotaUsage, type QuotaInfo } from "../aiQuotaStore";
+import { getAiQuotaUsage, type QuotaInfo } from "../../shared/aiQuotaStore";
 
 export function AiQuotaMeter() {
   const [quota, setQuota] = useState<QuotaInfo>(getAiQuotaUsage);

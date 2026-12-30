@@ -25,7 +25,7 @@ import { pushDesktopToast } from "../desktopToast";
 import { MediaAiAssistant } from "./MediaAiAssistant";
 import { MediaCollectionView } from "./MediaCollectionView";
 import { MediaFormModal } from "./MediaFormModal";
-import { sanitizeMediaProgress } from "./MediaPoster";
+import { sanitizeMediaProgress } from "../../shared/MediaPoster";
 
 type EditorState = {
   item: MediaItem;

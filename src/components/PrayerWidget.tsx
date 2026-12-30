@@ -19,7 +19,8 @@ import { PrayerGuideModal } from "../../shared/PrayerGuideModal";
 import { resolveInitialPrayerId } from "../../shared/prayerGuideHelpers";
 import { PrayerMonthModal } from "../../shared/PrayerMonthModal";
 import "./prayerTimes.css";
-import "./prayerGuideModal.css";
+import "../../shared/prayerGuide.css";
+import "../../shared/prayerGuideReader.css";
 import "../../shared/prayerMonthModal.css";
 
 export function PrayerWidget() {

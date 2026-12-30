@@ -16,7 +16,7 @@ import {
   updateMediaTotalPages,
   useMediaForm,
 } from "../../shared/mediaForm";
-import { MediaPoster } from "./MediaPoster";
+import { MediaPoster } from "../../shared/MediaPoster";
 
 type MediaFormModalProps = {
   editor: MediaItem;
