@@ -231,9 +231,11 @@ export function MobileSettings({
 
   return (
     <div className="mobile-settings-page">
-      <div className="settings-header-bar">
-        <h2>Ayarlar</h2>
-      </div>
+      <header className="notebook-heading">
+        <div>
+          <h1>Ayarlar</h1>
+        </div>
+      </header>
 
       {/* 1. Genel */}
       <div className="settings-group">

@@ -29,7 +29,6 @@ import {
   resolvePomodoroTargetAction,
 } from "../../shared/pomodoroState";
 import { PomodoroHistoryModal } from "../../shared/PomodoroHistoryModal";
-import { PomodoroIcon } from "../../shared/PomodoroIcon";
 
 export type { PomodoroMode, MobilePomodoroTarget };
 
@@ -141,57 +140,28 @@ export function MobilePomodoroCard({
     progressRatioLabel,
   } = derivePomodoroDisplay({ mode, timeLeft, totalSeconds, isRunning, target, targetRemainingSeconds });
 
-  return (
-    <article className="mobile-pomodoro-card" aria-label="Pomodoro Sayacı">
-      <div className="mobile-pomodoro-header">
-        <div className="mobile-pomodoro-title-group">
-          <span className="mobile-pomodoro-icon" aria-hidden="true">
-            <PomodoroIcon size={17} />
-          </span>
-          <h3>Pomodoro Sayacı</h3>
-        </div>
-        <span className={`mobile-card-meta-pill ${isRunning ? "is-live" : ""}`}>
-          {isRunning
-            ? `${MODE_LABELS[mode].title} · ${timeFormatted}`
-            : displaySessions > 0 || displayFocusMinutes > 0
-            ? `Bugün ${displaySessions} seans · ${displayFocusMinutes} dk`
-            : "Hazır"}
-        </span>
-      </div>
+  const ringRadius = 96;
+  const ringCircumference = 2 * Math.PI * ringRadius;
+  const remainingRatio = totalSeconds > 0 ? Math.min(1, Math.max(0, timeLeft / totalSeconds)) : 1;
+  const ringDashOffset = ringCircumference * (1 - remainingRatio);
 
-      {/* Bugünün Ders Programı / Serbest Odak Hapları */}
-      {(studyTargets.length > 0 || target) && (
-        <div className="mobile-pomodoro-target-pills" role="group" aria-label="Odak seçimi">
-          <button
-            type="button"
-            className={`mobile-pomodoro-target-pill ${!target ? "is-active" : ""}`}
-            onClick={() => setMobilePomodoroTarget(undefined, true)}
-            disabled={isRunning}
-          >
-            Serbest · 25 dk
-          </button>
-          {studyTargets.map(s => (
-            <button
-              type="button"
-              key={s.id}
-              className={`mobile-pomodoro-target-pill ${target?.id === s.id ? "is-active" : ""}`}
-              onClick={() => setMobilePomodoroTarget(s, false, false, todayTargetMinutes[s.id] ?? 0)}
-              disabled={isRunning}
-            >
-              {s.label}{s.durationMinutes ? ` · ${s.durationMinutes} dk` : ""}
-            </button>
-          ))}
-          {target && !studyTargets.some(s => s.id === target.id) && (target.kind !== "study" || target.id.endsWith(`:${todayKey}`)) && (
-            <button
-              type="button"
-              className="mobile-pomodoro-target-pill is-active"
-              disabled={isRunning}
-            >
-              {target.label}
-            </button>
-          )}
+  return (
+    <article className="mobile-pomodoro-card mobile-pomodoro-page" aria-label="Pomodoro Sayacı">
+      <header className="notebook-heading">
+        <div>
+          <h1>Pomodoro</h1>
+          <p>
+            {isRunning
+              ? `${MODE_LABELS[mode].title} sürüyor`
+              : displaySessions > 0 || displayFocusMinutes > 0
+              ? `Bugün ${displaySessions} seans · ${displayFocusMinutes} dk`
+              : "Odaklanmaya hazır"}
+          </p>
         </div>
-      )}
+        {isRunning && (
+          <span className="mobile-card-meta-pill is-live">Canlı</span>
+        )}
+      </header>
 
       {/* Mod Seçici */}
       <div className="mobile-pomodoro-modes" role="tablist" aria-label="Pomodoro modları">
@@ -209,93 +179,156 @@ export function MobilePomodoroCard({
         ))}
       </div>
 
-      {/* Sayaç Göstergesi */}
-      <div className="mobile-pomodoro-display">
-        <span className="mobile-pomodoro-digits">{timeFormatted}</span>
-        <span className={`mobile-pomodoro-badge mode-${mode}`}>{MODE_LABELS[mode].title}</span>
-      </div>
-
-      {/* Aktif Hedef İlerleme Barı */}
-      <div className="mobile-pomodoro-target-progress">
-        <div className="mobile-pomodoro-target-progress-meta">
-          <strong className="mobile-pomodoro-target-name">{progressTitle}</strong>
-          <span className="mobile-pomodoro-target-ratio">{progressRatioLabel}</span>
+      {/* Ana Odak Sahnesi */}
+      <section className={`mobile-pomodoro-stage mode-${mode} ${isRunning ? "is-running" : ""}`}>
+        {/* Dairesel SVG Sayaç Halkası */}
+        <div className="mobile-pomodoro-ring-wrap">
+          <svg className="mobile-pomodoro-ring-svg" viewBox="0 0 220 220" aria-hidden="true">
+            <circle
+              className="mobile-pomodoro-ring-track"
+              cx="110"
+              cy="110"
+              r={ringRadius}
+            />
+            <circle
+              className="mobile-pomodoro-ring-inner"
+              cx="110"
+              cy="110"
+              r="82"
+            />
+            <circle
+              className={`mobile-pomodoro-ring-arc mode-${mode}`}
+              cx="110"
+              cy="110"
+              r={ringRadius}
+              strokeDasharray={ringCircumference}
+              strokeDashoffset={ringDashOffset}
+            />
+          </svg>
+          <div className="mobile-pomodoro-ring-center">
+            <span className="mobile-pomodoro-digits">{timeFormatted}</span>
+            <span className={`mobile-pomodoro-badge mode-${mode}`}>{MODE_LABELS[mode].title}</span>
+          </div>
         </div>
-        <div
-          className="mobile-pomodoro-target-bar"
-          role="progressbar"
-          aria-valuenow={Math.round(targetProgressPercent)}
-          aria-valuemin={0}
-          aria-valuemax={100}
-          aria-label="Pomodoro ilerleme durumu"
-        >
-          <div
-            className={`mobile-pomodoro-target-bar-fill mode-${mode}`}
-            style={{ width: `${Math.round(targetProgressPercent)}%` }}
-          />
-        </div>
-      </div>
 
-      {/* Ana Kontroller */}
-      <div className="mobile-pomodoro-controls">
-        <button
-          type="button"
-          className={`mobile-pomodoro-action-btn ${isRunning ? "is-running" : ""}`}
-          onClick={toggleMobilePomodoroPause}
-          aria-label={isRunning ? "Sayacı duraklat" : isPausedMidway ? "Sayaca devam et" : "Sayacı başlat"}
-        >
-          {isRunning ? "Duraklat" : isPausedMidway ? "Devam Et" : "Başlat"}
-        </button>
-        {canSaveFocus && (
-          <button type="button" className="mobile-pomodoro-sec-btn pomodoro-save" onClick={savePausedFocus}>
-            Kaydet
-          </button>
-        )}
-        <button
-          type="button"
-          className="mobile-pomodoro-sec-btn"
-          onClick={resetMobilePomodoro}
-          title="Sıfırla"
-        >
-          Sıfırla
-        </button>
-      </div>
-
-      {/* Döngü ve Oto Mola */}
-      <div className="mobile-pomodoro-footer">
-        <div className="mobile-pomodoro-track">
-          <span className="mobile-pomodoro-track-label">Döngü:</span>
-          {Array.from({ length: 4 }).map((_, i) => (
-            <span
-              key={i}
-              className={`mobile-pomodoro-dot ${i < (displaySessions % 4) ? "is-done" : ""}`}
-              aria-hidden="true"
+        {/* Bugünün Ders Programı / Serbest Odak Hapları */}
+        {(studyTargets.length > 0 || target) && (
+          <div className="mobile-pomodoro-target-pills" role="group" aria-label="Odak seçimi">
+            <button
+              type="button"
+              className={`mobile-pomodoro-target-pill ${!target ? "is-active" : ""}`}
+              onClick={() => setMobilePomodoroTarget(undefined, true)}
+              disabled={isRunning}
             >
-              {i < (displaySessions % 4) ? "●" : "○"}
-            </span>
-          ))}
-          <span className="mobile-pomodoro-total-badge">Toplam {displaySessions}</span>
+              Serbest · 25 dk
+            </button>
+            {studyTargets.map(s => (
+              <button
+                type="button"
+                key={s.id}
+                className={`mobile-pomodoro-target-pill ${target?.id === s.id ? "is-active" : ""}`}
+                onClick={() => setMobilePomodoroTarget(s, false, false, todayTargetMinutes[s.id] ?? 0)}
+                disabled={isRunning}
+              >
+                {s.label}{s.durationMinutes ? ` · ${s.durationMinutes} dk` : ""}
+              </button>
+            ))}
+            {target && !studyTargets.some(s => s.id === target.id) && (target.kind !== "study" || target.id.endsWith(`:${todayKey}`)) && (
+              <button
+                type="button"
+                className="mobile-pomodoro-target-pill is-active"
+                disabled={isRunning}
+              >
+                {target.label}
+              </button>
+            )}
+          </div>
+        )}
+
+        {/* Aktif Hedef İlerleme Barı */}
+        <div className="mobile-pomodoro-target-progress">
+          <div className="mobile-pomodoro-target-progress-meta">
+            <strong className="mobile-pomodoro-target-name">{progressTitle}</strong>
+            <span className="mobile-pomodoro-target-ratio">{progressRatioLabel}</span>
+          </div>
+          <div
+            className="mobile-pomodoro-target-bar"
+            role="progressbar"
+            aria-valuenow={Math.round(targetProgressPercent)}
+            aria-valuemin={0}
+            aria-valuemax={100}
+            aria-label="Pomodoro ilerleme durumu"
+          >
+            <div
+              className={`mobile-pomodoro-target-bar-fill mode-${mode}`}
+              style={{ width: `${Math.round(targetProgressPercent)}%` }}
+            />
+          </div>
         </div>
 
-        <label className="mobile-pomodoro-autobreak">
-          <input
-            type="checkbox"
-            className="mobile-pomodoro-switch"
-            checked={autoStartBreaks}
-            onChange={e => setMobilePomodoroAutoBreaks(e.target.checked)}
-          />
-          <span>Oto mola</span>
-        </label>
-      </div>
+        {/* Ana Kontroller */}
+        <div className="mobile-pomodoro-controls">
+          <button
+            type="button"
+            className={`mobile-pomodoro-action-btn ${isRunning ? "is-running" : ""}`}
+            onClick={toggleMobilePomodoroPause}
+            aria-label={isRunning ? "Sayacı duraklat" : isPausedMidway ? "Sayaca devam et" : "Sayacı başlat"}
+          >
+            {isRunning ? "Duraklat" : isPausedMidway ? "Devam Et" : "Başlat"}
+          </button>
+          {canSaveFocus && (
+            <button type="button" className="mobile-pomodoro-sec-btn pomodoro-save" onClick={savePausedFocus}>
+              Kaydet
+            </button>
+          )}
+          <button
+            type="button"
+            className="mobile-pomodoro-sec-btn"
+            onClick={resetMobilePomodoro}
+            title="Sıfırla"
+          >
+            Sıfırla
+          </button>
+        </div>
+      </section>
 
-      <button
-        type="button"
-        className="mobile-pomodoro-history-btn"
-        onClick={() => setShowHistory(true)}
-      >
-        <span>Odak Geçmişi</span>
-        <span aria-hidden="true">→</span>
-      </button>
+      {/* Alt Özet & Geçmiş Kutusu */}
+      <section className="mobile-pomodoro-summary-card">
+        <div className="mobile-pomodoro-footer">
+          <div className="mobile-pomodoro-track">
+            <span className="mobile-pomodoro-track-label">Döngü</span>
+            {Array.from({ length: 4 }).map((_, i) => (
+              <span
+                key={i}
+                className={`mobile-pomodoro-dot ${i < (displaySessions % 4) ? "is-done" : ""}`}
+                aria-hidden="true"
+              >
+                {i < (displaySessions % 4) ? "●" : "○"}
+              </span>
+            ))}
+            <span className="mobile-pomodoro-total-badge">Toplam {displaySessions}</span>
+          </div>
+
+          <label className="mobile-pomodoro-autobreak">
+            <input
+              type="checkbox"
+              className="mobile-pomodoro-switch"
+              checked={autoStartBreaks}
+              onChange={e => setMobilePomodoroAutoBreaks(e.target.checked)}
+            />
+            <span>Oto mola</span>
+          </label>
+        </div>
+
+        <button
+          type="button"
+          className="mobile-pomodoro-history-btn"
+          onClick={() => setShowHistory(true)}
+        >
+          <span>Odak Geçmişi</span>
+          <span aria-hidden="true">→</span>
+        </button>
+      </section>
 
       {showHistory && (
         <PomodoroHistoryModal

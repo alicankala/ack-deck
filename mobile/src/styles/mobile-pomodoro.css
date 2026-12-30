@@ -1,74 +1,42 @@
-/* Mobile Pomodoro Card (iPhone & Android Optimized) */
+/* Mobile Pomodoro Full-Page Focus View */
 .mobile-pomodoro-card {
-  background: var(--app-surface);
-  border: 1px solid rgba(var(--app-accent-rgb), 0.2);
-  border-radius: 18px;
-  padding: 14px 16px 15px;
-  margin: 0 0 16px;
-  box-shadow: var(--app-card-shadow);
   display: flex;
   flex-direction: column;
-  gap: 11px;
+  gap: 14px;
   width: 100%;
   box-sizing: border-box;
-  position: relative;
-  overflow: hidden;
-}
-
-.mobile-pomodoro-header {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  padding-bottom: 8px;
-  border-bottom: 1px solid var(--app-border-subtle);
-}
-
-.mobile-pomodoro-title-group {
-  display: flex;
-  align-items: center;
-  gap: 10px;
-}
-
-.mobile-pomodoro-icon {
-  width: 30px;
-  height: 30px;
-  border-radius: 9px;
-  background: var(--app-accent-soft);
-  color: var(--app-accent-text);
-  display: inline-flex;
-  align-items: center;
-  justify-content: center;
-  flex-shrink: 0;
-}
-
-.mobile-pomodoro-title-group h3 {
+  background: transparent;
+  border: 0;
+  border-radius: 0;
+  box-shadow: none;
+  padding: 0 0 12px;
   margin: 0;
-  font-size: 15px;
-  font-weight: 700;
-  color: var(--app-text);
+}
+
+.mobile-pomodoro-card .notebook-heading {
+  margin-bottom: 0;
 }
 
 .mobile-pomodoro-modes {
-  display: flex;
-  align-items: center;
-  gap: 4px;
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 3px;
   background: var(--app-control);
   padding: 3px;
-  border-radius: 10px;
+  border-radius: 14px;
   border: 1px solid var(--app-border);
 }
 
 .mobile-pomodoro-mode-btn {
-  flex: 1;
   display: inline-flex;
   align-items: center;
   justify-content: center;
-  gap: 4px;
+  min-height: 36px;
   padding: 6px 4px;
-  font-size: 11px;
+  font-size: 12.5px;
   font-weight: 600;
-  border-radius: 7px;
-  border: none;
+  border-radius: 11px;
+  border: 1px solid transparent;
   background: transparent;
   color: var(--app-muted);
   cursor: pointer;
@@ -76,21 +44,86 @@
 }
 
 .mobile-pomodoro-mode-btn.is-active {
-  background: var(--app-surface-elevated);
-  color: var(--app-text);
-  box-shadow: var(--app-card-shadow);
+  background: var(--app-accent-soft);
+  border-color: var(--app-accent-border);
+  color: var(--app-accent-text);
 }
 
-.mobile-pomodoro-display {
+.mobile-pomodoro-stage {
+  background: var(--app-surface);
+  border: 1px solid var(--app-border);
+  border-radius: 22px;
+  padding: 20px 16px 18px;
+  box-shadow: var(--app-card-shadow);
   display: flex;
-  align-items: baseline;
+  flex-direction: column;
+  gap: 16px;
+}
+
+.mobile-pomodoro-stage.is-running {
+  border-color: var(--app-accent-border);
+}
+
+.mobile-pomodoro-ring-wrap {
+  position: relative;
+  width: 220px;
+  height: 220px;
+  margin: 2px auto 0;
+  display: grid;
+  place-items: center;
+}
+
+.mobile-pomodoro-ring-svg {
+  width: 100%;
+  height: 100%;
+  overflow: visible;
+}
+
+.mobile-pomodoro-ring-track {
+  fill: none;
+  stroke: var(--app-control);
+  stroke-width: 11;
+}
+
+.mobile-pomodoro-ring-inner {
+  fill: none;
+  stroke: var(--app-border-strong);
+  stroke-width: 1.4;
+  stroke-dasharray: 2 7;
+  opacity: 0.7;
+}
+
+.mobile-pomodoro-ring-arc {
+  fill: none;
+  stroke: var(--app-accent);
+  stroke-width: 11;
+  stroke-linecap: round;
+  transform: rotate(-90deg);
+  transform-origin: 110px 110px;
+  transition: stroke-dashoffset 0.35s ease, stroke 0.2s ease;
+  filter: drop-shadow(0 0 10px rgba(var(--app-accent-rgb), 0.34));
+}
+
+.mobile-pomodoro-ring-arc.mode-shortBreak {
+  stroke: var(--app-success);
+}
+
+.mobile-pomodoro-ring-arc.mode-longBreak {
+  stroke: var(--app-accent-hover);
+}
+
+.mobile-pomodoro-ring-center {
+  position: absolute;
+  inset: 0;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
   justify-content: center;
   gap: 8px;
-  padding: 4px 0;
 }
 
 .mobile-pomodoro-digits {
-  font-size: 42px;
+  font-size: 44px;
   font-weight: 800;
   font-variant-numeric: tabular-nums;
   letter-spacing: -0.04em;
@@ -101,10 +134,20 @@
 .mobile-pomodoro-badge {
   font-size: 11px;
   font-weight: 700;
-  padding: 3px 8px;
-  border-radius: 6px;
+  padding: 4px 10px;
+  border-radius: 999px;
   text-transform: uppercase;
-  letter-spacing: 0.05em;
+  letter-spacing: 0.06em;
+}
+
+.mobile-pomodoro-summary-card {
+  background: var(--app-surface);
+  border: 1px solid var(--app-border);
+  border-radius: 18px;
+  padding: 14px 16px;
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
 }
 
 .mobile-pomodoro-badge.mode-pomodoro {

@@ -6,6 +6,10 @@
   padding-bottom: 44px;
 }
 
+.mobile-settings-page .notebook-heading {
+  margin-bottom: 2px;
+}
+
 .settings-group {
   display: flex;
   flex-direction: column;
