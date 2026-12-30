@@ -171,10 +171,25 @@ export function MobileAppHeader(props: {
   online: boolean;
   busy: boolean;
   settingsOpen?: boolean;
-  onRefresh: () => void;
+  onRefresh: () => Promise<void>;
   onOpenSettings: () => void;
 }) {
   const { online, busy, settingsOpen = false, onRefresh, onOpenSettings } = props;
+  const [refreshing, setRefreshing] = useState(false);
+
+  async function handleRefresh() {
+    if (busy || refreshing) return;
+    setRefreshing(true);
+    // Hızlı eşitlemede de simge en az bir tam tur dönsün.
+    const minimumSpin = new Promise<void>(resolve => window.setTimeout(resolve, 800));
+    try {
+      await onRefresh();
+    } finally {
+      await minimumSpin;
+      setRefreshing(false);
+    }
+  }
+
   return (
     <header className="mobile-header">
       <div className="mobile-brand">
@@ -198,10 +213,11 @@ export function MobileAppHeader(props: {
         </button>
         <button
           type="button"
-          className={`refresh-button ${busy ? "is-busy" : ""}`}
+          className={`refresh-button ${refreshing ? "is-busy" : ""}`}
           aria-label="Kayıtları yenile"
-          disabled={busy}
-          onClick={onRefresh}
+          aria-busy={refreshing}
+          disabled={busy || refreshing}
+          onClick={handleRefresh}
         >
           <Icon name="refresh" size={19} />
         </button>

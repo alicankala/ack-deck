@@ -593,7 +593,16 @@ async function runMobileFlows(cdp, port) {
   await waitFor(cdp, `document.querySelector(".mobile-nav")`, "mobil alt menü");
   await sleep(300);
 
-  const results = [await runFlow(cdp, "mobile-scratch", () => scratchFlow(cdp))];
+  const results = [await runFlow(cdp, "mobile-refresh-animation", async () => {
+    await clickSelector(cdp, ".refresh-button");
+    const angle = () => cdp.evalJson(`return getComputedStyle(document.querySelector(".refresh-button svg")).transform;`);
+    await sleep(100);
+    const first = await angle();
+    await sleep(150);
+    if (first === await angle()) throw new Error("Eşitleme simgesi dönmedi");
+    await waitFor(cdp, 'document.querySelector(".refresh-button:enabled:not(.is-busy)")', "Eşitleme düğmesi hazır");
+  })];
+  results.push(await runFlow(cdp, "mobile-scratch", () => scratchFlow(cdp)));
 
   results.push(
     await runFlow(cdp, "mobile-nav-tabs", async () => {

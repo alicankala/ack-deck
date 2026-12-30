@@ -335,7 +335,7 @@ export default function MobileApp({
           online={online}
           busy={busy}
           settingsOpen={page === "settings"}
-          onRefresh={() => void refresh()}
+          onRefresh={() => refresh()}
           onOpenSettings={toggleSettings}
         />
         {error && <p role="alert" className="error">{error}</p>}
