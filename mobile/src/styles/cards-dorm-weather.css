@@ -317,15 +317,6 @@
 
 /* Mobile Weather Detailed Modal */
 .mobile-modal-overlay {
-  position: fixed;
-  inset: 0;
-  background: var(--app-overlay);
-  backdrop-filter: blur(8px);
-  -webkit-backdrop-filter: blur(8px);
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  z-index: 1000;
   padding: 16px;
   animation: fadeIn 0.18s ease-out;
 }

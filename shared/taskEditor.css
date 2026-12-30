@@ -23,30 +23,6 @@
   letter-spacing: -0.015em;
 }
 
-.editor-dialog.task-editor-dialog .editor-close {
-  width: 32px;
-  min-width: 32px;
-  height: 32px;
-  min-height: 32px;
-  padding: 0;
-  border-radius: 9px;
-  display: inline-flex;
-  align-items: center;
-  justify-content: center;
-  background: var(--app-control);
-  border: 1px solid var(--app-border);
-  color: var(--app-muted);
-  font-size: 1.15rem;
-  line-height: 1;
-  cursor: pointer;
-  transition: background 0.15s ease, color 0.15s ease, border-color 0.15s ease;
-}
-
-.editor-dialog.task-editor-dialog .editor-close:hover {
-  background: var(--app-surface-hover);
-  color: var(--app-text);
-}
-
 .editor-dialog.task-editor-dialog .editor-dialog-body {
   padding: 1.25rem 1.35rem 1.35rem;
 }

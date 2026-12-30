@@ -13,9 +13,9 @@
 
 .pomodoro-cockpit {
   display: grid;
-  grid-template-columns: minmax(195px, 26cqi) minmax(260px, 1fr) minmax(196px, 24cqi);
+  grid-template-columns: minmax(164px, 24cqi) minmax(210px, 1fr) minmax(180px, 24cqi);
   align-items: stretch;
-  gap: clamp(1rem, 3.2cqi, 2.6rem);
+  gap: clamp(0.85rem, 2.8cqi, 2.6rem);
   flex: 1;
   min-width: 0;
 }
@@ -191,8 +191,8 @@
   justify-self: center;
   align-self: center;
   margin-left: 0;
-  width: clamp(168px, 23cqi, 268px);
-  height: clamp(168px, 23cqi, 268px);
+  width: clamp(150px, 23cqi, 268px);
+  height: clamp(150px, 23cqi, 268px);
   flex-shrink: 0;
   display: flex;
   align-items: center;
@@ -267,7 +267,7 @@
   pointer-events: none;
 }
 
-@container (max-width: 750px) {
+@container (max-width: 590px) {
   .pomodoro-cockpit {
     grid-template-columns: auto minmax(0, 1fr);
     gap: 1rem;

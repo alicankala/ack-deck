@@ -9,20 +9,17 @@ Application ID: `com.alican.ackdeck` · Brand mark: **ACK**
 ## Key Features
 
 ### Desktop Workspace
-- **Home (Today):** Daily tasks and study schedule, **Pomodoro Focus Timer & History** (with expandable focus dialog, daily/untimed study targets, auto-break switch, and automatic target completion), **Sports Schedule**, city/district-based **Prayer Times** (with monthly prayer tracking), auto-refreshing **Dormitory Meal Menu** with portion calorie estimates, and live summary cards.
+- **Home (Today):** Daily tasks and study schedule, **Pomodoro Focus Timer & History** (with expandable focus dialog, daily/untimed study targets, partial session recording, and auto-break switch), **Sports Schedule**, city/district-based **Prayer Times** (with monthly prayer tracking and Prayer Guide), and auto-refreshing **Dormitory Meal Menu** with portion calorie estimates.
 - **Tasks & 3-State Study Tracking:** Tasks with dates, times, recurrences, and reminders; inline tracking for scheduled study sessions right in the **Tasks** list via a 3-state toggle (**1st click:** *Completed ✓*, **2nd click:** *Skipped ✕*, **3rd click:** *Pending ○*).
 - **Monthly & Weekly Planner:** Unified calendar view for recurring study schedules, tasks, and reminders, with direct task creation and editing from calendar days.
 - **Notes & 3-Way Line Merge:** Rich local notes with pinning, file attachments, instant search, and a **3-way line merge** engine that combines non-overlapping offline edits without data loss.
 - **Collection (Media Tracker with Auto-Metadata):** Track movies, TV shows, books, and games with automatic catalog lookup for posters, release years, directors/authors/developers, and episode/runtime details — synced **bidirectionally** between desktop and mobile.
 - **Unlimited Local Storage Engine:** Hybrid **IndexedDB + atomic local disk store (`unlimited-storage.v1.json`)** architecture that bypasses browser `localStorage` quotas (~5–10 MB) to hold thousands of long notes and collection items at synchronous speed.
 - **Subscriptions:** Track monthly/annual recurring payments, due dates, upcoming payment reminders, and an optional summary view.
-- **Projects, Workspaces & Built-in Utilities:**
-  - Open saved project folders directly in **File Explorer** or **VS Code**.
-  - **Workspaces & Shortcuts:** Launch projects, local files/apps (`.exe`), and web URLs together in one click.
-  - **Built-in Tools:** File Converter, QR Code Generator, IP Lookup, and Cloudflare Speed Test.
-- **Custom Window Chrome & Live Footer Ticker:**
-  - Full-width frameless custom title bar spanning above the sidebar and workspace, using the native system cursor (`cursor: default`), soft/hard refresh, multi-monitor dragging, and maximize/restore.
-  - Live footer ticker displaying **CBRT exchange rates** (`USD`, `EUR`, `GBP`), **Gram Gold** (`GRA`), **BIST 100** (`XU100`), **Crypto** (`BTC`, `ETH`), and hourly **Open-Meteo weather**.
+- **Yaz Dostum (Quick Chat & Photo Notes):** Cross-device personal scratch chat with optional photo attachments (paste or drag-and-drop on desktop, camera/gallery on mobile) synced between PC and phone.
+- **Custom Window Chrome & Top Bar Widgets:**
+  - Full-width frameless custom title bar (`TitleBar`) with top navigation tabs, native system cursor (`cursor: default`), soft/hard refresh, multi-monitor dragging, and maximize/restore.
+  - Integrated top-bar widgets for hourly **Open-Meteo weather** (left) and live **Market Ticker** (right) displaying **CBRT exchange rates** (`USD`, `EUR`, `GBP`), **Gram Gold** (`GRA`), **BIST 100** (`XU100`), and **Crypto** (`BTC`, `ETH`).
   - Minimize to system tray, launch on Windows startup, and 10-second **Undo** protection.
 
 ---
@@ -46,7 +43,7 @@ The optional **ACKDeck Mobile** companion is an installable iOS/Android **PWA** 
 - **Bidirectional Sync & Auto-Merge:** Syncs Tasks, Notes, Study Schedules, Study Attendance (`studyAttendance`), Prayer Logs (`prayerLogs`), Pomodoro History (`pomodoroLogs`), Subscriptions, AI Chat Threads, and Collection (`mediaItems`) between desktop and mobile, automatically merging offline note edits line-by-line.
 - **Direct 24/7 Mobile ACK AI Chat:** Full read-only mobile AI chat directly from your phone using the encrypted cloud vault — works even while your PC is completely turned off.
 - **PC-Off Web Push Notifications:** Delivers **Task alarms**, **Study Schedule reminders**, **12:30 Dormitory Meal Menu**, **Subscription due alerts**, and **Prayer times** directly to your phone even when your PC is completely turned off.
-- **Inbox & Remote Commands:** Send text, links, voice notes, files/images, or AI drafts from phone to PC, and remotely trigger saved desktop workspaces.
+- **Yaz Dostum & Evren Tab:** Quick personal chat with photo attachments synced between phone and PC, plus the unified **Evren** tab housing both Collection and ACK AI.
 - Setup guide: [PHONE_SETUP.md](PHONE_SETUP.md).
 
 ---

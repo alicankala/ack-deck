@@ -58,25 +58,35 @@ dialog,
 .window-controls-cluster {
   display: flex;
   align-items: center;
+  gap: 0.25rem;
   height: 100%;
+  padding: 0 0.65rem 0 0.25rem;
   flex-shrink: 0;
   pointer-events: auto;
   -webkit-app-region: no-drag;
   app-region: no-drag;
-  border-left: 1px solid var(--app-border);
+}
+
+.window-controls-divider {
+  width: 1px;
+  height: 1.25rem;
+  background: var(--app-border);
+  margin-inline: 0.2rem;
+  flex-shrink: 0;
 }
 
 .window-ctrl-btn {
   display: flex;
   align-items: center;
   justify-content: center;
-  height: 100%;
-  width: 46px;
+  height: 2.1rem;
+  width: 2.1rem;
+  border-radius: 0.6rem;
   background: transparent;
-  border: none;
+  border: 1px solid transparent;
   color: var(--app-muted);
   cursor: pointer;
-  transition: background 0.12s ease, color 0.12s ease;
+  transition: background 0.12s ease, color 0.12s ease, border-color 0.12s ease;
   pointer-events: auto;
   -webkit-app-region: no-drag;
   app-region: no-drag;
@@ -84,15 +94,13 @@ dialog,
 
 .window-ctrl-btn:hover {
   background: var(--app-hover-subtle);
+  border-color: var(--app-border);
   color: var(--app-text);
-}
-
-.window-ctrl-btn.btn-close {
-  width: 50px;
 }
 
 .window-ctrl-btn.btn-close:hover {
   background: var(--app-danger-fill);
+  border-color: transparent;
   color: var(--app-on-solid);
 }
 
@@ -282,10 +290,6 @@ dialog,
 }
 
 /* Window Refresh Button */
-.window-ctrl-btn.btn-refresh {
-  width: 42px;
-}
-
 .window-ctrl-btn.btn-refresh svg {
   transition: transform 0.35s cubic-bezier(0.4, 0, 0.2, 1);
 }
@@ -338,7 +342,7 @@ dialog,
   font-size: 0.82rem;
   background: var(--app-bg);
   box-shadow: none;
-  cursor: default;
+  cursor: pointer;
 }
 .window-left-slot .dashboard-weather-btn:hover,
 .window-left-slot .dashboard-weather-btn.is-active {
@@ -378,7 +382,7 @@ dialog,
   border: 1px solid transparent;
   background: transparent;
 }
-.desktop-window-bar button { cursor: default; }
+.desktop-window-bar button { cursor: pointer; }
 .window-tabs button:hover { color: var(--app-text); background: var(--app-sidebar); }
 .window-tabs button:last-child svg { color: var(--app-accent-text); }
 .desktop-window-bar button[aria-current] {
@@ -395,7 +399,7 @@ dialog,
 @container titlebar (width < 51rem) {
   .window-brand strong { display: none; }
   .window-tabs button { padding-inline: .35rem; }
-  .desktop-window-bar .window-ctrl-btn { width: 32px; }
+  .desktop-window-bar .window-ctrl-btn { width: 1.85rem; height: 1.85rem; }
 }
 @container titlebar (width < 37rem) {
   .window-brand img { display: none; }
@@ -417,12 +421,12 @@ dialog,
   display: flex;
   align-items: center;
   box-sizing: border-box;
-  padding-right: 234px;
+  padding-right: 13.5rem;
   container: market / inline-size;
 }
-.window-market-slot .footer-market-wrap { margin-right: .65rem; }
-@container (width < 51rem) {
-  .window-market-slot { padding-right: 161px; }
+.window-market-slot .footer-market-wrap { margin-right: .55rem; }
+@container titlebar (width < 51rem) {
+  .window-market-slot { padding-right: 11.5rem; }
 }
 @container market (width < 17rem) {
   .footer-ticker-slide > svg:last-child { display: none; }

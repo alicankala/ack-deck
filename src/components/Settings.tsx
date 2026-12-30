@@ -228,13 +228,12 @@ export function Settings({
 
   return (
     <div className="settings-page">
-      <header className="feature-heading">
-        <h1>Ayarlar</h1>
-        <p>Değiştirmek istediğin bölümü seç.</p>
-      </header>
+      <div className="settings-topbar">
+        <header className="feature-heading">
+          <h1>Ayarlar</h1>
+        </header>
 
-      <div className="settings-layout">
-        <div className="settings-navigation" role="tablist" aria-label="Ayar bölümleri" aria-orientation="vertical">
+        <div className="settings-navigation" role="tablist" aria-label="Ayar bölümleri" aria-orientation="horizontal">
           {sections.map((section) => (
             <button
               type="button"
@@ -243,33 +242,34 @@ export function Settings({
               aria-controls={"settings-panel-" + section.id}
               aria-selected={section.id === selectedSection}
               tabIndex={section.id === selectedSection ? 0 : -1}
+              title={section.description}
               key={section.id}
               onClick={() => setSelectedSection(section.id)}
               onKeyDown={(event) => {
-                if (!["ArrowDown", "ArrowUp", "Home", "End"].includes(event.key)) return;
+                if (!["ArrowRight", "ArrowLeft", "ArrowDown", "ArrowUp", "Home", "End"].includes(event.key)) return;
                 event.preventDefault();
                 const index = sections.findIndex((item) => item.id === selectedSection);
+                const step = event.key === "ArrowRight" || event.key === "ArrowDown" ? 1 : -1;
                 const next =
                   sections[
                     event.key === "Home"
                       ? 0
                       : event.key === "End"
                       ? sections.length - 1
-                      : (index + (event.key === "ArrowDown" ? 1 : -1) + sections.length) % sections.length
+                      : (index + step + sections.length) % sections.length
                   ];
                 setSelectedSection(next.id);
                 document.getElementById("settings-tab-" + next.id)?.focus();
               }}
             >
-              <Icon name={section.icon} size={20} />
-              <span>
-                <strong>{section.label}</strong>
-                <small>{section.description}</small>
-              </span>
+              <Icon name={section.icon} size={17} />
+              <span>{section.label}</span>
             </button>
           ))}
         </div>
+      </div>
 
+      <div className="settings-layout">
         <div className="settings-panels">
           {/* 1. SEKME: GENEL */}
           <section
@@ -281,7 +281,10 @@ export function Settings({
           >
             {/* Kart 1: Görünüm (Tema & Arayüz Ölçeği Birleşik) */}
             <section className="surface settings-card local-settings" aria-labelledby="theme-settings-title">
-              <h2 id="theme-settings-title">Görünüm</h2>
+              <div className="settings-card-title-row">
+                <span className="overview-icon-small"><Icon name="settings" size={17} /></span>
+                <h2 id="theme-settings-title">Görünüm</h2>
+              </div>
               <p>Göz yormayan koyu çalışma alanı veya yumuşak taş tonlu açık tema arasında geçiş yapabilirsin.</p>
               <div className="theme-toggle-options" role="radiogroup" aria-label="Tema seçimi">
                 <button

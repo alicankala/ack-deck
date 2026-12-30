@@ -1,15 +1,6 @@
 /* Media & Culture Tracker Modals & ACK AI Assistant Styles */
 
 .media-modal-overlay {
-  position: fixed;
-  inset: 0;
-  background: var(--app-overlay);
-  backdrop-filter: blur(8px);
-  -webkit-backdrop-filter: blur(8px);
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  z-index: 1000;
   padding: 1rem;
 }
 

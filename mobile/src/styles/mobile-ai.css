@@ -201,12 +201,7 @@ body.ios-keyboard-open .mobile-app.ai-page {
   width: 42px;
   height: 42px;
   border-radius: 14px;
-  background: var(--app-accent-soft);
-  border: 1px solid var(--app-accent-border);
-  color: var(--app-accent-text);
   font-size: 20px;
-  display: inline-grid;
-  place-items: center;
   margin-bottom: 2px;
 }
 
@@ -276,13 +271,7 @@ body.ios-keyboard-open .mobile-app.ai-page {
   width: 24px;
   height: 24px;
   border-radius: 8px;
-  background: var(--app-accent-soft);
-  border: 1px solid var(--app-accent-border);
-  color: var(--app-accent-text);
   font-size: 12px;
-  display: inline-grid;
-  place-items: center;
-  flex-shrink: 0;
   margin-top: 2px;
 }
 
@@ -400,14 +389,10 @@ body.ios-keyboard-open .mobile-app.ai-page {
 
 /* Retry bar on error */
 .mobile-ai-retry-bar {
-  display: flex;
-  align-items: center;
   justify-content: space-between;
   gap: 8px;
   padding: 8px 10px;
   border-radius: 12px;
-  background: var(--app-danger-soft);
-  border: 1px solid var(--app-danger-border);
   font-size: 12px;
   color: var(--app-text);
 }
@@ -438,12 +423,6 @@ body.ios-keyboard-open .mobile-app.ai-page {
   align-items: flex-end;
   gap: 6px;
   background: var(--app-field);
-  border: 1px solid var(--app-border-strong);
-  box-shadow: var(--app-card-shadow);
-}
-
-.mobile-ai-composer.mobile-ai-capsule:focus-within {
-  border-color: var(--app-accent-border);
 }
 
 .mobile-ai-attach-btn {
@@ -452,16 +431,12 @@ body.ios-keyboard-open .mobile-app.ai-page {
   min-width: 34px;
   min-height: 34px;
   padding: 0;
-  border-radius: 999px;
   font-size: 18px;
   font-weight: 600;
   background: var(--app-control);
   color: var(--app-muted);
   border: 1px solid var(--app-border);
-  display: inline-grid;
-  place-items: center;
   flex-shrink: 0;
-  cursor: pointer;
 }
 
 .mobile-ai-attach-btn:disabled {
@@ -471,14 +446,10 @@ body.ios-keyboard-open .mobile-app.ai-page {
 
 .mobile-ai-attach-chip {
   display: flex;
-  align-items: center;
   gap: 8px;
   padding: 6px 10px;
   border-radius: 12px;
-  background: var(--app-control);
-  border: 1px solid var(--app-border);
   font-size: 12px;
-  color: var(--app-text);
   min-width: 0;
   flex-shrink: 0;
 }
@@ -487,7 +458,6 @@ body.ios-keyboard-open .mobile-app.ai-page {
   width: 28px;
   height: 28px;
   border-radius: 6px;
-  object-fit: cover;
   flex-shrink: 0;
 }
 
@@ -509,11 +479,7 @@ body.ios-keyboard-open .mobile-app.ai-page {
   width: 24px;
   height: 24px;
   border-radius: 999px;
-  border: 0;
-  background: transparent;
-  color: var(--app-muted);
   font-size: 13px;
-  cursor: pointer;
   flex-shrink: 0;
 }
 
@@ -532,36 +498,21 @@ body.ios-keyboard-open .mobile-app.ai-page {
 
 .mobile-ai-composer.mobile-ai-capsule textarea {
   flex: 1;
-  border: 0;
-  background: transparent;
   padding: 6px 2px;
   margin: 0;
   min-height: 24px;
   max-height: 120px;
-  resize: none;
   line-height: 1.4;
-  color: var(--app-text);
   font-family: inherit;
   font-size: 16px !important;
-  outline: none;
 }
 
 .mobile-ai-composer .mobile-ai-send-circle {
-  width: 34px;
-  height: 34px;
   min-width: 34px;
   min-height: 34px;
   padding: 0;
-  border-radius: 999px;
   font-size: 16px;
-  font-weight: 800;
-  background: var(--app-accent);
-  color: var(--app-on-accent);
-  border: none;
-  display: inline-grid;
-  place-items: center;
   flex-shrink: 0;
-  cursor: pointer;
 }
 
 .mobile-ai-composer .mobile-ai-send-circle:disabled {
@@ -570,7 +521,7 @@ body.ios-keyboard-open .mobile-app.ai-page {
 }
 
 .chat-source-label { display:block; margin-top:10px; opacity:.8; overflow-wrap:anywhere; }
-.chat-record-links { display:flex; flex-wrap:wrap; gap:6px; margin-top:8px; }
+.chat-record-links { gap:6px; margin-top:8px; }
 .chat-record-links button {
   min-height:40px; max-width:100%; padding:6px 10px;
   border:1px solid var(--app-border); border-radius:10px;

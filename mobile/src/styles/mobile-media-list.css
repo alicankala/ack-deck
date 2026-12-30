@@ -54,13 +54,7 @@
 }
 
 .mobile-media-sheet-backdrop {
-  position: fixed;
-  inset: 0;
   z-index: 9999;
-  background: var(--app-overlay);
-  display: flex;
-  align-items: flex-end;
-  justify-content: center;
   padding: 12px 12px calc(16px + env(safe-area-inset-bottom, 0px));
 }
 

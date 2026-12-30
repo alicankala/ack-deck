@@ -1,0 +1,93 @@
+/* ACK AI (Masaüstü & Mobil Ortak Sohbet Bileşenleri) */
+
+.ai-page-mark,
+.mobile-ai-hero-spark,
+.mobile-ai-model-mark {
+  display: inline-grid;
+  place-items: center;
+  background: var(--app-accent-soft);
+  color: var(--app-accent-text);
+  flex-shrink: 0;
+}
+
+.mobile-ai-hero-spark,
+.mobile-ai-model-mark {
+  border: 1px solid var(--app-accent-border);
+}
+
+.ai-record-links,
+.chat-record-links {
+  display: flex;
+  flex-wrap: wrap;
+}
+
+.main-content .ai-workspace-page .ai-error,
+.mobile-ai-retry-bar {
+  display: flex;
+  align-items: center;
+  background: var(--app-danger-soft);
+  border: 1px solid var(--app-danger-border);
+}
+
+.main-content .ai-workspace-page .ai-capsule-form,
+.mobile-ai-composer.mobile-ai-capsule {
+  border: 1px solid var(--app-border-strong);
+  box-shadow: var(--app-card-shadow);
+}
+
+.main-content .ai-workspace-page .ai-capsule-form:focus-within,
+.mobile-ai-composer.mobile-ai-capsule:focus-within {
+  border-color: var(--app-accent-border);
+}
+
+.main-content .ai-workspace-page .ai-capsule-form textarea,
+.mobile-ai-composer.mobile-ai-capsule textarea {
+  border: 0;
+  background: transparent;
+  color: var(--app-text);
+  resize: none;
+  outline: none;
+}
+
+.main-content .ai-workspace-page .ai-attachment-preview,
+.mobile-ai-attach-thumb {
+  object-fit: cover;
+}
+
+.ai-capsule-attachment,
+.mobile-ai-attach-chip {
+  align-items: center;
+  background: var(--app-control);
+  border: 1px solid var(--app-border);
+  color: var(--app-text);
+}
+
+.ai-capsule-attachment-remove,
+.mobile-ai-attach-remove {
+  background: transparent;
+  border: 0;
+  color: var(--app-muted);
+  cursor: pointer;
+}
+
+.ai-capsule-attach-btn,
+.mobile-ai-attach-btn {
+  border-radius: 999px;
+  display: inline-grid;
+  place-items: center;
+  cursor: pointer;
+}
+
+.ai-capsule-send-btn,
+.mobile-ai-composer .mobile-ai-send-circle {
+  width: 34px;
+  height: 34px;
+  border-radius: 999px;
+  border: 0;
+  background: var(--app-accent);
+  color: var(--app-on-accent);
+  font-weight: 800;
+  display: inline-grid;
+  place-items: center;
+  cursor: pointer;
+}

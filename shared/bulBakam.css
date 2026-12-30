@@ -1,4 +1,4 @@
-/* Bul Bakam */
+/* Bul Bakam (Masaüstü & Mobil Ortak Stiller) */
 .button.media-ai-btn,
 button.mobile-media-ai-trigger {
   background: linear-gradient(115deg, var(--app-purple-soft), color-mix(in srgb, var(--app-purple) 23%, transparent));
@@ -12,10 +12,218 @@ button.mobile-media-ai-trigger:active {
   border-color: var(--app-purple);
 }
 
-.media-ai-modal, .mobile-bul-bakam-modal {
+.media-ai-modal,
+.mobile-bul-bakam-modal {
   --app-accent: var(--app-purple);
   --app-accent-hover: color-mix(in srgb, var(--app-purple) 84%, var(--app-text));
   --app-accent-text: var(--app-purple);
   --app-accent-border: var(--app-purple-border);
   --app-accent-soft: var(--app-purple-soft);
+  display: flex;
+  flex-direction: column;
+}
+
+.media-ai-header,
+.mobile-bul-bakam-header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+}
+
+.media-ai-header-title,
+.mobile-bul-bakam-title-row {
+  display: flex;
+  align-items: center;
+  min-width: 0;
+}
+
+.media-ai-badge-icon,
+.mobile-bul-bakam-icon {
+  border-radius: 10px;
+  background: var(--app-accent-soft);
+  border: 1px solid var(--app-accent-border);
+  display: grid;
+  place-items: center;
+  flex-shrink: 0;
+}
+
+.media-ai-header-title h3,
+.mobile-bul-bakam-title {
+  margin: 0;
+  font-weight: 700;
+  color: var(--app-text);
+}
+
+.media-ai-modes,
+.mobile-bul-bakam-tabs {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  border-radius: 12px;
+  background: var(--app-control);
+  border: 1px solid var(--app-border);
+}
+
+.media-ai-mode-btn,
+.mobile-bul-bakam-tab {
+  background: transparent;
+  color: var(--app-secondary);
+  border-radius: 9px;
+  font-weight: 600;
+  text-align: center;
+  cursor: pointer;
+}
+
+.media-ai-mode-btn.is-active,
+.mobile-bul-bakam-tab.is-active {
+  background: var(--app-accent);
+  color: var(--app-on-accent);
+  font-weight: 650;
+}
+
+.ai-type-select-row,
+.mobile-bul-bakam-types {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+}
+
+.ai-type-pill,
+.mobile-bul-bakam-type {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 100%;
+  min-width: 0;
+  border-radius: 10px;
+  font-weight: 600;
+  white-space: nowrap;
+  background: var(--app-control);
+  border: 1px solid var(--app-border);
+  color: var(--app-secondary);
+  cursor: pointer;
+}
+
+.ai-type-pill.is-active,
+.mobile-bul-bakam-type.is-selected {
+  background: var(--app-accent-soft);
+  border-color: var(--app-accent-border);
+  color: var(--app-accent-text);
+}
+
+.ai-type-pill.is-dim,
+.mobile-bul-bakam-type.is-dim {
+  opacity: 0.55;
+}
+
+.media-ai-content,
+.mobile-bul-bakam-body,
+.ai-recs-grid,
+.mobile-bul-bakam-recs,
+.ai-picked-card,
+.mobile-bul-bakam-pick {
+  display: flex;
+  flex-direction: column;
+}
+
+.ai-rec-toolbar,
+.mobile-bul-bakam-toolbar {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+}
+
+.ai-rec-top,
+.mobile-bul-bakam-rec-top {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+}
+
+.ai-rec-heading,
+.mobile-bul-bakam-rec-heading {
+  min-width: 0;
+  flex: 1;
+}
+
+.ai-empty-notice,
+.mobile-bul-bakam-empty {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+}
+
+.ai-empty-notice p,
+.mobile-bul-bakam-empty p {
+  margin: 0;
+  line-height: 1.45;
+}
+
+.ai-picked-main,
+.mobile-bul-bakam-pick-main {
+  display: flex;
+  align-items: flex-start;
+}
+
+.ai-picked-poster,
+.mobile-bul-bakam-poster {
+  object-fit: cover;
+  border: 1px solid var(--app-border);
+  flex-shrink: 0;
+}
+
+.ai-picked-details,
+.mobile-bul-bakam-pick-info {
+  flex: 1;
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+}
+
+.ai-picked-top-meta,
+.mobile-bul-bakam-pick-top {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+}
+
+.ai-picked-counter,
+.mobile-bul-bakam-counter {
+  font-variant-numeric: tabular-nums;
+  flex-shrink: 0;
+}
+
+.ai-picked-details h4,
+.mobile-bul-bakam-pick-title {
+  margin: 0;
+  font-weight: 700;
+  color: var(--app-text);
+  line-height: 1.3;
+  display: -webkit-box;
+  -webkit-line-clamp: 2;
+  -webkit-box-orient: vertical;
+  overflow: hidden;
+}
+
+.ai-picked-sub,
+.mobile-bul-bakam-pick-sub {
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.ai-picked-review,
+.mobile-bul-bakam-pick-review {
+  margin: 0;
+  border-top: 1px solid var(--app-border);
+  font-style: italic;
+  line-height: 1.45;
+  display: -webkit-box;
+  -webkit-line-clamp: 2;
+  -webkit-box-orient: vertical;
+  overflow: hidden;
+}
+
+.ai-card-actions,
+.mobile-bul-bakam-pick-actions {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
 }

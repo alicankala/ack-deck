@@ -24,7 +24,7 @@ Tablodaki klasörler sütun başlığındaki dizine göredir. Dosya uzantıları
 | Yedek ve geri alma | privacy | backupStore, unlimitedStorage, conversationStore, safeExit, trashCapture, trashRestore | — | — |
 | Geliştirme verisi | devFixtures | devPreview | devPreview | — |
 
-Mobil servis çalışanı `mobile/public/sw.js` dosyasındadır. Pomodoro düğmeleri `shared/pomodoroControls.css`, Bul Bakam renkleri `shared/bulBakam.css` ve genel tema `shared/tokens.css` üzerinden yönetilir.
+Mobil servis çalışanı `mobile/public/sw.js` dosyasındadır. Pomodoro düğmeleri `shared/pomodoroControls.css`, ortak modal/sheet/KPI iskeletleri `shared/modals.css`, Bul Bakam ortak stilleri `shared/bulBakam.css`, ACK AI ortak sohbet stilleri `shared/aiShared.css` ve genel tema `shared/tokens.css` üzerinden yönetilir.
 
 ## Kritik yollar
 

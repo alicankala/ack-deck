@@ -106,12 +106,6 @@
 }
 
 .mobile-markets-backdrop {
-  position: fixed;
-  inset: 0;
-  background: var(--app-overlay);
-  display: flex;
-  align-items: flex-end;
-  justify-content: center;
   z-index: 120;
   backdrop-filter: blur(4px);
   -webkit-backdrop-filter: blur(4px);

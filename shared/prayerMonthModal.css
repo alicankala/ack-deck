@@ -29,135 +29,21 @@
   opacity: 0.9;
 }
 
-.pm-overlay {
-  position: fixed;
-  inset: 0;
-  z-index: 1000;
-  background: var(--app-overlay);
-  backdrop-filter: blur(6px);
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  padding: 1rem;
-  box-sizing: border-box;
-}
-
 .pm-modal {
-  width: min(560px, 100%);
   max-height: min(90vh, 760px);
-  overflow-y: auto;
-  border-radius: 1rem;
-  background: var(--app-surface);
-  border: 1px solid var(--app-border);
-  box-shadow: var(--app-popover-shadow);
-  padding: 1.2rem 1.3rem;
-  display: flex;
-  flex-direction: column;
   gap: 0.95rem;
-  color: var(--app-text);
-  box-sizing: border-box;
-}
-
-.pm-header {
-  display: flex;
-  align-items: flex-start;
-  justify-content: space-between;
-  gap: 0.75rem;
-}
-
-.pm-title-box {
-  display: flex;
-  align-items: center;
-  gap: 0.75rem;
-  min-width: 0;
 }
 
 .pm-icon {
-  width: 2.25rem;
-  height: 2.25rem;
-  border-radius: 0.65rem;
   background: var(--app-success-soft);
   border: 1px solid var(--app-success-border);
-  display: grid;
-  place-items: center;
-  font-size: 1.05rem;
-  flex-shrink: 0;
-}
-
-.pm-title {
-  margin: 0;
-  font-size: 1.05rem;
-  font-weight: 700;
-  color: var(--app-text);
-}
-
-.pm-subtitle {
-  margin: 0.15rem 0 0;
-  font-size: 0.78rem;
-  color: var(--app-muted);
-}
-
-.pm-modal .pm-close {
-  width: 2rem;
-  height: 2rem;
-  min-height: 2rem;
-  padding: 0;
-  border-radius: 0.55rem;
-  border: 1px solid var(--app-border);
-  background: var(--app-control);
-  color: var(--app-muted);
-  display: grid;
-  place-items: center;
-  cursor: pointer;
-  flex-shrink: 0;
-  transition: background 140ms ease, color 140ms ease;
-}
-
-.pm-close:hover {
-  background: var(--app-border-strong);
-  color: var(--app-text);
-}
-
-.pm-kpis {
-  display: grid;
-  grid-template-columns: repeat(4, minmax(0, 1fr));
-  gap: 0.55rem;
-}
-
-.pm-kpi {
-  padding: 0.65rem 0.75rem;
-  border-radius: 0.7rem;
-  background: var(--app-control);
-  border: 1px solid var(--app-border);
-  display: flex;
-  flex-direction: column;
-  gap: 0.2rem;
-  min-width: 0;
-}
-
-.pm-kpi-label {
-  font-size: 0.7rem;
-  color: var(--app-muted);
-  font-weight: 550;
 }
 
 .pm-kpi-val {
   font-size: 0.88rem;
-  font-weight: 700;
-  color: var(--app-text);
-  font-variant-numeric: tabular-nums;
-  white-space: nowrap;
-  overflow: hidden;
-  text-overflow: ellipsis;
 }
 
 .pm-section {
-  padding: 0.85rem 0.95rem;
-  border-radius: 0.8rem;
-  background: var(--app-control);
-  border: 1px solid var(--app-border);
-  display: flex;
-  flex-direction: column;
   gap: 0.65rem;
 }
 
@@ -311,21 +197,6 @@
   color: var(--app-muted);
 }
 
-.pm-legend {
-  display: flex;
-  align-items: center;
-  gap: 0.25rem;
-  font-size: 0.68rem;
-  color: var(--app-muted);
-}
-
-.pm-swatch {
-  width: 11px;
-  height: 11px;
-  border-radius: 3px;
-  display: inline-block;
-}
-
 .pm-swatch.level-0 { background: var(--app-hover-subtle); }
 .pm-swatch.level-1 { background: color-mix(in srgb, var(--app-success) 22%, transparent); }
 .pm-swatch.level-2 { background: color-mix(in srgb, var(--app-success) 44%, transparent); }
@@ -424,12 +295,7 @@
   }
 
   .pm-modal {
-    padding: 1rem;
     gap: 0.8rem;
-  }
-
-  .pm-kpis {
-    grid-template-columns: repeat(2, minmax(0, 1fr));
   }
 
   .pm-calendar-grid .pm-day-cell {

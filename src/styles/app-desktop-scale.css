@@ -139,19 +139,57 @@ dialog { max-width: calc(100vw - 2rem); max-height: calc(100dvh - 2rem); overflo
 .record-menu-panel :is(.danger-action, .task-delete):hover:not(:disabled) { background: color-mix(in srgb, var(--app-danger) 14%, transparent); color: var(--app-danger); }
 
 /* Settings Layout */
-.settings-page { display: grid; gap: var(--section-gap); }
-.settings-page > .feature-heading { margin-bottom: 0; }
-.settings-layout { display: grid; grid-template-columns: 15rem minmax(0, 1fr); gap: 1.25rem; align-items: start; }
-.settings-navigation { display: grid; gap: .45rem; position: sticky; top: 1rem; }
-.settings-navigation button { display: flex; gap: .85rem; align-items: center; text-align: left; padding: 1rem; color: var(--app-secondary); border: 1px solid transparent; border-radius: .8rem; background: transparent; }
+.settings-page {
+  width: 100%;
+  max-width: 64rem;
+  margin: 0 auto;
+  display: grid;
+  gap: 1.25rem;
+}
+.settings-topbar {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  gap: 0.85rem 1.25rem;
+}
+.settings-topbar .feature-heading { margin-bottom: 0; }
+.settings-topbar .feature-heading h1 { font-size: 1.45rem; letter-spacing: -0.025em; }
+.settings-layout { display: grid; grid-template-columns: minmax(0, 1fr); gap: 1.1rem; align-items: start; }
+.settings-navigation {
+  display: inline-flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 0.22rem;
+  padding: 0.24rem;
+  border: 1px solid var(--app-border);
+  border-radius: 0.85rem;
+  background: var(--app-sidebar);
+}
+.settings-navigation button {
+  display: inline-flex;
+  gap: 0.48rem;
+  align-items: center;
+  justify-content: center;
+  padding: 0.48rem 0.95rem;
+  color: var(--app-muted);
+  border: 1px solid transparent;
+  border-radius: 0.65rem;
+  background: transparent;
+  font-size: 0.88rem;
+  font-weight: 600;
+  white-space: nowrap;
+  cursor: pointer;
+  transition: color 0.14s ease, background 0.14s ease, border-color 0.14s ease;
+}
+.settings-navigation button:hover { color: var(--app-text); background: var(--app-bg); }
 .settings-navigation button[aria-selected="true"] { background: var(--app-accent-soft); border-color: var(--app-accent-border); color: var(--app-accent-text); }
-.settings-navigation button > span { display: grid; gap: .3rem; }
-.settings-navigation strong { font-size: .95rem; font-weight: 600; }
-.settings-navigation small { font-size: .78rem; color: var(--app-muted); }
+.settings-card-title-row { display: flex; align-items: center; gap: 0.6rem; }
+.settings-card-title-row h2 { margin: 0; }
 .settings-section-panel:not([hidden]) { display: grid; gap: 1.1rem; }
 .settings-section-panel[hidden] { display: none; }
 .settings-section-panel .settings-card { margin: 0; padding: 1.35rem; display: grid; gap: .85rem; min-width: 0; }
-.settings-section-panel h2 { font-size: 1.2rem; margin-bottom: .6rem; }
+.settings-section-panel h2 { font-size: 1.15rem; margin-bottom: .35rem; }
 
 /* Backup Collection Export Subsection & Menu */
 .backup-collection-export {
@@ -221,7 +259,7 @@ dialog { max-width: calc(100vw - 2rem); max-height: calc(100dvh - 2rem); overflo
 
 /* Responsive Breakpoints */
 @container (max-width: 58rem) {
-  .settings-navigation button { padding: .75rem; }
+  .settings-navigation button { padding: .42rem .75rem; }
 }
 @container (max-width: 40rem) {
   .archive-form-grid { grid-template-columns: minmax(0, 1fr); }
