@@ -109,7 +109,7 @@ dialog { max-width: calc(100vw - 2rem); max-height: calc(100dvh - 2rem); overflo
 .update-notice-popup {
   position: fixed;
   right: 1.5rem;
-  bottom: var(--footer-clearance, 4.8rem);
+  bottom: 1.25rem;
   z-index: 9999;
   width: min(22.5rem, calc(100vw - 2rem));
   padding: 1rem 1.15rem;

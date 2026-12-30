@@ -1,7 +1,11 @@
 /* Mobile ACK AI — Modern ChatGPT / Claude / Gemini Tarzı Sohbet Arayüzü */
 
 html:has(.mobile-app.ai-page),
-body:has(.mobile-app.ai-page) {
+body:has(.mobile-app.ai-page),
+#root:has(.mobile-app.ai-page) {
+  min-height: 0;
+  height: 100dvh;
+  overflow: hidden;
   overscroll-behavior: none;
 }
 
@@ -10,7 +14,7 @@ body:has(.mobile-app.ai-page) {
   top: 0;
   left: 0;
   right: 0;
-  bottom: 0;
+  height: 100dvh;
   width: 100%;
   min-height: 0;
   display: flex;
@@ -174,7 +178,7 @@ body.ios-keyboard-open .mobile-app.ai-page {
   flex-direction: column;
   gap: 14px;
   padding: 8px 2px 12px;
-  overscroll-behavior: contain;
+  overscroll-behavior: none;
 }
 
 .mobile-ai-messages:has(> .mobile-ai-empty) {

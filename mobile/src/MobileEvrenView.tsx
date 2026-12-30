@@ -3,7 +3,7 @@ import { getMobileDevPreviewAiMessages, isDevPreviewEnabled } from "./devPreview
 import type { MobileState } from "./store";
 export type SendTabId = "media" | "ai";
 
-interface MobileMotorViewProps {
+interface MobileEvrenViewProps {
   onNavigate:ChatNavigate;
   sendTab: SendTabId;
   setSendTab: (tab: SendTabId) => void;
@@ -13,7 +13,7 @@ interface MobileMotorViewProps {
   onError: (msg: string) => void;
 }
 
-export function MobileMotorView({
+export function MobileEvrenView({
   onNavigate,
   sendTab,
   setSendTab,
@@ -21,7 +21,7 @@ export function MobileMotorView({
   collection,
   onNotice,
   onError,
-}: MobileMotorViewProps) {
+}: MobileEvrenViewProps) {
   return (
     <section
       className={`phone-send-view${sendTab === "ai" ? " is-ai-tab" : ""}`}

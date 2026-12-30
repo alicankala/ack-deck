@@ -14,7 +14,8 @@ const navigationItems: { id: Page; label: string; icon: IconName }[] = [
   { id: "ai", label: "ACK AI", icon: "spark" },
 ];
 
-export function TitleBar({ page, onNavigate, onNotice }: {
+export function TitleBar({ page, onNavigate, onNotice, children }: {
+  children?: React.ReactNode;
   page: Page;
   onNavigate: (page: Page) => void;
   onNotice?: (message: string) => void;
@@ -139,7 +140,10 @@ export function TitleBar({ page, onNavigate, onNotice }: {
           </button>
         ))}
       </nav>
-      <div className="window-drag-region" data-tauri-drag-region="deep" />
+      <div className="window-market-slot">
+        <div className="window-drag-region" data-tauri-drag-region="deep" />
+        {children}
+      </div>
       <div
         className="window-controls-cluster"
         aria-label="Pencere Kontrolleri"

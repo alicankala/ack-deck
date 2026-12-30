@@ -25,9 +25,9 @@ html, body, #root {
   flex: 0 0 clamp(56px, 3.4rem, 70px);
   position: relative;
   width: 100%;
-  display: flex;
   align-items: center;
-  justify-content: space-between;
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto minmax(0, 1fr);
   background: var(--app-sidebar);
   border-bottom: 1px solid var(--app-border);
   user-select: none;
@@ -136,11 +136,6 @@ dialog,
   box-sizing: border-box;
 }
 
-.desktop-window-container .app-footer {
-  flex-shrink: 0;
-  box-sizing: border-box;
-  padding: calc(var(--ui-unit) * 10) calc(var(--ui-unit) * 24);
-}
 
 /* Dorm Menu Card */
 .dorm-menu-card {
@@ -361,9 +356,45 @@ dialog,
 }
 @container (width < 37rem) {
   .window-drag-region img { display: none; }
-  .window-tabs { margin-right: 140px; }
+
 }
-.desktop-window-container .main-content:not(.ai-main) > div {
-  max-width: 116rem;
-  margin-inline: auto;
+.window-market-slot {
+  min-width: 0;
+  height: 100%;
+  display: flex;
+  align-items: center;
+  box-sizing: border-box;
+  padding-right: 234px;
+  container: market / inline-size;
+}
+.window-market-slot .footer-market-wrap { margin-right: .65rem; }
+@container (width < 51rem) {
+  .window-market-slot { padding-right: 161px; }
+}
+@container market (width < 17rem) {
+  .footer-ticker-slide > svg:last-child { display: none; }
+}
+@container market (width < 20rem) {
+  .footer-ticker { padding-inline: .45rem; font-size: .72rem; }
+  .footer-ticker-slide { gap: 4px; }
+}
+@container market (width < 14rem) {
+  .footer-ticker .footer-change-badge { display: none; }
+}
+@container market (width < 12rem) {
+  .footer-ticker strong, .footer-ticker .footer-symbol { display: none; }
+  .footer-ticker { font-size: 12px; }
+}
+@container market (width < 7rem) {
+  .footer-ticker .footer-ticker-label, .footer-ticker-caret { display: none; }
+  .footer-ticker .footer-symbol { display: inline-flex; }
+  .footer-ticker { padding: 5px; }
+}
+@container (min-width: 2000px) {
+  .window-tabs button { font-size: .96rem; padding-inline: 1.12rem; height: 2.25rem; }
+  .window-tabs svg { width: 1.1rem; height: 1.1rem; }
+}
+@media (min-width: 2000px) {
+  .desktop-window-container .main-content:not(.ai-main) { padding-inline: clamp(32px, 1.56vw, 56px); }
+  .work-dashboard .dashboard-workbench { grid-template-columns: minmax(0,1fr) min(26vw,35rem); }
 }

@@ -83,7 +83,7 @@ En fazla beş etkin cihaz eşleştirilebilir. Telefona ayrı, kaldırılabilir c
 - **Plan (Bugün):** geciken, bugünkü ve yakın görevler, haftalık çizelge, hava durumu ve yemek menüsü; ekleme, düzenleme, tamamlama, yeniden açma ve erteleme. Notlar **Arşiv** sekmesinde mevcut masaüstü notlarıyla eşitlenir.
 - **Yaz Dostum** her iki cihazda Görevler başlığındaki sohbet simgesinden açılır. Mesajlar ve isteğe bağlı fotoğraflar yerel olarak kaydedilir, bağlantı sağlandığında eşitlenir. Masaüstünde Ctrl+V ve sürükle bırak, telefonda kamera ve galeri kullanılabilir.
 - En fazla 25 MB boyutunda tek fotoğraf seçilebilir. Görüntü JPEG olarak en fazla 2048 piksele küçültülür. Fotoğraf verisi normal eşitleme listesinden ayrı tutulur. Silinen fotoğraf bulutta hemen erişime kapanır, geri alma için 30 gün saklanır. Yerel JSON yedeği yalnızca mesajı ve fotoğraf referansını içerir.
-- **Motor** sekmesi Koleksiyon ile açılır. İkinci sekmede ACK AI bulunur. Eski not ekleri saklama süresi dolana kadar okunabilir.
+- **Evren** sekmesi Koleksiyon ile açılır. İkinci sekmede ACK AI bulunur. Eski not ekleri saklama süresi dolana kadar okunabilir.
 - Görevler ve notlar internet kesintisinde IndexedDB kuyruğunda tutulur. PWA kabuğu ilk çevrimiçi açılıştan sonra önbelleğe alınır.
 - Çakışmada iki sürüm korunur; kullanıcı yerel veya bulut sürümünü seçer. Silmeler tombstone kullanır; eski çevrimdışı düzenleme silinmiş kaydı otomatik diriltmez.
 - Masaüstü çalışırken yaklaşık 20 saniyede bir heartbeat gönderir ve kapanırken çevrimdışı bildirimi yollar. Mobilde **Yenile** veya uygulamayı yeniden açma güncel veriyi alır. **PC çevrimiçi** durumu son heartbeat'e göre 45 saniyede eskir; gerçek güç durumunun garantisi değildir.

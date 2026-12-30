@@ -6,7 +6,7 @@ const tabs: { id: MobileTabId; label: string; icon: IconName }[] = [
   { id: "today", label: "Plan", icon: "home" },
   { id: "routine", label: "Rutin", icon: "clock" },
   { id: "notes", label: "Arşiv", icon: "archive" },
-  { id: "send", label: "Motor", icon: "cpu" },
+  { id: "send", label: "Evren", icon: "planet" },
 ];
 
 export function MobileNav({

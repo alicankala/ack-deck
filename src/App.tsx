@@ -255,7 +255,9 @@ function App() {
   return (
     <>
       <div className="desktop-window-container">
-        <TitleBar page={page} onNavigate={setPage} onNotice={setNotice} />
+        <TitleBar page={page} onNavigate={setPage} onNotice={setNotice}>
+          {desktop.visible && !restoring && <FooterTicker />}
+        </TitleBar>
         <div className={`app-shell${page === "ai" ? " is-ai-page" : ""}`} inert={restoring}>
           <div className="main-column">
             <main className={"main-content " + (isDashboardView ? "dashboard-main" : page === "ai" ? "ai-main" : "")}>
@@ -267,7 +269,6 @@ function App() {
                 </div>
               )}
             </main>
-            {desktop.visible && !restoring && <FooterTicker />}
           </div>
           <UpdateNotice blocked={restoring || aiBusy} hidden={page === "settings"} />
           <DesktopToastStack notice={notice} error={storageError} onDismissNotice={() => setNotice("")} />

@@ -6,7 +6,7 @@ import type { StudyBlock } from "../../shared/studyPrograms";
 import { MobileMediaTracker } from "./MobileMediaTracker";
 import { MobileCalendarView, MobileSubscriptionsView } from "./MobilePlanView";
 import { MobileRoutineView, type RoutineTabId } from "./MobileRoutineView";
-import { MobileMotorView } from "./MobileMotorView";
+import { MobileEvrenView } from "./MobileEvrenView";
 import { MobileSettings } from "./MobileSettings";
 import { useMobileSyncContext } from "./MobileSyncContext";
 import { NotesList } from "./NotesList";
@@ -39,7 +39,7 @@ export type MobileMoreViewsProps = {
   };
 };
 
-/** Secondary mobile tab views: Notes, Plan/Subscriptions, Media Collection, Motor, and Settings. */
+/** Secondary mobile tab views: Notes, Plan/Subscriptions, Media Collection, Evren, and Settings. */
 export function MobileMoreViews({
   page,
   onChangePage,
@@ -136,7 +136,7 @@ export function MobileMoreViews({
       )}
 
       {page === "send" && (
-        <MobileMotorView
+        <MobileEvrenView
           onNavigate={(page,id)=>{
             const kind = page==="media" ? "mediaItems" : page;
             const row = id ? state.records.find(r=>r.kind===kind && r.id===id && !r.deleted && r.data) : undefined;

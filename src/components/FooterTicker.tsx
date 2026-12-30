@@ -49,7 +49,7 @@ function TickerSparkline({ values, positive }: { values: number[]; positive: boo
       height={H}
       viewBox={`0 0 ${W} ${H}`}
       aria-hidden="true"
-      style={{ display: "inline-block", verticalAlign: "middle", flexShrink: 0, marginLeft: "4px" }}
+      style={{ verticalAlign: "middle", flexShrink: 0, marginLeft: "4px" }}
     >
       <polyline
         fill="none"
@@ -229,92 +229,89 @@ export function FooterTicker() {
     );
   };
 
+  if (!item) return null;
   return (
-    <footer className="app-footer" aria-label="Döviz bilgileri">
-      {item && (
-        <div className="footer-market-wrap" ref={wrapRef}>
-          {open && (
-            <div className="footer-market-popover" role="dialog" aria-label="Piyasa kurları detayı">
-              <div className="footer-market-popover-head">
-                <div>
-                  <strong>Piyasalar</strong>
-                  <small>{rates?.date ? `Güncelleme: ${rates.date}` : "Alış / Satış ve günlük değişim"}</small>
-                </div>
-                <button
-                  type="button"
-                  className="footer-market-close"
-                  onClick={() => setOpen(false)}
-                  aria-label="Piyasalar kartını kapat"
-                >
-                  ✕
-                </button>
-              </div>
-              <div className="footer-market-list">
-                {items.map((row, idx) => {
-                  const rowPos = (row.changePercent ?? (row.sparkValues[row.sparkValues.length - 1] - row.sparkValues[0])) >= 0;
-                  return (
-                    <button
-                      key={row.code}
-                      type="button"
-                      className={`footer-market-row ${idx === activeIdx ? "is-active" : ""}`}
-                      onClick={() => {
-                        if (idx !== activeIdx) setPrevIndex(activeIdx);
-                        setIndex(idx);
-                        setOpen(false);
-                      }}
-                    >
-                      <span className="footer-market-row-left">
-                        <MarketIcon code={row.code} type={row.type} variant="badge" />
-                        <span className="footer-market-row-copy">
-                          <strong>{row.fullLabel}</strong>
-                          <small>{row.sourceLabel}</small>
-                        </span>
-                      </span>
-                      <span className="footer-market-row-right">
-                        <strong className="footer-market-row-val">{row.detailValue}</strong>
-                        <span className="footer-market-row-meta">
-                          {row.changePercent !== null && (
-                            <span className={`footer-change-badge ${rowPos ? "is-up" : "is-down"}`}>
-                              {row.changePercent >= 0 ? "+" : ""}
-                              {row.changePercent.toFixed(2)}%
-                            </span>
-                          )}
-                          <TickerSparkline values={row.sparkValues} positive={rowPos} />
-                        </span>
-                      </span>
-                    </button>
-                  );
-                })}
-              </div>
+    <div className="footer-market-wrap" ref={wrapRef}>
+      {open && (
+        <div className="footer-market-popover" role="dialog" aria-label="Piyasa kurları detayı">
+          <div className="footer-market-popover-head">
+            <div>
+              <strong>Piyasalar</strong>
+              <small>{rates?.date ? `Güncelleme: ${rates.date}` : "Alış / Satış ve günlük değişim"}</small>
             </div>
-          )}
-          <button
-            type="button"
-            className={`footer-ticker ${open ? "is-open" : ""}`}
-            title={`${item.title} · Tüm kurlar için tıkla`}
-            aria-label={`${item.fullLabel}: ${item.compactValue}. Tüm piyasaları aç`}
-            aria-expanded={open}
-            aria-haspopup="dialog"
-            onMouseEnter={() => setHovered(true)}
-            onMouseLeave={() => setHovered(false)}
-            onFocus={() => setFocused(true)}
-            onBlur={() => setFocused(false)}
-            onClick={() => setOpen(v => !v)}
-          >
-            <span className="footer-ticker-viewport">
-              {prevItem && (
-                <span key={`out-${prevIndex}`} className="footer-ticker-slide is-exit" aria-hidden="true">
-                  {renderTickerSlide(prevItem)}
-                </span>
-              )}
-              <span key={`in-${activeIdx}`} className={`footer-ticker-slide ${prevItem ? "is-enter" : ""}`}>
-                {renderTickerSlide(item)}
-              </span>
-            </span>
-            <span className="footer-ticker-caret" aria-hidden="true">{open ? "▾" : "▴"}</span>
-          </button>
+            <button
+              type="button"
+              className="footer-market-close"
+              onClick={() => setOpen(false)}
+              aria-label="Piyasalar kartını kapat"
+            >
+              ✕
+            </button>
+          </div>
+          <div className="footer-market-list">
+            {items.map((row, idx) => {
+              const rowPos = (row.changePercent ?? (row.sparkValues[row.sparkValues.length - 1] - row.sparkValues[0])) >= 0;
+              return (
+                <button
+                  key={row.code}
+                  type="button"
+                  className={`footer-market-row ${idx === activeIdx ? "is-active" : ""}`}
+                  onClick={() => {
+                    if (idx !== activeIdx) setPrevIndex(activeIdx);
+                    setIndex(idx);
+                    setOpen(false);
+                  }}
+                >
+                  <span className="footer-market-row-left">
+                    <MarketIcon code={row.code} type={row.type} variant="badge" />
+                    <span className="footer-market-row-copy">
+                      <strong>{row.fullLabel}</strong>
+                      <small>{row.sourceLabel}</small>
+                    </span>
+                  </span>
+                  <span className="footer-market-row-right">
+                    <strong className="footer-market-row-val">{row.detailValue}</strong>
+                    <span className="footer-market-row-meta">
+                      {row.changePercent !== null && (
+                        <span className={`footer-change-badge ${rowPos ? "is-up" : "is-down"}`}>
+                          {row.changePercent >= 0 ? "+" : ""}
+                          {row.changePercent.toFixed(2)}%
+                        </span>
+                      )}
+                      <TickerSparkline values={row.sparkValues} positive={rowPos} />
+                    </span>
+                  </span>
+                </button>
+              );
+            })}
+          </div>
         </div>
       )}
-    </footer>
+      <button
+        type="button"
+        className={`footer-ticker ${open ? "is-open" : ""}`}
+        title={`${item.title} · Tüm kurlar için tıkla`}
+        aria-label={`${item.fullLabel}: ${item.compactValue}. Tüm piyasaları aç`}
+        aria-expanded={open}
+        aria-haspopup="dialog"
+        onMouseEnter={() => setHovered(true)}
+        onMouseLeave={() => setHovered(false)}
+        onFocus={() => setFocused(true)}
+        onBlur={() => setFocused(false)}
+        onClick={() => setOpen(v => !v)}
+      >
+        <span className="footer-ticker-viewport">
+          {prevItem && (
+            <span key={`out-${prevIndex}`} className="footer-ticker-slide is-exit" aria-hidden="true">
+              {renderTickerSlide(prevItem)}
+            </span>
+          )}
+          <span key={`in-${activeIdx}`} className={`footer-ticker-slide ${prevItem ? "is-enter" : ""}`}>
+            {renderTickerSlide(item)}
+          </span>
+        </span>
+        <span className="footer-ticker-caret" aria-hidden="true">{open ? "▴" : "▾"}</span>
+      </button>
+    </div>
   );
 }

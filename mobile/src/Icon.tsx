@@ -1,4 +1,4 @@
-export type IconName = "home" | "check" | "files" | "folder" | "grid" | "note" | "archive" | "settings" | "refresh" | "link" | "mic" | "spark" | "trash" | "compose" | "search" | "back" | "calendar" | "clock" | "chevron" | "plus" | "checkCircle" | "send" | "play" | "pause" | "skipBack" | "skipForward" | "volume" | "volumeMute" | "lock" | "monitor" | "moon" | "power" | "cpu";
+export type IconName = "home" | "check" | "files" | "folder" | "grid" | "note" | "archive" | "settings" | "refresh" | "link" | "mic" | "spark" | "trash" | "compose" | "search" | "back" | "calendar" | "clock" | "chevron" | "plus" | "checkCircle" | "send" | "play" | "pause" | "skipBack" | "skipForward" | "volume" | "volumeMute" | "lock" | "monitor" | "moon" | "power" | "planet";
 
 export function Icon({ name, size = 22 }: { name: IconName; size?: number }) {
   const paths = {
@@ -34,7 +34,10 @@ export function Icon({ name, size = 22 }: { name: IconName; size?: number }) {
     monitor: <><rect x="2" y="3" width="20" height="14" rx="2" /><path d="M8 21h8M12 17v4" /></>,
     moon: <path d="M21 12.8A9 9 0 1 1 11.2 3a7 7 0 0 0 9.8 9.8Z" />,
     power: <><path d="M12 2v10" /><path d="M18.4 6.6a9 9 0 1 1-12.8 0" /></>,
-    cpu: <><rect x="6" y="6" width="12" height="12" rx="2"/><path d="M9 9h6v6H9zM9 2v4m6-4v4M9 18v4m6-4v4M2 9h4m-4 6h4m12-6h4m-4 6h4"/></>,
+    planet: <g transform="rotate(-30 12 12)">
+      <circle cx="12" cy="12" r="7.5" />
+      <path d="M5 9.4C2.6 10 1 10.9 1 12c0 1.8 4.9 3.2 11 3.2s11-1.4 11-3.2c0-1.1-1.6-2-4-2.6"/>
+    </g>,
   };
   return <svg width={size} height={size} viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">{paths[name]}</svg>;
 }

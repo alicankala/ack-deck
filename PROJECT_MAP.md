@@ -5,7 +5,7 @@ Tablodaki klasörler sütun başlığındaki dizine göredir. Dosya uzantıları
 
 | Özellik | Ortak kurallar (shared/) | Masaüstü (src/) | Mobil (mobile/src/) | Bulut (cloud/src/) |
 | --- | --- | --- | --- | --- |
-| Uygulama ve gezinme | ActionMenu | App, navigation, events, useDesktop, components/TitleBar, desktopRefresh | MobileApp, MobileNav, useMobileAppController, MobileSyncContext | index |
+| Uygulama ve gezinme | ActionMenu | App, navigation, events, useDesktop, components/TitleBar, components/FooterTicker, desktopRefresh | MobileApp, MobileNav, useMobileAppController, MobileSyncContext | index |
 | Görev ve tekrar | phone, recurrence, taskReminders, taskFilters, TaskGroupedLists | taskStore, taskActions, components/DashboardTasksCard, components/TaskEditorDialog | mobileAppHelpers, useMobileEditor, MobileTasksCard, MobileFormModal | sync, reminders |
 | Aylık plan ve sınav | PlanCalendar, ExamDialog, weeklyPlan | components/WeeklyPlan | ProductViews, MobilePlanView | sync |
 | Ders ve katılım | studyPrograms, StudyProgramPanel, studyAttendance | studyProgramStore, studyReminderStore | attendanceSync, studyReminderSync | routes/syncRoutes, reminders |
@@ -19,7 +19,7 @@ Tablodaki klasörler sütun başlığındaki dizine göredir. Dosya uzantıları
 | Hava durumu | weather, WeatherHourlyChart, WeatherIcon | footerInfo, components/WeatherWidget | MobileWeatherModal, MobileShellParts | routes/publicRoutes |
 | ACK AI | aiReadToolDefs.json, aiReadTools, aiReadToolsExtra, aiSystem.json | components/AckAi, desktopAiTools, geminiClient | MobileAiChat, mobileAiClient | mobileAi, mobileAiTools |
 | Yaz Dostum | ScratchPanel, scratchPhotos, phone | components/DesktopScratch, scratchStore, phoneSync | MobileTasksCard, useMobileEditor, store | routes/syncRoutes, sync |
-| Motor | phone | usePhoneCompanion | MobileMotorView, MobileMediaTracker, MobileAiChat | routes/syncRoutes, routes/attachmentRoutes |
+| Evren | phone | usePhoneCompanion | MobileEvrenView, MobileMediaTracker, MobileAiChat | routes/syncRoutes, routes/attachmentRoutes |
 | Telefon ve çakışma | phone, reminderSync, notificationPreferences | phoneSync, usePhoneCompanion, phoneClient | useMobileSync, store, mobileWrites, mobileDiagnostics, MobileSettings | routes/syncRoutes, sync |
 | Yedek ve geri alma | privacy | backupStore, unlimitedStorage, conversationStore, safeExit, trashStore, trashCapture, trashRestore | — | — |
 | Geliştirme verisi | devFixtures | devPreview | devPreview | — |

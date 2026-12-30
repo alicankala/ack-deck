@@ -636,7 +636,7 @@ async function runMobileFlows(cdp, port) {
 
   results.push(
     await runFlow(cdp, "mobile-nav-tabs", async () => {
-      for (const tab of ["Rutin", "Arşiv", "Motor", "Plan"]) {
+      for (const tab of ["Rutin", "Arşiv", "Evren", "Plan"]) {
         await clickButtonText(cdp, tab, ".mobile-nav");
         await waitFor(
           cdp,
@@ -785,17 +785,38 @@ async function runMobileFlows(cdp, port) {
         `document.querySelector(".mobile-segmented-bar .segment-btn.is-active")?.textContent?.includes("Abonelikler")`,
         "Abonelikler segmenti",
       );
-      await clickButtonText(cdp, "Motor", ".mobile-nav");
-      await waitFor(cdp, 'document.querySelector(".mobile-segmented-bar .is-active")?.textContent.trim() === "Koleksiyon" && !document.querySelector(".send-card")', "Motor açılışı");
+      await clickButtonText(cdp, "Evren", ".mobile-nav");
+      await waitFor(cdp, 'document.querySelector(".mobile-segmented-bar .is-active")?.textContent.trim() === "Koleksiyon" && !document.querySelector(".send-card")', "Evren açılışı");
       await clickButtonText(cdp, "ACK AI", ".mobile-segmented-bar");
+      await waitFor(cdp, 'document.querySelector(".mobile-ai-messages")', "Sohbet açılışı");
+      await cdp.send("Emulation.setSafeAreaInsetsOverride", { insets: { top: 44, bottom: 34 } });
+      try {
+        const valid = await cdp.evalJson(`
+          const list = document.querySelector(".mobile-ai-messages");
+          const page = document.scrollingElement;
+          const composer = document.querySelector(".mobile-ai-composer");
+          const top = composer.getBoundingClientRect().top;
+          if (page.scrollHeight > innerHeight || list.scrollHeight > list.clientHeight) return false;
+          const copies = Array.from({length: 12}, () => list.firstElementChild.cloneNode(true));
+          list.append(...copies);
+          list.scrollTop = 120;
+          const ok = list.scrollTop > 0 && page.scrollHeight === innerHeight &&
+            composer.getBoundingClientRect().top === top;
+          copies.forEach(node => node.remove());
+          return ok;
+        `);
+        if (!valid) throw Error("ACK AI sohbet kaydırma alanı beklenen sınırlar dışında.");
+      } finally {
+        await cdp.send("Emulation.setSafeAreaInsetsOverride", { insets: {} });
+      }
       await clickButtonText(cdp, "Severance", ".chat-record-links");
       await waitFor(cdp, 'Array.from(document.querySelectorAll("input")).some(i=>i.value==="Severance")', "Mobil sohbetten doğru dizi açıldı");
       await clickButtonText(cdp,"Vazgeç","form:has(.collection-summary)");
-      await clickButtonText(cdp, "Motor", ".mobile-nav");
+      await clickButtonText(cdp, "Evren", ".mobile-nav");
       await clickSelector(cdp, 'button[aria-label="Ayarlar"], button[title="Ayarlar"]', "Mobil Ayarlar butonu");
       await waitFor(cdp, `document.querySelector(".back-to-send-btn")`, "Ayarlar sayfası açıldı");
-      await clickSelector(cdp, ".back-to-send-btn", "Motor’a dön butonu");
-      await waitFor(cdp, `document.querySelector(".mobile-segmented-bar")`, "Motor sayfasına dönüş");
+      await clickSelector(cdp, ".back-to-send-btn", "Evren’a dön butonu");
+      await waitFor(cdp, `document.querySelector(".mobile-segmented-bar")`, "Evren sayfasına dönüş");
     }),
   );
 
