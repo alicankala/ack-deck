@@ -43,7 +43,7 @@ The optional **ACKDeck Mobile** companion is an installable iOS/Android **PWA** 
 - **Bidirectional Sync & Auto-Merge:** Syncs Tasks, Notes, Study Schedules, Study Attendance (`studyAttendance`), Prayer Logs (`prayerLogs`), Pomodoro History (`pomodoroLogs`), Subscriptions, AI Chat Threads, and Collection (`mediaItems`) between desktop and mobile, automatically merging offline note edits line-by-line.
 - **Direct 24/7 Mobile ACK AI Chat:** Full read-only mobile AI chat directly from your phone using the encrypted cloud vault — works even while your PC is completely turned off.
 - **PC-Off Web Push Notifications:** Delivers **Task alarms**, **Study Schedule reminders**, **12:30 Dormitory Meal Menu**, **Subscription due alerts**, and **Prayer times** directly to your phone even when your PC is completely turned off.
-- **Yaz Dostum & Evren Tab:** Quick personal chat with photo attachments synced between phone and PC, plus the unified **Evren** tab housing both Collection and ACK AI.
+- **Floating 3+1 Navigation & Yaz Dostum:** Quick-access floating bottom bar (**Plan**, **Routine**, **Sports**) plus an expandable **⊞** drawer for **Notes**, **Pomodoro** (full-screen circular ring), **Subscriptions**, **Collection**, **ACK AI**, and **Settings**, alongside **Yaz Dostum** personal chat with photo attachments synced between phone and PC.
 - Setup guide: [PHONE_SETUP.md](PHONE_SETUP.md).
 
 ---

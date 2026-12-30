@@ -2,11 +2,7 @@
 .media-ai-btn {
   gap: 0.45rem;
   border-radius: 10px;
-  transition: background 0.16s ease, border-color 0.16s ease, transform 0.16s ease;
-}
-
-.media-ai-btn:hover {
-  transform: translateY(-1px);
+  transition: background 0.16s ease, border-color 0.16s ease;
 }
 
 .media-ai-modal {

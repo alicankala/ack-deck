@@ -154,6 +154,10 @@
 }
 
 .pomodoro-stats-box .pomodoro-autobreak-label {
+  display: flex;
+  flex-direction: row-reverse;
+  justify-content: space-between;
+  width: 100%;
   padding-top: 0.45rem;
   border-top: 1px solid var(--app-border);
   white-space: nowrap;

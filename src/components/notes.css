@@ -10,9 +10,10 @@
 .notes-page-header {
   display: flex;
   justify-content: space-between;
-  align-items: flex-start;
+  align-items: center;
   flex-wrap: wrap;
   gap: 1rem;
+  min-height: var(--control-height);
   margin: 0;
 }
 

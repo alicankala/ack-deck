@@ -53,13 +53,13 @@ dialog { max-width: calc(100vw - 2rem); max-height: calc(100dvh - 2rem); overflo
 /* Main Content Cohesion (Shared Headings, Buttons, Inputs & Cards) */
 .main-content :is(.feature-heading, .section-heading) { max-width: none; margin: 0 0 var(--section-gap); gap: 1rem; }
 .main-content .feature-heading:not(.page-header):not(.ai-heading) { display: block; }
-.main-content :is(.page-header, .ai-heading) { display: flex; justify-content: space-between; align-items: flex-start; flex-wrap: wrap; }
+.main-content :is(.page-header, .ai-heading) { display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; min-height: var(--control-height); }
 .main-content :is(.page-header, .section-heading) > div { min-width: 0; }
 .main-content .page-header > .button { flex: 0 0 auto; margin: 0; }
 .main-content :is(.feature-heading, .section-heading) h1 { font-size: var(--page-title-size); font-weight: 650; line-height: 1.25; letter-spacing: -.035em; margin: 0; overflow-wrap: anywhere; }
 .main-content :is(.feature-heading, .section-heading) p { margin: .5rem 0 0; font-size: .8667rem; line-height: 1.6; color: var(--app-muted); max-width: 48rem; overflow-wrap: anywhere; }
 .main-content .feature-heading > h1 + p, .main-content :is(.feature-heading, .section-heading) > div > h1 + p { margin-top: var(--header-gap); }
-.hub-page > :is(.feature-heading, .section-heading) { margin-bottom: 0; }
+.hub-page > :is(.feature-heading, .section-heading) { margin-bottom: 0; min-height: var(--control-height); }
 .main-content :is(.button, .hub-actions > button, .file-actions > button) { min-height: var(--control-height); max-width: 100%; white-space: normal; overflow-wrap: anywhere; }
 .main-content :is(.button, .hub-actions > button) { padding: .5rem .8rem; }
 .main-content :is(input:not([type="checkbox"]):not([type="radio"]), select) { min-height: var(--control-height); }
@@ -141,8 +141,8 @@ dialog { max-width: calc(100vw - 2rem); max-height: calc(100dvh - 2rem); overflo
 /* Settings Layout */
 .settings-page {
   width: 100%;
-  max-width: 64rem;
-  margin: 0 auto;
+  max-width: 100%;
+  margin: 0;
   display: grid;
   gap: 1.25rem;
 }
@@ -152,10 +152,10 @@ dialog { max-width: calc(100vw - 2rem); max-height: calc(100dvh - 2rem); overflo
   justify-content: space-between;
   flex-wrap: wrap;
   gap: 0.85rem 1.25rem;
+  min-height: var(--control-height);
 }
 .settings-topbar .feature-heading { margin-bottom: 0; }
-.settings-topbar .feature-heading h1 { font-size: 1.45rem; letter-spacing: -0.025em; }
-.settings-layout { display: grid; grid-template-columns: minmax(0, 1fr); gap: 1.1rem; align-items: start; }
+.settings-layout { width: 100%; max-width: 64rem; margin-inline: auto; display: grid; grid-template-columns: minmax(0, 1fr); gap: 1.1rem; align-items: start; }
 .settings-navigation {
   display: inline-flex;
   align-items: center;
