@@ -170,17 +170,6 @@
   min-width: 0;
 }
 
-.ack-recurrence-ending {
-  display: grid;
-  grid-template-columns: minmax(0, 1fr);
-  gap: 0.75rem;
-  min-width: 0;
-}
-
-.ack-recurrence-ending.has-extra {
-  grid-template-columns: repeat(2, minmax(0, 1fr));
-}
-
 .ack-weekday-pills {
   display: grid;
   grid-template-columns: repeat(7, minmax(0, 1fr));
@@ -227,27 +216,6 @@
 
 .ack-reminder-card.is-enabled {
   border-color: var(--app-accent-border);
-}
-
-.ack-reminder-row {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  gap: 0.75rem;
-  cursor: pointer;
-  user-select: none;
-}
-
-.ack-reminder-row.is-disabled {
-  cursor: not-allowed;
-  opacity: 0.62;
-}
-
-.ack-reminder-copy {
-  display: flex;
-  flex-direction: column;
-  gap: 0.12rem;
-  min-width: 0;
 }
 
 .ack-reminder-title {
@@ -418,11 +386,6 @@
   box-shadow: 0 0 0 3px var(--app-accent-soft);
 }
 
-.ack-reminder-lead {
-  padding-top: 0.7rem;
-  border-top: 1px solid var(--app-border);
-}
-
 /* Footer Action Bar */
 .ack-task-actions {
   display: flex;
@@ -519,9 +482,6 @@
 }
 
 @media (max-width: 480px) {
-  .ack-recurrence-ending.has-extra {
-    grid-template-columns: minmax(0, 1fr);
-  }
 
   .ack-reminder-controls select,
   .ack-reminder-controls input[type="time"] {

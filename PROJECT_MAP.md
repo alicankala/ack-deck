@@ -21,7 +21,7 @@ Tablodaki klasörler sütun başlığındaki dizine göredir. Dosya uzantıları
 | Yaz Dostum | ScratchPanel, scratchPhotos, phone | components/DesktopScratch, scratchStore, phoneSync | MobileTasksCard, useMobileEditor, store | routes/syncRoutes, sync |
 | Evren | phone | usePhoneCompanion | MobileEvrenView, MobileMediaTracker, MobileAiChat | routes/syncRoutes, routes/attachmentRoutes |
 | Telefon ve çakışma | phone, reminderSync, notificationPreferences | phoneSync, usePhoneCompanion, phoneClient | useMobileSync, store, mobileWrites, mobileDiagnostics, MobileSettings | routes/syncRoutes, sync |
-| Yedek ve geri alma | privacy | backupStore, unlimitedStorage, conversationStore, safeExit, trashStore, trashCapture, trashRestore | — | — |
+| Yedek ve geri alma | privacy | backupStore, unlimitedStorage, conversationStore, safeExit, trashCapture, trashRestore | — | — |
 | Geliştirme verisi | devFixtures | devPreview | devPreview | — |
 
 Mobil servis çalışanı `mobile/public/sw.js` dosyasındadır. Pomodoro düğmeleri `shared/pomodoroControls.css`, Bul Bakam renkleri `shared/bulBakam.css` ve genel tema `shared/tokens.css` üzerinden yönetilir.

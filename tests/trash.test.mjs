@@ -9,7 +9,7 @@ test('Koleksiyon, ders programı ve proje silinince Son Silinenler kutusuna dü�
   const mediaStore = env.load('mediaStore');
   const studyStore = env.load('studyProgramStore');
   const projectStore = env.load('projectStore');
-  const trashStore = env.load('trashStore');
+  const trashStore = env.load('trashRestore');
 
   const now = Date.now();
   const film = {
@@ -72,7 +72,7 @@ test('Koleksiyon, ders programı ve proje silinince Son Silinenler kutusuna dü�
 test('clearTrash yerel çöp kutusundaki tüm kayıtları temizler', () => {
   const env = setupModules([]);
   const projectStore = env.load('projectStore');
-  const trashStore = env.load('trashStore');
+  const trashStore = env.load('trashRestore');
 
   const p1 = { id: 'p1', name: 'A', description: '', folderPath: '' };
   const p2 = { id: 'p2', name: 'B', description: '', folderPath: '' };

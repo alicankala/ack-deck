@@ -37,26 +37,6 @@
   cursor: default;
 }
 
-.pomodoro-confirm-banner {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  gap: 0.75rem;
-  flex-wrap: wrap;
-  padding: 0.65rem 0.9rem;
-  border-radius: 0.75rem;
-  background: var(--app-accent-soft);
-  border: 1px solid var(--app-accent-border);
-  font-size: 0.84rem;
-}
-
-.pomodoro-confirm-actions {
-  display: flex;
-  align-items: center;
-  gap: 0.45rem;
-  flex-wrap: wrap;
-}
-
 /* Maç Takvimi Kartı */
 .dashboard-matches-card {
   padding: 1.05rem 1.25rem;
@@ -231,10 +211,6 @@
   border-radius: 0.6rem;
   background: var(--app-control);
   border: 1px dashed var(--app-border);
-}
-
-.dashboard-grid-row.row-pomodoro.dashboard-bottom-split {
-  align-items: start;
 }
 
 @media (max-width: 1120px) {

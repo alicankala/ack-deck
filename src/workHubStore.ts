@@ -1,6 +1,5 @@
 import { emitAppEvent } from "./events";
 import { captureDeleted } from "./trashCapture";
-import { invoke } from "@tauri-apps/api/core";
 import { loadFiles } from "./fileStore";
 export type SavedTarget = { id: string; kind: "file" | "folder" | "url" | "application"; target: string; name: string };
 export type WorkspaceItem = { id: string; name: string; type: "project"; projectId: string; mode: "folder" | "vscode" } | { id: string; name: string; type: "target"; saved: SavedTarget };
@@ -48,11 +47,3 @@ function writeShortcutData(entries: Shortcut[], hiddenLegacyIds: string[]): bool
   try { if (!captureDeleted("shortcuts", loadShortcuts().entries, entries)) return false; window.localStorage.setItem(SHORTCUT_KEY, JSON.stringify({ entries, hiddenLegacyIds })); changed(); return true; } catch { return false; }
 }
 export function saveShortcuts(entries: Shortcut[]): boolean { const state = readShortcutData(); if (!state) return false; return writeShortcutData(entries, state.hiddenLegacyIds); }
-export function removeShortcut(id: string): boolean {
-  const loaded = loadShortcuts(); if (loaded.locked) return false;
-  const state = readShortcutData(); if (!state) return false;
-  // One atomic localStorage write covers records and legacy exclusions; failed saves change neither.
-  return writeShortcutData(loaded.entries.filter(v => v.id !== id), [...new Set([...state.hiddenLegacyIds, id])]);
-}
-export const pickTarget = (kind: SavedTarget["kind"]) => invoke<SavedTarget | null>("choose_launch_target", { kind });
-export async function saveUrl(url: string) { if (!validWebUrl(url)) throw new Error("Geçerli bir http veya https adresi girin."); return invoke<SavedTarget>("save_url_target", { url }); }

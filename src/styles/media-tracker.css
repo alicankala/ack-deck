@@ -254,14 +254,6 @@
   background: color-mix(in srgb, var(--app-danger) 14%, transparent);
   border-color: var(--app-danger-border);
 }
-.media-delete-confirm {
-  display: flex;
-  align-items: center;
-  gap: 0.5rem;
-  margin-top: 0.5rem;
-  font-size: 0.8rem;
-  color: var(--app-danger);
-}
 
 /* Koleksiyon Poster & Live Metadata Lookup */
 .media-card-body-row {

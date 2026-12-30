@@ -1,6 +1,5 @@
 .mobile-app.notes-page { background: var(--app-bg); padding-inline: 16px; }
 body:has(.notes-page) { background: var(--app-bg); }
-.notes-page :is(.mobile-sync-status,.mobile-page-heading) { display: none; }
 .notes-page .mobile-nav { background: var(--app-nav); border-color: var(--app-hover); }
 .notes-page .mobile-nav button[aria-current] { background: var(--app-accent-soft); color: var(--app-accent-text); }
 .phone-notebook { --note-accent: var(--app-accent); color: var(--app-text); padding-top: 0; }

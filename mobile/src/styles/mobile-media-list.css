@@ -249,7 +249,6 @@
   color: var(--app-muted);
 }
 
-.mobile-media-creator,
 .mobile-media-review {
   font-size: 12px;
   font-weight: 400;
@@ -340,23 +339,6 @@
   flex-shrink: 0;
 }
 
-.mobile-media-progress-text {
-  color: var(--app-accent-text);
-}
-
-.mobile-media-field-input {
-  width: 100%;
-  min-width: 0;
-  max-width: 100%;
-  box-sizing: border-box;
-  padding: 8px 10px;
-  border-radius: 8px;
-  border: 1px solid var(--app-border-strong);
-  background: var(--app-field);
-  color: var(--app-text);
-  font-size: 16px;
-}
-
 .mobile-media-loading-box {
   text-align: center;
   padding: 24px 0;
@@ -424,18 +406,6 @@
   color: var(--app-success);
 }
 
-.mobile-media-lookup-btn {
-  padding: 8px 12px;
-  border-radius: 8px;
-  border: 1px solid var(--app-accent-border);
-  background: var(--app-accent-soft);
-  color: var(--app-accent-text);
-  font-size: 12px;
-  font-weight: 600;
-  cursor: pointer;
-  white-space: nowrap;
-}
-
 .mobile-media-cross-badge {
   font-size: 10px;
   padding: 1px 5px;
@@ -451,17 +421,4 @@
   padding: 4px 6px;
   background: var(--app-control);
   border-radius: 6px;
-}
-
-.mobile-media-clear-btn {
-  background: none;
-  border: none;
-  color: var(--app-muted);
-  font-size: 11px;
-  text-align: left;
-  padding: 0;
-}
-
-.mobile-media-delete-btn {
-  color: var(--app-danger);
 }

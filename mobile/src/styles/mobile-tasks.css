@@ -1,4 +1,3 @@
-
 /* Task Cards & Hierarchy */
 
 .mobile-task-open {
@@ -28,25 +27,6 @@
   font-weight: 600;
   padding: 2px 8px;
   border-radius: 8px;
-}
-
-/* Completed Tasks Accordion */
-.mobile-completed-accordion {
-  background: var(--app-surface);
-  border: 1px solid var(--app-border);
-  border-radius: 16px;
-  padding: 4px 16px;
-  margin-top: 20px;
-}
-.mobile-completed-accordion summary {
-  min-height: 44px;
-  display: flex;
-  align-items: center;
-  font-size: 13px;
-  font-weight: 600;
-  color: var(--app-muted);
-  cursor: pointer;
-  user-select: none;
 }
 
 /* Empty States */

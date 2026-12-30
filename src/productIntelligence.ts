@@ -76,20 +76,3 @@ export function buildIntelligenceContext(query: string, data = intelligenceData(
     }
     return { text: boundedContext({ localTime: now.toLocaleString("sv-SE"), timezone: Intl.DateTimeFormat().resolvedOptions().timeZone, warnings: data.warnings, data: context }), records: [...new Map(records.map(r => [r.source + ":" + r.id, { ...r, label: safe(r.label).slice(0, 200) }])).values()].slice(0, 20) };
 }
-export function localIntelligenceAnswer(query: string, data = intelligenceData(), now = new Date()) {
-    const q = normalize(query);
-    if (!/ner(?:e|ede|de).*kal|bu hafta ne yapt|proj.*(?:ne kaldi|ne var)/.test(q))
-        return null;
-    const context = buildIntelligenceContext(query, data, now);
-    if (!context)
-        return null;
-    let text: string;
-    if (/bu hafta ne yapt/.test(q)) {
-        const review = weeklyReview(data, now), counts = (source: Activity["source"], kind?: Activity["kind"]) => data.activity.filter(a => a.at >= now.getTime() - 7 * 86400000 && a.at <= now.getTime() && a.source === source && (!kind || a.kind === kind)).length;
-        text = `Son 7 günde kaydedilen işler\n• ${review.completed.length} görev tamamlanması\n• ${counts("notes", "updated")} not güncellemesi\n• ${counts("workspaces", "used")} çalışma alanı kullanımı\n${review.activity.filter(a => a.source === "settings" && a.kind === "update").map(a => "• " + a.label).join("\n")}\nGeçmiş yalnız kaydedilmiş olayları kapsar; eski işler tahmin edilmez.`;
-    }
-    else {
-        text = `Son kaldığın yer\n${data.activity.slice(0, 5).map(a => `• ${a.label} · ${new Date(a.at).toLocaleString("tr-TR")}`).join("\n") || "Henüz kaydedilmiş aktivite yok."}`;
-    }
-    return { ...context, answer: redactSecrets(text), warnings: data.warnings };
-}

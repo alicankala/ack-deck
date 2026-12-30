@@ -18,8 +18,7 @@
 .display-scale-hud { position: fixed; left: 50%; bottom: 3.2rem; transform: translateX(-50%); z-index: 1200; padding: .45rem .95rem; border-radius: 999px; background: var(--app-surface); border: 1px solid var(--app-accent-border); color: var(--app-text); font-size: .84rem; font-weight: 700; font-variant-numeric: tabular-nums; box-shadow: var(--app-card-shadow); pointer-events: none; }
 
 /* Shared Layout Primitives & Controls */
-.settings-page, .hub-page, .tasks-page, .subscriptions-page { min-width: 0; width: 100%; max-width: 100%; margin-inline: 0; }
-.hub-actions label { min-width: min(100%, 10.6667rem); }
+.settings-page, .hub-page, .subscriptions-page { min-width: 0; width: 100%; max-width: 100%; margin-inline: 0; }
 .backup-confirm { max-width: 100%; min-width: 0; }
 .backup-confirm .button { max-width: 100%; white-space: normal; }
 
@@ -28,13 +27,7 @@
 .task-editor, .subscription-form, .hub-editor { width: 100%; max-width: var(--form-max); }
 .task-editor { display: grid; gap: 1rem; }
 .task-item { flex-wrap: wrap; align-items: flex-start; }
-.settings-actions, .file-actions, .task-delete-confirm { display: flex; flex-wrap: wrap; gap: .6rem; }
-
-.recurrence-fields { display: grid; gap: .8rem; min-width: 0; }
-.recurrence-custom { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 1rem; }
-.weekday-options { display: flex; flex-wrap: wrap; gap: .4rem; }
-.weekday-options button { min-width: 2.8rem; min-height: var(--control-height); background: var(--app-control); border: 1px solid var(--app-border-strong); border-radius: .5rem; color: var(--app-text); }
-.weekday-options button[aria-pressed="true"] { background: var(--app-accent-soft); border-color: var(--app-accent-border); color: var(--app-accent-text); }
+.settings-actions, .task-delete-confirm { display: flex; flex-wrap: wrap; gap: .6rem; }
 
 /* Subscriptions & Forms */
 .subscription-summary { display: flex; flex-wrap: wrap; gap: 1rem 2rem; padding: var(--card-padding); overflow-wrap: anywhere; }
@@ -55,8 +48,6 @@
 .subscription-form textarea { min-height: 5rem; }
 .subscription-form-heading { display: flex; align-items: center; justify-content: space-between; gap: 1rem; }
 .subscription-form-heading button { width: 2.7rem; height: 2.7rem; border: 1px solid var(--app-border); border-radius: .6rem; font-size: 1.5rem; color: var(--app-secondary); background: var(--app-control); }
-
-.hub-card p, .hub-card small { overflow-wrap: anywhere; }
 dialog { max-width: calc(100vw - 2rem); max-height: calc(100dvh - 2rem); overflow: auto; }
 
 /* Main Content Cohesion (Shared Headings, Buttons, Inputs & Cards) */
@@ -75,11 +66,7 @@ dialog { max-width: calc(100vw - 2rem); max-height: calc(100dvh - 2rem); overflo
 .main-content :is(input:not([type="checkbox"]):not([type="radio"]), textarea, select) { min-width: 0; max-width: 100%; background-color: var(--app-field); border-color: var(--app-border-strong); border-radius: .6rem; }
 .main-content :is(.hub-card, .hub-editor, .settings-card) { padding: var(--card-padding); min-width: 0; }
 .main-content :is(.hub-editor, .settings-card, .subscription-form) { box-shadow: none; }
-.main-content :is(.hub-card) h2 { overflow-wrap: anywhere; white-space: normal; }
-.hub-card { display: flex; flex-direction: column; gap: .4rem; }
-.hub-card > .hub-actions { margin-top: auto; padding-top: .8rem; }
 .main-content :is(.hub-actions, .settings-actions) { gap: .65rem; align-items: center; flex-wrap: wrap; }
-.main-content .hub-actions .button-primary { background: var(--app-accent); color: var(--app-on-accent); border-color: var(--app-accent); }
 .key-status { max-width: 100%; white-space: normal; }
 .main-content :is(.task-filters, .dashboard-section-top) { flex-wrap: wrap; }
 .main-content :is(.backup-confirm) { overflow-wrap: anywhere; }
@@ -88,22 +75,6 @@ dialog { max-width: calc(100vw - 2rem); max-height: calc(100dvh - 2rem); overflo
 .dashboard-subscription-body { padding: 1.2rem; border-top: 1px solid var(--app-border); }
 .dashboard-subscription-body h2 { font-size: 1rem; }
 .dashboard-pc > summary { min-height: 3.5rem; }
-
-/* Tasks Page */
-.tasks-description { color: var(--app-muted); font-size: .9rem; margin-top: .5rem; }
-.tasks-page .tasks-card { padding: 1.4rem; }
-.tasks-page .task-form { height: 3.5rem; background: var(--app-field); border-color: var(--app-border-strong); border-radius: .8rem; }
-.tasks-page .task-form button { width: 2.2rem; height: 2.2rem; border-radius: .6rem; }
-.tasks-page .task-filters { margin-block: 1.2rem; gap: .5rem; }
-.tasks-page .task-filters button { padding: .6rem 1rem; border-color: var(--app-border-strong); border-radius: 2rem; }
-.tasks-page .task-filters button[aria-pressed="true"] { background: var(--app-accent-soft); border-color: var(--app-accent-border); color: var(--app-accent-text); }
-.tasks-page .task-list { display: grid; gap: .65rem; overflow: visible; }
-.tasks-page .task-item { padding: 1rem; min-height: 5rem; border: 1px solid var(--app-border-subtle); border-radius: .75rem; background: var(--app-field); align-items: center; }
-.tasks-page .task-item.overdue { border-left: 3px solid var(--app-danger); }
-.tasks-page .task-toggle { width: 1.55rem; height: 1.55rem; border-radius: .5rem; }
-.tasks-page .task-meta { font-size: .8rem; color: var(--app-muted); }
-.tasks-page .task-footer { margin-top: 1rem; padding-top: .9rem; border-top: 1px solid var(--app-border); min-height: 0; }
-.tasks-page .empty-tasks { padding: 2.5rem 1rem; border: 1px dashed var(--app-border-strong); border-radius: .75rem; }
 
 /* Update Notice Popup */
 .update-notice-popup {
@@ -150,8 +121,6 @@ dialog { max-width: calc(100vw - 2rem); max-height: calc(100dvh - 2rem); overflo
 .editor-dialog-body label { font-size: .88rem; color: var(--app-secondary); }
 .editor-dialog-body .archive-field, .editor-dialog-body form > label { display: grid; gap: .5rem; min-width: 0; }
 .editor-dialog-body input:not([type="checkbox"]), .editor-dialog-body select, .editor-dialog-body textarea { width: 100%; min-width: 0; min-height: 2.7rem; border: 1px solid var(--app-border-strong); border-radius: .6rem; background: var(--app-field); color: var(--app-text); padding: .65rem .8rem; font: inherit; }
-.editor-dialog-body .reminder-toggle { display: flex; align-items: center; gap: .65rem; padding: .75rem; background: var(--app-control); border-radius: .65rem; }
-.editor-dialog-body .reminder-toggle input { width: 1.2rem; height: 1.2rem; }
 .editor-dialog-body .task-hint { margin: 0; font-size: .8rem; }
 .editor-dialog-body form > :is(.settings-actions, .hub-actions):last-child { position: sticky; bottom: -1.5rem; margin: .25rem -1.5rem -1.5rem; padding: 1rem 1.5rem; border-top: 1px solid var(--app-border); background: var(--app-surface); display: flex; flex-wrap: wrap; justify-content: flex-end; gap: .6rem; z-index: 1; }
 .editor-dialog-body .button { min-height: 2.7rem; }
@@ -254,16 +223,11 @@ dialog { max-width: calc(100vw - 2rem); max-height: calc(100dvh - 2rem); overflo
 @container (max-width: 58rem) {
   .settings-navigation button { padding: .75rem; }
 }
-@container (max-width: 50rem) {
-  .dashboard-start-grid { grid-template-columns: minmax(0, 1fr); }
-}
 @container (max-width: 40rem) {
   .archive-form-grid { grid-template-columns: minmax(0, 1fr); }
 }
 @container (max-width: 34rem) {
-  .dashboard-ai-send, .dashboard-header { flex-wrap: wrap; }
-}
-@container (max-width: 30rem) {
+  .dashboard-header { flex-wrap: wrap; }
 }
 @media (max-width: 900px) {
   .task-item .task-text { flex-basis: calc(100% - 5rem); }
@@ -273,7 +237,6 @@ dialog { max-width: calc(100vw - 2rem); max-height: calc(100dvh - 2rem); overflo
   .archive-form-grid { grid-template-columns: minmax(0, 1fr); }
   .section-heading, .settings-card-heading { flex-wrap: wrap; }
   .main-content { padding-inline: 1rem; }
-  .metric + .metric { border-left: 0; border-top: 1px solid var(--app-border); }
 }
 @media (max-height: 650px) {
   .editor-dialog { max-height: calc(100dvh - 1rem); }

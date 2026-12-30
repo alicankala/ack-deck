@@ -5,7 +5,6 @@ import {
   fetchMarketRates,
   isMarketRatesFresh,
   loadMarketRatesCache,
-  type MarketRate,
   type MarketRatesPayload,
 } from "../shared/marketRates";
 const KEY = "ack-deck.weather-city.v1";
@@ -24,7 +23,6 @@ export type Weather = {
   tempMin?: number;
   hourly?: HourlyForecast[];
 };
-export type RateItem = MarketRate;
 export type Rates = MarketRatesPayload;
 
 const RATE_HISTORY_KEY = "ack-deck.rate-history.v1";
@@ -77,4 +75,4 @@ export function saveWeatherCity(city: string): boolean {
 }
 export const fetchWeather = (city: string) => invoke<Weather>("footer_weather", { city });
 export const fetchRates = (options?: { force?: boolean }): Promise<Rates> => fetchMarketRates(options);
-export { weatherDescription, weatherSymbol } from "../shared/weather";
+export { weatherDescription } from "../shared/weather";

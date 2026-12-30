@@ -1,5 +1,5 @@
 import { shouldApplyRemoteNoteOrder, validNoteOrder, type NoteOrderState } from "../../shared/noteOrder";
-import { api, json, readState, saveState, type MobileState } from "./store";
+import { api, json, saveState, type MobileState } from "./store";
 
 export async function reconcileMobileNoteOrder(
   current: MobileState,
@@ -38,28 +38,4 @@ export async function reconcileMobileNoteOrder(
     return updated;
   }
   return current;
-}
-
-export function pushMobileNoteOrder(
-  state: MobileState,
-  ids: string[],
-  updatedAt: number,
-  commit: (value: MobileState) => Promise<void>,
-): void {
-  void api<{ ok: boolean; noteOrder?: NoteOrderState }>(
-    state,
-    "note-order",
-    json({ noteOrder: { ids, updatedAt } }),
-  )
-    .then(async (res) => {
-      const fresh = await readState();
-      if (fresh.noteOrderUpdatedAt !== updatedAt) return;
-      const serverOrder = res?.noteOrder && validNoteOrder(res.noteOrder) ? res.noteOrder : null;
-      const applied: MobileState =
-        serverOrder && serverOrder.updatedAt > updatedAt
-          ? { ...fresh, noteOrder: serverOrder.ids, noteOrderUpdatedAt: serverOrder.updatedAt, noteOrderPending: false }
-          : { ...fresh, noteOrderPending: false };
-      await commit(applied).catch(() => {});
-    })
-    .catch(() => {});
 }

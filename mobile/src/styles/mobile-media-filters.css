@@ -137,12 +137,6 @@
   align-items: center;
   width: 100%;
 }
-.mobile-media-card-top .type-badge {
-  font-size: 12px;
-  color: var(--app-muted);
-  font-weight: 600;
-  white-space: nowrap;
-}
 .mobile-media-card-top .status-badge {
   font-size: 10px;
   font-weight: 700;
@@ -202,13 +196,6 @@
   flex-direction: column;
   gap: 2px;
 }
-.mobile-media-creator {
-  font-size: 12px;
-  color: var(--app-muted);
-  margin-top: 1px;
-  line-height: 1.35;
-  word-break: break-word;
-}
 .mobile-media-poster {
   width: 48px;
   height: 70px;
@@ -229,32 +216,6 @@
   place-items: center;
   font-size: 20px;
   user-select: none;
-}
-.mobile-media-preview-box,
-.mobile-media-poster-preview {
-  display: flex;
-  align-items: center;
-  gap: 12px;
-  margin-top: 8px;
-  padding: 8px 10px;
-  border-radius: 12px;
-  background: var(--app-control);
-  border: 1px solid var(--app-border);
-  box-sizing: border-box;
-  width: 100%;
-}
-.mobile-media-preview-poster,
-.mobile-media-poster-preview img {
-  width: 44px;
-  height: 64px;
-  max-width: 44px;
-  max-height: 64px;
-  object-fit: cover;
-  border-radius: 7px;
-  flex-shrink: 0;
-  border: 1px solid var(--app-border);
-  background: var(--app-control);
-  display: block;
 }
 .mobile-media-suggestions {
   margin-top: 6px;

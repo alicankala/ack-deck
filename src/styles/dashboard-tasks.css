@@ -173,21 +173,6 @@
   font-weight: 650;
 }
 
-.tasks-heading-actions .dashboard-task-filters {
-  height: 2.3rem;
-  padding: 0.22rem;
-  box-sizing: border-box;
-}
-
-.tasks-heading-actions .dashboard-task-filter-btn {
-  height: 100%;
-  padding: 0 0.9rem;
-  font-size: 0.84rem;
-  display: inline-flex;
-  align-items: center;
-  justify-content: center;
-}
-
 .dashboard-tasks-list {
   display: flex;
   flex-direction: column;
@@ -439,14 +424,6 @@
 .dashboard-task-overdue-inline {
   color: var(--app-danger);
   font-weight: 600;
-}
-
-/* Tasks page clean header actions & centered filter bar */
-.tasks-heading-actions {
-  display: flex;
-  align-items: center;
-  gap: 0.75rem;
-  flex-shrink: 0;
 }
 
 /* Tasks Split Create Button & Lessons Manage Bar */

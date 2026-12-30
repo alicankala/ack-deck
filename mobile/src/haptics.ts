@@ -22,13 +22,6 @@ export function hapticLight(): void {
 }
 
 /**
- * Medium feedback - for modal opens, major button clicks.
- */
-export function hapticMedium(): void {
-  vibrate(18);
-}
-
-/**
  * Success feedback - satisfying double-tap for completing a task, checking a prayer, or saving.
  */
 export function hapticSuccess(): void {

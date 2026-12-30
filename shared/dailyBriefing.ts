@@ -3,11 +3,6 @@ import type { PhoneTask } from "./phone";
 import type { StudyBlock } from "./studyPrograms";
 import { paymentOccurrence, type Subscription } from "./subscriptions";
 
-export const DAILY_BRIEFING_PROMPT_HINT =
-  "Kullanıcı bugünün özetini veya günlük planını istediğinde, elindeki gerçek verileri kullanarak kısa ve taranabilir başlıklarla " +
-  "(Öncelikli / Gecikmiş & Bugünkü Görevler, Bugünün Ders Programı, Namaz & Odak, Yurt Yemeği, Yaklaşan Ödeme / Maç ve Hava Durumu — yalnızca verisi olan bölümleri yaz, boş kategorileri uzatma) " +
-  "verimli bir özet sun ve en kritik 1-2 adımı vurgula.";
-
 export function normalizeTurkishAiText(text: string): string {
   return text
     .toLocaleLowerCase("tr-TR")

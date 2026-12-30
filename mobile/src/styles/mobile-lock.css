@@ -300,25 +300,6 @@ body:has(.mobile-lock-overlay) {
   }
 }
 
-button.active-bio-btn,
-.active-bio-btn {
-  background: var(--app-success-soft);
-  border-color: var(--app-success-border);
-  color: var(--app-success);
-}
-
-.danger-action-sm {
-  min-height: 32px;
-  padding: 4px 10px;
-  border-radius: 8px;
-  font-size: 12px;
-  font-weight: 600;
-  background: var(--app-danger-soft);
-  border: 1px solid var(--app-danger-border);
-  color: var(--app-danger);
-  cursor: pointer;
-}
-
 @keyframes lockShake {
   0%, 100% { transform: translateX(0); }
   20%, 60% { transform: translateX(-8px); }

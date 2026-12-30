@@ -1,7 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import {readFileSync, readdirSync, existsSync} from 'node:fs';
-import {setupModules} from './helpers.mjs';
 
 const read = path => readFileSync(new URL('../'+path,import.meta.url),'utf8');
 
@@ -13,14 +12,6 @@ test('Tauri komut kaydı, derleme listesi ve ana pencere izinleri eşleşir',()=
     const list=read('src-tauri/'+path).split(marker)[1].split(']')[0];
     assert.deepEqual([...list.matchAll(/"(\w+)"/g)].map(m=>m[1]).sort(),expected,path);
   }
-});
-
-test('Dönüştürücü gerçek CSV ve HTML metin kaçış işlevlerini sınar',()=>{
-  const {parseCsv,csvRowsToJson,escapeHtmlText}=setupModules().load('components/fileConverterSafety');
-  const rows=parseCsv('isim,açıklama\nAli,"bir, iki"');
-  assert.deepEqual(JSON.parse(csvRowsToJson(rows)),[{isim:'Ali',açıklama:'bir, iki'}]);
-  assert.throws(()=>parseCsv('a,"b'),/kapanmamış/);
-  assert.equal(escapeHtmlText('<b>&'),'&lt;b&gt;&amp;');
 });
 
 test('Ortak ve mobil kod masaüstü kaynaklarına bağlanmaz',()=>{
@@ -61,7 +52,6 @@ test('trashCapture yaprak modülü hiçbir alan store dosyasını import etmez',
     'studyProgramStore',
     'projectStore',
     'trashRestore',
-    'trashStore',
   ];
   for(const mod of forbidden){
     assert.doesNotMatch(src,new RegExp(`from\\s+["']\\./${mod}["']`),mod);

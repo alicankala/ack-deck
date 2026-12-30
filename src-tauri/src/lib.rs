@@ -1,19 +1,16 @@
 mod attachments;
 mod backup;
 mod desktop;
-mod files;
 mod footer_info;
 mod gemini;
 mod gemini_models;
 mod http_client;
-mod launch_targets;
 mod phone;
 mod phone_media;
 mod prayer_geo;
 mod privacy;
 mod portable_backup;
 mod reminders;
-mod system_check;
 mod updates;
 
 #[cfg_attr(mobile, tauri::mobile_entry_point)]
@@ -35,7 +32,6 @@ pub fn run() {
         .manage(attachments::AttachmentState(std::sync::Mutex::new(
             std::collections::HashMap::new(),
         )))
-        .manage(launch_targets::TargetState(std::sync::Mutex::new(())))
         .plugin(tauri_plugin_opener::init())
         .plugin(tauri_plugin_dialog::init())
         .setup(desktop::setup)
@@ -55,13 +51,6 @@ pub fn run() {
             attachments::release_ai_attachment,
             footer_info::footer_weather,
             prayer_geo::geocode_city,
-            files::read_file_entry,
-            files::check_file_entries,
-            files::access_file_entry,
-            launch_targets::choose_launch_target,
-            launch_targets::save_url_target,
-            launch_targets::open_saved_target,
-            launch_targets::reveal_saved_target,
             desktop::desktop_status,
             desktop::show_main_window,
             desktop::notify_desktop,
@@ -71,12 +60,9 @@ pub fn run() {
             desktop::window_minimize,
             desktop::window_toggle_maximize,
             desktop::window_close,
-            desktop::window_start_dragging,
             desktop::fetch_dorm_menu,
             reminders::sync_task_reminders,
-            backup::save_backup,
             backup::save_media_export,
-            backup::choose_backup,
             backup::save_auto_backup,
             backup::auto_backup_exists,
             backup::open_auto_backup_dir,
@@ -88,7 +74,6 @@ pub fn run() {
             portable_backup::finish_portable_restore,
             updates::check_update,
             updates::install_update,
-            system_check::system_health,
             phone::phone_status,
             phone::phone_save_owner_secret,
             phone::phone_configure,

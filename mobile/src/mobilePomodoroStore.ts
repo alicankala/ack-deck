@@ -112,10 +112,6 @@ export function registerMobileTargetCompletionHandler(
   if (handler) flushPendingMobileTargetCompletion();
 }
 
-export function loadInitialMobilePomodoroState(now = Date.now()): MobilePomodoroState {
-  return store.loadInitialState(now);
-}
-
 export function syncMobilePomodoroDay(now = Date.now()): boolean {
   return store.syncDay(now);
 }
@@ -142,13 +138,6 @@ export function useMobilePomodoroStore(): MobilePomodoroState {
   return snap;
 }
 
-export function startMobilePomodoroFocus(options?: {
-  target?: MobilePomodoroTarget;
-  durationSeconds?: number;
-}) {
-  store.startFocus(options);
-}
-
 export function toggleMobilePomodoroPause() {
   store.togglePause();
 }
@@ -161,10 +150,6 @@ export function resetMobilePomodoro() {
 
 export function switchMobilePomodoroMode(newMode: PomodoroMode, nowOrEvent?: number | unknown) {
   store.switchMode(newMode, nowOrEvent);
-}
-
-export function skipMobilePomodoroPhase() {
-  store.skipPhase();
 }
 
 export function setMobilePomodoroTarget(
@@ -188,29 +173,3 @@ export function clearMobilePomodoroTargetAndReset() {
   store.clearTargetAndReset();
 }
 
-export function extendMobilePomodoro(extraMinutes = 15) {
-  store.extend(extraMinutes);
-}
-
-export function dismissMobilePomodoroConfirm() {
-  store.dismissConfirm();
-}
-
-export function requestMobilePomodoroConfirmDone() {
-  const target = store.getSnapshot().pendingConfirm;
-  if (!target) return;
-  if (typeof window !== "undefined") {
-    window.dispatchEvent(new CustomEvent("ack-mobile-pomodoro-confirm", { detail: target }));
-  }
-  store.updateState(prev => ({
-    ...prev,
-    isRunning: false,
-    endTimeMs: null,
-    timeLeft: MODE_DURATIONS.pomodoro,
-    totalSeconds: MODE_DURATIONS.pomodoro,
-    mode: "pomodoro",
-    target: undefined,
-    targetRemainingSeconds: undefined,
-    pendingConfirm: undefined,
-  }));
-}

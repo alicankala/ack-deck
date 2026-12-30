@@ -1,6 +1,7 @@
 import { emitAppEvent } from "./events";
 import { coerceLegacyMedia } from "./mediaStore";
-import { TRASH_KEY, validTrashItem } from "./trashStore";
+import { TRASH_KEY } from "./trashCapture";
+import { validTrashItem } from "./trashRestore";
 import { NOTE_ORDER_STORAGE_KEY } from "./noteOrderStore";
 import { validNoteOrder } from "../shared/noteOrder";
 import { emptyPhoneSync, PHONE_SYNC_KEY, RESTORE_REVIEW_KEY } from "./phoneSyncKeys";

@@ -505,11 +505,6 @@
   color: var(--app-text);
 }
 
-.pg-rekat-prefix {
-  font-size: 0.78rem;
-  color: var(--app-muted);
-}
-
 .pg-reads-row {
   display: flex;
   flex-wrap: wrap;

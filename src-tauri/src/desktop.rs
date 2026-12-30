@@ -459,11 +459,6 @@ pub fn window_close(
 }
 
 #[tauri::command]
-pub fn window_start_dragging(window: tauri::WebviewWindow) -> Result<(), String> {
-    window.start_dragging().map_err(|e| e.to_string())
-}
-
-#[tauri::command]
 pub async fn fetch_dorm_menu(force: Option<bool>) -> Result<String, String> {
     let client = crate::http_client::shared_client()?;
 

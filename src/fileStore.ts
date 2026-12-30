@@ -8,7 +8,6 @@ export type FileMetadata = {
   modifiedAt: number | null;
 };
 export type FileEntry = FileMetadata & { id: string; name: string };
-export type FileStatus = { path: string; state: "available" | "missing" | "unavailable"; metadata: FileMetadata | null };
 
 const STORAGE_KEY = "ack-deck.files.v1";
 
@@ -34,14 +33,5 @@ export function loadFiles(): { entries: FileEntry[]; error: string | null } {
     return { entries: [], error: "Kayıtlı dosya listesi okunamadı. Mevcut kayıtlar korunuyor." };
   } catch {
     return { entries: [], error: "Yerel dosya listesine erişilemedi. Mevcut kayıtlar korunuyor." };
-  }
-}
-
-export function saveFiles(entries: FileEntry[]): boolean {
-  try {
-    window.localStorage.setItem(STORAGE_KEY, JSON.stringify(entries));
-    return true;
-  } catch {
-    return false;
   }
 }

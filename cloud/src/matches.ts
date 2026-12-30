@@ -424,30 +424,6 @@ export function mergeMatchSources(primary: MatchItem[], fallback: MatchItem[], n
   return merged.sort((a, b) => a.timestampMs - b.timestampMs);
 }
 
-export function mergeTffFixtures(feeds: MatchItem[], weekly: MatchItem[], announcements: MatchItem[], now: number): MatchItem[] {
-  // The weekly programme supersedes older draw dates. Keep broadcasters and IDs from live feeds.
-  const result = feeds.filter(m => {
-    if (competitionBucket(m.league) !== "supercup" || m.team !== "galatasaray") return true;
-    const teams = [m.home, m.away].map(foldTurkishAscii);
-    return teams.some(team => /\bgalatasaray\b/.test(team)) &&
-      teams.every(team => /[a-z]/.test(team) && !/\b(?:tbd|kazanan\w*|galibi|belirlen\w*|winner\w*)\b/.test(team));
-  });
-  for (const item of weekly) {
-    if (item.timestampMs < now - 150 * 60_000) continue;
-    const index = result.findIndex(m => isSameFixtureNearDate(m, item));
-    if (index < 0) {
-      result.push(item);
-      continue;
-    }
-    const live = result[index];
-    result[index] = {
-      ...live, dateKey: item.dateKey, time: item.time, dateTime: item.dateTime,
-      timestampMs: item.timestampMs, stadium: item.stadium || live.stadium,
-      league: competitionBucket(item.league) === "supercup" ? item.league : live.league,
-    };
-  }
-  return mergeMatchSources(result, announcements, now);
-}
 
 type EspnF1Competition = {
   type?: { abbreviation?: string; text?: string };

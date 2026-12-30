@@ -82,21 +82,6 @@
   color: var(--app-danger);
 }
 
-.notification-feedback {
-  position: fixed;
-  right: 1.5rem;
-  bottom: 2.75rem;
-  z-index: 95;
-  margin: 0;
-  max-width: min(420px, calc(100vw - 2rem));
-  padding: 0.75rem 1rem;
-  border-radius: 0.75rem;
-  box-shadow: var(--app-popover-shadow);
-  backdrop-filter: blur(10px);
-  cursor: pointer;
-  animation: notifToastIn 0.18s ease-out;
-}
-
 @keyframes notifToastIn {
   from {
     opacity: 0;

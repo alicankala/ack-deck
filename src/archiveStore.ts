@@ -77,21 +77,3 @@ export function parseArchiveTags(text: string): string[] {
   });
 }
 
-export function makeArchiveEntry(draft: ArchiveDraft, previous?: ArchiveEntry, now = Date.now()): ArchiveEntry {
-  return {
-    id: previous?.id ?? crypto.randomUUID(), title: draft.title.trim(), category: draft.category,
-    description: draft.description.trim(), date: draft.date || null, tags: parseArchiveTags(draft.tagsText),
-    file: draft.file, createdAt: previous?.createdAt ?? now, updatedAt: now,
-  };
-}
-
-export function filterArchive(entries: ArchiveEntry[], query: string, category: ArchiveCategory | "all"): ArchiveEntry[] {
-  const search = query.trim().toLocaleLowerCase("tr-TR");
-  return entries.filter((entry) => (category === "all" || entry.category === category) &&
-    (entry.title + " " + entry.description + " " + entry.tags.join(" ") + " " + entry.category).toLocaleLowerCase("tr-TR").includes(search))
-    .sort((a, b) => b.updatedAt - a.updatedAt);
-}
-
-export function archiveDateLabel(value: string | null): string {
-  return value ? value.split("-").reverse().join(".") : "Tarih belirtilmedi";
-}
