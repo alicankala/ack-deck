@@ -3,8 +3,8 @@ import { useEffect } from "react";
 export function useMobileHashRouting(params: {
   setPage: (p: string) => void;
   setRoutineTab: (t: "daily" | "focus") => void;
-  setNotesTab: (t: "notes" | "subscriptions" | "media") => void;
-  setSendTab: (t: "deck" | "send" | "ai") => void;
+  setNotesTab: (t: "notes" | "subscriptions") => void;
+  setSendTab: (t: "media" | "ai") => void;
   setNotificationTask: (id: string | null) => void;
 }) {
   const { setPage, setRoutineTab, setNotesTab, setSendTab, setNotificationTask } = params;
@@ -60,19 +60,13 @@ export function useMobileHashRouting(params: {
         setNotesTab("notes");
       } else if (p === "today" || p === "tasks") {
         setPage("today");
-      } else if (p === "deck") {
+      } else if (p === "media" || p === "send") {
         setPage("send");
-        setSendTab("deck");
-      } else if (p === "send") {
-        setPage("send");
-        setSendTab("send");
+        setSendTab("media");
       } else if (p === "ai") {
         setPage("send");
         setSendTab("ai");
-      } else if (p === "media") {
-        setPage("notes");
-        setNotesTab("media");
-      } else if (p === "settings") {
+        } else if (p === "settings") {
         setPage("settings");
       }
     }

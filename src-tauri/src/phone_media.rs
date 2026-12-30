@@ -121,7 +121,7 @@ pub(crate) fn safe_media(media: &Media) -> bool {
 pub(crate) fn read_cached(app: &tauri::AppHandle, id: &str) -> Result<Media, String> {
     let mut bytes = Vec::new();
     let file = std::fs::File::open(cache_path(app, id)?)
-        .map_err(|_| "Dosya bu bilgisayarda bulunamadı. Gelenler'den yeniden ekleyebilirsiniz.")?;
+        .map_err(|_| "Dosya bu bilgisayarda bulunamadı.")?;
     if file.metadata().map_err(|_| "Dosya okunamadı.")?.len() > (MAX_BYTES * 4 / 3 + 4096) as u64 {
         return Err("Kayıtlı dosya çok büyük.".into());
     }
@@ -215,7 +215,7 @@ pub async fn phone_cache_attachment(
         })();
         if result.is_err() {
             let _ = std::fs::remove_file(&temp);
-            // Another preview may have finished caching the same immutable inbox id.
+            // Another preview may have finished caching the same immutable attachment id.
             if !path.exists() {
                 result?;
             }
@@ -224,19 +224,6 @@ pub async fn phone_cache_attachment(
         media
     };
     Ok(serde_json::json!({"id":media.id,"name":media.name,"mime":media.mime,"size":media.size}))
-}
-#[tauri::command]
-pub fn phone_ai_attachment(
-    app: tauri::AppHandle,
-    window: tauri::WebviewWindow,
-    id: String,
-) -> Result<super::attachments::AttachmentInfo, String> {
-    main_only(&window)?;
-    let media = read_cached(&app, &id)?;
-    let bytes = STANDARD
-        .decode(&media.base64)
-        .map_err(|_| "Dosya okunamadı.")?;
-    super::attachments::register(&app, media.name, media.mime, bytes)
 }
 #[cfg(test)]
 mod tests {

@@ -12,200 +12,6 @@
   }
 }
 
-/* File Converter Widget */
-.file-converter-widget {
-  display: flex;
-  flex-direction: column;
-  gap: 0.75rem;
-}
-
-.converter-tab-btn {
-  background: transparent;
-  border: none;
-  color: var(--app-secondary);
-  font-size: 0.82rem;
-  font-weight: 550;
-  padding: 0.45rem 0.85rem;
-  border-radius: 0.5rem;
-  cursor: pointer;
-  transition: all 0.15s ease;
-}
-
-.converter-tab-btn:hover {
-  color: var(--app-text);
-  background: var(--app-field);
-}
-
-.converter-tab-btn.is-active {
-  color: var(--app-accent-text);
-  background: var(--app-accent-soft);
-  font-weight: 650;
-}
-
-.converter-dropzone {
-  border: 2px dashed var(--app-border);
-  background: var(--app-field);
-  border-radius: 0.85rem;
-  padding: 1.75rem 1.25rem;
-  text-align: center;
-  cursor: pointer;
-  transition: all 0.2s ease;
-}
-
-.converter-dropzone:hover,
-.converter-dropzone.is-dragover {
-  border-color: var(--app-accent);
-  background: rgba(var(--app-accent-rgb), 0.06);
-}
-
-.converter-dropzone.has-file {
-  border-style: solid;
-  border-color: var(--app-accent-border);
-  padding: 1.1rem;
-}
-
-.dropzone-empty {
-  display: flex;
-  flex-direction: column;
-  align-items: center;
-  gap: 0.4rem;
-}
-
-.dropzone-icon {
-  font-size: 2.2rem;
-  margin-bottom: 0.2rem;
-}
-
-.dropzone-empty strong {
-  font-size: 0.95rem;
-  color: var(--app-text);
-}
-
-.dropzone-empty p {
-  font-size: 0.78rem;
-  color: var(--app-secondary);
-  margin: 0;
-  max-width: 22rem;
-}
-
-.dropzone-btn {
-  display: inline-block;
-  margin-top: 0.6rem;
-  padding: 0.4rem 1rem;
-  background: var(--app-accent);
-  color: var(--app-on-accent);
-  border-radius: 0.5rem;
-  font-size: 0.82rem;
-  font-weight: 600;
-}
-
-.dropzone-selected-file .file-info-header {
-  display: flex;
-  align-items: center;
-  gap: 0.85rem;
-}
-
-.file-icon-large {
-  font-size: 2.2rem;
-  flex-shrink: 0;
-}
-
-.dropzone-selected-file .file-meta {
-  flex: 1;
-  text-align: left;
-  display: flex;
-  flex-direction: column;
-  gap: 0.2rem;
-}
-
-.dropzone-selected-file .file-meta strong {
-  font-size: 0.92rem;
-  word-break: break-all;
-  color: var(--app-text);
-}
-
-.dropzone-selected-file .file-meta span {
-  font-size: 0.76rem;
-  color: var(--app-secondary);
-}
-
-.file-remove-btn {
-  background: transparent;
-  border: 1px solid var(--app-border);
-  color: var(--app-secondary);
-  border-radius: 0.4rem;
-  width: 1.8rem;
-  height: 1.8rem;
-  display: grid;
-  place-items: center;
-  cursor: pointer;
-  transition: all 0.15s ease;
-}
-
-.file-remove-btn:hover {
-  background: color-mix(in srgb, var(--app-danger) 15%, transparent);
-  border-color: var(--app-danger-fill-hover);
-  color: var(--app-danger);
-}
-
-.target-format-btn {
-  display: flex;
-  align-items: center;
-  gap: 0.5rem;
-  padding: 0.6rem 0.75rem;
-  border-radius: 0.55rem;
-  background: var(--app-field);
-  border: 1px solid var(--app-border);
-  color: var(--app-text);
-  font-size: 0.8rem;
-  cursor: pointer;
-  transition: all 0.15s ease;
-  text-align: left;
-}
-
-.target-format-btn:hover {
-  border-color: var(--app-accent-border);
-  background: var(--app-surface);
-}
-
-.target-format-btn.is-selected {
-  border-color: var(--app-accent);
-  background: var(--app-accent-soft);
-  color: var(--app-accent-text);
-  font-weight: 600;
-}
-
-.converter-subtab-btn {
-  background: var(--app-field);
-  border: 1px solid var(--app-border);
-  color: var(--app-secondary);
-  font-size: 0.76rem;
-  padding: 0.35rem 0.65rem;
-  border-radius: 0.4rem;
-  cursor: pointer;
-  transition: all 0.15s ease;
-}
-
-.converter-subtab-btn:hover {
-  color: var(--app-text);
-  background: var(--app-surface);
-}
-
-.converter-subtab-btn.is-active {
-  background: var(--app-accent-soft);
-  border-color: var(--app-accent);
-  color: var(--app-accent-text);
-  font-weight: 600;
-}
-
-.html-document-preview {
-  background: var(--app-field);
-  color: var(--app-text);
-  padding: 1rem;
-  border-radius: 0.4rem;
-  border: 1px solid var(--app-border-strong);
-}
-
 html, body, #root {
   height: 100vh;
   width: 100%;
@@ -216,8 +22,8 @@ html, body, #root {
 
 /* Integrated Sleek TitleBar */
 .desktop-window-bar {
-  flex: 0 0 38px;
-  height: 38px;
+  flex: 0 0 clamp(56px, 3.4rem, 70px);
+  position: relative;
   width: 100%;
   display: flex;
   align-items: center;
@@ -235,21 +41,12 @@ html, body, #root {
   height: 100%;
   display: flex;
   align-items: center;
-  justify-content: center;
+  justify-content: flex-start;
   -webkit-app-region: drag;
   app-region: drag;
   cursor: default;
 }
 
-.desktop-window-container .sidebar .brand {
-  -webkit-app-region: drag;
-  app-region: drag;
-  user-select: none;
-  -webkit-user-select: none;
-}
-
-.desktop-window-container .sidebar-nav,
-.desktop-window-container .sidebar-bottom,
 dialog,
 .media-modal-overlay,
 .restore-overlay,
@@ -273,7 +70,7 @@ dialog,
   display: flex;
   align-items: center;
   justify-content: center;
-  height: 38px;
+  height: 100%;
   width: 46px;
   background: transparent;
   border: none;
@@ -317,29 +114,6 @@ dialog,
   max-height: none;
   display: flex;
   overflow: hidden;
-  box-sizing: border-box;
-}
-
-.desktop-window-container .sidebar {
-  height: 100%;
-  max-height: 100%;
-  min-height: 0;
-  display: flex;
-  flex-direction: column;
-  padding: clamp(1rem, 2vw, 2rem) calc(var(--ui-unit) * 18) calc(var(--ui-unit) * 20);
-  box-sizing: border-box;
-}
-
-.desktop-window-container .sidebar-nav {
-  flex: 1 1 auto;
-  min-height: 0;
-  overflow-y: auto;
-}
-
-.desktop-window-container .sidebar-bottom {
-  flex-shrink: 0;
-  margin-top: auto;
-  padding-top: calc(var(--ui-unit) * 10);
   box-sizing: border-box;
 }
 
@@ -536,4 +310,60 @@ dialog,
 
 .window-ctrl-btn.btn-refresh.spinning svg {
   animation: titlebar-refresh-spin 0.75s linear infinite;
+}
+
+.window-drag-region { gap: .6rem; min-width: 0; }
+.window-drag-region img { width: 1.9rem; margin-left: 1rem; }
+.window-drag-region > * { pointer-events: none; }
+.window-tabs {
+  display: flex;
+  align-items: center;
+  gap: .2rem;
+  padding: .2rem;
+  border: 1px solid var(--app-border);
+  border-radius: .85rem;
+  background: var(--app-bg);
+}
+.window-tabs button {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: .45rem;
+  color: var(--app-muted);
+  font: inherit;
+  font-weight: 600;
+  font-size: .88rem;
+  white-space: nowrap;
+  padding: 0 .95rem;
+  height: 2.1rem;
+  border-radius: .65rem;
+  border: 1px solid transparent;
+  background: transparent;
+}
+.desktop-window-bar button { cursor: default; }
+.window-tabs button:hover { color: var(--app-text); background: var(--app-sidebar); }
+.window-tabs button:last-child svg { color: var(--app-accent-text); }
+.desktop-window-bar button[aria-current] {
+  color: var(--app-accent-text);
+  background: var(--app-accent-soft);
+  border-color: var(--app-accent-border);
+}
+.desktop-window-bar .window-controls-cluster { position: absolute; right: 0; }
+.desktop-window-bar { container-type: inline-size; }
+@container (width < 76rem) {
+  .window-tabs button { padding-inline: .6rem; }
+  .window-tabs button span { display: none; }
+}
+@container (width < 51rem) {
+  .window-drag-region strong { display: none; }
+  .window-tabs button { padding-inline: .35rem; }
+  .desktop-window-bar .window-ctrl-btn { width: 32px; }
+}
+@container (width < 37rem) {
+  .window-drag-region img { display: none; }
+  .window-tabs { margin-right: 140px; }
+}
+.desktop-window-container .main-content:not(.ai-main) > div {
+  max-width: 116rem;
+  margin-inline: auto;
 }

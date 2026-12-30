@@ -7,13 +7,10 @@ import "../../shared/taskEditor.css";
 import type { CloudRecord, PhoneTask } from "../../shared/phone";
 import { useMobileSyncContext } from "./MobileSyncContext";
 
-export type MobileFormKind = "task" | "link" | "text";
 
 export type MobileFormDraftProps = {
   title: string;
   setTitle: (value: string) => void;
-  content: string;
-  setContent: (value: string) => void;
   date: string;
   setDate: (value: string) => void;
   time: string;
@@ -32,10 +29,8 @@ export type MobileFormDraftProps = {
 
 type MobileFormModalProps = {
   editorRef: MutableRefObject<HTMLElement | null>;
-  form: MobileFormKind;
   editing: CloudRecord | null;
   draft: MobileFormDraftProps;
-  onResetFormRequestId: () => void;
   onSubmit: (event: FormEvent) => void;
   onClose: () => void;
   onDeleted: (row: CloudRecord) => void;
@@ -47,23 +42,19 @@ function mobileDateKey(offsetDays = 0): string {
   return d.toLocaleDateString("en-CA");
 }
 
-/** Bottom-sheet/modal editor for tasks, links, text drops, and ACK AI quick messages. */
+/** Bottom-sheet/modal editor for tasks. */
 export function MobileFormModal({
   editorRef,
-  form,
   editing,
   draft,
-  onResetFormRequestId,
   onSubmit,
   onClose,
   onDeleted,
 }: MobileFormModalProps) {
-  const { busy, sending, error, saveMutation: onSaveMutation, onError } = useMobileSyncContext();
+  const { busy, error, saveMutation: onSaveMutation, onError } = useMobileSyncContext();
   const {
     title,
     setTitle,
-    content,
-    setContent,
     date,
     setDate,
     time,
@@ -80,13 +71,12 @@ export function MobileFormModal({
     recurrenceSection,
   } = draft;
   const [confirmDelete, setConfirmDelete] = useState(false);
-  const isTask = form === "task";
   const todayKey = mobileDateKey(0);
   const tomorrowKey = mobileDateKey(1);
   const canRemind = canEnableTaskReminder(date, time);
   const defaultTodayTime = () => defaultTodayTaskTime();
 
-  const parsedExam = isTask && editing?.kind === "tasks" ? parseExamTask(editing.data as PhoneTask) : null;
+  const parsedExam = editing?.kind === "tasks" ? parseExamTask(editing.data as PhoneTask) : null;
   if (parsedExam && editing) {
     const prevTask = editing.data as PhoneTask;
     return (
@@ -113,7 +103,7 @@ export function MobileFormModal({
   return (
     <section
       ref={editorRef}
-      className={`editor${isTask ? " is-task-modal" : ""}`}
+      className="editor is-task-modal"
       role="dialog"
       aria-modal="true"
       aria-labelledby="editor-title"
@@ -123,23 +113,14 @@ export function MobileFormModal({
     >
       <div>
         <div className="editor-heading">
-          <h2 id="editor-title">
-            {isTask
-              ? editing
-                ? "Görevi Düzenle"
-                : "Yeni Görev"
-              : form === "link"
-              ? "Link Gönder"
-              : "Metin Gönder"}
+          <h2 id="editor-title">{editing ? "Görevi Düzenle" : "Yeni Görev"}
           </h2>
           <button type="button" aria-label="Düzenleyiciyi kapat" disabled={busy} onClick={onClose}>
             ×
           </button>
         </div>
 
-        <form className={isTask ? "ack-task-form" : undefined} onSubmit={onSubmit}>
-          {isTask ? (
-            <>
+        <form className="ack-task-form" onSubmit={onSubmit}>
               <label className="ack-task-field">
                 <span className="ack-task-label">Görev</span>
                 <input
@@ -262,30 +243,6 @@ export function MobileFormModal({
                   </button>
                 )}
               </div>
-            </>
-          ) : (
-            <>
-              <label>
-                {form === "link" ? "Web adresi" : "İçerik"}
-                <textarea
-                  disabled={busy || sending}
-                  value={content}
-                  onChange={(e) => {
-                    setContent(e.target.value);
-                    onResetFormRequestId();
-                  }}
-                  required
-                  maxLength={20000}
-                />
-              </label>
-              <div className="actions">
-                <button disabled={busy}>Gönder</button>
-                <button type="button" disabled={busy} onClick={onClose}>
-                  İptal
-                </button>
-              </div>
-            </>
-          )}
           {error && (
             <p role="alert" className="error">
               {error}

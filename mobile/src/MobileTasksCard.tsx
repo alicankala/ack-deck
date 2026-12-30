@@ -1,3 +1,5 @@
+import { api } from "./store";
+import { useMobileSyncContext } from "./MobileSyncContext";
 import { ScratchPanel } from "../../shared/ScratchPanel";
 import { validScratch } from "../../shared/phone";
 import { useState } from "react";
@@ -62,6 +64,7 @@ export function MobileTasksCard({
   onCompleteTask,
   onDeleteTask,
 }: MobileTasksCardProps) {
+  const { state } = useMobileSyncContext();
   const [mobileTaskFilter, setMobileTaskFilter] = useState<SharedTaskFilter>("all");
   const [showAddMenu, setShowAddMenu] = useState(false);
   const [showExamModal, setShowExamModal] = useState(false);
@@ -239,6 +242,7 @@ export function MobileTasksCard({
         </div>
         <div className="mobile-tasks-actions">
           {onSaveMutation && <ScratchPanel mobile
+            fetchPhoto={id => api(state, "scratch-photos/" + encodeURIComponent(id))}
             entries={records.flatMap(r => r.kind === "scratches" && !r.deleted && validScratch(r.data) ? [r.data] : [])}
             onOpen={() => setShowAddMenu(false)}
             save={(id, data) => onSaveMutation({

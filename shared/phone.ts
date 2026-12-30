@@ -7,10 +7,20 @@ import { validLinks, validChecklist, validAttachments, type AttachmentReference,
 import { validRecurrence, type Recurrence } from "./recurrence";
 import { validSubscription, type Subscription } from "./subscriptions";
 export const MAX_ATTACHMENT = 10 * 1024 * 1024;
-export const RETENTION_SECONDS = 30 * 24 * 60 * 60;
-export type Scratch = { id: string; text: string; updatedAt: number };
+export type Scratch = {
+  id: string;
+  text: string;
+  updatedAt: number;
+  sender?: "desktop" | "mobile";
+  createdAt?: number;
+  photo?: true;
+};
 export function validScratch(v: unknown): v is Scratch {
-  return object(v) && exact(v, ["id", "text", "updatedAt"]) && id(v.id) && text(v.text, 500, true) && timestamp(v.updatedAt);
+  return object(v) && Object.keys(v).every(k => ["id", "text", "updatedAt", "sender", "createdAt", "photo"].includes(k))
+    && id(v.id) && timestamp(v.updatedAt) && text(v.text, 500, v.photo !== true)
+    && (v.createdAt === undefined || timestamp(v.createdAt))
+    && (v.sender === undefined || v.sender === "mobile" || v.sender === "desktop")
+    && (v.photo === undefined || (v.photo === true && v.id !== "." && v.id !== ".."));
 }
 export type Kind = "scratches" | "tasks" | "notes" | "subscriptions" | "projects" | "studyPrograms" | "prayerLogs" | "mediaItems" | "studyAttendance" | "pomodoroLogs";
 export type PhoneTask = RecordLinks & { checklist?:ChecklistItem[]; reminderLeadMinutes?:number; reminderDaily?:boolean; reminderTime?:string | null; text: string; completed: boolean; dueDate: string | null; dueTime: string | null; reminder: boolean; dueAt: number | null; timezone: string; recurrence?: Recurrence | null; occurrenceAt?: number | null; lastCompletedAt?: number | null; snoozedUntil?: number | null };
@@ -68,22 +78,4 @@ export function validMutation(value: unknown): value is Mutation {
 export function validCloudRecord(value: unknown): value is CloudRecord {
   return object(value) && exact(value, ["kind", "id", "version", "data", "deleted", "updatedAt"]) && isValidKind(value.kind) && id(value.id) && timestamp(value.version) && value.version > 0 && timestamp(value.updatedAt) && typeof value.deleted === "boolean" && (value.deleted ? value.data === null : RECORD_VALIDATORS[value.kind](value.data, value.id));
 }
-export function validUrl(value: unknown): value is string { if (!text(value, 4096, true)) return false; try { const url = new URL(value); return ["https:", "http:"].includes(url.protocol) && !url.username && !url.password; } catch { return false; } }
 export const attachmentMimes = new Set(["image/png", "image/jpeg", "image/webp", "image/heic", "application/pdf", "audio/mp4", "audio/mpeg", "audio/ogg", "audio/webm", "audio/wav", "text/plain"]);
-export function safeAttachment(name: string, mime: string, bytes: Uint8Array): boolean {
-  if (!text(name, 180, true) || /[\\/\x00]/.test(name) || /\.(exe|com|bat|cmd|ps1|msi|scr|js|html?|svg|vbs|lnk|appx|dll)$/i.test(name) || !attachmentMimes.has(mime) || bytes.length > MAX_ATTACHMENT || bytes.length === 0) return false;
-  const extensions:Record<string,string[]>={"image/png":["png"],"image/jpeg":["jpg","jpeg"],"image/webp":["webp"],"image/heic":["heic"],"application/pdf":["pdf"],"audio/mp4":["mp4","m4a"],"audio/mpeg":["mp3"],"audio/ogg":["ogg"],"audio/webm":["webm"],"audio/wav":["wav"],"text/plain":["txt"]};
-  if(/[<>:"|?*\x00-\x1f]/.test(name)||!extensions[mime]?.includes(name.split(".").pop()?.toLowerCase()??""))return false;
-  const prefix = new TextDecoder().decode(bytes.slice(0, 16));
-  if (prefix.startsWith("MZ") || prefix.startsWith("#!")) return false;
-  if (mime === "application/pdf") return prefix.startsWith("%PDF-");
-  if (mime === "image/png") return bytes[0] === 137 && prefix.slice(1, 4) === "PNG";
-  if (mime === "image/jpeg") return bytes[0] === 255 && bytes[1] === 216 && bytes[2] === 255;
-  if (mime === "image/webp") return prefix.startsWith("RIFF") && prefix.slice(8, 12) === "WEBP";
-  if (["image/heic", "audio/mp4"].includes(mime)) return prefix.slice(4, 8) === "ftyp";
-  if (mime === "audio/ogg") return prefix.startsWith("OggS");
-  if (mime === "audio/webm") return bytes[0] === 26 && bytes[1] === 69 && bytes[2] === 223 && bytes[3] === 163;
-  if (mime === "audio/wav") return prefix.startsWith("RIFF") && prefix.slice(8, 12) === "WAVE";
-  if (mime === "audio/mpeg") return prefix.startsWith("ID3") || (bytes[0] === 255 && (bytes[1] & 224) === 224);
-  return !bytes.includes(0) && !/<(?:script|html|svg)|powershell|^@echo\s+off/i.test(new TextDecoder().decode(bytes));
-}

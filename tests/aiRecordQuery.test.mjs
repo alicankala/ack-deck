@@ -112,7 +112,7 @@ test("get_overview tek bir depo okunamasa bile diğer kaynaklarla eksiksiz özet
   assert.equal(res.response.counts.notes, null);
   assert.equal(res.response.counts.media, 36);
   assert.match(JSON.stringify(res.response.warnings), /notes okunamadı/);
-  assert.equal(res.response.projects[0].nextStep, "Deneme yap");
+  assert.equal("projects" in res.response, false);
   assert.equal(res.response.scratches[0], "Kargo takip");
 });
 

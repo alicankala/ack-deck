@@ -28,7 +28,7 @@ function safeParse<T>(raw: string | null | undefined): T | null {
 }
 
 const sources = {
-  tasks: ["records", "tasks"], notes: ["records", "notes"], projects: ["projects", "projects"],
+  tasks: ["records", "tasks"], notes: ["records", "notes"],
   media: ["media_items", "mediaItems"], subscriptions: ["subscriptions", "subscriptions"],
   studyprograms: ["study_programs", "studyPrograms"], attendance: ["study_attendance", "studyAttendance"],
   prayer: ["prayer_logs", "prayerLogs"], pomodoro: ["pomodoro_logs", "pomodoroLogs"],

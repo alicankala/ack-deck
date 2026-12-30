@@ -518,10 +518,12 @@ export async function runReminders(env: Env, send = sendNotification, now = Date
   }
   if (now - lastMaintenanceRun >= 15 * 60 * 1000) {
     lastMaintenanceRun = now;
+    // Keep deleted photos briefly so an offline undo can restore the same message.
+    await env.DB.prepare("DELETE FROM scratch_photos WHERE id IN (SELECT id FROM scratches WHERE deleted=1 AND updated_at<?)")
+      .bind(now - 30 * 86400000).run().catch(() => {});
     await env.DB.batch([
       env.DB.prepare("DELETE FROM rate_limits WHERE reset_at<?").bind(now-3600000),
       env.DB.prepare("DELETE FROM pairing_codes WHERE expires_at<?").bind(now-86400000),
-      env.DB.prepare("UPDATE remote_commands SET state='expired' WHERE state IN ('pending','claimed') AND expires_at<?").bind(now),
       env.DB.prepare("DELETE FROM mutations WHERE created_at<?").bind(now-30*86400000),
       // Computed alerts have no reminders row. Keep delivery receipts across their dispatch windows.
       env.DB.prepare("DELETE FROM reminder_deliveries WHERE state IN ('sent','cancelled','failed') AND retry_at < ? AND generation NOT IN (SELECT generation FROM reminders WHERE active=1)").bind(now - 86400000),

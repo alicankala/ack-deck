@@ -24,21 +24,20 @@ if (args.clean === "true") {
   process.exit(0);
 }
 
-const ALL_DESKTOP_PAGES = ["home", "notes", "media", "ai", "subscriptions", "projects", "inbox", "settings"];
+const ALL_DESKTOP_PAGES = ["home", "notes", "media", "ai", "subscriptions", "settings"];
 const ALL_MOBILE_PAGES = ["today", "routine", "focus", "tasks", "notes", "subscriptions", "media", "ai", "send", "settings"];
 
 const DESKTOP_PAGE_LABELS = {
   home: "Ana Sayfa",
   dorm: "Ana Sayfa",
   pomodoro: "Ana Sayfa",
+  scratch: "Ana Sayfa",
   calendar: "Aylık plan",
   tasks: "Görevler",
   notes: "Notlar",
   media: "Koleksiyon",
   ai: "ACK AI",
   subscriptions: "Abonelikler",
-  projects: "Atölye",
-  inbox: "Gelenler",
   settings: "Ayarlar",
 };
 
@@ -135,9 +134,9 @@ async function captureTarget(cdp, { name, url, width, height, deviceScaleFactor,
   }
 
   if (clickLabel) {
-    if (clickLabel === "ACK AI" || clickLabel === "Aylık plan") {
+    if (clickLabel === "Aylık plan") {
       await cdp.evalJson('document.querySelector(\'button[aria-label="Ana Sayfa"]\').click(); return true;');
-      await waitForSelector(cdp, clickLabel === "ACK AI" ? ".dashboard-ai-btn" : ".weekly-header-pill");
+      await waitForSelector(cdp, ".weekly-header-pill");
     }
     await cdp.send("Runtime.evaluate", {
       expression: `(() => {
@@ -176,6 +175,12 @@ async function captureTarget(cdp, { name, url, width, height, deviceScaleFactor,
     await new Promise((r) => setTimeout(r, 200));
   }
 
+  if (name.includes("-scratch-")) {
+    await waitForSelector(cdp, ".scratch-trigger");
+    await cdp.evalJson('document.querySelector(".scratch-trigger").click(); return true;');
+    await waitForSelector(cdp, ".scratch-panel:modal");
+    await new Promise(resolve => setTimeout(resolve, 350));
+  }
   if (name.includes("-pomodoro-")) {
     await waitForSelector(cdp, ".pomodoro-expand");
     await cdp.evalJson(`
@@ -345,7 +350,7 @@ async function main() {
           out.push(
             await captureTarget(cdp, {
               name: `mobile${suffix}-${theme}`,
-              url: `http://127.0.0.1:${mobilePort}/?preview=1&theme=${theme}&page=${encodeURIComponent(page)}`,
+              url: `http://127.0.0.1:${mobilePort}/?preview=1&theme=${theme}&page=${encodeURIComponent(page === "scratch" ? "today" : page)}`,
               width: MOBILE_VIEWPORT.width,
               height: MOBILE_VIEWPORT.height,
               deviceScaleFactor: MOBILE_VIEWPORT.deviceScaleFactor,

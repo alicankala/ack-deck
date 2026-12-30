@@ -11,11 +11,6 @@ export function nativeNavigation(target: string): NavigationTarget | null {
     const id = target.slice(3);
     return id.length > 0 && id.length <= 512 && !/[\x00-\x1f]/.test(id) ? { page: "ai", id } : { page: "ai" };
   }
-  if (target === "inbox") return { page: "inbox" };
-  if (target.startsWith("inbox:")) {
-    const id = target.slice(6);
-    return id.length > 0 && id.length <= 512 && !/[\x00-\x1f]/.test(id) ? { page: "inbox", id } : { page: "inbox" };
-  }
   for (const [prefix, page] of [["task:", "tasks"], ["subscription:", "subscriptions"], ["note:", "notes"]] as const) {
     if (target.startsWith(prefix)) {
       const id = target.slice(prefix.length);

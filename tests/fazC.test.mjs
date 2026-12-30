@@ -178,6 +178,11 @@ test("shared/phone.ts RECORD_VALIDATORS covers every Kind identically in validMu
     data: { id: "s-1", text: "hello", updatedAt: 1000 },
   };
   assert.equal(phone.validMutation(mut), true);
+  const picture = { ...mut.data, text: "", sender: "desktop", photo: true, createdAt: 999 };
+  assert.equal(phone.validMutation({ ...mut, data: picture }), true);
+  assert.equal(phone.validScratch({ ...picture, photo: false }), false);
+  assert.equal(phone.validScratch({ ...picture, sender: "unknown" }), false);
+  assert.equal(phone.validScratch({ ...picture, bytes: "unexpected" }), false);
   assert.equal(phone.validMutation({ ...mut, data: { id: "wrong", text: "hello", updatedAt: 1000 } }), false);
   assert.equal(
     phone.validCloudRecord({ kind: "scratches", id: "s-1", version: 1, updatedAt: 1000, deleted: false, data: { id: "s-1", text: "hello", updatedAt: 1000 } }),

@@ -2,8 +2,7 @@ import { authenticate, rate, type RouteContext } from "./http";
 import { collectUpcomingMediaReleases } from "./mediaReleases";
 import { PushFailure, runReminders } from "./reminders";
 import { handleAiRoutes } from "./routes/aiRoutes";
-import { handleDeckRoutes } from "./routes/deckRoutes";
-import { handleInboxRoutes } from "./routes/inboxRoutes";
+import { handleAttachmentRoutes } from "./routes/attachmentRoutes";
 import { handleCorsPublicRoutes, handlePairExchangeRoute, handleWeatherRoute } from "./routes/publicRoutes";
 import { handleSyncRoutes } from "./routes/syncRoutes";
 import { ApiError, reply, secure } from "./security";
@@ -38,7 +37,7 @@ async function handle(request: Request, env: Env): Promise<Response> {
   if (pairExchangeResponse) return pairExchangeResponse;
 
   const actor = await authenticate(request, env);
-  if (path !== "/api/heartbeat" && !path.startsWith("/api/deck/") && request.method !== "GET") {
+  if (path !== "/api/heartbeat" && request.method !== "GET") {
     await rate(env, `api:${actor.id}`, 120);
   }
 
@@ -53,11 +52,9 @@ async function handle(request: Request, env: Env): Promise<Response> {
   const aiResponse = await handleAiRoutes(ctx, actor);
   if (aiResponse) return aiResponse;
 
-  const inboxResponse = await handleInboxRoutes(ctx, actor);
-  if (inboxResponse) return inboxResponse;
+  const attachmentResponse = await handleAttachmentRoutes(ctx);
+  if (attachmentResponse) return attachmentResponse;
 
-  const deckResponse = await handleDeckRoutes(ctx, actor);
-  if (deckResponse) return deckResponse;
 
   throw new ApiError(404, "İşlem bulunamadı.");
 }

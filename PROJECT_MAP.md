@@ -18,6 +18,8 @@ Tablodaki klasörler sütun başlığındaki dizine göredir. Dosya uzantıları
 | Maç ve yemek | matches, matchDetails, dormMenu, mealCalories, CardIcons | useMatchReminder, dormMenuDesktop, components/DormMenuCard, components/MatchWidget | MobileMatchCard, MobileDormMenuCard | matches, mackolikFixtures, matchDetails, dormMenuCache, dormCalories |
 | Hava durumu | weather, WeatherHourlyChart, WeatherIcon | footerInfo, components/WeatherWidget | MobileWeatherModal, MobileShellParts | routes/publicRoutes |
 | ACK AI | aiReadToolDefs.json, aiReadTools, aiReadToolsExtra, aiSystem.json | components/AckAi, desktopAiTools, geminiClient | MobileAiChat, mobileAiClient | mobileAi, mobileAiTools |
+| Yaz Dostum | ScratchPanel, scratchPhotos, phone | components/DesktopScratch, scratchStore, phoneSync | MobileTasksCard, useMobileEditor, store | routes/syncRoutes, sync |
+| Motor | phone | usePhoneCompanion | MobileMotorView, MobileMediaTracker, MobileAiChat | routes/syncRoutes, routes/attachmentRoutes |
 | Telefon ve çakışma | phone, reminderSync, notificationPreferences | phoneSync, usePhoneCompanion, phoneClient | useMobileSync, store, mobileWrites, mobileDiagnostics, MobileSettings | routes/syncRoutes, sync |
 | Yedek ve geri alma | privacy | backupStore, unlimitedStorage, conversationStore, safeExit, trashStore, trashCapture, trashRestore | — | — |
 | Geliştirme verisi | devFixtures | devPreview | devPreview | — |

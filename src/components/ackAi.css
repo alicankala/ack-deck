@@ -78,29 +78,12 @@
   transition: background 0.14s ease, color 0.14s ease, border-color 0.14s ease;
 }
 
-.ai-topbar-icon-btn:hover,
-.ai-topbar-back-btn:hover {
+.ai-topbar-icon-btn:hover {
   background: var(--app-hover);
   color: var(--app-text);
   border-color: var(--app-border-strong);
 }
 
-.ai-topbar-back-btn {
-  display: inline-flex;
-  align-items: center;
-  gap: 0.35rem;
-  height: 34px;
-  padding: 0 0.7rem;
-  border-radius: 9px;
-  border: 1px solid var(--app-border);
-  background: transparent;
-  color: var(--app-secondary);
-  font-size: 0.82rem;
-  font-weight: 500;
-  cursor: pointer;
-  white-space: nowrap;
-  transition: background 0.14s ease, color 0.14s ease, border-color 0.14s ease;
-}
 
 /* Kota Göstergesi */
 .ai-quota-meter {

@@ -3,7 +3,23 @@ import { invoke, isTauri } from "@tauri-apps/api/core";
 import { getCurrentWindow } from "@tauri-apps/api/window";
 import { runDesktopSoftRefresh } from "../desktopRefresh";
 
-export function TitleBar({ onNotice }: { onNotice?: (message: string) => void } = {}) {
+import { Icon, type IconName } from "./Icon";
+import type { Page } from "../navigation";
+
+const navigationItems: { id: Page; label: string; icon: IconName }[] = [
+  { id: "home", label: "Ana Sayfa", icon: "home" },
+  { id: "notes", label: "Notlar", icon: "note" },
+  { id: "media", label: "Koleksiyon", icon: "layers" },
+  { id: "subscriptions", label: "Abonelikler", icon: "creditCard" },
+  { id: "ai", label: "ACK AI", icon: "spark" },
+];
+
+export function TitleBar({ page, onNavigate, onNotice }: {
+  page: Page;
+  onNavigate: (page: Page) => void;
+  onNotice?: (message: string) => void;
+}) {
+  const active = page === "tasks" || page === "calendar" ? "home" : page;
   const [isMaximized, setIsMaximized] = useState(false);
   const [refreshing, setRefreshing] = useState(false);
   const inTauri = isTauri();
@@ -106,19 +122,32 @@ export function TitleBar({ onNotice }: { onNotice?: (message: string) => void } 
     }
   };
 
-  if (!inTauri) return null;
-
   return (
     <header className="desktop-window-bar" aria-label="Pencere Çubuğu">
       <div
         className="window-drag-region"
         data-tauri-drag-region="deep"
-      />
-
+      >
+        <img src="/ack-mark.svg" alt="" /><strong>ACKDeck</strong>
+      </div>
+      <nav className="window-tabs" aria-label="Ana menü">
+        {navigationItems.map(({ id, label, icon }) => (
+          <button key={id} type="button" aria-label={label} title={label}
+            aria-current={active === id ? "page" : undefined}
+            onClick={() => onNavigate(id)}>
+            <Icon name={icon} size={18} /><span>{label}</span>
+          </button>
+        ))}
+      </nav>
+      <div className="window-drag-region" data-tauri-drag-region="deep" />
       <div
         className="window-controls-cluster"
         aria-label="Pencere Kontrolleri"
       >
+        <button type="button" className="window-ctrl-btn" aria-label="Ayarlar" title="Ayarlar"
+          aria-current={page === "settings" ? "page" : undefined} onClick={() => onNavigate("settings")}>
+          <Icon name="settings" size={18} />
+        </button>
         <button
           type="button"
           className={`window-ctrl-btn btn-refresh ${refreshing ? "spinning" : ""}`}

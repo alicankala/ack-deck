@@ -16,7 +16,6 @@ export const previewMovieSeries = [
 import type { Recurrence } from "./recurrence";
 import type { ChecklistItem } from "./productivity";
 import type { Subscription } from "./subscriptions";
-import type { DeckState } from "./deck";
 import type { StudyProgram } from "./studyPrograms";
 
 export type DevFixtureTask = {
@@ -49,14 +48,13 @@ export type DevFixtureAiMessage = {
 export type DevFixtureBundle = {
   now: number;
   today: string;
-  scratch: { id: string; text: string; updatedAt: number };
+  scratches: import("./phone").Scratch[];
   tasks: DevFixtureTask[];
   studyPrograms: StudyProgram[];
   notes: DevFixtureNote[];
   mediaItems: MediaItem[];
   subscriptions: Subscription[];
   aiMessages: DevFixtureAiMessage[];
-  deckState: DeckState;
 };
 
 function formatIsoDate(date: Date): string {
@@ -389,23 +387,13 @@ export function buildDevFixtureBundle(now: number = Date.now()): DevFixtureBundl
     },
   ];
 
-  const deckState: DeckState = {
-    volume: 64,
-    muted: false,
-    nowPlaying: {
-      title: "Time (Inception OST)",
-      artist: "Hans Zimmer",
-      status: "playing",
-      source: "Spotify",
-    },
-    shutdownAt: now + 28 * 60_000,
-    updatedAt: now,
-  };
-
   return {
     now,
     today,
-    scratch: { id: "preview-scratch", text: "Kitapçıya uğra", updatedAt: now },
+    scratches: [
+      { id: "preview-pc", sender: "desktop", text: "Devre 1 final soruları, sayfa 24–28", updatedAt: now - 480000 },
+      { id: "preview-scratch", sender: "mobile", text: "Kitapçıya uğra", updatedAt: now - 60000 },
+    ],
     tasks,
     studyPrograms: [{
       id: "preview-program", name: "Final hazırlığı", startDate: today, endDate: today,
@@ -419,6 +407,5 @@ export function buildDevFixtureBundle(now: number = Date.now()): DevFixtureBundl
     mediaItems,
     subscriptions,
     aiMessages,
-    deckState,
   };
 }

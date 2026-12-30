@@ -1,9 +1,10 @@
+import { discardDeletedPhoto, photoPayload } from "../../shared/scratchPhotos";
 import { diagnostic } from "./mobileDiagnostics";
 import { scrubSync } from "../../shared/privacy";
 import { tryMergeNoteRecords } from "../../shared/textMerge";
 import { mergePomodoroLogDay, type PomodoroLogDay } from "../../shared/pomodoroHistory";
 import { validCloudRecord, validMutation, type CloudRecord, type Mutation, type PhoneNote } from "../../shared/phone";
-export type MobileState = { sessionClosed?: boolean; pullIncomplete?: boolean; taskOrder?: string[]; noteOrder?: string[]; noteOrderUpdatedAt?: number; noteOrderPending?: boolean; baseNotes?: Record<string, PhoneNote>; syncSchema?: 2 | 3 | 4 | 5 | 6 | 7; token: string | null; name: string; cursor: number; records: CloudRecord[]; queue: Mutation[]; conflicts: { mutation: Mutation; server: CloudRecord | null }[] };
+export type MobileState = { sessionClosed?: boolean; pullIncomplete?: boolean; taskOrder?: string[]; noteOrder?: string[]; noteOrderUpdatedAt?: number; noteOrderPending?: boolean; baseNotes?: Record<string, PhoneNote>; syncSchema?: 2 | 3 | 4 | 5 | 6 | 7 | 8; token: string | null; name: string; cursor: number; records: CloudRecord[]; queue: Mutation[]; conflicts: { mutation: Mutation; server: CloudRecord | null }[] };
 export const emptyState = (): MobileState => ({token:null,name:"iPhone",cursor:0,records:[],queue:[],conflicts:[]});
 const SESSION_BACKUP_KEY = "ack-deck.mobile-session-backup.v1";
 let startupNotice = "";
@@ -241,7 +242,7 @@ export function revokedState(state: MobileState): MobileState {
 }
 export async function api<T>(state: MobileState, path: string, options: RequestInit = {}, timeoutMs = 20000): Promise<T> {
   const headers = new Headers(options.headers); if (state.token) headers.set("Authorization",`Bearer ${state.token}`);
-  headers.set("X-ACKDeck-Schema","7");
+  headers.set("X-ACKDeck-Schema","8");
   let response:Response;try{response=await fetch(`/api/${path}`,{...options,headers,cache:"no-store",signal:AbortSignal.timeout(timeoutMs)});}catch{throw new Error("Sunucuya ulaşılamadı. İnternet bağlantısını kontrol edin.");}
   let result:T & {error?:string};try{result=await response.json();}catch{throw new Error("Sunucu yanıtı alınamadı. Daha sonra tekrar deneyin.");}
   if (!response.ok) {
@@ -267,12 +268,18 @@ export async function synchronize(initial: MobileState, request = api, persist =
   if (!state.token) return state;
   // Re-read previously skipped 1.1 kinds on upgrade, retaining queued edits and
   // their versions. This does not clear or replace the paired device token.
-  if(state.syncSchema!==7){state.cursor=0;state.syncSchema=7;}
+  if(state.syncSchema!==8){state.cursor=0;state.syncSchema=8;}
+  // Legacy project records remain on the device. Their retired endpoint must not block other edits.
+  state.queue = state.queue.filter(row => row.kind !== "projects");
   let attempts = 0;
   const mergedKeys = new Set<string>();
   while (state.queue.length && attempts++ < 80) {
     const mutation = state.queue[0];
-    const result = await request<{record:CloudRecord|null;conflict?:boolean}>(state,"mutations",json({...mutation,data:scrubSync(mutation.data)}));
+    const photo = await photoPayload(mutation);
+    const clean = {...mutation, data: scrubSync(mutation.data)};
+    const result = photo === null ? { conflict: true, record: null } : await request<{record:CloudRecord|null;conflict?:boolean}>(
+      state, photo ? "scratch-photos" : "mutations", json(photo ? {mutation: clean, photo} : clean)
+    );
     if ((result.record !== null && (!validCloudRecord(result.record) ||
       result.record.kind !== mutation.kind || result.record.id !== mutation.id)) ||
       (!result.conflict && !result.record)) throw new Error("Sunucu kayıtları doğrulanamadı.");
@@ -371,6 +378,7 @@ export async function synchronize(initial: MobileState, request = api, persist =
       const conflict=state.conflicts.find(row => row.mutation.kind === record.kind && row.mutation.id === record.id);
       if(conflict){conflict.server=record;continue;}
       state.records = upsertRecord(state.records, record);
+      discardDeletedPhoto(record);
     }
     state.cursor = result.cursor; more = result.more;
     if (more) state.pullIncomplete = true; else delete state.pullIncomplete;

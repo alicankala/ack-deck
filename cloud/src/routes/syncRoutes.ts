@@ -1,13 +1,12 @@
 import { mergeStudyReminders, mergeNotificationSettings, validStudyReminders, matchFields } from "../../../shared/reminderSync";
 import {saveDesktopUsage} from "../aiUsage";
 import { validNoteOrder, type NoteOrderState } from "../../../shared/noteOrder";
-import { exact, id, object, text } from "../../../shared/phone";
+import { exact, id, object, text, validMutation } from "../../../shared/phone";
 import { DESKTOP_ONLINE_THRESHOLD_MS, owner, rate, type RouteContext } from "../http";
 import { hasEncryptedGeminiKey } from "../mobileAi";
 import { sendNotification } from "../reminders";
 import { ApiError, hash, jsonBody, pushEndpoint, randomPairingCode, reply } from "../security";
 import { ensureSyncTables, mutate } from "../sync";
-import { isDeckActive } from "./deckRoutes";
 import { recordView, type Actor, type RecordRow } from "../types";
 
 function parseJsonSafe<T>(raw: string | null | undefined): T | null {
@@ -35,8 +34,6 @@ function tableNameForKind(kind: string): string {
       return "study_programs";
     case "subscriptions":
       return "subscriptions";
-    case "projects":
-      return "projects";
     default:
       return "records";
   }
@@ -119,7 +116,6 @@ export async function handleSyncRoutes(ctx: RouteContext, actor: Actor): Promise
     await env.DB.batch([
       env.DB.prepare("UPDATE devices SET revoked_at=? WHERE id=?").bind(now, body.deviceId),
       env.DB.prepare("DELETE FROM push_subscriptions WHERE device_id=?").bind(body.deviceId),
-      env.DB.prepare("UPDATE remote_commands SET state='cancelled' WHERE device_id=? AND state='pending'").bind(body.deviceId),
     ]);
     return reply({ ok: true });
   }
@@ -221,7 +217,7 @@ export async function handleSyncRoutes(ctx: RouteContext, actor: Actor): Promise
     const changes = await env.DB.prepare("SELECT seq,kind,record_id FROM changes WHERE seq>? ORDER BY seq LIMIT 40")
       .bind(cursor)
       .all<{ seq: number; kind: string; record_id: string }>();
-    const unique = new Map(changes.results.map((change) => [`${change.kind}:${change.record_id}`, change]));
+    const unique = new Map(changes.results.filter(change => change.kind !== "projects").map((change) => [`${change.kind}:${change.record_id}`, change]));
     const records = await Promise.all(
       [...unique.values()].map((change) =>
         env.DB.prepare(`SELECT * FROM ${tableNameForKind(change.kind)} WHERE kind=? AND id=?`)
@@ -234,7 +230,13 @@ export async function handleSyncRoutes(ctx: RouteContext, actor: Actor): Promise
     // records usable until the user opens the 1.1 desktop/PWA; never flatten a
     // recurring series into a one-shot task or return an unknown record kind.
     const schema = request.headers.get("X-ACKDeck-Schema");
-    const views = schema === "7" ? allViews : allViews.filter(row => row.kind !== "scratches");
+    const views = schema === "8" ? allViews : allViews.filter(row =>
+      row.kind !== "scratches" || (schema === "7" && !(row.data && "photo" in row.data))
+    ).map(row => {
+      if (row.kind !== "scratches" || !row.data) return row;
+      const { id, text, updatedAt } = row.data as import("../../../shared/phone").Scratch;
+      return { ...row, data: { id, text, updatedAt } };
+    });
     const stripped = views
       .filter(
         (row) =>
@@ -252,7 +254,7 @@ export async function handleSyncRoutes(ctx: RouteContext, actor: Actor): Promise
         return { ...row, data };
       });
     const compatible =
-      schema === "7" || schema === "6"
+      schema === "8" || schema === "7" || schema === "6"
         ? views
         : schema === "5"
           ? views.filter((row) => row.kind !== "pomodoroLogs")
@@ -280,10 +282,33 @@ export async function handleSyncRoutes(ctx: RouteContext, actor: Actor): Promise
     return reply({ records: compatible, cursor: changes.results.at(-1)?.seq ?? cursor, more: changes.results.length === 40 });
   }
 
+  if (path === "/api/scratch-photos" && request.method === "POST") {
+    const body = await jsonBody(request, 1_500_000);
+    if (!object(body) || !exact(body, ["mutation", "photo"]) || !validMutation(body.mutation)
+        || body.mutation.kind !== "scratches" || body.mutation.baseVersion !== 0
+        || !body.mutation.data || !("photo" in body.mutation.data) || !body.mutation.data.photo
+        || typeof body.photo !== "string" || body.photo.length > 1_400_000
+        || !body.photo.startsWith("/9j/") || !/^[a-zA-Z0-9+/]+={0,2}$/.test(body.photo)
+        || body.photo.length % 4 || !atob(body.photo).endsWith("\xff\xd9")) {
+      throw new ApiError(400, "Fotoğraf veya mesaj geçersiz.");
+    }
+    return reply(await mutate(env, actor, body.mutation, "8", body.photo));
+  }
+
+  const photoId = path.match(/^\/api\/scratch-photos\/([\w.-]{1,128})$/)?.[1];
+  if (photoId && request.method === "GET") {
+    await ensureSyncTables(env);
+    const row = await env.DB.prepare(
+      "SELECT p.jpeg FROM scratch_photos p JOIN scratches s ON s.id=p.id WHERE p.id=? AND s.deleted=0 AND json_extract(s.data,'$.photo')=1"
+    ).bind(photoId).first<{jpeg:string}>();
+    if (!row) throw new ApiError(404, "Fotoğraf bulunamadı.");
+    return reply({photo: row.jpeg});
+  }
+
   if (path === "/api/mutations" && request.method === "POST") {
     const schemaHeader = request.headers.get("X-ACKDeck-Schema");
     const result = await mutate(env, actor, await jsonBody(request), schemaHeader ?? "1");
-    if (!["3", "4", "5", "6", "7"].includes(schemaHeader ?? "") && result.record?.data && ["tasks", "notes"].includes(result.record.kind)) {
+    if (!["3", "4", "5", "6", "7", "8"].includes(schemaHeader ?? "") && result.record?.data && ["tasks", "notes"].includes(result.record.kind)) {
       const { projectId: _p, workspaceId: _w, sourceInboxId: _s, checklist: _c, reminderLeadMinutes: _r, reminderDaily: _rd, reminderTime: _rt, attachments: _a, ...data } =
         result.record.data as Record<string, unknown>;
       return reply({ ...result, record: { ...result.record, data } });
@@ -425,10 +450,8 @@ export async function handleSyncRoutes(ctx: RouteContext, actor: Actor): Promise
       const usageRow = await env.DB.prepare("SELECT value FROM app_settings WHERE key='ai_cloud_usage'").first<{ value: string }>();
       cloudAiUsage = parseJsonSafe(usageRow?.value);
     } catch {}
-    const deckActive = await isDeckActive(env, now);
     return reply({
       ok: true,
-      deckActive,
       cloudAiUsage,
       studyReminders: effectiveStudy, notificationPreferences: effectiveNotif,
       ...(effectivePrayerObj ? { prayerConfig: effectivePrayerObj } : {}),

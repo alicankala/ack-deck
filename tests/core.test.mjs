@@ -723,7 +723,7 @@ test('Genel Özet page and trigger buttons are removed on desktop and mobile whi
   const headerSrc = readFileSync(new URL('../src/components/Header.tsx', import.meta.url), 'utf8');
   const appSrc = readFileSync(new URL('../src/App.tsx', import.meta.url), 'utf8');
   const dashboardSrc = readFileSync(new URL('../src/components/Dashboard.tsx', import.meta.url), 'utf8');
-  const sidebarSrc = readFileSync(new URL('../src/components/Sidebar.tsx', import.meta.url), 'utf8');
+  const titleBarSrc = readFileSync(new URL('../src/components/TitleBar.tsx', import.meta.url), 'utf8');
   const mobileShellSrc = readFileSync(new URL('../mobile/src/MobileShellParts.tsx', import.meta.url), 'utf8');
   const mobileMainSrc = readFileSync(new URL('../mobile/src/main.tsx', import.meta.url), 'utf8');
   const mobileNavSrc = readFileSync(new URL('../mobile/src/MobileNav.tsx', import.meta.url), 'utf8');
@@ -732,7 +732,10 @@ test('Genel Özet page and trigger buttons are removed on desktop and mobile whi
   assert.equal(headerSrc.includes('dashboard-overview-btn'), false);
   assert.equal(headerSrc.includes('<WeatherWidget />'), true);
   assert.equal(appSrc.includes('ActivityOverview'), false);
-  assert.equal(sidebarSrc.includes('"overview"'), false);
+  assert.equal(titleBarSrc.includes('"overview"'), false);
+  assert.match(titleBarSrc, /label: "ACK AI"/);
+  assert.doesNotMatch(titleBarSrc, /Atölye/);
+  assert.doesNotMatch(headerSrc, /dashboard-ai-btn/);
   assert.equal(dashboardSrc.includes('live-status-overview'), false);
 
   assert.equal(mobileShellSrc.includes('Genel Özet'), false);
@@ -816,59 +819,6 @@ test('monthly prayer summary computes weekday offset, leap years, elapsed counts
   assert.equal(prayerStore.loadPrayerConfig().city, 'Karabük');
 });
 
-test('PhoneInbox helpers and modern grid layout support smart tabs, filtering, expiry and copy state', () => {
-  const env = setupModules();
-  const inbox = env.load('inboxHelpers');
-
-  const now = 1_794_440_000_000;
-  const sampleItems = [
-    { id: '1', kind: 'text', title: 'Not 1', content: 'Şu özet işini hallet', mime: null, size: null, expiresAt: null, handled: 1, createdAt: now - 5000 },
-    { id: '2', kind: 'link', title: 'Repo', content: 'https://example.com', mime: null, size: null, expiresAt: null, handled: 1, createdAt: now - 3000 },
-    { id: '3', kind: 'file', title: 'ses.m4a', content: '', mime: 'audio/mp4', size: 2048, expiresAt: now + 2 * 86400_000, handled: 0, createdAt: now - 1000 },
-    { id: '4', kind: 'file', title: 'resim.png', content: '', mime: 'image/png', size: 4096, expiresAt: now - 1000, handled: 1, createdAt: now - 8000 },
-  ];
-
-  // Smart tab selection
-  assert.equal(inbox.resolveInitialInboxTab(sampleItems), 'pending');
-  assert.equal(inbox.resolveInitialInboxTab(sampleItems.filter(i => i.handled === 1)), 'all');
-  assert.equal(inbox.resolveInitialInboxTab([]), 'pending');
-  assert.equal(inbox.resolveInitialInboxTab(sampleItems, '1'), 'all');
-
-  // Summary & latest detection
-  const summary = inbox.summarizeInboxItems(sampleItems, now);
-  assert.equal(summary.total, 4);
-  assert.equal(summary.pending, 1);
-  assert.equal(summary.handled, 3);
-  assert.equal(summary.counts.text, 1);
-  assert.equal(summary.counts.link, 1);
-  assert.equal(summary.counts.audio, 1);
-  assert.equal(summary.counts.image, 1);
-  assert.equal(summary.expiringSoon, 1);
-  assert.equal(summary.expiredCount, 1);
-  assert.equal(summary.latestItem.id, '3');
-
-  // Search & type filtering
-  const audioOnly = inbox.filterInboxItems(sampleItems, 'all', 'audio', '');
-  assert.equal(audioOnly.filteredItems.length, 1);
-  assert.equal(audioOnly.filteredItems[0].id, '3');
-  assert.equal(audioOnly.typeCounts.link, 1);
-
-  const searchRes = inbox.filterInboxItems(sampleItems, 'handled', 'all', 'özet');
-  assert.equal(searchRes.filteredItems.length, 1);
-  assert.equal(searchRes.filteredItems[0].id, '1');
-
-  // Type category & label behavior across all inbox item kinds
-  assert.equal(inbox.getInboxTypeCategory(sampleItems[0]), 'text');
-  assert.equal(inbox.getInboxTypeCategory(sampleItems[1]), 'link');
-  assert.equal(inbox.getInboxTypeCategory(sampleItems[2]), 'audio');
-  assert.equal(inbox.getInboxTypeCategory(sampleItems[3]), 'image');
-  assert.equal(inbox.isAudioInboxItem(sampleItems[2]), true);
-  assert.equal(inbox.isAudioInboxItem(sampleItems[3]), false);
-  assert.equal(inbox.getInboxTypeLabel(sampleItems[2]), 'Sesli not');
-  assert.equal(inbox.getInboxTypeLabel({ ...sampleItems[3], mime: 'application/pdf' }), 'PDF');
-  assert.equal(inbox.getInboxTypeLabel({ ...sampleItems[0], kind: 'ai_prompt' }), 'ACK AI Mesajı');
-});
-
 test('desktop notesStore and noteOrderStore persist notes, create conflict copies, reject invalid attachments, and apply LWW note order', () => {
   const env = setupModules();
   const notesStore = env.load('notesStore');
@@ -911,11 +861,11 @@ test('preferences normalizeStartPage and loadPreferences handle legacy and all 8
 
   assert.deepEqual(
     plain(prefs.START_PAGES),
-    ['home', 'tasks', 'calendar', 'notes', 'projects', 'ai', 'subscriptions', 'inbox'],
+    ['home', 'tasks', 'calendar', 'notes', 'media', 'ai', 'subscriptions'],
   );
   assert.deepEqual(plain(prefs.PC_REFRESH_INTERVALS), [2500, 5000, 10000]);
 
-  assert.equal(prefs.normalizeStartPage('tools'), 'projects');
+  assert.equal(prefs.normalizeStartPage('tools'), 'home');
   assert.equal(prefs.normalizeStartPage('archive'), 'home');
   assert.equal(prefs.normalizeStartPage('unknown-page'), 'home');
   assert.equal(prefs.normalizeStartPage(null), 'home');
@@ -935,7 +885,7 @@ test('preferences normalizeStartPage and loadPreferences handle legacy and all 8
     JSON.stringify({ startPage: 'tools', pcRefreshMs: 10000, theme: 'light' }),
   );
   assert.deepEqual(plain(prefs.loadPreferences()), {
-    startPage: 'projects',
+    startPage: 'home',
     pcRefreshMs: 10000,
     theme: 'light',
   });
@@ -1046,7 +996,7 @@ test('backupStore round-trips modern startPage and 5 new HUB_BACKUP_KEYS while p
   env.values.clear();
   env.storage.setItem('ack-deck.weather-city.v1', JSON.stringify('Ankara'));
   await backup.restoreBackup(legacyToolsParsed, true, desktop, env.storage, async () => {});
-  assert.equal(prefs.loadPreferences().startPage, 'projects');
+  assert.equal(prefs.loadPreferences().startPage, 'home');
   // Unrelated / absent optional keys must remain untouched when omitted from backup
   assert.equal(JSON.parse(env.storage.getItem('ack-deck.weather-city.v1')), 'Ankara');
 
@@ -1127,7 +1077,7 @@ test('preferences defaults stay 2.5s/home and legacy start pages normalize safel
   const defaults = prefs.loadPreferences();
   assert.equal(defaults.startPage, 'home');
   assert.equal(defaults.pcRefreshMs, 2500);
-  assert.equal(prefs.normalizeStartPage('tools'), 'projects');
+  assert.equal(prefs.normalizeStartPage('tools'), 'home');
   assert.equal(prefs.normalizeStartPage('archive'), 'home');
   assert.equal(prefs.normalizeStartPage('overview'), 'home');
   assert.equal(prefs.normalizeStartPage('tasks'), 'tasks');
@@ -1391,51 +1341,6 @@ test('backupStore removes runtime palette IPC while preserving legacy paletteSho
   assert.equal(env.storage.getItem('ack-deck.restore-journal.v1'), null);
 });
 
-test('hubLaunch.openRegisteredProject works standalone after dead palette modules are removed', async () => {
-  const deadFiles = [
-    '../src/commandPalette.ts',
-    '../src/paletteActions.ts',
-    '../src/paletteRows.ts',
-    '../src/usePaletteBridge.ts',
-    '../src/components/LauncherPalette.tsx',
-    '../src/components/PaletteWindow.tsx',
-    '../src-tauri/src/palette.rs',
-    '../src-tauri/capabilities/palette.json',
-  ];
-  for (const rel of deadFiles) {
-    assert.equal(existsSync(new URL(rel, import.meta.url)), false, `Dead palette file still exists: ${rel}`);
-  }
-
-  const launched = [];
-  const env = setupModules([
-    ['ack-deck.projects.v1', JSON.stringify([
-      { id: 'proj-1', name: 'ACKDeck', description: 'Ana proje', folderPath: 'C:\\Projects\\ack-deck' },
-    ])],
-  ]);
-  const hubLaunch = env.load('hubLaunch');
-
-  assert.equal(typeof hubLaunch.openRegisteredProject, 'function');
-  assert.equal(typeof hubLaunch.launchProject, 'function');
-
-  const mockNative = async (command, args) => {
-    launched.push({ command, args });
-  };
-
-  await hubLaunch.openRegisteredProject('proj-1', 'folder', mockNative);
-  await hubLaunch.openRegisteredProject('proj-1', 'vscode', mockNative);
-  assert.deepEqual(plain(launched), [
-    { command: 'open_project_folder', args: { path: 'C:\\Projects\\ack-deck' } },
-    { command: 'open_project_in_vscode', args: { path: 'C:\\Projects\\ack-deck' } },
-  ]);
-
-  await assert.rejects(() => hubLaunch.openRegisteredProject('proj-1', 'terminal', mockNative), /Proje işlemi geçersiz/);
-  await assert.rejects(() => hubLaunch.openRegisteredProject('missing', 'folder', mockNative), /Kayıtlı proje klasörü bulunamadı/);
-  await assert.rejects(
-    () => hubLaunch.openRegisteredProject('proj-1', 'folder', async () => { throw new Error('boom'); }),
-    /Proje açılamadı/,
-  );
-
-});
 
 function createTask8Vm(options = {}) {
   const values = new Map(options.initial ?? []);
@@ -1760,7 +1665,6 @@ test('usePhoneCompanion keeps heartbeat online while hidden/minimized and sends 
       if (cmd === 'phone_request') {
         if (args.operation === 'heartbeat') heartbeats.push(args.body);
         if (args.operation === 'commands') return { commands: [] };
-        if (args.operation === 'inbox') return { items: [] };
         if (args.operation === 'sync') return { records: [], cursor: 0, more: false };
         return { ok: true };
       }
@@ -1945,17 +1849,17 @@ test('normalizeRoute maps legacy desktop routes cleanly and preserves valid mode
   assert.equal(typeof nav.normalizeRoute, 'function', 'Expected normalizeRoute export from src/navigation.ts');
   assert.deepEqual(plain(nav.normalizeRoute({ page: 'pc' })), { page: 'home' });
   assert.deepEqual(plain(nav.normalizeRoute({ page: 'archive' })), { page: 'home' });
-  assert.deepEqual(plain(nav.normalizeRoute({ page: 'archive', id: 'a-1' })), { page: 'home', id: 'a-1' });
-  assert.deepEqual(plain(nav.normalizeRoute({ page: 'projects' })), { page: 'projects', tool: 'speed' });
-  assert.deepEqual(plain(nav.normalizeRoute({ page: 'projects', tool: 'ip', id: 'p-1' })), { page: 'projects', tool: 'ip', id: 'p-1' });
-  assert.deepEqual(plain(nav.normalizeRoute({ page: 'workspaces', id: 'w-1' })), { page: 'projects', tool: 'speed', id: 'w-1' });
-  assert.deepEqual(plain(nav.normalizeRoute({ page: 'tools' })), { page: 'projects', tool: 'speed' });
-  assert.deepEqual(plain(nav.normalizeRoute({ page: 'speed', intent: 'start-speed' })), { page: 'projects', tool: 'speed', intent: 'start-speed' });
-  assert.deepEqual(plain(nav.normalizeRoute({ page: 'qr' })), { page: 'projects', tool: 'speed' });
-  assert.deepEqual(plain(nav.normalizeRoute({ page: 'ip' })), { page: 'projects', tool: 'ip' });
-  assert.deepEqual(plain(nav.normalizeRoute({ page: 'files', id: 'f-1' })), { page: 'projects', tool: 'converter', id: 'f-1' });
+  assert.deepEqual(plain(nav.normalizeRoute({ page: 'archive', id: 'a-1' })), { page: 'home' });
+  assert.deepEqual(plain(nav.normalizeRoute({ page: 'projects' })), { page: 'home' });
+  assert.deepEqual(plain(nav.normalizeRoute({ page: 'projects', tool: 'ip', id: 'p-1' })), { page: 'home' });
+  assert.deepEqual(plain(nav.normalizeRoute({ page: 'workspaces', id: 'w-1' })), { page: 'home' });
+  assert.deepEqual(plain(nav.normalizeRoute({ page: 'tools' })), { page: 'home' });
+  assert.deepEqual(plain(nav.normalizeRoute({ page: 'speed', intent: 'start-speed' })), { page: 'home' });
+  assert.deepEqual(plain(nav.normalizeRoute({ page: 'qr' })), { page: 'home' });
+  assert.deepEqual(plain(nav.normalizeRoute({ page: 'ip' })), { page: 'home' });
+  assert.deepEqual(plain(nav.normalizeRoute({ page: 'files', id: 'f-1' })), { page: 'home' });
   assert.deepEqual(plain(nav.normalizeRoute({ page: 'tasks', id: 't-1', intent: 'new-task' })), { page: 'tasks', id: 't-1', intent: 'new-task' });
-  for (const page of ['home', 'tasks', 'notes', 'media', 'subscriptions', 'inbox', 'ai', 'settings']) {
+  for (const page of ['home', 'tasks', 'notes', 'media', 'subscriptions', 'ai', 'settings']) {
     assert.deepEqual(plain(nav.normalizeRoute({ page })), { page });
   }
   assert.deepEqual(plain(nav.normalizeRoute({ page: 'unknown-legacy' })), { page: 'home' });

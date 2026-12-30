@@ -1,4 +1,5 @@
 import { emitAppEvent } from "./events";
+import { discardDeletedPhoto, photoPayload } from "../shared/scratchPhotos";
 import { readScratches, writeScratch } from "./scratchStore";
 import type { Scratch } from "../shared/phone";
 import { loadPrayerConfig, applyRemotePrayerConfig } from "./prayerStore";
@@ -24,27 +25,24 @@ import { tryMergeNoteRecords } from "../shared/textMerge";
 import { type StudyProgram } from "../shared/studyPrograms";
 import { scrubSync } from "../shared/privacy";
 import { productMetadata } from "../shared/productivity";
-import { loadProjectSnapshot,saveProjects } from "./projectStore";
-import { validProject,type PhoneProject } from "../shared/phone";
 import { loadSubscriptions, saveSubscriptions } from "./subscriptionStore";
 import { type Subscription } from "../shared/subscriptions";
 import { loadTasks, saveTasks, taskDueAt, localDateKey, type Task } from "./taskStore";
 import { loadNotes, saveNotes } from "./notesStore";
 import { applyRemoteNoteOrder, loadNoteOrder } from "./noteOrderStore";
-import { loadWorkspaces } from "./workHubStore";
 import { phoneRequest } from "./phoneClient";
 import { validCloudRecord, validMutation, validNote, validTask, type CloudRecord, type Kind, type Mutation, type PhoneTask, type PhoneNote } from "../shared/phone";
 import { emptyPhoneSync, PHONE_SYNC_KEY, RESTORE_REVIEW_KEY } from "./phoneSyncKeys";
 export { PHONE_SYNC_KEY };
-export type SyncState = {syncSchema?:2|3|4|5|6|7;cursor:number;base:Record<string,{version:number;local:string|null}>;queue:Mutation[];conflicts:{local:Mutation;server:CloudRecord|null}[];lastSync:number;restorePull?: boolean;workspaceFingerprint?:string};
+export type SyncState = {syncSchema?:2|3|4|5|6|7|8;cursor:number;base:Record<string,{version:number;local:string|null}>;queue:Mutation[];conflicts:{local:Mutation;server:CloudRecord|null}[];lastSync:number;restorePull?: boolean;workspaceFingerprint?:string};
 const key = (kind:Kind,id:string) => `${kind}:${id}`;
 export function readPhoneSync():SyncState {
   const raw=window.localStorage.getItem(PHONE_SYNC_KEY);
   if(raw===null)return emptyPhoneSync();
   const value=JSON.parse(raw) as SyncState;
-  if((value.syncSchema!==undefined&&![2,3,4,5,6,7].includes(value.syncSchema))||!Number.isSafeInteger(value.cursor)||value.cursor<0||!value.base||typeof value.base!=="object"||!Array.isArray(value.queue)||!value.queue.every(validMutation)||!Array.isArray(value.conflicts)||!Number.isFinite(value.lastSync))throw new Error("Telefon eşitleme kaydı okunamadı. Mevcut veriler korunuyor.");
+  if((value.syncSchema!==undefined&&![2,3,4,5,6,7,8].includes(value.syncSchema))||!Number.isSafeInteger(value.cursor)||value.cursor<0||!value.base||typeof value.base!=="object"||!Array.isArray(value.queue)||!value.queue.every(validMutation)||!Array.isArray(value.conflicts)||!Number.isFinite(value.lastSync))throw new Error("Telefon eşitleme kaydı okunamadı. Mevcut veriler korunuyor.");
   if(Array.isArray(value.base)||!Object.entries(value.base).every(([reference,row])=>/^(tasks|notes|subscriptions|projects|studyPrograms|prayerLogs|mediaItems|studyAttendance|pomodoroLogs|scratches):[a-zA-Z0-9_.-]{1,128}$/.test(reference)&&row&&Number.isSafeInteger(row.version)&&row.version>=0&&(row.local===null||typeof row.local==="string"))||!value.conflicts.every(row=>row&&validMutation(row.local)&&(row.server===null||validCloudRecord(row.server))))throw new Error("Telefon eşitleme kaydı okunamadı. Mevcut veriler korunuyor.");
-  if(value.syncSchema!==7){value.cursor=0;value.syncSchema=7;}
+  if(value.syncSchema!==8){value.cursor=0;value.syncSchema=8;}
   return value;
 }
 function save(state:SyncState){window.localStorage.setItem(PHONE_SYNC_KEY,JSON.stringify(state));}
@@ -54,15 +52,13 @@ function localTask(record:CloudRecord):Task {
   if(data.dueAt!==null&&!data.recurrence){const local=new Date(data.dueAt);date=localDateKey(local);time=`${String(local.getHours()).padStart(2,"0")}:${String(local.getMinutes()).padStart(2,"0")}`;}
   return{...productMetadata(data),id:record.id,text:data.text,completed:data.completed,dueDate:date,dueTime:time,reminder:data.reminder,timezone:data.recurrence?data.timezone:Intl.DateTimeFormat().resolvedOptions().timeZone,...(data.lastCompletedAt!=null?{lastCompletedAt:data.lastCompletedAt}:{}),...(data.recurrence!==undefined?{recurrence:data.recurrence,occurrenceAt:data.occurrenceAt??null,lastCompletedAt:data.lastCompletedAt??null,snoozedUntil:data.snoozedUntil??null}:{})};
 }
-type SnapshotData = Scratch|PhoneTask|PhoneNote|Subscription|PhoneProject|StudyProgram|PrayerLogDay|MediaItem|StudyAttendanceDay|PomodoroLogDay;
+type SnapshotData = Scratch|PhoneTask|PhoneNote|Subscription|StudyProgram|PrayerLogDay|MediaItem|StudyAttendanceDay|PomodoroLogDay;
 type SnapshotItem = {kind:Kind;id:string;data:SnapshotData};
-const safeText=(s:string)=>/(?:\b[A-Za-z]:[\\/]|\\\\)/.test(s)?"":s;
-const projectSnapshotData=(p:{name:string;description:string;nextStep?:string;workspaceId?:string|null;inboxIds?:string[]}):PhoneProject=>({name:safeText(p.name)||"Proje",description:safeText(p.description),nextStep:safeText(p.nextStep??""),workspaceId:p.workspaceId??null,inboxIds:p.inboxIds??[]});
 const noteSnapshotData=(note:{title:string;content:string;updatedAt:number;attachments?:PhoneNote["attachments"];projectId?:string|null;workspaceId?:string|null;sourceInboxId?:string|null}):PhoneNote=>({...productMetadata(note),...(note.attachments?{attachments:note.attachments}:{}),title:note.title.trim() || "Başlıksız Not",content:note.content,updatedAt:note.updatedAt});
 function snapshot():Map<string, SnapshotItem> {
-  const tasks=loadTasks(),notes=loadNotes(),subscriptions=loadSubscriptions(),projects=loadProjectSnapshot(),programs=loadStudyPrograms(),prayerLogs=loadPrayerLogs(),media=loadMedia(),attendance=loadStudyAttendanceSnapshot(),pomodoroLogs=loadPomodoroLogs();if(pomodoroLogs.locked||media.locked||attendance.locked||prayerLogs.locked||programs.locked||tasks.locked||notes.error||subscriptions.locked||projects.locked)throw new Error("Görev veya not kayıtları okunamadı; eşitleme durduruldu.");
+  const tasks=loadTasks(),notes=loadNotes(),subscriptions=loadSubscriptions(),programs=loadStudyPrograms(),prayerLogs=loadPrayerLogs(),media=loadMedia(),attendance=loadStudyAttendanceSnapshot(),pomodoroLogs=loadPomodoroLogs();if(pomodoroLogs.locked||media.locked||attendance.locked||prayerLogs.locked||programs.locked||tasks.locked||notes.error||subscriptions.locked)throw new Error("Görev veya not kayıtları okunamadı; eşitleme durduruldu.");
   const attendanceDays=groupStudyAttendanceByDay(attendance.map);
-  return new Map([...readScratches().map(data=>({kind:"scratches" as const,id:data.id,data})),...pomodoroLogs.entries.map(data=>({kind:"pomodoroLogs" as const,id:data.id,data})),...media.entries.map(data=>({kind:"mediaItems" as const,id:data.id,data})),...attendanceDays.map(data=>({kind:"studyAttendance" as const,id:data.id,data})),...prayerLogs.entries.map(data=>({kind:"prayerLogs" as const,id:data.id,data})),...programs.entries.map(data=>({kind:"studyPrograms" as const,id:data.id,data})),...projects.entries.map(p=>({kind:"projects" as const,id:p.id,data:projectSnapshotData(p)})),...tasks.entries.map(task=>({kind:"tasks" as const,id:task.id,data:phoneTask(task)})),...subscriptions.entries.map(data=>({kind:"subscriptions" as const,id:data.id,data})),...notes.notes.map(note=>({kind:"notes" as const,id:note.id,data:noteSnapshotData(note)}))].map(item=>[key(item.kind,item.id),{...item,data:scrubSync(item.data)}]));
+  return new Map([...readScratches().map(data=>({kind:"scratches" as const,id:data.id,data})),...pomodoroLogs.entries.map(data=>({kind:"pomodoroLogs" as const,id:data.id,data})),...media.entries.map(data=>({kind:"mediaItems" as const,id:data.id,data})),...attendanceDays.map(data=>({kind:"studyAttendance" as const,id:data.id,data})),...prayerLogs.entries.map(data=>({kind:"prayerLogs" as const,id:data.id,data})),...programs.entries.map(data=>({kind:"studyPrograms" as const,id:data.id,data})),...tasks.entries.map(task=>({kind:"tasks" as const,id:task.id,data:phoneTask(task)})),...subscriptions.entries.map(data=>({kind:"subscriptions" as const,id:data.id,data})),...notes.notes.map(note=>({kind:"notes" as const,id:note.id,data:noteSnapshotData(note)}))].map(item=>[key(item.kind,item.id),{...item,data:scrubSync(item.data)}]));
 }
 function fingerprint(record:CloudRecord){
   if(record.deleted)return null;
@@ -78,6 +74,7 @@ function apply(record:CloudRecord):SnapshotItem|null {
   if(record.kind==="scratches"){
     const next = record.deleted ? null : record.data as Scratch;
     writeScratch(record.id, next);
+    discardDeletedPhoto(record);
     return next ? {kind:record.kind,id:record.id,data:scrubSync(next)} : null;
   }
   if(record.kind==="pomodoroLogs"){
@@ -100,13 +97,6 @@ function apply(record:CloudRecord):SnapshotItem|null {
     const loaded=loadStudyPrograms(),next=record.deleted?null:record.data as StudyProgram;
     if(!saveStudyPrograms(replaceRecord(loaded.entries,record.id,next),loaded))throw new Error("Ders programı eşitlenemedi; mevcut kayıtlar korunuyor.");
     return next?{kind:"studyPrograms",id:record.id,data:scrubSync(next)}:null;
-  }else if(record.kind==="projects"){
-    if(!record.deleted&&!validProject(record.data))throw new Error("Bulut projesi geçersiz.");
-    const loaded=loadProjectSnapshot(),previous=loaded.entries.find(p=>p.id===record.id),data=record.data as PhoneProject;
-    const localOnly=previous?Object.fromEntries(["name","description","nextStep"].filter(key=>/(?:\b[A-Za-z]:[\\/]|\\\\)/.test(String(previous[key as keyof typeof previous]??""))).map(key=>[key,previous[key as keyof typeof previous]])):{};
-    const next=record.deleted?null:{...previous,id:record.id,folderPath:previous?.folderPath??"",...data,...localOnly};
-    if(!saveProjects(replaceRecord(loaded.entries,record.id,next),loaded))throw new Error("Proje eşitlenemedi.");
-    return next?{kind:"projects",id:record.id,data:scrubSync(projectSnapshotData(next))}:null;
   }else if(record.kind==="tasks"){
     if(!record.deleted&&!validTask(record.data))throw new Error("Bulut görevi geçersiz. Yerel kayıtlar korunuyor.");
     const loaded=loadTasks(),existing=loaded.entries.find(t=>t.id===record.id);
@@ -164,11 +154,11 @@ async function sync(request:typeof phoneRequest):Promise<SyncState> {
   const initialEpoch=epoch;
   const guard=()=>{if(paused||epoch!==initialEpoch||window.localStorage.getItem("ack-deck.restore-journal.v1")!==null||window.localStorage.getItem(RESTORE_REVIEW_KEY)!==null)throw new Error("Telefon eşitlemesi güvenli biçimde duraklatıldı.");};
   guard();
-  let state=readPhoneSync();state.queue=state.queue.map(row=>({...row,data:scrubSync(row.data)}));const local=snapshot();
+  let state=readPhoneSync();state.queue=state.queue.filter(row=>row.kind!=="projects").map(row=>({...row,data:scrubSync(row.data)}));const local=snapshot();
   const pending=new Set([...state.queue.map(row=>key(row.kind,row.id)),...state.conflicts.map(row=>key(row.local.kind,row.local.id))]);
   if (!state.restorePull) {
     for(const [reference,item] of local){if(pending.has(reference))continue;const baseline=state.base[reference];if(JSON.stringify(item.data)!==baseline?.local)state.queue.push({mutationId:crypto.randomUUID(),kind:item.kind,id:item.id,baseVersion:baseline?.version??0,data:item.data,deleted:false});}
-    for(const [reference,baseline] of Object.entries(state.base)){if(local.has(reference)||pending.has(reference)||baseline.local===null)continue;const colon=reference.indexOf(":");state.queue.push({mutationId:crypto.randomUUID(),kind:reference.slice(0,colon) as Kind,id:reference.slice(colon+1),baseVersion:baseline.version,data:null,deleted:true});}
+    for(const [reference,baseline] of Object.entries(state.base)){if(reference.startsWith("projects:")||local.has(reference)||pending.has(reference)||baseline.local===null)continue;const colon=reference.indexOf(":");state.queue.push({mutationId:crypto.randomUUID(),kind:reference.slice(0,colon) as Kind,id:reference.slice(colon+1),baseVersion:baseline.version,data:null,deleted:true});}
   }
   const skippedInvalid: Mutation[] = [];
   state.queue = state.queue.filter(row => {
@@ -178,7 +168,14 @@ async function sync(request:typeof phoneRequest):Promise<SyncState> {
   });
   save(state);
   for(let count=0;!state.restorePull&&state.queue.length&&count<40;count++){
-    guard();const mutation=state.queue[0],response=await request<{conflict?:boolean;record:CloudRecord|null}>("mutate",mutation);guard();
+    guard();
+    const mutation = state.queue[0];
+    const photo = await photoPayload(mutation);
+    guard();
+    const response = photo === null ? { conflict: true, record: null } : await request<{conflict?:boolean;record:CloudRecord|null}>(
+      photo ? "scratch_send" : "mutate", photo ? { mutation, photo } : mutation
+    );
+    guard();
     if(response.record!==null&&!validCloudRecord(response.record))throw new Error("Telefon eşitleme yanıtı geçersiz.");
     if(response.conflict){
       const ref=key(mutation.kind,mutation.id),baseline=state.base[ref];
@@ -206,6 +203,7 @@ async function sync(request:typeof phoneRequest):Promise<SyncState> {
     if(!response.record)throw new Error("Telefon eşitleme yanıtı geçersiz.");
     state.base[key(mutation.kind,mutation.id)]={version:response.record.version,local:mutation.deleted?null:JSON.stringify(mutation.data)};
     state.queue.shift();save(state);
+    discardDeletedPhoto(response.record);
   }
   let more=true,pages=0;
   while(more&&pages++<10){
@@ -214,6 +212,7 @@ async function sync(request:typeof phoneRequest):Promise<SyncState> {
     if(response.records.length>0){
       const localRecords=snapshot();
       for(const record of response.records){
+        if(record.kind==="projects")continue;
         if(!validCloudRecord(record))throw new Error("Telefon eşitleme yanıtı geçersiz.");
         const reference=key(record.kind,record.id),previous=state.base[reference],current=localRecords.get(reference),currentText=current?JSON.stringify(current.data):null;
         const conflict=state.conflicts.find(row=>key(row.local.kind,row.local.id)===reference);
@@ -264,8 +263,6 @@ async function sync(request:typeof phoneRequest):Promise<SyncState> {
     save(state);
     return sync(request);
   }
-  guard();const spaces=loadWorkspaces();
-  if(!spaces.locked){const workspaces=spaces.entries.map(({id,name,icon,description})=>({id,name,icon,description:/[A-Za-z]:[\\/]/.test(description)?"":description}));const signature=JSON.stringify(workspaces);if(signature!==state.workspaceFingerprint){await request("workspaces",{workspaces:scrubSync(workspaces)});guard();state.workspaceFingerprint=signature;save(state);}}
   const noteOrder=loadNoteOrder();
   const hb = await request("heartbeat", { prayerConfig: loadPrayerConfig(), ...(noteOrder ? { noteOrder } : {}) }) as { prayerConfig?: unknown; noteOrder?: unknown } | undefined;
   guard();

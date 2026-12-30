@@ -6,7 +6,7 @@ import type { StudyBlock } from "../../shared/studyPrograms";
 import { MobileMediaTracker } from "./MobileMediaTracker";
 import { MobileCalendarView, MobileSubscriptionsView } from "./MobilePlanView";
 import { MobileRoutineView, type RoutineTabId } from "./MobileRoutineView";
-import { MobileSendView } from "./MobileSendView";
+import { MobileMotorView } from "./MobileMotorView";
 import { MobileSettings } from "./MobileSettings";
 import { useMobileSyncContext } from "./MobileSyncContext";
 import { NotesList } from "./NotesList";
@@ -18,10 +18,10 @@ export type MobileMoreViewsProps = {
   tabs: {
     routineTab: RoutineTabId;
     setRoutineTab: (tab: RoutineTabId) => void;
-    notesTab: "notes" | "subscriptions" | "media";
-    setNotesTab: (tab: "notes" | "subscriptions" | "media") => void;
-    sendTab: "deck" | "send" | "ai";
-    setSendTab: (tab: "deck" | "send" | "ai") => void;
+    notesTab: "notes" | "subscriptions";
+    setNotesTab: (tab: "notes" | "subscriptions") => void;
+    sendTab: "media" | "ai";
+    setSendTab: (tab: "media" | "ai") => void;
   };
   study: {
     todayStudyBlocks: StudyBlock[];
@@ -37,19 +37,9 @@ export type MobileMoreViewsProps = {
     onDeleteSubscription: (row: CloudRecord) => void;
     onReorderNote: (id: string, direction: number) => Promise<void>;
   };
-  send: {
-    recording: boolean;
-    audio: Blob | null;
-    selectedFile: File | null;
-    onSelectFile: (file: File | null) => void;
-    onSendText: (kind: "text" | "link", text: string) => Promise<boolean>;
-    onUploadFile: (file: File | Blob, filename: string) => Promise<boolean>;
-    onToggleRecord: () => void;
-    onCancelAudio: () => void;
-  };
 };
 
-/** Secondary mobile tab views: Notes, Plan/Subscriptions, Media Collection, AI/Send, and Settings. */
+/** Secondary mobile tab views: Notes, Plan/Subscriptions, Media Collection, Motor, and Settings. */
 export function MobileMoreViews({
   page,
   onChangePage,
@@ -58,16 +48,11 @@ export function MobileMoreViews({
   study,
   counts,
   actions,
-  send,
 }: MobileMoreViewsProps) {
   const {
     state,
     online,
     busy,
-    sending,
-    inboxLoaded,
-    inbox,
-    setInbox,
     name,
     setName,
     push,
@@ -84,7 +69,6 @@ export function MobileMoreViews({
   const { todayStudyBlocks, attendance } = study;
   const { tasksCount, notesCount } = counts;
   const { onOpenForm, onOpenSubscription, onDeleteSubscription, onReorderNote } = actions;
-  const { recording, audio, selectedFile, onSelectFile, onSendText, onUploadFile, onToggleRecord, onCancelAudio } = send;
   const [mediaTarget, setMediaTarget] = useState<string>();
   return (
     <>
@@ -111,13 +95,6 @@ export function MobileMoreViews({
             </button>
             <button
               type="button"
-              className={`segment-btn ${notesTab === "media" ? "is-active" : ""}`}
-              onClick={() => setNotesTab("media")}
-            >
-              Koleksiyon
-            </button>
-            <button
-              type="button"
               className={`segment-btn ${notesTab === "subscriptions" ? "is-active" : ""}`}
               onClick={() => setNotesTab("subscriptions")}
             >
@@ -133,24 +110,14 @@ export function MobileMoreViews({
               onNew={() => onOpenForm("note")}
               onOpen={row => onOpenForm("note", row)}
             />
-          ) : notesTab === "subscriptions" ? (
+          ) : (
             <MobileSubscriptionsView
               busy={busy}
               records={state.records}
               onOpenSubscription={onOpenSubscription}
               onDeleteSubscription={onDeleteSubscription}
             />
-          ) : (
-            <MobileMediaTracker
-              initialId={mediaTarget}
-              onOpened={()=>setMediaTarget(undefined)}
-              state={state}
-              records={state.records}
-              onSave={onSaveMutation}
-              disabled={busy}
-              onNotice={onNotice}
-              onError={onError}
-            />
+
           )}
         </>
       )}
@@ -169,14 +136,15 @@ export function MobileMoreViews({
       )}
 
       {page === "send" && (
-        <MobileSendView
+        <MobileMotorView
           onNavigate={(page,id)=>{
             const kind = page==="media" ? "mediaItems" : page;
             const row = id ? state.records.find(r=>r.kind===kind && r.id===id && !r.deleted && r.data) : undefined;
             if (id && !row) { onError("Kayıt artık bulunamıyor."); return; }
             if (row && (page==="notes" || page==="tasks")) { onOpenForm(page==="tasks"?"task":"note",row); return; }
             if (row && page==="subscriptions") { onOpenSubscription(row.data as Subscription); return; }
-            if (page==="media" || page==="subscriptions" || page==="notes") {
+            if (page==="media") { setMediaTarget(id); setSendTab("media"); return; }
+            if (page==="subscriptions" || page==="notes") {
               onChangePage("notes");
               setNotesTab(page);
               setMediaTarget(id);
@@ -185,26 +153,18 @@ export function MobileMoreViews({
           sendTab={sendTab}
           setSendTab={setSendTab}
           state={state}
-          online={online}
-          busy={busy}
-          sending={sending}
-          recording={recording}
-          audio={audio}
-          selectedFile={selectedFile}
-          inboxLoaded={inboxLoaded}
-          inbox={inbox}
-          setInbox={setInbox}
-          onOpenSettings={() => onChangePage("settings")}
-          onSelectFile={file => {
-            onSelectFile(file);
-            if (file) {
-              onError("");
-            }
-          }}
-          onSendText={onSendText}
-          onUploadFile={onUploadFile}
-          onToggleRecord={onToggleRecord}
-          onCancelAudio={onCancelAudio}
+          collection={
+            <MobileMediaTracker
+              initialId={mediaTarget}
+              onOpened={()=>setMediaTarget(undefined)}
+              state={state}
+              records={state.records}
+              onSave={onSaveMutation}
+              disabled={busy}
+              onNotice={onNotice}
+              onError={onError}
+            />
+          }
           onNotice={onNotice}
           onError={onError}
         />

@@ -14,11 +14,9 @@ import { loadTasks, localDateKey } from "../taskStore";
 import { loadStudyPrograms } from "../studyProgramStore";
 import { studyBlocks, WEEKDAY_SHORT } from "../../shared/studyPrograms";
 import { weekDates } from "../../shared/weeklyPlan";
-import type { Project } from "../projectStore";
 import type { NavigationTarget } from "../navigation";
 
 type Props = {
-  projects: Project[];
   refreshMs: number;
   onNavigate: (target: NavigationTarget) => void;
   targetId?: string;
@@ -161,7 +159,7 @@ export function Dashboard({ onNavigate, targetId, taskInitialId, taskFocusNew, t
 
   return (
     <div className="dashboard work-dashboard">
-      <Header onOpenAi={() => onNavigate({ page: "ai" })} />
+      <Header />
       <div className="dashboard-workbench">
         {/* Sol ana sütun */}
         <div className="dashboard-main-stack">

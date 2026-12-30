@@ -7,20 +7,18 @@ import { loadPrayerConfig, savePrayerConfig, shouldApplyRemotePrayerConfig, type
 import { migrateLegacyMobileStorage } from "./mobileAppHelpers";
 import { reconcileMobileNoteOrder } from "./noteOrderSync";
 import { runMobilePostSyncRefresh } from "./mobileRefresh";
-import type { MobileInboxItem } from "./MobileSendView";
 import { buildDevPreviewState, isDevPreviewEnabled } from "./devPreview";
 import { api, sessionStartupNotice, confirmRevocation, consumePrefetchedState, emptyState, isAuthRevokedError, json, peekCachedState, revokedState, saveState, synchronize, type MobileState } from "./store";
 import { createStudyReminderWriter, readPendingStudyReminders, readStudyReminders, writeStudyRemindersLocally, type StudyReminderPreference } from "./studyReminderSync";
 
 type UseMobileSyncParams = {
-  stopRecordingRef: { current: () => void };
   isLocked: boolean;
   setIsLocked: (locked: boolean) => void;
 };
 
 const RESUME_SYNC_THRESHOLD_MS = 3_000;
 /** Core sync state, IndexedDB bootstrap/migration, resume polling, pairing, and lock/study-reminder persistence. */
-export function useMobileSync({ stopRecordingRef, isLocked, setIsLocked }: UseMobileSyncParams) {
+export function useMobileSync({ isLocked, setIsLocked }: UseMobileSyncParams) {
   const initialCached = !isLocked ? peekCachedState() : null;
   const [state, setState] = useState<MobileState>(() => initialCached ?? emptyState());
   const [ready, setReady] = useState(() => Boolean(initialCached));
@@ -33,8 +31,6 @@ export function useMobileSync({ stopRecordingRef, isLocked, setIsLocked }: UseMo
   const [online, setOnline] = useState(false);
   const [push, setPush] = useState(false);
   const [showPostPairPush, setShowPostPairPush] = useState(false);
-  const [inbox, setInbox] = useState<MobileInboxItem[]>([]);
-  const [inboxLoaded, setInboxLoaded] = useState(false);
   const [studyReminders, setStudyReminders] = useState<StudyReminderPreference[]>(readStudyReminders);
   const studyRemindersRef = useRef(studyReminders);
   const studyRemindersVersionRef = useRef(0);
@@ -107,8 +103,6 @@ export function useMobileSync({ stopRecordingRef, isLocked, setIsLocked }: UseMo
       const next = revokedState(ref.current);
       ref.current = next;
       setState(next);
-      setInbox([]);
-      setInboxLoaded(false);
       setOnline(false);
       setPush(false);
       retryNeeded.current = false;
@@ -152,21 +146,16 @@ export function useMobileSync({ stopRecordingRef, isLocked, setIsLocked }: UseMo
         return;
       }
       lastSyncTimeRef.current = Date.now();
-      const [status, list] = await Promise.all([
-        api<{
-          online: boolean;
-          notifications: boolean;
-          prayerConfig?: PrayerTimesConfig;
-          studyReminders?: { id: string; leadMinutes: number | null }[];
-          noteOrder?: NoteOrderState | null;
-        }>(next, "status"),
-        api<{ items: MobileInboxItem[] }>(next, "inbox"),
-      ]);
+      const status = await api<{
+        online: boolean;
+        notifications: boolean;
+        prayerConfig?: PrayerTimesConfig;
+        studyReminders?: { id: string; leadMinutes: number | null }[];
+        noteOrder?: NoteOrderState | null;
+      }>(next, "status");
       if (revision !== writes.version()) throw writes.superseded;
       setOnline(status.online);
       setPush(status.notifications);
-      setInbox(list.items);
-      setInboxLoaded(true);
       if (status.prayerConfig && shouldApplyRemotePrayerConfig(loadPrayerConfig(), status.prayerConfig)) {
         savePrayerConfig(status.prayerConfig);
         window.dispatchEvent(new Event("ack-weather-city-changed"));
@@ -276,7 +265,6 @@ export function useMobileSync({ stopRecordingRef, isLocked, setIsLocked }: UseMo
     window.addEventListener("online", reconnect);
     return () => {
       window.removeEventListener("online", reconnect);
-      stopRecordingRef.current();
     };
   }, []);
 
@@ -318,7 +306,7 @@ export function useMobileSync({ stopRecordingRef, isLocked, setIsLocked }: UseMo
     }
   }, [isLocked]);
 
-  useEffect(() => listenForSyncEvents(handleResumeSync, stopRecordingRef), []);
+  useEffect(() => listenForSyncEvents(handleResumeSync), []);
 
   async function pair(event: FormEvent) {
     event.preventDefault();
@@ -354,7 +342,7 @@ export function useMobileSync({ stopRecordingRef, isLocked, setIsLocked }: UseMo
     state, stateRef: ref, lockedRef: locked, ready, busy, setBusy, error, setError, notice, setNotice,
     code, setCode, name, setName, online, push, setPush,
     showPostPairPush, dismissPostPairPush: () => setShowPostPairPush(false),
-    isLocked, setIsLocked, inbox, setInbox, inboxLoaded,
+    isLocked, setIsLocked,
     studyReminders, updateStudyReminder, editLocal, commit, refresh, pair,
   };
 }

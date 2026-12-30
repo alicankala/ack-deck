@@ -23,11 +23,11 @@ export function buildDevPreviewState(): MobileState {
     token: "dev-preview-local-only",
     name: "iPhone 11 (Önizleme)",
     cursor: 1,
-    syncSchema: 7,
+    syncSchema: 8,
     queue: [],
     conflicts: [],
     records: [
-      { kind: "scratches", id: bundle.scratch.id, version: 1, deleted: false, updatedAt: now, data: bundle.scratch },
+      ...bundle.scratches.map(data => ({ kind: "scratches" as const, id: data.id, version: 1, deleted: false, updatedAt: data.updatedAt, data })),
       ...bundle.tasks.map((task) => ({
         kind: "tasks" as const,
         id: task.id,
@@ -81,8 +81,8 @@ export function buildDevPreviewState(): MobileState {
 export function applyDevPreviewParams(
   setPage: (p: string) => void,
   setRoutineTab: (t: "daily" | "focus") => void,
-  setNotesTab: (t: "notes" | "subscriptions" | "media") => void,
-  setSendTab: (t: "deck" | "send" | "ai") => void,
+  setNotesTab: (t: "notes" | "subscriptions") => void,
+  setSendTab: (t: "media" | "ai") => void,
 ): void {
   if (!isDevPreviewEnabled()) return;
   const params = new URLSearchParams(window.location.search);
@@ -98,17 +98,14 @@ export function applyDevPreviewParams(
   } else if (page === "focus" || page === "pomodoro") {
     setRoutineTab("focus");
     setPage("routine");
-  } else if (page === "subscriptions" || page === "media") {
+  } else if (page === "subscriptions") {
     setNotesTab(page);
     setPage("notes");
-  } else if (page === "deck") {
-    setSendTab("deck");
+  } else if (page === "media" || page === "send") {
+    setSendTab("media");
     setPage("send");
   } else if (page === "ai") {
     setSendTab("ai");
-    setPage("send");
-  } else if (page === "send") {
-    setSendTab("send");
     setPage("send");
   } else {
     setPage(page);

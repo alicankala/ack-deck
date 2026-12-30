@@ -1,6 +1,5 @@
-import { createContext, useContext, type Dispatch, type SetStateAction } from "react";
+import { createContext, useContext } from "react";
 import type { Mutation } from "../../shared/phone";
-import type { MobileInboxItem } from "./MobileSendView";
 import type { MobileState } from "./store";
 
 export type MobileSyncContextValue = {
@@ -8,10 +7,6 @@ export type MobileSyncContextValue = {
   online: boolean;
   busy: boolean;
   error: string;
-  sending: boolean;
-  inboxLoaded: boolean;
-  inbox: MobileInboxItem[];
-  setInbox: Dispatch<SetStateAction<MobileInboxItem[]>>;
   name: string;
   setName: (name: string) => void;
   push: boolean;

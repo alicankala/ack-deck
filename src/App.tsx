@@ -11,7 +11,6 @@ import { getDesktopStatus } from "./desktopClient";
 import { usePhoneCompanion } from "./usePhoneCompanion";
 import { useDormMealReminder } from "./useDormMealReminder";
 import { useMatchReminder } from "./useMatchReminder";
-import { PhoneCommands } from "./components/PhoneCommands";
 import { useReminders } from "./useReminders";
 import { useNavigationHistory } from "./useNavigationHistory";
 import { Dashboard } from "./components/Dashboard";
@@ -23,14 +22,9 @@ import { useConversations } from "./useConversations";
 const loadAckAi = () => import("./components/AckAi").then(module => ({ default: module.AckAi }));
 const AckAi = lazy(loadAckAi);
 import { AiQuotaMeter } from "./components/AiQuotaMeter";
-import { Icon } from "./components/Icon";
-const loadProjects = () => import("./components/Projects").then(module => ({ default: module.Projects }));
-const Projects = lazy(loadProjects);
 const loadWeeklyPlan = () => import("./components/WeeklyPlan").then(module => ({ default: module.WeeklyPlan }));
 const WeeklyPlan = lazy(loadWeeklyPlan);
-const loadPhoneInbox = () => import("./components/PhoneInbox").then(module => ({ default: module.PhoneInbox }));
-const PhoneInbox = lazy(loadPhoneInbox);
-import { Sidebar, type Page } from "./components/Sidebar";
+import type { Page } from "./navigation";
 import { normalizeRoute, type NavigationTarget, type NormalizedNavigationTarget } from "./navigation";
 const loadSettings = () => import("./components/Settings").then(module => ({ default: module.Settings }));
 const Settings = lazy(loadSettings);
@@ -41,9 +35,7 @@ const MediaTracker = lazy(loadMediaTracker);
 import { useAutoBackup } from "./useAutoBackup";
 import { loadPreferences } from "./preferences";
 import { invoke, isTauri } from "@tauri-apps/api/core";
-import { loadInboxIndex, type InboxReference } from "./productIntelligence";
 
-import { loadProjectSnapshot, saveProjects, type Project } from "./projectStore";
 import "./App.css";
 import "./styles/app-desktop-scale.css";
 import "./content-polish.css";
@@ -51,7 +43,7 @@ import "./desktop-layout.css";
 import "./styles/dashboard-schedule.css";
 import "./styles/dashboard-tasks.css";
 import "./styles/pomodoro.css";
-import "./styles/titlebar-converter.css";
+import "./styles/titlebar.css";
 import "./styles/widgets-cards.css";
 import "./styles/media-overview.css";
 import "./styles/media-tracker.css";
@@ -95,7 +87,6 @@ function App() {
           JSON.stringify({
             page: route.target.page,
             id: route.target.id,
-            ...(route.target.tool ? { tool: route.target.tool } : {}),
           }),
         );
       }
@@ -136,14 +127,11 @@ function App() {
 
   const [aiBusy, setAiBusy] = useState(false);
   const [aiHistoryOpen, setAiHistoryOpen] = useState(true);
-  const [phoneAiDraft, setPhoneAiDraft] = useState<{id:string;text:string;attachment?:import("./aiAttachments").AiAttachment}>();
   const [aiPrompt, setAiPrompt] = useState<AiPromptHandoff>();
   const consumeAiPrompt = useCallback((id: string) => setAiPrompt(current => current?.id === id ? undefined : current), []);
   const askAi = (text: string) => { setAiPrompt({ id: crypto.randomUUID(), text }); navigate({ page: "ai" }); };
   useEffect(() => onAppEvent("ack-ai-question", (text) => { if (typeof text === "string" && text.length <= 200) { setAiPrompt({ id: crypto.randomUUID(), text }); navigate({ page: "ai" }); } }), [navigate]);
-  const [projectStorage, setProjectStorage] = useState(loadProjectSnapshot);
-  const [projects, setProjects] = useState<Project[]>(projectStorage.entries);
-  const [notice, setNotice] = useState(projectStorage.warning ?? "");
+  const [notice, setNotice] = useState("");
   const [storageError, setStorageError] = useState(storageWarning);
   useEffect(() => {
     const update = () => setStorageError(storageWarning());
@@ -158,101 +146,28 @@ function App() {
       offBackupFail();
     };
   }, []);
-  useEffect(() => onAppEvent("ack-data-changed", () => { const value = loadProjectSnapshot(); setProjectStorage(value); setProjects(value.entries); }), []);
   useReminders(setNotice);
   useDormMealReminder(setNotice);
   useMatchReminder(setNotice);
   usePhoneCompanion(restoring, setNotice, desktop.visible);
-  useEffect(() => onAppEvent("ack-data-restored", (outcome) => { const value = loadProjectSnapshot(); setProjectStorage(value); setProjects(value.entries); setPreferences(loadPreferences()); setAiPrompt(undefined); navigate({ page: "settings" }); void getDesktopStatus().then(desktop.setStatus).catch(() => {}); setNotice(outcome === "rollback" ? "Geri yükleme tamamlanamadı; önceki kayıtlar geri getirildi." : "Yedek başarıyla geri yüklendi."); }), [navigate, desktop.setStatus]);
-  function changeProjects(next: Project[]) {
-    if (!saveProjects(next, loadProjectSnapshot())) { setNotice("Projeler kaydedilemedi. Mevcut veriler korunuyor."); return false; }
-    setProjects(next); return true;
-  }
+  useEffect(() => onAppEvent("ack-data-restored", (outcome) => { setPreferences(loadPreferences()); setAiPrompt(undefined); navigate({ page: "settings" }); void getDesktopStatus().then(desktop.setStatus).catch(() => {}); setNotice(outcome === "rollback" ? "Geri yükleme tamamlanamadı; önceki kayıtlar geri getirildi." : "Yedek başarıyla geri yüklendi."); }), [navigate, desktop.setStatus]);
   useEffect(() => {
     if (!notice) return;
     const timeout = window.setTimeout(() => setNotice(""), 3200);
     return () => window.clearTimeout(timeout);
   }, [notice]);
 
-  function showDesktopNotification(title: string, body: string, target?: string) {
-    if (isTauri()) {
-      invoke("notify_desktop", { title, body, target: target ?? null }).catch(() => {
-        try {
-          if (typeof Notification !== "undefined" && Notification.permission === "granted") {
-            const notif = new Notification(title, { body });
-            notif.onclick = () => {
-              void invoke("show_main_window", { target: target ?? null }).catch(() => {});
-              window.focus();
-              if (target) navigateNative(target);
-            };
-          }
-        } catch {}
-      });
-      return;
-    }
-    try {
-      if (typeof Notification !== "undefined" && Notification.permission === "granted") {
-        const notif = new Notification(title, { body });
-        notif.onclick = () => {
-          window.focus();
-          if (target) navigateNative(target);
-        };
-      }
-    } catch {}
-  }
-
   const desktopInitialized = useRef(false);
   if (desktop.visible) desktopInitialized.current = true;
 
-  const notifiedPhoneItems = useRef<Set<string>>(new Set());
 
   useEffect(() => {
     if (typeof Notification !== "undefined" && Notification.permission === "default") {
       Notification.requestPermission().catch(() => {});
     }
 
-    const checkIncomingItems = (overrideList?: InboxReference[]) => {
-      const inboxList = overrideList || loadInboxIndex();
-      if (!inboxList) return;
-
-      const unhandled = inboxList.filter(item => !item.handled && !notifiedPhoneItems.current.has(item.id));
-      for (const item of unhandled) {
-        notifiedPhoneItems.current.add(item.id);
-        const kindLabels: Record<string, string> = {
-          text: "Metin Notu",
-          link: "Bağlantı",
-          audio: "Sesli Not",
-          image: "Fotoğraf",
-          file: "Dosya",
-        };
-        const label = kindLabels[item.kind] || "İçerik";
-        const itemTitle = item.title || "Yeni öğe";
-        showDesktopNotification("Telefondan Yeni Öğe", `${label}: "${itemTitle}"`, `inbox:${item.id}`);
-        setNotice(`📲 Telefondan yeni ${label.toLowerCase()} geldi: "${itemTitle}"`);
-      }
-    };
-
-    const onChanged = () => checkIncomingItems();
-    const offData = onAppEvent("ack-data-changed", onChanged);
-    const offInbox = onAppEvent("ack-inbox-updated", onChanged);
-
-    return () => {
-      offData();
-      offInbox();
-    };
   }, []);
 
-  const projectsView = (
-    <Projects
-      projects={projects}
-      onChange={changeProjects}
-      fullPage
-      initialId={route.target.id}
-      initialTool={route.target.tool ?? "speed"}
-      onNavigate={navigate}
-      onAskAi={askAi}
-    />
-  );
 
   const isDashboardView = page === "home" || page === "tasks";
   const dashboardView = (
@@ -261,7 +176,6 @@ function App() {
       taskInitialId={page === "tasks" ? route.target.id : undefined}
       taskFocusNew={page === "tasks" && route.target.intent === "new-task"}
       taskInitialDate={page === "tasks" ? route.target.date : undefined}
-      projects={projects}
       refreshMs={preferences.pcRefreshMs}
       onNavigate={navigate}
     />
@@ -273,14 +187,6 @@ function App() {
       <div className="ai-workspace-page ai-minimal-workspace">
         <header className="ai-minimal-topbar">
           <div className="ai-minimal-topbar-left">
-            <button
-              type="button"
-              className="ai-topbar-back-btn"
-              onClick={() => navigate({ page: "home" })}
-            >
-              <Icon name="back" size={14} />
-              <span>Ana Sayfa</span>
-            </button>
             <button
               type="button"
               className="ai-topbar-icon-btn"
@@ -310,8 +216,6 @@ function App() {
           {history.ready ? (
             <AckAi
               hidePageHeading
-              prefill={phoneAiDraft}
-              onPrefillConsumed={() => setPhoneAiDraft(undefined)}
               key={history.activeId || "unsaved"}
               blocked={history.mutating}
               onNewChat={() => { setAiPrompt(undefined); history.newChat(); }}
@@ -334,11 +238,9 @@ function App() {
       </div>
     ),
     settings: <Settings preferences={preferences} onPreferencesChange={setPreferences} desktop={desktop.status} onDesktopChange={desktop.setStatus} />,
-    inbox: <PhoneInbox initialId={route.target.id} onAiDraft={(text,attachment) => { setAiPrompt(undefined); setPhoneAiDraft({id:crypto.randomUUID(),text,attachment}); navigate({page:"ai"}); }} />,
     subscriptions: <Subscriptions initialId={page === "subscriptions" ? route.target.id : undefined} />,
     calendar: <WeeklyPlan onNavigate={navigate} onAskAi={askAi} />,
     tasks: dashboardView,
-    projects: projectsView,
     notes: <Notes initialId={page === "notes" ? route.target.id : undefined} createNew={page === "notes" && route.target.intent === "new-note"} />,
     media: <MediaTracker initialId={page==="media" ? route.target.id : undefined} />,
   };
@@ -353,9 +255,8 @@ function App() {
   return (
     <>
       <div className="desktop-window-container">
-        <TitleBar onNotice={setNotice} />
+        <TitleBar page={page} onNavigate={setPage} onNotice={setNotice} />
         <div className={`app-shell${page === "ai" ? " is-ai-page" : ""}`} inert={restoring}>
-          <Sidebar activePage={page} onNavigate={setPage} />
           <div className="main-column">
             <main className={"main-content " + (isDashboardView ? "dashboard-main" : page === "ai" ? "ai-main" : "")}>
               {(desktopInitialized.current || desktop.visible) && (
@@ -368,7 +269,6 @@ function App() {
             </main>
             {desktop.visible && !restoring && <FooterTicker />}
           </div>
-          <PhoneCommands paused={restoring} onNotice={setNotice} />
           <UpdateNotice blocked={restoring || aiBusy} hidden={page === "settings"} />
           <DesktopToastStack notice={notice} error={storageError} onDismissNotice={() => setNotice("")} />
         </div>

@@ -7,16 +7,14 @@ import { completeOccurrence, finishRecurringSeries, isOccurrenceCompleted, uncom
 import type { Subscription } from "../../shared/subscriptions";
 import { buildTaskMutationData } from "./mobileAppHelpers";
 import { isDevPreviewEnabled } from "./devPreview";
-import { api, enqueue, json, type MobileState } from "./store";
+import { enqueue, type MobileState } from "./store";
 
 type UseMobileEditorParams = {
   state: MobileState;
-  stateRef: { current: MobileState };
   editLocal: (change: (latest: MobileState) => MobileState) => Promise<MobileState>;
   sendingRef: { current: boolean };
   ready: boolean;
   busy: boolean;
-  setBusy: (busy: boolean) => void;
   setError: (error: string) => void;
   setNotice: (notice: string) => void;
   refresh: (value?: MobileState, silent?: boolean) => Promise<void>;
@@ -26,18 +24,16 @@ type UseMobileEditorParams = {
 /** Form/modal editing, optimistic conflict checks, task/note mutations, undo, and deep-link handling. */
 export function useMobileEditor({
   state,
-  stateRef,
   editLocal,
   sendingRef,
   ready,
   busy,
-  setBusy,
   setError,
   setNotice,
   refresh,
   setPage,
 }: UseMobileEditorParams) {
-  const [form, setForm] = useState<"task" | "note" | "text" | "link" | null>(null);
+  const [form, setForm] = useState<"task" | "note" | null>(null);
   const [editing, setEditing] = useState<CloudRecord | null>(null);
   const [title, setTitle] = useState("");
   const [content, setContent] = useState("");
@@ -52,7 +48,6 @@ export function useMobileEditor({
   const [notificationTask, setNotificationTask] = useState(() => new URLSearchParams(location.hash.slice(1)).get("task"));
   const scratchSync = useRef<number | undefined>(undefined);
   useEffect(() => () => window.clearTimeout(scratchSync.current), []);
-  const formRequestId = useRef(crypto.randomUUID());
 
   useEffect(() => {
     if (!undo) return;
@@ -73,7 +68,6 @@ export function useMobileEditor({
       recurrence: task?.recurrence ?? null,
     });
     setError("");
-    formRequestId.current = crypto.randomUUID();
     setForm(kind);
     setEditing(row);
     setTitle(row?.kind === "notes" ? (row.data as PhoneNote).title : task?.text ?? "");
@@ -122,9 +116,6 @@ export function useMobileEditor({
     ) {
       return;
     }
-    if (form && !["note", "task"].includes(form) && content.trim() && !confirm("Gönderilmemiş içerikten vazgeçilsin mi?")) {
-      return;
-    }
     setForm(null);
   }
 
@@ -132,9 +123,6 @@ export function useMobileEditor({
     event.preventDefault();
     if (sendingRef.current || busy) return;
     sendingRef.current = true;
-    const isSend = form !== "task" && form !== "note";
-    let sent = false;
-    if (isSend) setBusy(true);
     setError("");
     try {
       if (form === "task") {
@@ -178,15 +166,6 @@ export function useMobileEditor({
             updatedAt: Date.now(),
           },
         });
-      } else {
-        if (!navigator.onLine) throw new Error("Bu gönderi için internet gerekir. Metniniz burada korunuyor.");
-        await api(
-          stateRef.current,
-          "inbox",
-          json({ id: formRequestId.current, kind: form, title: title.trim() || content.slice(0, 60), content: content.trim() })
-        );
-        sent = true;
-        setNotice("Gönderildi.");
       }
       setForm(null);
       setEditing(null);
@@ -194,10 +173,6 @@ export function useMobileEditor({
       setError(e instanceof Error ? e.message : "Kaydedilemedi.");
     } finally {
       sendingRef.current = false;
-      if (isSend) {
-        setBusy(false);
-        if (sent) void refresh(undefined, true);
-      }
     }
   }
 
@@ -269,7 +244,6 @@ export function useMobileEditor({
     undo,
     setUndo,
     setNotificationTask,
-    formRequestId,
     openForm,
     closeForm,
     saveMutation,

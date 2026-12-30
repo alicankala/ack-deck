@@ -2,7 +2,7 @@
   "declarations": [
     {
       "name": "get_overview",
-      "description": "Kullanıcının genel durumunu, bugünkü ve gecikmiş görevlerini, bugünün ders programını, yaklaşan aboneliklerini, proje adımlarını, bugünün namaz ve odak özetini, son Yaz Dostum kayıtlarını, son not başlıklarını ve koleksiyon özetini getirir. Günlük özet, haftalık genel bakış veya 'bugün ne yapmalıyım / durumum nasıl' gibi sorularda çağır.",
+      "description": "Kullanıcının genel durumunu, bugünkü ve gecikmiş görevlerini, bugünün ders programını, yaklaşan aboneliklerini, bugünün namaz ve odak özetini, son Yaz Dostum kayıtlarını, son not başlıklarını ve koleksiyon özetini getirir. Günlük özet, haftalık genel bakış veya 'bugün ne yapmalıyım / durumum nasıl' gibi sorularda çağır.",
       "parameters": {
         "type": "OBJECT",
         "properties": {
@@ -50,13 +50,13 @@
     },
     {
       "name": "query_notes",
-      "description": "Notları, projeleri ve Yaz Dostum kayıtlarını (scratches) arar ve okur.",
+      "description": "Notları ve Yaz Dostum kayıtlarını (scratches) arar ve okur.",
       "parameters": {
         "type": "OBJECT",
         "properties": {
           "scope": {
             "type": "STRING",
-            "enum": ["notes", "projects", "scratches", "all"],
+            "enum": ["notes", "scratches", "all"],
             "description": "Hangi kayıt türünün okunacağı (varsayılan: all)."
           },
           "query": {
@@ -174,13 +174,13 @@
     },
     {
       "name": "get_desktop_info",
-      "description": "Yalnızca ACKDeck Masaüstü uygulamasındaki yerel bilgileri okur: arşiv kayıtları, çalışma alanları, kısayollar, son internet hız testi, IP bilgisi, gelen kutusu veya son kullanılanlar.",
+      "description": "Yalnızca ACKDeck Masaüstü uygulamasındaki yerel bilgileri okur: arşiv kayıtları, çalışma alanları, kısayollar veya son kullanılanlar.",
       "parameters": {
         "type": "OBJECT",
         "properties": {
           "kind": {
             "type": "STRING",
-            "enum": ["archive", "workspaces", "shortcuts", "speed", "ip", "inbox", "recent"],
+            "enum": ["archive", "workspaces", "shortcuts", "recent"],
             "description": "Okunacak masaüstü veri türü."
           },
           "query": {

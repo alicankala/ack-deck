@@ -1,8 +1,7 @@
 import { useEffect, useState } from "react";
-import { Icon } from "./Icon";
 import { WeatherWidget } from "./WeatherWidget";
 
-export function Header({ onOpenAi }: { onOpenAi?: () => void }) {
+export function Header() {
   const [now, setNow] = useState(() => new Date());
 
   useEffect(() => {
@@ -50,18 +49,6 @@ export function Header({ onOpenAi }: { onOpenAi?: () => void }) {
         <h1 className="dashboard-greeting-title">{greeting}</h1>
       </div>
       <div className="dashboard-header-actions">
-        {onOpenAi && (
-          <button
-            type="button"
-            className="dashboard-ai-btn"
-            onClick={onOpenAi}
-            aria-label="ACK AI"
-            title="ACK AI sohbetini aç"
-          >
-            <Icon name="spark" size={16} />
-            <span>ACK AI</span>
-          </button>
-        )}
         <WeatherWidget />
         <div className="dashboard-live-badge" aria-label="Canlı Saat ve Tarih">
           <span className="live-clock-text">{time}</span>

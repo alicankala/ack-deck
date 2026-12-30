@@ -44,18 +44,13 @@ test('study program versions, retry and tombstones retain a separate schedule an
  assert.equal((await call('mutations',mutation('studyPrograms',data.id,null,1,true),phone,'POST',headers)).data.record.deleted,true);
  assert.equal((await call('mutations',mutation('studyPrograms',data.id,data,1),phone,'POST',headers)).data.record.deleted,true);
 });
-test('project metadata is additive, idempotent, path-free, versioned and invisible to old clients',async()=>{
+test('Kaldırılan Atölye için proje yazılamaz',async()=>{
   const project={name:'ACKDeck',description:'Ürün',nextStep:'Telefon testi',workspaceId:'workspace-1',inboxIds:['incoming-1']};
   const create=mutation('projects','product-project',project);
-  assert.equal((await call('mutations',create,phone)).response.status,200);
-  assert.equal((await call('mutations',create,phone)).data.record.version,1);
-  assert.deepEqual((await call('sync?cursor=0',undefined,phone)).data.records.find(r=>r.id==='product-project').data,project);
+  assert.equal((await call('mutations',create,phone)).response.status,410);
   assert.ok(!(await call('sync?cursor=0',undefined,phone,'GET',{'X-ACKDeck-Schema':'2'})).data.records.some(r=>r.kind==='projects'));
   assert.equal((await call('mutations',mutation('projects','bad-path',{...project,nextStep:'C:\\Users\\private'}),phone)).response.status,400);
   assert.equal((await call('mutations',mutation('projects','bad-field',{...project,folderPath:'C:/private'}),phone)).response.status,400);
-  assert.equal((await call('mutations',mutation('projects','product-project',{...project,nextStep:'Yeni'},0),phone)).data.conflict,true);
-  assert.equal((await call('mutations',mutation('projects','product-project',null,1,true),phone)).data.record.deleted,true);
-  assert.equal((await call('mutations',mutation('projects','product-project',project,1),phone)).data.record.deleted,true);
 });
 test('schema-2 edits retain checklist, links, reminder lead and note attachments without exposing them to legacy clients',async()=>{
   const extra={projectId:'product-project',workspaceId:'workspace-1',sourceInboxId:'incoming-1',checklist:[{id:'step-1',text:'Test',completed:true}],reminderLeadMinutes:60};
@@ -168,28 +163,33 @@ test('record schemas reject arbitrary paths, key fields, invalid dates and overs
   for(const data of [{...task(),path:'C:\\secret'},{...task(),dueDate:'2026-99-99'},{...task(),text:'x'.repeat(2001)},{...task(),apiKey:'not-allowed'}])assert.equal((await call('mutations',mutation('tasks',crypto.randomUUID(),data))).response.status,400);
   assert.equal((await call('mutations',{...mutation('tasks',crypto.randomUUID(),task()),run_command:'x'})).response.status,400);
 });
-test('workspace mirrors contain no targets; only existing IDs create bounded one-time commands',async()=>{
-  assert.equal((await call('workspaces',{workspaces:[{id:'w',name:'FPGA',icon:'',description:'',path:'C:\\bad'}]})).response.status,400);
-  await call('workspaces',{workspaces:[{id:'w',name:'FPGA',icon:'',description:''}]});
-  assert.equal((await call('commands',{workspaceId:'missing',requestId:crypto.randomUUID()},phone)).response.status,404);
-  assert.equal((await call('commands',{workspaceId:'w',requestId:crypto.randomUUID(),path:'C:\\bad'},phone)).response.status,400);
-  const requestId=crypto.randomUUID(),queued=await call('commands',{workspaceId:'w',requestId},phone);assert.equal(queued.data.offline,true);assert.ok(queued.data.expiresAt-Date.now()<=600000);
-  assert.equal((await call('commands/claim',{id:requestId})).response.status,200);assert.equal((await call('commands/claim',{id:requestId})).response.status,409);
-  for(const path of ['execute_command','run_powershell','open_path','launch_executable_path'])assert.equal((await call(path,{},phone)).response.status,404);
+test("Kaldırılan uzaktan kontrol yolları erişilemez",async()=>{
+  for(const path of ['commands','deck/command','workspaces','execute_command','run_powershell','open_path','launch_executable_path'])assert.equal((await call(path,{},phone)).response.status,404);
 });
-test('safe image/PDF/audio uploads use KV, retain metadata for 30 days, and missing/expired objects are honest',async()=>{
-  for(const [name,mime,bytes] of [['test.png','image/png',new Uint8Array([137,80,78,71,13,10,26,10,1])],['test.pdf','application/pdf',new TextEncoder().encode('%PDF-1.7 fixture')],['voice.ogg','audio/ogg',new TextEncoder().encode('OggS fixture')]]){
-    const id=crypto.randomUUID();const response=await mf.dispatchFetch('https://ack.example/api/attachments',{method:'POST',headers:{Authorization:'Bearer '+phone,'Content-Type':mime,'X-File-Name':encodeURIComponent(name),'X-Request-Id':id},body:bytes});assert.equal(response.status,200);const data=await response.json();assert.ok(data.expiresAt-Date.now()>29*86400000);
-    const row=await db.prepare('SELECT kv_key,size FROM inbox_items WHERE id=?').bind(id).first();assert.ok(row.kv_key.startsWith('inbox:'));assert.equal(row.size,bytes.length);
-    assert.equal((await mf.dispatchFetch('https://ack.example/api/attachments/'+id,{headers:{Authorization:'Bearer '+ownerSecret}})).status,200);
-    await kv.delete(row.kv_key);assert.equal((await call('attachments/'+id)).response.status,410);
+test("Yaz Dostum fotoğrafları iki yönde gönderir, eski istemcileri ve silinen kayıtları korur", async () => {
+  const photo = "/9j/4AAQSkZJRgAB/9k=";
+  for (const [from, to, sender] of [[phone, ownerSecret, "mobile"], [ownerSecret, phone, "desktop"]]) {
+    const id = crypto.randomUUID();
+    const data = {id, text: "", photo: true, sender, createdAt: 1, updatedAt: 1};
+    const payload = {mutation: mutation("scratches", id, data), photo};
+    assert.equal((await call("scratch-photos", {...payload, photo:"invalid"}, from)).response.status, 400);
+    assert.equal((await call("scratch-photos", payload, from)).response.status, 200);
+    assert.equal((await call("scratch-photos", payload, from)).data.record.version, 1);
+    assert.equal((await call("scratch-photos/" + id, undefined, to)).data.photo, photo);
+    assert.equal((await call("scratch-photos/" + id, undefined, null)).response.status, 401);
+    const feed = async schema => (await call("sync?cursor=0", undefined, to, "GET", {"X-ACKDeck-Schema":schema})).data.records.find(r=>r.id===id);
+    assert.equal(await feed("7"), undefined);
+    assert.deepEqual((await feed("8")).data, data);
+    await call("mutations", mutation("scratches", id, null, 1, true), to);
+    assert.equal((await call("scratch-photos/" + id, undefined, from)).response.status, 404);
+    await call("mutations", mutation("scratches", id, data, 2), to);
+    assert.equal((await call("scratch-photos/" + id, undefined, from)).data.photo, photo);
+    await call("mutations", mutation("scratches", id, null, 3, true), from);
   }
+  assert.equal((await call("inbox", undefined, phone)).response.status, 404);
+  assert.equal((await call("attachments", {}, phone)).response.status, 404);
 });
-test('executables, MIME spoofing and uploads over 10MB are rejected',async()=>{
-  for(const [name,mime,body] of [['bad.exe','text/plain',new TextEncoder().encode('MZfake')],['fake.pdf','application/pdf',new TextEncoder().encode('not a pdf')],['large.pdf','application/pdf',new Uint8Array(10*1024*1024+1)]]){
-    const response=await mf.dispatchFetch('https://ack.example/api/attachments',{method:'POST',headers:{Authorization:'Bearer '+phone,'Content-Type':mime,'X-File-Name':name,'X-Request-Id':crypto.randomUUID()},body});assert.ok([413,415].includes(response.status));
-  }
-});
+
 test('push endpoint validation blocks SSRF and standard VAPID encryption works with no private key in payload',async()=>{
   const keys=await webcrypto.subtle.generateKey({name:'ECDH',namedCurve:'P-256'},true,['deriveBits']);
   const subscription={endpoint:'https://web.push.apple.com/test-fixture',expirationTime:null,keys:{p256dh:Buffer.from(await webcrypto.subtle.exportKey('raw',keys.publicKey)).toString('base64url'),auth:Buffer.from(crypto.getRandomValues(new Uint8Array(16))).toString('base64url')}};
@@ -289,8 +289,8 @@ test('real desktop and mobile sync engines round-trip tasks, notes, completion, 
   const window={localStorage:{getItem:key=>values.get(key)??null,setItem:(key,value)=>values.set(key,value)},dispatchEvent:()=>{}};
   function load(rawPath){const path=rawPath.replace(/\.ts$/,'');if(modules[path])return modules[path];const exports={};modules[path]=exports;const source=readFileSync(new URL('../'+path+'.ts',root),'utf8');runInNewContext(ts.transpileModule(source,{compilerOptions:{module:ts.ModuleKind.CommonJS,target:ts.ScriptTarget.ES2022}}).outputText,{exports,window,require:name=>name==='@tauri-apps/api/core'?{invoke:async()=>{throw Error('Unexpected native call');}}:name==='adhan'?{Coordinates:class{},CalculationMethod:{Turkey:()=>({})},PrayerTimes:class{}}:load(posix.normalize(posix.join(posix.dirname(path),name))),structuredClone,crypto,URL,TextEncoder,TextDecoder,Intl,Event,Date});return exports;}
   const desktop=load('src/phoneSync'),mobile=await module('../mobile/src/store.ts');
-  const desktopRequest=async(operation,body)=>{const path=operation==='mutate'?'mutations':operation==='sync'?'sync?cursor='+body.cursor:operation;const response=await call(path,['sync'].includes(operation)?undefined:body??{},ownerSecret,operation==='sync'?'GET':'POST',{'X-ACKDeck-Schema':'7'});assert.equal(response.response.status,200,JSON.stringify({operation,data:response.data}));return response.data;};
-  const phoneRequest=async(state,path,options={})=>(await call(path,options.body?JSON.parse(options.body):undefined,state.token,options.body?'POST':'GET',{'X-ACKDeck-Schema':'7'})).data;
+  const desktopRequest=async(operation,body)=>{const path=operation==='scratch_send'?'scratch-photos':operation==='mutate'?'mutations':operation==='sync'?'sync?cursor='+body.cursor:operation;const response=await call(path,['sync'].includes(operation)?undefined:body??{},ownerSecret,operation==='sync'?'GET':'POST',{'X-ACKDeck-Schema':'8'});assert.equal(response.response.status,200,JSON.stringify({operation,data:response.data}));return response.data;};
+  const phoneRequest=async(state,path,options={})=>(await call(path,options.body?JSON.parse(options.body):undefined,state.token,options.body?'POST':'GET',{'X-ACKDeck-Schema':'8'})).data;
   const persist=async()=>{};
   await desktop.synchronizePhone(desktopRequest);
   let state=await mobile.synchronize({...mobile.emptyState(),token},phoneRequest,persist);
@@ -300,7 +300,7 @@ test('real desktop and mobile sync engines round-trip tasks, notes, completion, 
   scratchStore.writeScratch(scratch.id, scratch);
   await desktop.synchronizePhone(desktopRequest);
   state = await mobile.synchronize(state,phoneRequest,persist);
-  const scratchRow = state.records.find(r => r.kind === 'scratches');
+  const scratchRow = state.records.find(r => r.kind === 'scratches' && r.id === scratch.id);
   assert.equal(scratchRow.data.text, 'Kargo');
   assert.ok(!(await call('sync?cursor=0',undefined,token,'GET',{'X-ACKDeck-Schema':'6'})).data.records.some(r=>r.kind==='scratches'));
   state = mobile.enqueue(state,mutation('scratches',scratch.id,{...scratch,text:'Ara',updatedAt:2},scratchRow.version));
@@ -311,6 +311,42 @@ test('real desktop and mobile sync engines round-trip tasks, notes, completion, 
   await desktop.synchronizePhone(desktopRequest);
   state = await mobile.synchronize(state,phoneRequest,persist);
   assert.ok(!state.records.some(r=>r.kind==='scratches'&&!r.deleted));
+  const jpeg = "/9j/4AAQSkZJRgAB/9k=";
+  const photos = load("shared/scratchPhotos");
+  const readPayload = photos.photoPayload;
+  photos.photoPayload = async m => m.id === "photo-pc" ? jpeg : readPayload(m);
+  scratchStore.writeScratch("photo-pc", {id:"photo-pc", sender:"desktop", text:"Fotoğraf", updatedAt:4, photo:true});
+  await desktop.synchronizePhone(desktopRequest);
+  state = await mobile.synchronize(state, phoneRequest, persist);
+  assert.equal(state.records.find(r=>r.id==="photo-pc").data.sender, "desktop");
+  assert.equal((await call("scratch-photos/photo-pc", undefined, token)).data.photo, jpeg);
+  const mobilePhoto = mutation("scratches", "photo-mobile", {id:"photo-mobile", sender:"mobile", text:"", updatedAt:5, photo:true});
+  state = mobile.enqueue(state, mobilePhoto);
+  const prev = globalThis.indexedDB;
+  try {
+    globalThis.indexedDB = { open() {
+      const req = {result: {close(){}, transaction(){
+        const tx = {objectStore:()=>({get:id=>({result:id==="missing"?undefined:jpeg})})};
+        queueMicrotask(()=>tx.oncomplete());
+        return tx;
+      }}};
+      queueMicrotask(()=>req.onsuccess());
+      return req;
+    }};
+    await assert.rejects(mobile.synchronize(state,async()=>{throw Error("çevrimdışı")},persist), /çevrimdışı/);
+    assert.equal(state.queue[0].id,"photo-mobile");
+    state = await mobile.synchronize(state,phoneRequest,persist);
+    const missing = mobile.enqueue(state, mutation("scratches", "missing", {...mobilePhoto.data, id:"missing"}));
+    const recovered = await mobile.synchronize(missing, phoneRequest, persist);
+    assert.equal(recovered.conflicts.at(-1).mutation.id, "missing");
+    assert.equal(recovered.queue.length, 0);
+  } finally {
+    if (prev === undefined) delete globalThis.indexedDB;
+    else globalThis.indexedDB = prev;
+  }
+  await desktop.synchronizePhone(desktopRequest);
+  assert.equal(scratchStore.readScratches().find(r=>r.id==="photo-mobile").sender,"mobile");
+  assert.equal((await call("scratch-photos/photo-mobile")).data.photo, jpeg);
   const localTask={...task('Telefon zincir görevi'),reminder:false,dueAt:null,dueDate:null,dueTime:null};
   state=mobile.enqueue(state,mutation('tasks','chain-phone-task',localTask));state=mobile.enqueue(state,mutation('notes','chain-phone-note',{title:'Telefon zincir notu',content:'FAT32',updatedAt:Date.now()}));
   await assert.rejects(mobile.synchronize(state,async()=>{throw Error('Offline');},persist));assert.equal(state.queue.length,2);
@@ -337,11 +373,11 @@ test('real desktop and mobile sync engines round-trip tasks, notes, completion, 
   const linkedTask=load('src/taskStore').loadTasks();load('src/taskStore').saveTasks(linkedTask.entries.map(t=>t.id==='chain-task'?{...t,completed:false,projectId:'chain-project',checklist:[{id:'chain-step',text:'Telefon testi',completed:false}]}:t),linkedTask);
   const linkedNotes=load('src/notesStore').loadNotes();load('src/notesStore').saveNotes(linkedNotes.notes.map(n=>n.id==='chain-note'?{...n,projectId:'chain-project',attachments:[{id:'chain-voice',name:'Ses.ogg',mime:'audio/ogg',size:100}]}:n));
   await desktop.synchronizePhone(desktopRequest);state=await mobile.synchronize(state,phoneRequest,persist);
-  const projectRow=state.records.find(r=>r.id==='chain-project');assert.equal(projectRow.data.nextStep,'Güncelleme testi');assert.equal('folderPath' in projectRow.data,false);assert.equal('shortcutIds' in projectRow.data,false);
+  assert.equal(state.records.some(r=>r.id==="chain-project"), false);
   const checklistRow=state.records.find(r=>r.id==='chain-task');assert.equal(checklistRow.data.checklist[0].id,'chain-step');assert.equal(state.records.find(r=>r.id==='chain-note').data.attachments[0].id,'chain-voice');
-  state=mobile.enqueue(state,mutation('projects',projectRow.id,{...projectRow.data,nextStep:'Telefon kontrolü'},projectRow.version));state=mobile.enqueue(state,mutation('tasks',checklistRow.id,{...checklistRow.data,checklist:[{...checklistRow.data.checklist[0],completed:true}]},checklistRow.version));
+  state=mobile.enqueue(state,mutation('tasks',checklistRow.id,{...checklistRow.data,checklist:[{...checklistRow.data.checklist[0],completed:true}]},checklistRow.version));
   await assert.rejects(mobile.synchronize(state,async()=>{throw Error('Offline');},persist));state=await mobile.synchronize(state,phoneRequest,persist);await desktop.synchronizePhone(desktopRequest);
-  const localProject=load('src/projectStore').loadProjects()[0];assert.equal(localProject.nextStep,'Telefon kontrolü');assert.equal(localProject.folderPath,'C:/private/ackdeck');assert.deepEqual(Array.from(localProject.shortcutIds),['private-reference']);assert.equal(load('src/taskStore').loadTasks().entries.find(t=>t.id==='chain-task').checklist[0].completed,true);
+  const localProject=load('src/projectStore').loadProjects()[0];assert.equal(localProject.nextStep,'Güncelleme testi');assert.equal(localProject.folderPath,'C:/private/ackdeck');assert.deepEqual(Array.from(localProject.shortcutIds),['private-reference']);assert.equal(load('src/taskStore').loadTasks().entries.find(t=>t.id==='chain-task').checklist[0].completed,true);
   const study={id:'chain-study',name:'Haftalık dersler',startDate:'2026-10-05',endDate:null,timezone:'Europe/Istanbul',active:true,updatedAt:1,sessions:[{id:'chain-session',subject:'Matematik',topic:'Türev',weekdays:[1,3,5],time:'19:00',minutes:50}]};
   assert.equal(load('src/studyProgramStore').saveStudyPrograms([study]),true);await desktop.synchronizePhone(desktopRequest);state=await mobile.synchronize(state,phoneRequest,persist);
   const studyRow=state.records.find(r=>r.id===study.id);assert.equal(studyRow.data.sessions[0].subject,'Matematik');
@@ -355,7 +391,7 @@ test('real desktop and mobile sync engines round-trip tasks, notes, completion, 
   state=mobile.enqueue(state,mutation('prayerLogs',prayerLog.id,{...prayerRow.data,prayers:{...prayerRow.data.prayers,maghrib:'prayed'},notes:[{...prayerRow.data.notes[0],done:true}]},prayerRow.version));
   state=await mobile.synchronize(state,phoneRequest,persist);await desktop.synchronizePhone(desktopRequest);
   assert.equal(load('src/prayerStore').loadPrayerLogs().entries[0].prayers.maghrib,'prayed');assert.equal(load('src/prayerStore').loadPrayerLogs().entries[0].notes[0].done,true);
-  const currentProject=state.records.find(r=>r.id==='chain-project');state=mobile.enqueue(state,mutation('projects',currentProject.id,null,currentProject.version,true));state=await mobile.synchronize(state,phoneRequest,persist);await desktop.synchronizePhone(desktopRequest);assert.equal(load('src/projectStore').loadProjects().length,0);assert.equal(load('src/notesStore').loadNotes().notes.find(n=>n.id==='chain-note').projectId,'chain-project');
+  assert.equal(load('src/projectStore').loadProjects().length,1);assert.equal(load('src/notesStore').loadNotes().notes.find(n=>n.id==='chain-note').projectId,'chain-project');
   const movie={id:'chain-movie',type:'movie',title:'Interstellar',status:'completed',rating:9.5,review:'Harika',progress:'',completedDate:'2026-10-28',createdAt:10,updatedAt:10};
   assert.equal(load('src/mediaStore').saveMedia([movie]),true);await desktop.synchronizePhone(desktopRequest);state=await mobile.synchronize(state,phoneRequest,persist);
   const movieRow=state.records.find(r=>r.kind==='mediaItems'&&r.id==='chain-movie');assert.equal(movieRow.data.title,'Interstellar');
@@ -1025,34 +1061,6 @@ test('security hardening: /api/image-proxy enforces MIME allowlist, manual redir
   } finally {
     globalThis.fetch = origFetch;
   }
-});
-
-test('inbox PATCH records handledAt when marked handled and clears it when reverted', async () => {
-  const itemId = 'inbox-handled-at-test';
-  const created = await call('inbox', { id: itemId, kind: 'text', title: 'Test gönderi', content: 'Merhaba' }, phone, 'POST');
-  assert.equal(created.response.status, 200);
-
-  const listBefore = await call('inbox', undefined, ownerSecret, 'GET');
-  assert.equal(listBefore.response.status, 200);
-  const rowBefore = listBefore.data.items.find(i => i.id === itemId);
-  assert.equal(rowBefore.handled, 0);
-  assert.equal(rowBefore.handledAt, null);
-
-  const marked = await call(`inbox/${itemId}`, { handled: 1 }, ownerSecret, 'PATCH');
-  assert.equal(marked.response.status, 200);
-  assert.equal(marked.data.handled, 1);
-  assert.equal(typeof marked.data.handledAt, 'number');
-  assert.ok(marked.data.handledAt > 0);
-
-  const listAfter = await call('inbox', undefined, ownerSecret, 'GET');
-  const rowAfter = listAfter.data.items.find(i => i.id === itemId);
-  assert.equal(rowAfter.handled, 1);
-  assert.equal(rowAfter.handledAt, marked.data.handledAt);
-
-  const reverted = await call(`inbox/${itemId}`, { handled: 0 }, ownerSecret, 'PATCH');
-  assert.equal(reverted.response.status, 200);
-  assert.equal(reverted.data.handled, 0);
-  assert.equal(reverted.data.handledAt, null);
 });
 
 test('/api/dorm-menu caches daily AI calorie estimate in KV once per menu and falls back locally without a Gemini key', async () => {

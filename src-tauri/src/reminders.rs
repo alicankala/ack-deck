@@ -128,8 +128,6 @@ fn reminder_target(id: &str) -> String {
         format!("subscription:{id}")
     } else if let Some(id) = id.strip_prefix("ai:") {
         format!("ai:{id}")
-    } else if let Some(id) = id.strip_prefix("inbox:") {
-        format!("inbox:{id}")
     } else if id.starts_with("notice:") || id == "home" {
         "home".into()
     } else {

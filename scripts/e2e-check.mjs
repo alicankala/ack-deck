@@ -318,7 +318,12 @@ async function scratchFlow(cdp) {
     return Math.abs(a.top - ${top}) < 2 && b.left - a.right >= 4 && panel.scrollWidth <= panel.clientWidth + 1;
   `);
   if (!layout) throw Error("Yaz Dostum açılınca yerleşim değişti veya düğmeler sıkıştı.");
-  if (await cdp.evalJson('return !!document.querySelector(".scratch-text")')) await click('[aria-label="Kaydı sil"]');
+  const initial = await cdp.evalJson('return document.querySelectorAll(".scratch-message").length');
+  for (let i = 0; i < initial; i++) {
+    await click('[aria-label="Mesaj seçenekleri"]');
+    await click('[aria-label="Kaydı sil"]');
+    await waitFor(cdp, `document.querySelectorAll(".scratch-message").length === ${initial - i - 1}`, "Örnek mesaj silindi");
+  }
   await waitFor(cdp, '!document.querySelector(".scratch-dot")', "Boş Yaz Dostum");
   await fillControl(cdp, ".scratch-panel input", "Kargo");
   await click("button[type=submit]");
@@ -326,10 +331,11 @@ async function scratchFlow(cdp) {
   await fillControl(cdp, ".scratch-panel input", "Kargoyu al");
   await click("button[type=submit]");
   await waitFor(cdp, 'document.querySelector(".scratch-text")?.textContent === "Kargoyu al"', "Yaz Dostum düzenleme");
+  await click('[aria-label="Mesaj seçenekleri"]');
   await click('[aria-label="Kaydı sil"]');
   await waitFor(cdp, '!document.querySelector(".scratch-dot")', "Yaz Dostum silme");
   await click(".scratch-feedback button");
-  await click(".scratch-top button");
+  await click('[aria-label="Yaz Dostum panelini kapat"]');
   await waitFor(cdp, 'document.querySelector(".scratch-dot")', "Yaz Dostum göstergesi");
   const visible = await cdp.evalJson(`
     const dot = document.querySelector(".scratch-dot");
@@ -343,7 +349,31 @@ async function scratchFlow(cdp) {
   if (!visible) throw Error("Yaz Dostum göstergesi tema vurgu renginde görünmüyor.");
   await clickSelector(cdp, ".scratch-trigger");
   await waitFor(cdp, 'document.querySelector(".scratch-text")?.textContent === "Kargoyu al"', "Yaz Dostum geri alma");
-  await click(".scratch-top button");
+  await click('[aria-label="Büyüt"]');
+  await cdp.evalJson(`
+    const canvas = document.createElement("canvas");
+    canvas.width = canvas.height = 16;
+    const data = new DataTransfer();
+    const bytes = Uint8Array.from(atob(canvas.toDataURL().split(",")[1]), c => c.charCodeAt(0));
+    data.items.add(new File([bytes], "deneme.png", {type:"image/png"}));
+    const panel = document.querySelector(".scratch-panel");
+    if (panel.classList.contains("scratch-sheet")) {
+      panel.querySelector('[aria-label="Fotoğraf ekle"]').click();
+      const file = panel.querySelector('input[type=file]');
+      file.files = data.files;
+      file.dispatchEvent(new Event("change", {bubbles:true}));
+    } else panel.dispatchEvent(new ClipboardEvent("paste", {clipboardData:data, bubbles:true}));
+    return true;
+  `);
+  await waitFor(cdp, 'document.querySelector(".scratch-preview img")', "Fotoğraf önizleme");
+  await fillControl(cdp, ".scratch-compose input", "Ders notu");
+  await click("button[type=submit]");
+  await waitFor(cdp, 'document.querySelector(".mine .scratch-photo img")?.naturalWidth === 16 && document.querySelector(".scratch-message:last-child .scratch-text")?.textContent === "Ders notu"', "Fotoğraflı mesaj");
+  await click(".scratch-photo");
+  await waitFor(cdp, 'document.querySelector(".scratch-viewer[open] a[download]")', "Fotoğraf indirme");
+  await clickSelector(cdp, ".scratch-viewer button");
+  await click('[aria-label="Küçült"]');
+  await click('[aria-label="Yaz Dostum panelini kapat"]');
 }
 
 async function checkFocusSave(cdp, port, mobile, expanded = false, zoom = 100) {
@@ -404,7 +434,7 @@ async function runDesktopFlows(cdp, port) {
     mobile: false,
   });
   await cdp.send("Page.navigate", { url: `http://127.0.0.1:${port}/` });
-  await waitFor(cdp, `document.querySelector('button[aria-label="Ana Sayfa"]')`, "desktop sidebar");
+  await waitFor(cdp, `document.querySelector('button[aria-label="Ana Sayfa"]')`, "desktop navigation");
   await sleep(300);
 
   const results = [await runFlow(cdp, "desktop-scratch", () => scratchFlow(cdp))];
@@ -524,7 +554,7 @@ async function runDesktopFlows(cdp, port) {
 
   results.push(
     await runFlow(cdp, "desktop-nav-and-theme-switch", async () => {
-      for (const label of ["Ana Sayfa", "ACK AI", "Koleksiyon", "Atölye", "Ayarlar", "Ana Sayfa"]) {
+      for (const label of ["Ana Sayfa", "ACK AI", "Koleksiyon", "Abonelikler", "Ayarlar", "Ana Sayfa"]) {
         if (label === "ACK AI") {
           // Stand in for Tauri only at the Gemini boundary. The real reader must find
           // the film saved by the previous flow and return its navigation reference.
@@ -624,7 +654,7 @@ async function runMobileFlows(cdp, port) {
           }
         }
         if (tab === "Arşiv") {
-          for (const subTab of ["Koleksiyon", "Abonelikler", "Notlar"]) {
+          for (const subTab of ["Abonelikler", "Notlar"]) {
             await clickButtonText(cdp, subTab, ".plan-toggle-bar");
             await waitFor(
               cdp,
@@ -756,31 +786,16 @@ async function runMobileFlows(cdp, port) {
         "Abonelikler segmenti",
       );
       await clickButtonText(cdp, "Motor", ".mobile-nav");
+      await waitFor(cdp, 'document.querySelector(".mobile-segmented-bar .is-active")?.textContent.trim() === "Koleksiyon" && !document.querySelector(".send-card")', "Motor açılışı");
       await clickButtonText(cdp, "ACK AI", ".mobile-segmented-bar");
       await clickButtonText(cdp, "Severance", ".chat-record-links");
       await waitFor(cdp, 'Array.from(document.querySelectorAll("input")).some(i=>i.value==="Severance")', "Mobil sohbetten doğru dizi açıldı");
       await clickButtonText(cdp,"Vazgeç","form:has(.collection-summary)");
       await clickButtonText(cdp, "Motor", ".mobile-nav");
-      await clickButtonText(cdp, "Gönder", ".mobile-segmented-bar");
-      await clickSelector(cdp, ".send-opt-text", "Metin notu");
-      await fillControl(cdp, ".send-inline-textarea", "Deneme notu");
-      const gridTop = await cdp.evalJson(`
-        const original = window.fetch;
-        window.fetch = (url, opts) => {
-          if (url !== "/api/inbox" || opts?.method !== "POST") return original(url, opts);
-          window.fetch = original;
-          return Promise.resolve(Response.json({ ok: true }));
-        };
-        return document.querySelector(".send-grid").offsetTop;
-      `);
-      await clickSelector(cdp, ".send-inline-panel .mobile-button-primary", "Notu gönder");
-      await waitFor(cdp, `document.querySelector(".mobile-toast")?.textContent.includes("Metin notu gönderildi.") &&
-        getComputedStyle(document.querySelector(".mobile-toast")).position === "fixed" &&
-        document.querySelector(".send-grid").offsetTop === ${gridTop}`, "Bildirim gönderim kartlarını kaydırmadı");
       await clickSelector(cdp, 'button[aria-label="Ayarlar"], button[title="Ayarlar"]', "Mobil Ayarlar butonu");
       await waitFor(cdp, `document.querySelector(".back-to-send-btn")`, "Ayarlar sayfası açıldı");
-      await clickSelector(cdp, ".back-to-send-btn", "Gönder'e dön butonu");
-      await waitFor(cdp, `document.querySelector(".mobile-segmented-bar")`, "Gönder sayfasına dönüş");
+      await clickSelector(cdp, ".back-to-send-btn", "Motor’a dön butonu");
+      await waitFor(cdp, `document.querySelector(".mobile-segmented-bar")`, "Motor sayfasına dönüş");
     }),
   );
 

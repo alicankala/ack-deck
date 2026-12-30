@@ -2,57 +2,36 @@ import { useEffect, useRef, useState } from "react";
 import { applyDevPreviewParams, isDevPreviewEnabled } from "./devPreview";
 import { useMobileHashRouting, useMobileStudyAttendance, useMobileWeather } from "./mobileAppHelpers";
 import { useMobileEditor } from "./useMobileEditor";
-import { useMobileSend } from "./useMobileSend";
 import { useMobileSync } from "./useMobileSync";
 
 type UseMobileAppControllerParams = {
-  audio: Blob | null;
-  setAudio: (blob: Blob | null) => void;
-  stopRecording: () => void;
   isLocked: boolean;
   setIsLocked: (locked: boolean) => void;
 };
 
-/** Thin controller composing mobile sync, weather, send, editor, attendance, and hash routing hooks. */
-export function useMobileAppController({ audio, setAudio, stopRecording, isLocked, setIsLocked }: UseMobileAppControllerParams) {
+/** Thin controller composing mobile sync, weather, editor, attendance, and hash routing hooks. */
+export function useMobileAppController({ isLocked, setIsLocked }: UseMobileAppControllerParams) {
   const [page, setPage] = useState<string>("today");
   const [routineTab, setRoutineTab] = useState<"daily" | "focus">("daily");
-  const [notesTab, setNotesTab] = useState<"notes" | "subscriptions" | "media">("notes");
-  const [sendTab, setSendTab] = useState<"deck" | "send" | "ai">("send");
+  const [notesTab, setNotesTab] = useState<"notes" | "subscriptions">("notes");
+  const [sendTab, setSendTab] = useState<"media" | "ai">("media");
 
   const pageRef = useRef(page);
   pageRef.current = page;
   const settingsReturnPageRef = useRef<string>("today");
 
-  const stopRecordingRef = useRef(stopRecording);
-  stopRecordingRef.current = stopRecording;
 
   const sending = useRef(false);
 
-  const sync = useMobileSync({ stopRecordingRef, isLocked, setIsLocked });
+  const sync = useMobileSync({ isLocked, setIsLocked });
   const weatherState = useMobileWeather();
-
-  const sendState = useMobileSend({
-    audio,
-    setAudio,
-    stateRef: sync.stateRef,
-    lockedRef: sync.lockedRef,
-    sendingRef: sending,
-    busy: sync.busy,
-    setBusy: sync.setBusy,
-    setError: sync.setError,
-    setNotice: sync.setNotice,
-    refresh: sync.refresh,
-  });
 
   const editorState = useMobileEditor({
     state: sync.state,
-    stateRef: sync.stateRef,
     editLocal: sync.editLocal,
     sendingRef: sending,
     ready: sync.ready,
     busy: sync.busy,
-    setBusy: sync.setBusy,
     setError: sync.setError,
     setNotice: sync.setNotice,
     refresh: sync.refresh,
@@ -85,11 +64,6 @@ export function useMobileAppController({ audio, setAudio, stopRecording, isLocke
     window.scrollTo(0, 0);
   }, [page]);
 
-  useEffect(() => {
-    if ((page !== "send" || sendTab !== "send") && page !== "inbox") {
-      stopRecordingRef.current();
-    }
-  }, [page, sendTab]);
 
   function openSettings() {
     if (pageRef.current !== "settings") {
@@ -121,7 +95,7 @@ export function useMobileAppController({ audio, setAudio, stopRecording, isLocke
       openSettings();
       return;
     }
-    if (next === "subscriptions" || next === "media") {
+    if (next === "subscriptions") {
       setNotesTab(next);
       setPage("notes");
       window.scrollTo(0, 0);
@@ -135,7 +109,8 @@ export function useMobileAppController({ audio, setAudio, stopRecording, isLocke
     }
     if (next === "routine") setRoutineTab("daily");
     if (next === "notes") setNotesTab("notes");
-    if (next === "send") setSendTab("send");
+    if (next === "media") next = "send";
+    if (next === "send") setSendTab("media");
     setPage(next);
     window.scrollTo(0, 0);
   }
@@ -190,11 +165,6 @@ export function useMobileAppController({ audio, setAudio, stopRecording, isLocke
     setSendTab,
     studyReminders: sync.studyReminders,
     updateStudyReminder: sync.updateStudyReminder,
-    formRequestId: editorState.formRequestId,
-    sending,
-    inboxLoaded: sync.inboxLoaded,
-    selectedFile: sendState.selectedFile,
-    setSelectedFile: sendState.setSelectedFile,
     code: sync.code,
     setCode: sync.setCode,
     name: sync.name,
@@ -206,8 +176,6 @@ export function useMobileAppController({ audio, setAudio, stopRecording, isLocke
     dismissPostPairPush: sync.dismissPostPairPush,
     isLocked: sync.isLocked,
     setIsLocked: sync.setIsLocked,
-    inbox: sync.inbox,
-    setInbox: sync.setInbox,
     attendance: attendanceState.attendance,
     toggleMobileStudyBlock: attendanceState.toggleMobileStudyBlock,
     markMobileStudyAttended: attendanceState.markMobileStudyAttended,
@@ -219,8 +187,6 @@ export function useMobileAppController({ audio, setAudio, stopRecording, isLocke
     saveMutation: editorState.saveMutation,
     submit: editorState.submit,
     complete: editorState.complete,
-    upload: sendState.upload,
-    handleSendText: sendState.handleSendText,
     reorderNote: editorState.reorderNote,
   };
 }

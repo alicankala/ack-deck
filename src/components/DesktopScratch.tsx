@@ -1,3 +1,4 @@
+import { phoneRequest } from "../phoneClient";
 import { onAppEvent } from "../events";
 import { useEffect, useState } from "react";
 import { ScratchPanel } from "../../shared/ScratchPanel";
@@ -13,5 +14,5 @@ export function DesktopScratch() {
     const refresh = () => setRows(load());
     return onAppEvent("ack-scratches-changed", () => refresh());
   }, []);
-  return <ScratchPanel entries={rows ?? []} locked={!rows} save={writeScratch} />;
+  return <ScratchPanel entries={rows ?? []} locked={!rows} save={writeScratch} fetchPhoto={id => phoneRequest("scratch_photo", {id})} />;
 }

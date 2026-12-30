@@ -1,6 +1,6 @@
-export const START_PAGES = ["home", "tasks", "calendar", "notes", "projects", "ai", "subscriptions", "inbox"] as const;
+export const START_PAGES = ["home", "tasks", "calendar", "notes", "media", "ai", "subscriptions"] as const;
 export type StartPage = (typeof START_PAGES)[number];
-export const LEGACY_START_PAGES = ["tools", "archive"] as const;
+export const LEGACY_START_PAGES = ["projects", "tools", "archive", "inbox"] as const;
 export const PC_REFRESH_INTERVALS = [2500, 5000, 10000] as const;
 export type PcRefreshInterval = (typeof PC_REFRESH_INTERVALS)[number];
 export type ThemeMode = "dark" | "light";
@@ -17,7 +17,7 @@ export function validStartPageInput(value: unknown): boolean {
 }
 
 export function normalizeStartPage(value: unknown): StartPage {
-  if (value === "tools") return "projects";
+  if (value === "tools" || value === "projects") return "home";
   if (value === "archive") return "home";
   return typeof value === "string" && (START_PAGES as readonly string[]).includes(value)
     ? (value as StartPage)

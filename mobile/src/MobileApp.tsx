@@ -1,6 +1,6 @@
 import { MobileStart } from "./MobileStart";
 import { useEffect, useMemo, useRef, useState } from "react";
-import { MAX_ATTACHMENT, type PhoneNote, type PhoneTask } from "../../shared/phone";
+import { type PhoneNote, type PhoneTask } from "../../shared/phone";
 import { isOccurrenceCompleted } from "../../shared/recurrence";
 import { RecurrenceFields } from "../../shared/RecurrenceFields";
 import { SubscriptionForm } from "../../shared/SubscriptionForm";
@@ -38,32 +38,19 @@ export default function MobileApp({
   isLocked: boolean;
   setIsLocked: (locked: boolean) => void;
 }) {
-  const [recording, setRecording] = useState(false);
-  const [audio, setAudio] = useState<Blob | null>(null);
-  const recordingStarting = useRef(false);
-  const recorder = useRef<MediaRecorder | null>(null);
-  const stream = useRef<MediaStream | null>(null);
-  const recordingTimer = useRef<ReturnType<typeof setTimeout> | null>(null);
-
-  const stopRecording = () => {
-    if (recordingTimer.current) clearTimeout(recordingTimer.current);
-    if (recorder.current && recorder.current.state !== "inactive") recorder.current.stop();
-    stream.current?.getTracks().forEach(track => track.stop());
-  };
-
-  const ctrl = useMobileAppController({ audio, setAudio, stopRecording, isLocked, setIsLocked });
+  const ctrl = useMobileAppController({ isLocked, setIsLocked });
   const [confirmDeleteNote, setConfirmDeleteNote] = useState(false);
   const {
-    state, ready, page, pageRef, changePage, toggleSettings, closeSettings, busy, error, setError, notice, setNotice,
+    state, ready, page, changePage, toggleSettings, closeSettings, busy, error, setError, notice, setNotice,
     weather, weatherError, weatherModalOpen, setWeatherModalOpen, form, setForm, editing,
     title, setTitle, content, setContent, date, setDate, time, setTime,
     reminder, setReminder, recurrence, setRecurrence, subscriptionDraft, setSubscriptionDraft,
     reminderLead, setReminderLead, reminderDaily, setReminderDaily, reminderTime, setReminderTime, undo, setUndo, routineTab, setRoutineTab, notesTab, setNotesTab, sendTab, setSendTab,
-    studyReminders, updateStudyReminder, formRequestId, sending, inboxLoaded,
-    selectedFile, setSelectedFile, code, setCode, name, setName,
-    online, push, setPush, showPostPairPush, dismissPostPairPush, inbox, setInbox,
+    studyReminders, updateStudyReminder,
+    code, setCode, name, setName,
+    online, push, setPush, showPostPairPush, dismissPostPairPush,
     attendance, toggleMobileStudyBlock, markMobileStudyAttended, commit, refresh, pair, openForm, closeForm,
-    saveMutation, submit, complete, upload, handleSendText, reorderNote,
+    saveMutation, submit, complete, reorderNote,
   } = ctrl;
 
   const confirmHandlersRef = useRef({
@@ -202,59 +189,11 @@ export default function MobileApp({
     };
   }, [!!form, !!subscriptionDraft, isLocked]);
 
-  async function startRecording() {
-    if (recordingStarting.current || recording || sending.current) return;
-    setError("");
-    if (!navigator.mediaDevices?.getUserMedia || !("MediaRecorder" in window)) {
-      setError("Ses kaydı bu cihazda desteklenmiyor. Mevcut bir ses dosyasını seçebilirsiniz.");
-      return;
-    }
-    recordingStarting.current = true;
-    try {
-      stream.current = await navigator.mediaDevices.getUserMedia({audio:true});
-      if (document.hidden || !["send", "inbox"].includes(pageRef.current)) {
-        stream.current.getTracks().forEach(track => track.stop());
-        throw new Error("Kayıt iptal edildi.");
-      }
-      const mime = ["audio/mp4", "audio/webm", "audio/ogg"].find(type => MediaRecorder.isTypeSupported(type));
-      const rec = new MediaRecorder(stream.current, mime ? { mimeType: mime } : undefined);
-      const chunks: BlobPart[] = [];
-      let size = 0;
-      rec.ondataavailable = e => {
-        size += e.data.size;
-        if (size > MAX_ATTACHMENT) {
-          setError("Sesli not en fazla 10 MB olabilir.");
-          rec.stop();
-          return;
-        }
-        chunks.push(e.data);
-      };
-      rec.onstop = () => {
-        if (recordingTimer.current) clearTimeout(recordingTimer.current);
-        stream.current?.getTracks().forEach(track => track.stop());
-        setRecording(false);
-        if (size <= MAX_ATTACHMENT) setAudio(new Blob(chunks, { type: rec.mimeType.split(";")[0] }));
-      };
-      recorder.current = rec;
-      rec.start(1000);
-      setRecording(true);
-      recordingTimer.current = setTimeout(()=>rec.state !== "inactive" && rec.stop(), 120000);
-    } catch {
-      setError("Mikrofon açılamadı. İzni cihaz ayarlarından kontrol edin.");
-    } finally {
-      recordingStarting.current = false;
-    }
-  }
-
   const syncContextValue = useMemo<MobileSyncContextValue>(() => ({
     state,
     online,
     busy,
     error,
-    sending: sending.current,
-    inboxLoaded,
-    inbox,
-    setInbox,
     name,
     setName,
     push,
@@ -267,7 +206,7 @@ export default function MobileApp({
     onNotice: setNotice,
     onError: setError,
   }), [
-    state, online, busy, error, inboxLoaded, inbox, setInbox,
+    state, online, busy, error,
     name, setName, push, setPush, studyReminders, commit, refresh,
     saveMutation, updateStudyReminder, setNotice, setError,
   ]);
@@ -407,16 +346,6 @@ export default function MobileApp({
             },
             onReorderNote: reorderNote,
           }}
-          send={{
-            recording,
-            audio,
-            selectedFile,
-            onSelectFile: setSelectedFile,
-            onSendText: handleSendText,
-            onUploadFile: (file, filename) => upload(file, filename),
-            onToggleRecord: () => (recording ? recorder.current?.stop() : void startRecording()),
-            onCancelAudio: () => setAudio(null),
-          }}
         />
 
         <MobileConflictCards
@@ -500,13 +429,10 @@ export default function MobileApp({
       {form && form !== "note" && (
         <MobileFormModal
           editorRef={editorRef}
-          form={form}
           editing={editing}
           draft={{
             title,
             setTitle,
-            content,
-            setContent,
             date,
             setDate,
             time,
@@ -540,9 +466,6 @@ export default function MobileApp({
                 }}
               />
             ),
-          }}
-          onResetFormRequestId={() => {
-            formRequestId.current = crypto.randomUUID();
           }}
           onSubmit={event => void submit(event)}
           onClose={closeForm}

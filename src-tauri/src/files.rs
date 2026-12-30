@@ -149,7 +149,8 @@ pub async fn access_file_entry(
         authorize(&app, &path, kind)?;
         existing_entry(&path, kind)?;
         if kind == EntryKind::Folder {
-            return crate::projects::open_project_folder(app, path);
+            return tauri_plugin_opener::open_path(PathBuf::from(path), None::<&str>)
+                .map_err(|_| "Klasör açılamadı.".to_string());
         }
         match action {
             FileAction::Open => tauri_plugin_opener::open_path(PathBuf::from(path), None::<&str>)

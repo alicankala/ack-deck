@@ -37,12 +37,10 @@ export interface AppEventMap {
   "ack-desktop-toast": DesktopToastDetail;
   "ack-desktop-widgets-refresh": DesktopRefreshDetail;
   "ack-dorm-menu-updated": void;
-  "ack-inbox-updated": void;
   "ack-matches-changed": void;
   "ack-media-changed": MediaItem[] | void;
   "ack-navigate": unknown;
   "ack-notification-preferences-changed": NotificationPreferences;
-  "ack-phone-commands": unknown[];
   "ack-phone-configured": void;
   "ack-phone-sync-status": void;
   "ack-pomodoro-logs-changed": void;

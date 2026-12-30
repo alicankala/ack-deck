@@ -11,60 +11,22 @@ import {
 } from "./phoneClient";
 import { getGeminiKeyStatus } from "./geminiClient";
 import { synchronizePhone, pausePhoneSync, isPhoneSyncRunning } from "./phoneSync";
-import { saveInboxIndex, type InboxReference } from "./productIntelligence";
 import { loadPrayerConfig, applyRemotePrayerConfig } from "./prayerStore";
 import { loadNoteOrder, applyRemoteNoteOrder } from "./noteOrderStore";
 import { loadStudyReminders, STUDY_REMINDER_KEY } from "./studyReminderStore";
 import { loadNotificationPreferences, saveNotificationPreferences } from "./notificationStore";
 import { desktopAiUsage, syncCloudAiUsage } from "./aiQuotaStore";
-import { pollAndProcessDeck, resetDeckPushCache } from "./deckClient";
 import { DESKTOP_SYNC_REFRESH_EVENT, type DesktopRefreshDetail } from "./desktopRefresh";
 
 const PAUSE_MESSAGE=/güvenli biçimde duraklatıldı/;
 
 export function usePhoneCompanion(paused:boolean,onError:(message:string)=>void,_visible=true){
   useEffect(()=>{
-    let active=true,enabled=false,timer:ReturnType<typeof setInterval>|undefined,heartbeatTimer:ReturnType<typeof setInterval>|undefined,deckTimer:ReturnType<typeof setInterval>|undefined,deckIdleTimer:ReturnType<typeof setInterval>|undefined,changeTimer:ReturnType<typeof setTimeout>|undefined;
-    let inFlight=false,deckInFlight=false,lastErrorAlert=0,consecutiveFailures=0;
+    let active=true,enabled=false,timer:ReturnType<typeof setInterval>|undefined,heartbeatTimer:ReturnType<typeof setInterval>|undefined,changeTimer:ReturnType<typeof setTimeout>|undefined;
+    let inFlight=false,lastErrorAlert=0,consecutiveFailures=0;
     let lastSentConfigHash = "", heartbeatId = 0;
     const preferenceKey = "ack-deck.phone-preference-base.v1";
 
-    function stopDeckLoop(){
-      clearInterval(deckTimer);
-      deckTimer=undefined;
-    }
-
-    function stopDeckIdleLoop(){
-      clearInterval(deckIdleTimer);
-      deckIdleTimer=undefined;
-    }
-
-    async function runDeckTick(){
-      if(!active||!enabled||paused||deckInFlight)return;
-      deckInFlight=true;
-      try{
-        const keepFast = await pollAndProcessDeck();
-        if(keepFast){
-          if(!deckTimer){
-            deckTimer=setInterval(()=>void runDeckTick(), 800);
-          }
-        }else{
-          stopDeckLoop();
-        }
-      }catch(err){
-        console.warn("[ACKDeck Deck]", err);
-      }finally{
-        deckInFlight=false;
-      }
-    }
-
-    function ensureDeckLoop(){
-      if(!active||!enabled||paused)return;
-      if(!deckTimer){
-        void runDeckTick();
-        deckTimer=setInterval(()=>void runDeckTick(), 800);
-      }
-    }
 
     async function sendHeartbeat(forceOffline=false, forceFull=false){
       if(!active||!enabled)return;
@@ -95,7 +57,7 @@ export function usePhoneCompanion(paused:boolean,onError:(message:string)=>void,
           body = { keepalive: true };
         }
 
-        const res = await phoneRequest<{ ok: boolean; studyReminders?: unknown; notificationPreferences?: unknown; deckActive?: boolean; cloudAiUsage?: { date: string; fast: number; powerful: number }; prayerConfig?: unknown; noteOrder?: unknown }>("heartbeat", body);
+        const res = await phoneRequest<{ ok: boolean; studyReminders?: unknown; notificationPreferences?: unknown; cloudAiUsage?: { date: string; fast: number; powerful: number }; prayerConfig?: unknown; noteOrder?: unknown }>("heartbeat", body);
         if (!active || !enabled || paused || id !== heartbeatId || window.localStorage.getItem("ack-deck.restore-journal.v1")) return;
         const currentStudy = loadStudyReminders();
         if (res?.ok && !currentStudy.locked && !studyRem.locked &&
@@ -112,9 +74,6 @@ export function usePhoneCompanion(paused:boolean,onError:(message:string)=>void,
             studyReminders: res.studyReminders, notificationPreferences: res.notificationPreferences,
           }));
           lastSentConfigHash = payloadStr;
-        }
-        if (res?.deckActive) {
-          ensureDeckLoop();
         }
         if (res?.cloudAiUsage) {
           syncCloudAiUsage(res.cloudAiUsage);
@@ -137,13 +96,6 @@ export function usePhoneCompanion(paused:boolean,onError:(message:string)=>void,
         let syncError: unknown;
         try { await synchronizePhone(); } catch (error) { syncError = error; }
         if (!active || !enabled || paused || window.localStorage.getItem("ack-deck.restore-journal.v1")) return null;
-        const result=await phoneRequest<{commands:unknown[]}>("commands");
-        if(active&&result.commands.length)emitAppEvent("ack-phone-commands", result.commands);
-        const inboxRes=await phoneRequest<{items:unknown[]}>("inbox").catch(()=>null);
-        if(active&&inboxRes&&Array.isArray(inboxRes.items)){
-          saveInboxIndex(inboxRes.items as InboxReference[]);
-          emitAppEvent("ack-inbox-updated");
-        }
         if (syncError) throw syncError;
         consecutiveFailures=0;
         return null;
@@ -179,14 +131,10 @@ export function usePhoneCompanion(paused:boolean,onError:(message:string)=>void,
         enabled=status.enabled&&status.configured&&window.localStorage.getItem("ack-deck.phone-restore-review.v1")===null;
         clearInterval(timer);
         clearInterval(heartbeatTimer);
-        stopDeckLoop();
-        stopDeckIdleLoop();
-        resetDeckPushCache();
         pausePhoneSync(paused||!enabled);
         if(enabled&&!paused){
           void sendHeartbeat(false,true);
           heartbeatTimer=setInterval(()=>void sendHeartbeat(),20000);
-          deckIdleTimer=setInterval(()=>{ if(!deckTimer) void runDeckTick(); }, 10000);
           void run();
           timer=setInterval(()=>void run(),30000);
           void (async()=>{
@@ -205,12 +153,10 @@ export function usePhoneCompanion(paused:boolean,onError:(message:string)=>void,
         enabled=false;
         clearInterval(timer);
         clearInterval(heartbeatTimer);
-        stopDeckLoop();
-        stopDeckIdleLoop();
       }
     }
     const pauseForRestore=(event:Event)=>{if((event as CustomEvent).detail===true)pausePhoneSync(true);};
-    const restored=()=>{pausePhoneSync(true);enabled=false;clearInterval(timer);clearInterval(heartbeatTimer);stopDeckLoop();stopDeckIdleLoop();try{window.localStorage.setItem("ack-deck.phone-restore-review.v1","true");}catch{}void phoneStatus().then(status=>status.enabled?configurePhone(status.url,false):undefined).then(()=>emitAppEvent("ack-phone-configured")).catch(()=>{});};
+    const restored=()=>{pausePhoneSync(true);enabled=false;clearInterval(timer);clearInterval(heartbeatTimer);try{window.localStorage.setItem("ack-deck.phone-restore-review.v1","true");}catch{}void phoneStatus().then(status=>status.enabled?configurePhone(status.url,false):undefined).then(()=>emitAppEvent("ack-phone-configured")).catch(()=>{});};
     const onPrayerLogsChanged=()=>{if(active&&enabled&&!paused&&!isPhoneSyncRunning()){void sendHeartbeat(false,true);void run();}};
     const onNotifChanged=()=>{if(active&&enabled&&!paused)void sendHeartbeat(false,true);};
     window.addEventListener("ack-notification-preferences-changed",onNotifChanged);
@@ -256,8 +202,6 @@ export function usePhoneCompanion(paused:boolean,onError:(message:string)=>void,
       pausePhoneSync(true);
       clearInterval(timer);
       clearInterval(heartbeatTimer);
-      stopDeckLoop();
-      stopDeckIdleLoop();
       clearTimeout(changeTimer);
       window.removeEventListener("ack-data-restored",restored);
       window.removeEventListener("ack-restore-active",pauseForRestore);

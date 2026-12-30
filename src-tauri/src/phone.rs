@@ -3,7 +3,6 @@ use serde::{Deserialize, Serialize};
 use serde_json::{json, Value};
 use std::time::Duration;
 use tauri::Manager;
-use tauri_plugin_dialog::DialogExt;
 
 #[derive(Clone, Default, Deserialize, Serialize)]
 #[serde(rename_all = "camelCase", deny_unknown_fields)]
@@ -111,11 +110,6 @@ fn route(operation: &str, body: &Value) -> Result<(&'static str, String), String
         "revoke" => ("POST", "revoke".into()),
         "mutate" => ("POST", "mutations".into()),
         "heartbeat" => ("POST", "heartbeat".into()),
-        "workspaces" => ("POST", "workspaces".into()),
-        "inbox" => ("GET", "inbox".into()),
-        "commands" => ("GET", "commands".into()),
-        "claim" => ("POST", "commands/claim".into()),
-        "result" => ("POST", "commands/result".into()),
         "ai_key_status" => ("GET", "ai/key".into()),
         "ai_key_clear" => ("DELETE", "ai/key".into()),
         "ai_threads_list" => ("GET", "ai/threads".into()),
@@ -146,8 +140,6 @@ fn route(operation: &str, body: &Value) -> Result<(&'static str, String), String
             };
             ("DELETE", path)
         }
-        "deck_poll" => ("GET", "deck/poll".into()),
-        "deck_state" => ("POST", "deck/state".into()),
         "sync" => (
             "GET",
             format!(
@@ -157,23 +149,14 @@ fn route(operation: &str, body: &Value) -> Result<(&'static str, String), String
                     .ok_or("Eşitleme bilgisi geçersiz.")?
             ),
         ),
-        "handled" | "delete_inbox" => {
-            let id = body
-                .get("id")
-                .and_then(Value::as_str)
-                .ok_or("Gönderi bilgisi geçersiz.")?;
-            if !safe_id(id) {
-                return Err("Gönderi bilgisi geçersiz.".into());
+        "scratch_photo" => {
+            let id = body.get("id").and_then(Value::as_str).ok_or("Fotoğraf kimliği eksik.")?;
+            if !safe_id(id) || id == "." || id == ".." {
+                return Err("Fotoğraf kimliği geçersiz.".into());
             }
-            (
-                if operation == "handled" {
-                    "PATCH"
-                } else {
-                    "DELETE"
-                },
-                format!("inbox/{id}"),
-            )
+            ("GET", format!("scratch-photos/{id}"))
         }
+        "scratch_send" => ("POST", "scratch-photos".into()),
         "push/test-device" => ("POST", "push/test-device".into()),
         _ => return Err("Telefon işlemi desteklenmiyor.".into()),
     };
@@ -203,7 +186,13 @@ pub(crate) async fn request(
         return Err("Telefon sahibi anahtarı ayarlanmamış.".into());
     }
     let serialized = body.to_string();
-    let max_body = if path.starts_with("ai/threads/") { 262_144 } else { 65536 };
+    let max_body = if path == "scratch-photos" {
+        1_500_000
+    } else if path.starts_with("ai/threads/") {
+        262_144
+    } else {
+        65_536
+    };
     if serialized.len() > max_body || crate::privacy::unsafe_sync(&body) || serialized.contains(&secret) {
         return Err("Telefon isteği çok büyük veya gizli bilgi içeriyor.".into());
     }
@@ -213,7 +202,7 @@ pub(crate) async fn request(
     let mut req = client
         .request(method.clone(), format!("{}/api/{path}", config.url))
         .timeout(Duration::from_secs(30))
-        .header("X-ACKDeck-Schema", "7")
+        .header("X-ACKDeck-Schema", "8")
         .bearer_auth(&secret);
     if method != reqwest::Method::GET {
         req = req.json(&body);
@@ -274,83 +263,6 @@ pub async fn phone_request(
     serde_json::from_str(&value).map_err(|_| "Telefon yanıtı okunamadı.".into())
 }
 #[tauri::command]
-pub async fn phone_download(
-    app: tauri::AppHandle,
-    id: String,
-    name: String,
-) -> Result<bool, String> {
-    if !safe_id(&id) || name.is_empty() || name.len() > 180 || name.contains(['/', '\\', ':']) {
-        return Err("Gönderi bilgisi geçersiz.".into());
-    }
-    let mut response = request(&app, "GET", &format!("attachments/{id}"), Value::Null).await?;
-    let mime = response
-        .headers()
-        .get("content-type")
-        .and_then(|header| header.to_str().ok())
-        .unwrap_or("")
-        .to_string();
-    if ![
-        "image/png",
-        "image/jpeg",
-        "image/webp",
-        "image/heic",
-        "application/pdf",
-        "audio/mp4",
-        "audio/mpeg",
-        "audio/ogg",
-        "audio/webm",
-        "audio/wav",
-        "text/plain",
-    ]
-    .contains(&mime.as_str())
-    {
-        return Err("Bu dosya türü indirilemez.".into());
-    }
-    let extension = name.rsplit('.').next().unwrap_or("").to_ascii_lowercase();
-    if ![
-        "png", "jpg", "jpeg", "webp", "heic", "pdf", "mp4", "m4a", "mp3", "ogg", "webm", "wav",
-        "txt",
-    ]
-    .contains(&extension.as_str())
-    {
-        return Err("Dosya uzantısı desteklenmiyor.".into());
-    }
-    let mut bytes = Vec::new();
-    while let Some(chunk) = response.chunk().await.map_err(|_| "Dosya indirilemedi.")? {
-        if bytes.len() + chunk.len() > 10 * 1024 * 1024 {
-            return Err("Dosya en fazla 10 MB olabilir.".into());
-        }
-        bytes.extend_from_slice(&chunk);
-    }
-    if bytes.starts_with(b"MZ") || bytes.starts_with(b"#!") {
-        return Err("Çalıştırılabilir içerik indirilemez.".into());
-    }
-    tauri::async_runtime::spawn_blocking(move || {
-        let Some(destination) = app
-            .dialog()
-            .file()
-            .set_title("Telefon gelenini kaydet")
-            .set_file_name(&name)
-            .blocking_save_file()
-        else {
-            return Ok(false);
-        };
-        let path = destination
-            .into_path()
-            .map_err(|_| "Dosya konumu geçersiz.")?;
-        if !path
-            .extension()
-            .is_some_and(|value| value.eq_ignore_ascii_case(&extension))
-        {
-            return Err("Dosya uzantısını değiştirmeden kaydedin.".into());
-        }
-        std::fs::write(path, bytes).map_err(|_| "Dosya kaydedilemedi.")?;
-        Ok(true)
-    })
-    .await
-    .map_err(|_| "Dosya kaydedilemedi.".to_string())?
-}
-#[tauri::command]
 pub async fn phone_provision_mobile_ai(
     app: tauri::AppHandle,
     window: tauri::WebviewWindow,
@@ -379,7 +291,7 @@ pub async fn phone_provision_mobile_ai(
     let response = client
         .post(format!("{base_url}/api/ai/key"))
         .timeout(Duration::from_secs(25))
-        .header("X-ACKDeck-Schema", "7")
+        .header("X-ACKDeck-Schema", "8")
         .bearer_auth(&owner_secret)
         .json(&json!({ "apiKey": gemini_key }))
         .send()
@@ -402,7 +314,7 @@ pub fn send_offline_beacon(app: &tauri::AppHandle) {
         let req = client
             .post(format!("{base_url}/api/heartbeat"))
             .timeout(OFFLINE_BEACON_TIMEOUT)
-            .header("X-ACKDeck-Schema", "7")
+            .header("X-ACKDeck-Schema", "8")
             .bearer_auth(&secret)
             .json(&json!({ "offline": true }));
         tauri::async_runtime::block_on(async move {
@@ -443,7 +355,6 @@ mod tests {
         ] {
             assert!(route(operation, &json!({})).is_err());
         }
-        assert!(route("delete_inbox", &json!({"id":"../file"})).is_err());
         assert_eq!(
             route("ai_thread_delete", &json!({"id":"t-1","deletedAt":123456})).unwrap(),
             ("DELETE", "ai/threads/t-1?deletedAt=123456".to_string())
@@ -454,6 +365,9 @@ mod tests {
         );
         assert!(route("ai_thread_delete", &json!({"id":"t-1","deletedAt":-1})).is_err());
         assert!(route("ai_thread_delete", &json!({"id":"t-1","deletedAt":"bad"})).is_err());
+        assert!(route("inbox", &json!({})).is_err());
+        assert!(route("scratch_photo", &json!({"id":"../x"})).is_err());
+        assert_eq!(route("scratch_photo", &json!({"id":"a"})).unwrap().1, "scratch-photos/a");
         assert!(valid_owner_secret(&"a".repeat(32)));
         assert!(!valid_owner_secret(&"a".repeat(31)));
         assert!(!valid_owner_secret(&format!("{} {}", "a".repeat(16), "b".repeat(16))));

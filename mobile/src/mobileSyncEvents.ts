@@ -1,6 +1,5 @@
 export function listenForSyncEvents(
   handleResumeSync: () => Promise<void>,
-  stopRecordingRef: { current: () => void },
 ) {
   let resumeTimer: number | undefined;
   const triggerResumeCheck = () => {
@@ -9,11 +8,7 @@ export function listenForSyncEvents(
   };
 
   const onVisibilityChange = () => {
-    if (document.hidden) {
-      stopRecordingRef.current();
-    } else {
-      triggerResumeCheck();
-    }
+    if (!document.hidden) triggerResumeCheck();
   };
   document.addEventListener("visibilitychange", onVisibilityChange);
   window.addEventListener("focus", triggerResumeCheck);

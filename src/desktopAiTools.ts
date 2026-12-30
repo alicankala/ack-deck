@@ -21,7 +21,6 @@ import {
 import { loadMedia } from "./mediaStore";
 import { loadNotes } from "./notesStore";
 import { loadPrayerConfig, loadPrayerLogs } from "./prayerStore";
-import { loadProjectSnapshot } from "./projectStore";
 import { readScratches } from "./scratchStore";
 import { loadStudyPrograms } from "./studyProgramStore";
 import { loadSubscriptions } from "./subscriptionStore";
@@ -36,7 +35,6 @@ const readers: { [K in keyof AiRecords]: () => AiRecords[K] } = {
   media: () => checked(loadMedia()).entries,
   tasks: () => checked(loadTasks()).entries,
   notes: () => checked(loadNotes()).notes,
-  projects: () => checked(loadProjectSnapshot()).entries,
   subscriptions: () => checked(loadSubscriptions()).entries,
   studyprograms: () => checked(loadStudyPrograms()).entries,
   attendance: () => groupStudyAttendanceByDay(checked(loadStudyAttendanceSnapshot()).map),
@@ -70,9 +68,6 @@ export function createDesktopToolEnv(now = new Date()): AiToolEnv {
         case "archive": return ackReadTools.get_archive_entries(query);
         case "workspaces": return ackReadTools.search_workspaces(query);
         case "shortcuts": return ackReadTools.search_shortcuts(query);
-        case "speed": return ackReadTools.get_last_speed_test();
-        case "ip": return ackReadTools.get_ip_info(query);
-        case "inbox": return ackReadTools.get_inbox();
         case "recent": return ackReadTools.get_recent_items();
       }
     },

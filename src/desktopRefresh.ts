@@ -30,7 +30,7 @@ export function runDesktopSoftRefresh(onNotice?: (message: string) => void): Pro
     const startedAt = Date.now();
     let cloudError = "";
 
-    // 1. Phase: Cloud sync + config (prayer/city, inbox, commands) runs first
+    // 1. Phase: Cloud sync + config (prayer/city) runs first
     const syncTasks: Promise<unknown>[] = [];
     const syncDetail: DesktopRefreshDetail = {
       register: (task) => {
@@ -43,7 +43,7 @@ export function runDesktopSoftRefresh(onNotice?: (message: string) => void): Pro
     emitAppEvent(DESKTOP_SYNC_REFRESH_EVENT, syncDetail);
     await awaitWithBudget(syncTasks, startedAt + PHASE1_BUDGET_MS);
 
-    // 2. Phase: Dependent widgets (weather, rates, matches, dorm menu, inbox view) + AI threads
+    // 2. Phase: Dependent widgets (weather, rates, matches, dorm menu) + AI threads
     const widgetTasks: Promise<unknown>[] = [syncDesktopAiThreads().catch(() => {})];
     const widgetDetail: DesktopRefreshDetail = {
       register: (task) => {

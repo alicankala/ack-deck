@@ -19,8 +19,6 @@ import { getAiQuotaUsage, type QuotaInfo } from "../aiQuotaStore";
 import { AiQuotaMeter } from "./AiQuotaMeter";
 
 type Props = {
-  prefill?: { id: string; text: string; attachment?: AiAttachment };
-  onPrefillConsumed?: () => void;
   blocked?: boolean;
   hidePageHeading?: boolean;
   onNewChat?: () => void;
@@ -40,9 +38,9 @@ const starters = [
   { icon: "note", title: "Notlarımı bul", text: "Notlarımı listele.", hint: "Kayıtlarından devam et" },
 ] as const;
 
-export function AckAi({ messages, onMessagesChange, onOpenSettings, onNavigate, initialPrompt, onPromptConsumed, onNewChat, onBusyChange, blocked = false, hidePageHeading = false, prefill, onPrefillConsumed }: Props) {
+export function AckAi({ messages, onMessagesChange, onOpenSettings, onNavigate, initialPrompt, onPromptConsumed, onNewChat, onBusyChange, blocked = false, hidePageHeading = false }: Props) {
   const [hasKey, setHasKey] = useState<boolean | null>(null);
-  const [draft, setDraft] = useState(prefill?.text ?? initialPrompt?.text ?? "");
+  const [draft, setDraft] = useState(initialPrompt?.text ?? "");
   const [sending, setSending] = useState(false);
   const [error, setError] = useState("");
   const [model, setModel] = useState<AiModel>(getSavedAiModel);
@@ -56,14 +54,6 @@ export function AckAi({ messages, onMessagesChange, onOpenSettings, onNavigate, 
   }, []);
   const attachmentRef = useRef<AiAttachment | null>(null);
   attachmentRef.current = attachment;
-  useEffect(() => { if (prefill) {
-    setDraft(prefill.text);
-    if (prefill.attachment) {
-      if (attachmentRef.current && attachmentRef.current.id !== prefill.attachment.id) void releaseAiAttachment(attachmentRef.current.id).catch(() => {});
-      setAttachment(prefill.attachment); setAttachmentPreview("");
-    }
-    onPrefillConsumed?.();
-  } }, [prefill?.id]);
   useEffect(() => () => { if (attachmentRef.current) void releaseAiAttachment(attachmentRef.current.id).catch(() => {}); }, []);
   async function addAttachment(file?: File) {
     if (sending || attaching) return; setAttaching(true);

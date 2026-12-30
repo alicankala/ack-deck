@@ -12,7 +12,7 @@ const task={text:'SD kart al',completed:false,dueDate:null,dueTime:null,reminder
 const mutation=(kind,id,data,version=0)=>({mutationId:crypto.randomUUID(),kind,id,baseVersion:version,data,deleted:false});
 test('80 işlemden sonra kalan yerel değişiklik sunucu verisiyle ezilmez ve yeniden açılışta devam eder', async () => {
   const env = runtime(), store = env.load('mobile/src/store');
-  let state = { ...store.emptyState(), token: 'paired', cursor: 7, syncSchema: 7 };
+  let state = { ...store.emptyState(), token: 'paired', cursor: 7, syncSchema: 8 };
   for (let i = 1; i <= 81; i++) {
     state = store.enqueue(state, mutation('tasks', 't', { ...task, text: String(i) }));
   }
@@ -40,7 +40,7 @@ test('80 işlemden sonra kalan yerel değişiklik sunucu verisiyle ezilmez ve ye
 
 test('Yetki kaybından sonra yalnızca bekleyen işlemler ve çözülmemiş değişiklikler yeniden eşleştirilir', async () => {
   const env = runtime(), store = env.load('mobile/src/store');
-  let state = { ...store.emptyState(), token: 'old', cursor: 9, syncSchema: 7 };
+  let state = { ...store.emptyState(), token: 'old', cursor: 9, syncSchema: 8 };
   for (const id of ['done', 'conflict', 'pending']) state = store.enqueue(state, mutation('tasks', id, task));
   await store.saveState(state);
   await assert.rejects(store.synchronize(state, async (_, path, options) => {
@@ -69,7 +69,7 @@ test('study programs survive offline creation, queued edits, restart and a schem
  let state={...store.emptyState(),token:'paired',syncSchema:3,cursor:90};state=store.enqueue(state,mutation('studyPrograms',program.id,program));state=store.enqueue(state,mutation('studyPrograms',program.id,{...program,name:'Güncel program'},1));await store.saveState(state);
  const saved=await store.readState();assert.equal(saved.queue.length,2);assert.equal(saved.token,'paired');assert.equal(saved.records.some(r=>r.kind==='tasks'),false);
  const calls=[],records=[];const synced=await store.synchronize(saved,async(_state,path,options)=>{calls.push(path);if(path==='mutations'){const m=JSON.parse(options.body),record={kind:m.kind,id:m.id,version:m.baseVersion+1,data:m.data,deleted:m.deleted,updatedAt:1};records.splice(0,records.length,record);return{record};}return{records,cursor:2,more:false};});
- assert.equal(synced.syncSchema,7);assert.ok(calls.includes('sync?cursor=0'));assert.equal(synced.queue.length,0);assert.equal(synced.records[0].data.name,'Güncel program');assert.equal(synced.records[0].data.sessions.length,1);assert.equal(synced.token,'paired');
+ assert.equal(synced.syncSchema,8);assert.ok(calls.includes('sync?cursor=0'));assert.equal(synced.queue.length,0);assert.equal(synced.records[0].data.name,'Güncel program');assert.equal(synced.records[0].data.sessions.length,1);assert.equal(synced.token,'paired');
 });
 test('schema upgrade preserves offline linked tasks, checklists, project next step and note attachment references',async()=>{
   const env=runtime(),store=env.load('mobile/src/store');
@@ -82,7 +82,7 @@ test('schema upgrade preserves offline linked tasks, checklists, project next st
   const reopened=await runtime(env.database).load('mobile/src/store').readState();assert.equal(reopened.token,'existing-pairing');assert.equal(reopened.queue.length,3);
   const calls=[],records=[];
   const synced=await store.synchronize(reopened,async(_state,path,options)=>{calls.push(path);if(path==='mutations'){const m=JSON.parse(options.body),record={kind:m.kind,id:m.id,data:m.data,version:m.baseVersion+1,deleted:m.deleted,updatedAt:1};records.push(record);return{record};}return{records,cursor:3,more:false};});
-  assert.ok(calls.includes('sync?cursor=0'));assert.equal(synced.syncSchema,7);assert.equal(synced.queue.length,0);assert.equal(synced.records.find(r=>r.id==='p').data.nextStep,'Telefon testi');assert.equal(synced.records.find(r=>r.id==='t').data.checklist[0].id,'step');assert.equal(synced.records.find(r=>r.id==='n').data.attachments[0].id,'i');
+  assert.ok(calls.includes('sync?cursor=0'));assert.equal(synced.syncSchema,8);assert.equal(synced.queue.length,0);assert.equal(synced.records.find(r=>r.id==='p').data.nextStep,'Telefon testi');assert.equal(synced.records.find(r=>r.id==='t').data.checklist[0].id,'step');assert.equal(synced.records.find(r=>r.id==='n').data.attachments[0].id,'i');
   const deleted=store.enqueue(synced,{...mutation('projects','p',null,1),deleted:true});await store.saveState(deleted);assert.equal((await store.readState()).records.find(r=>r.id==='p').deleted,true);assert.equal((await store.readState()).records.find(r=>r.id==='t').data.projectId,'p');
 });
 test('custom phone task order survives offline capture and restart without changing record data',async()=>{
@@ -154,7 +154,7 @@ test('manifest, production service worker, privacy and notification click routin
   const manifest=JSON.parse(readFileSync(new URL('../public/manifest.webmanifest',import.meta.url),'utf8'));assert.equal(manifest.name,'ACKDeck');assert.equal(manifest.short_name,'ACKDeck');assert.equal(manifest.display,'standalone');
   const worker=readFileSync(new URL('../dist/sw.js',import.meta.url),'utf8');assert.match(worker,/\/assets\/index-/);assert.match(worker,/pathname.startsWith\('\/api\/'\)/);assert.match(worker,/notificationclick/);assert.doesNotMatch(worker,/__ACK_PRECACHE__/);
   const push=readFileSync(new URL('../src/push.ts',import.meta.url),'utf8');assert.ok(push.indexOf('Notification.requestPermission()')<push.indexOf('const status = await api'));assert.match(push,/Ana Ekranınıza/);
-  const main=readFileSync(new URL('../src/MobileApp.tsx',import.meta.url),'utf8');assert.match(main,/getUserMedia\(\{audio:true\}\)/);assert.match(main,/setTimeout\(\(\)=>rec.state/);assert.doesNotMatch(main,/speechRecognition|read_file|execute_command/);
+  const main=readFileSync(new URL('../src/MobileApp.tsx',import.meta.url),'utf8');assert.doesNotMatch(main,/getUserMedia|MediaRecorder|MobileSendView/);assert.doesNotMatch(main,/speechRecognition|read_file|execute_command/);
 });
 
 test('mobileSecurity loads biometric config cleanly without requiring legacy autoPromptBiometrics toggle', () => {
@@ -1333,7 +1333,7 @@ test('editing or syncing a note on mobile preserves its position in place instea
     ...store.emptyState(),
     token: 'paired',
     cursor: 3,
-    syncSchema: 7,
+    syncSchema: 8,
     records: [
       { kind: 'notes', id: 'n1', version: 1, data: { title: 'İlk', content: 'A', updatedAt: 1 }, deleted: false, updatedAt: 1 },
       { kind: 'notes', id: 'n2', version: 1, data: { title: 'İkinci', content: 'B', updatedAt: 2 }, deleted: false, updatedAt: 2 },
@@ -1377,7 +1377,7 @@ test('mobile noteOrder, noteOrderUpdatedAt, and noteOrderPending persist across 
     ...store.emptyState(),
     token: 'paired',
     cursor: 2,
-    syncSchema: 7,
+    syncSchema: 8,
     noteOrder: ['n2', 'n1'],
     noteOrderUpdatedAt: 1700000005000,
     noteOrderPending: true,

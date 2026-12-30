@@ -36,7 +36,6 @@ export type AiRecords = {
     title: string;
     content: string;
   }[];
-  projects: { id?: string; name: string; description: string; nextStep?: string }[];
   subscriptions: Subscription[];
   studyprograms: StudyProgram[];
   attendance: StudyAttendanceDay[];
@@ -50,7 +49,7 @@ export const MAX_TOOL_ROUNDS = 2;
 export type AiReadOptions = { noteId?: string; query?: string; titlesOnly?: boolean };
 export type AiReaderAsync = <K extends keyof AiRecords>(key: K, options?: AiReadOptions) => AiRecords[K] | Promise<AiRecords[K]>;
 export type LiveInfoKind = "weather" | "rates" | "matches" | "standings" | "dorm_menu";
-export type DesktopInfoKind = "archive" | "workspaces" | "shortcuts" | "speed" | "ip" | "inbox" | "recent";
+export type DesktopInfoKind = "archive" | "workspaces" | "shortcuts" | "recent";
 
 export type AiToolEnv = {
   read: AiReaderAsync;
@@ -191,11 +190,10 @@ export async function executeReadTool(call: AiToolCall, env: AiToolEnv): Promise
   }
 
   if (name === "get_overview") {
-    const [tasks, notes, projects, media, subs, programs, attendance, prayer, pomodoro, scratches] =
+    const [tasks, notes, media, subs, programs, attendance, prayer, pomodoro, scratches] =
       await Promise.all([
         safeRead("tasks"),
         safeRead("notes"),
-        safeRead("projects"),
         safeRead("media"),
         safeRead("subscriptions"),
         safeRead("studyprograms"),
@@ -260,7 +258,6 @@ export async function executeReadTool(call: AiToolCall, env: AiToolEnv): Promise
         counts: {
           tasks: tasks?.length ?? null,
           notes: notes?.length ?? null,
-          projects: projects?.length ?? null,
           media: media?.length ?? null,
           subscriptions: subs?.length ?? null,
           studyPrograms: programs?.length ?? null,
@@ -277,7 +274,6 @@ export async function executeReadTool(call: AiToolCall, env: AiToolEnv): Promise
           : null,
         todayLessons,
         upcomingSubscriptions7d: upcomingSubs,
-        projects: projects?.slice(0, 6).map((p) => ({ name: p.name, nextStep: p.nextStep || undefined, description: p.description.slice(0, 120) })) ?? null,
         recentNotes: recentNotes.map((n) => ({ id: n.id, title: n.title })),
         scratches: scratches?.slice(0, 6).map((s) => s.text.slice(0, 140)) ?? null,
         collectionSummary: media
@@ -387,21 +383,6 @@ export async function executeReadTool(call: AiToolCall, env: AiToolEnv): Promise
         };
       }
     }
-    if (!noteId && (scope === "projects" || scope === "all")) {
-      const projects = await safeRead("projects");
-      if (projects) {
-        const matched = q ? projects.filter((p) => matchesQuery(`${p.name} ${p.description} ${p.nextStep ?? ""}`, q)) : projects;
-        out.projects = {
-          totalMatched: matched.length,
-          items: matched.slice(0, limit).map((p) => ({
-            id: p.id,
-            name: p.name,
-            description: p.description.slice(0, 400),
-            nextStep: p.nextStep || undefined,
-          })),
-        };
-      }
-    }
     if (!noteId && (scope === "scratches" || scope === "all")) {
       const scratches = await safeRead("scratches");
       if (scratches) {
@@ -450,7 +431,7 @@ export async function executeReadTool(call: AiToolCall, env: AiToolEnv): Promise
         references: [],
       };
     }
-    if (!["archive", "workspaces", "shortcuts", "speed", "ip", "inbox", "recent"].includes(kind)) {
+    if (!["archive", "workspaces", "shortcuts", "recent"].includes(kind)) {
       return { response: { error: "Geçersiz masaüstü veri türü." }, sources: [], references: [] };
     }
     try {

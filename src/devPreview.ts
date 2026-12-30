@@ -51,7 +51,7 @@ export function installDesktopDevPreview(): void {
 
   const memoryStorage = createMemoryStorage({
     "ack-deck.preferences.v1": JSON.stringify({ theme: initialTheme }),
-    "ack-deck.scratches.v1": JSON.stringify([bundle.scratch]),
+    "ack-deck.scratches.v1": JSON.stringify(bundle.scratches),
     "ack-deck.tasks.v1": JSON.stringify(bundle.tasks),
     "ack-deck.study-programs.v1": JSON.stringify(bundle.studyPrograms),
     "ack-deck.notes.v1": JSON.stringify(bundle.notes),
