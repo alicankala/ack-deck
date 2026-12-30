@@ -129,8 +129,9 @@ export function calculatePrayerTimes(
   const coords = new Coordinates(lat, lng);
   const params = CalculationMethod.Turkey();
   // Diyanet İşleri Başkanlığı takvimlerinde ikindi için Asr-ı Evvel (gölge boyu 1:1, varsayılan)
-  // kullanılır; ikindi, akşam ve yatsı vakitlerine +1 dakika resmi temkin payı uygulanır.
-  params.adjustments = { fajr: 0, sunrise: 0, dhuhr: 0, asr: 1, maghrib: 1, isha: 1 };
+  // kullanılır. CalculationMethod.Turkey() temel temkinleri içerdiğinden yalnızca akşam vaktinde
+  // erken gösterme riskini önlemek için +1 dakika ihtiyat uygulanır.
+  params.adjustments = { fajr: 0, sunrise: 0, dhuhr: 0, asr: 0, maghrib: 1, isha: 0 };
   const pt = new PrayerTimes(coords, istanbulDayDate(date, 0), params);
 
   const friday = isFridayDate(date);

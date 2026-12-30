@@ -737,7 +737,7 @@ test('Genel Özet page and trigger buttons are removed on desktop and mobile whi
 
   assert.equal(mobileShellSrc.includes('Genel Özet'), false);
   assert.equal(mobileShellSrc.includes('mobile-head-action-btn'), false);
-  assert.match(mobileShellSrc, /mobile-connection-pill[\s\S]*refresh-button/);
+  assert.match(mobileShellSrc, /mobile-status-dot[\s\S]*refresh-button/);
   assert.equal(mobileMainSrc.includes('MobileActivityOverview'), false);
   assert.equal(mobileNavSrc.includes('"overview"'), false);
 });
