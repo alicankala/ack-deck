@@ -1,4 +1,5 @@
 import { useMemo, useState } from "react";
+import { formatThreadTimeLabel, groupThreadsByDate } from "../../shared/aiThreads";
 import type { MobileAiThread } from "./mobileAiClient";
 
 type Props = {
@@ -37,6 +38,8 @@ export function MobileAiHistoryDrawer({
         t.messages.some((m) => m.text.toLocaleLowerCase("tr-TR").includes(term)),
     );
   }, [threads, query]);
+
+  const grouped = useMemo(() => groupThreadsByDate(filtered), [filtered]);
 
   if (!open) return null;
 
@@ -112,82 +115,82 @@ export function MobileAiHistoryDrawer({
           </p>
         ) : (
           <div className="mobile-ai-history-list">
-            {filtered.map((t) => {
-              const isEditing = editingId === t.id;
-              return (
-                <div
-                  key={t.id}
-                  className={`mobile-ai-history-item ${t.id === activeThreadId ? "is-active" : ""}`}
-                >
-                  {isEditing ? (
-                    <form
-                      className="mobile-ai-history-rename-form"
-                      onSubmit={(e) => {
-                        e.preventDefault();
-                        commitEdit(t.id);
-                      }}
+            {grouped.map((group) => (
+              <div className="mobile-ai-history-group" key={group.key}>
+                <div className="mobile-ai-history-group-label">{group.label}</div>
+                {group.items.map((t) => {
+                  const isEditing = editingId === t.id;
+                  const timeLabel = formatThreadTimeLabel(t.updatedAt, group.key);
+                  return (
+                    <div
+                      key={t.id}
+                      className={`mobile-ai-history-item ${t.id === activeThreadId ? "is-active" : ""}`}
                     >
-                      <input
-                        type="text"
-                        className="mobile-ai-history-rename-input"
-                        value={editTitle}
-                        maxLength={200}
-                        onChange={(e) => setEditTitle(e.target.value)}
-                        aria-label="Yeni sohbet başlığı"
-                      />
-                      <button type="submit" className="mobile-ai-history-rename-ok" aria-label="Kaydet">
-                        ✓
-                      </button>
-                      <button
-                        type="button"
-                        className="mobile-ai-history-rename-cancel"
-                        onClick={() => setEditingId(null)}
-                        aria-label="İptal"
-                      >
-                        ✕
-                      </button>
-                    </form>
-                  ) : (
-                    <>
-                      <button
-                        type="button"
-                        className="mobile-ai-history-item-main"
-                        onClick={() => onSelect(t.id)}
-                      >
-                        <span className="mobile-ai-history-item-title">
-                          {t.title || "İsimsiz Sohbet"}
-                        </span>
-                        <span className="mobile-ai-history-item-meta">
-                          {new Date(t.updatedAt).toLocaleDateString("tr-TR", {
-                            day: "numeric",
-                            month: "short",
-                            hour: "2-digit",
-                            minute: "2-digit",
-                          })}{" "}
-                          · {t.messages.length} mesaj
-                        </span>
-                      </button>
-                      <button
-                        type="button"
-                        className="mobile-ai-history-item-edit"
-                        aria-label="Sohbeti yeniden adlandır"
-                        onClick={() => startEdit(t)}
-                      >
-                        ✎
-                      </button>
-                      <button
-                        type="button"
-                        className="mobile-ai-history-item-del"
-                        aria-label="Sohbeti sil"
-                        onClick={() => onDelete(t.id)}
-                      >
-                        🗑️
-                      </button>
-                    </>
-                  )}
-                </div>
-              );
-            })}
+                      {isEditing ? (
+                        <form
+                          className="mobile-ai-history-rename-form"
+                          onSubmit={(e) => {
+                            e.preventDefault();
+                            commitEdit(t.id);
+                          }}
+                        >
+                          <input
+                            type="text"
+                            className="mobile-ai-history-rename-input"
+                            value={editTitle}
+                            maxLength={200}
+                            onChange={(e) => setEditTitle(e.target.value)}
+                            aria-label="Yeni sohbet başlığı"
+                          />
+                          <button type="submit" className="mobile-ai-history-rename-ok" aria-label="Kaydet">
+                            ✓
+                          </button>
+                          <button
+                            type="button"
+                            className="mobile-ai-history-rename-cancel"
+                            onClick={() => setEditingId(null)}
+                            aria-label="İptal"
+                          >
+                            ✕
+                          </button>
+                        </form>
+                      ) : (
+                        <>
+                          <button
+                            type="button"
+                            className="mobile-ai-history-item-main"
+                            onClick={() => onSelect(t.id)}
+                          >
+                            <span className="mobile-ai-history-item-title">
+                              {t.title || "İsimsiz Sohbet"}
+                            </span>
+                            <span className="mobile-ai-history-item-meta">
+                              {timeLabel ? `${timeLabel} · ` : ""}{t.messages.length} mesaj
+                            </span>
+                          </button>
+                          <button
+                            type="button"
+                            className="mobile-ai-history-item-edit"
+                            aria-label="Sohbeti yeniden adlandır"
+                            onClick={() => startEdit(t)}
+                          >
+                            ✎
+                          </button>
+                          <button
+                            type="button"
+                            className="mobile-ai-history-item-del"
+                            aria-label="Sohbeti sil"
+                            onClick={() => onDelete(t.id)}
+                          >
+                            🗑️
+                          </button>
+                        </>
+                      )}
+                    </div>
+                  );
+                })}
+              </div>
+            ))}
           </div>
         )}
       </aside>

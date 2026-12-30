@@ -1,6 +1,16 @@
 import type { Mutation } from "./phone";
 
 export const jpegUrl = (photo: string) => "data:image/jpeg;base64," + photo;
+export function jpegBlobUrl(photo: string): string {
+  try {
+    const raw = atob(photo);
+    const bytes = new Uint8Array(raw.length);
+    for (let i = 0; i < raw.length; i++) bytes[i] = raw.charCodeAt(i);
+    return URL.createObjectURL(new Blob([bytes], { type: "image/jpeg" }));
+  } catch {
+    return jpegUrl(photo);
+  }
+}
 const preview = new Map<string, string>();
 
 // Only the message metadata goes through localStorage and the regular sync feed.
@@ -13,7 +23,9 @@ export function localPhoto(id: string, memory: boolean, value?: string | null): 
   return new Promise((resolve, reject) => {
     const fail = () => reject(new Error("Fotoğraf deposuna erişilemedi. Boş alanı kontrol et."));
     const open = indexedDB.open("ack-deck-scratch-photos", 1);
-    open.onupgradeneeded = () => open.result.createObjectStore("photos");
+    open.onupgradeneeded = () => {
+      if (!open.result.objectStoreNames.contains("photos")) open.result.createObjectStore("photos");
+    };
     open.onerror = fail;
     open.onblocked = fail;
     open.onsuccess = () => {
@@ -24,10 +36,13 @@ export function localPhoto(id: string, memory: boolean, value?: string | null): 
         const get = value === undefined ? store.get(id) : undefined;
         if (value === null) store.delete(id);
         else if (value) store.put(value, id);
-        tx.oncomplete = () => resolve(get?.result ?? value ?? undefined);
-        tx.onabort = fail;
-      } catch { fail(); }
-      finally { db.close(); }
+        tx.oncomplete = () => { db.close(); resolve(get?.result ?? value ?? undefined); };
+        tx.onabort = () => { db.close(); fail(); };
+        tx.onerror = () => { db.close(); fail(); };
+      } catch {
+        try { db.close(); } catch {}
+        fail();
+      }
     };
   });
 }

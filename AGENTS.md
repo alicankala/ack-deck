@@ -78,6 +78,6 @@ ACKDeck; tek kişilik, yerel öncelikli (local-first), gizlilik odaklı Windows 
    - Laptop ekranı (`--desktop-profile=secondary`) **2560×1600, Windows %150, ACKDeck %110** (tam ekranda yaklaşık `1707×1067` CSS px, `1.5x`).
    - Her iki ekranda da ACKDeck ölçeği Windows ölçeğinden bağımsız olarak kök yazı boyutuna uygulanır. CSS ekran ölçüleri Windows ölçeğine göre hesaplanır.
    - **iPhone 11** (`414×896` CSS px, `2x`, kart içi yaklaşık 350 px). Kart içinde başlık, sayaç ve butonlar tek satıra sıkıştırılmaz (2 satırlı yapı). iOS otomatik zoom'u önlemek için tüm mobil form elemanlarında `font-size: 16px !important` kullanılır; alt sayfalarda `autoFocus` kullanılmaz.
-2. **Başlık & Hava Durumu:** Mobil üst şeritte solda karşılama ("İyi günler, Alican"), sağda hava durumu butonu bulunur; araya ekstra buton konmaz.
+2. **Mobil Üst Şerit:** Mobil Plan ekranında karşılama metni ve hava durumu bulunmaz; doğrudan piyasa şeridi ve kartlarla başlar.
 3. **Tek Seferlik Face ID:** Biyometrik kilit açıkken açılışta yalnızca 1 kez sorulur; çift prompt veya zorlayıcı tekrar düğmesi eklenmez.
 4. **Altınkalem Yemek Menüsü 2-Kademeli Önbellek:** 1. Kademe Worker KV `dorm-menu:cache` (3 saat TTL), 2. Kademe istemci `isDormMenuFresh()` (2.5 saat).

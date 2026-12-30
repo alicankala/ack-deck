@@ -1,7 +1,7 @@
 import { useEffect, useLayoutEffect, useRef, useState } from "react";
 import { createPortal } from "react-dom";
 import { validScratch, type Scratch } from "./phone";
-import { jpegUrl, localPhoto, preparePhoto } from "./scratchPhotos";
+import { jpegBlobUrl, jpegUrl, localPhoto, preparePhoto } from "./scratchPhotos";
 import "./scratch.css";
 
 type Props = {
@@ -26,16 +26,23 @@ function Photo({ id, fetchPhoto, show }: Pick<Props, "fetchPhoto"> & { id: strin
   fetchRef.current = fetchPhoto;
   useEffect(() => {
     let active = true;
+    let objectUrl = "";
     async function load() {
       try {
-        let photo = await localPhoto(id, preview);
+        let photo = await localPhoto(id, preview).catch(() => undefined);
         if (!photo) {
           if (preview) throw new Error();
           photo = (await fetchRef.current(id)).photo;
           if (!photo.startsWith("/9j/")) throw new Error();
           void localPhoto(id, false, photo).catch(() => {});
         }
-        if (active) setSrc(jpegUrl(photo));
+        const url = jpegBlobUrl(photo);
+        if (!active) {
+          if (url.startsWith("blob:")) URL.revokeObjectURL(url);
+          return;
+        }
+        if (url.startsWith("blob:")) objectUrl = url;
+        setSrc(url);
       } catch { if (active) setFailed(true); }
     }
     const observer = new IntersectionObserver(([entry]) => {
@@ -44,7 +51,11 @@ function Photo({ id, fetchPhoto, show }: Pick<Props, "fetchPhoto"> & { id: strin
       void load();
     }, { rootMargin: "200px" });
     observer.observe(ref.current!);
-    return () => { active = false; observer.disconnect(); };
+    return () => {
+      active = false;
+      observer.disconnect();
+      if (objectUrl) URL.revokeObjectURL(objectUrl);
+    };
   }, [id, attempt]);
   return <button type="button" ref={ref} className="scratch-photo"
     aria-label={failed ? "Fotoğrafı yeniden yükle" : "Fotoğrafı büyüt"}
@@ -73,6 +84,7 @@ export function ScratchPanel({ entries, mobile, locked, save, onOpen, fetchPhoto
   const [photo, setPhoto] = useState("");
   const [full, setFull] = useState("");
   const [picker, setPicker] = useState(false);
+  const [limit, setLimit] = useState(50);
   const [menu, setMenu] = useState("");
   const [editing, setEditing] = useState<Scratch>();
   const [undo, setUndo] = useState<Scratch>();
@@ -81,6 +93,8 @@ export function ScratchPanel({ entries, mobile, locked, save, onOpen, fetchPhoto
   const [feedback, setFeedback] = useState("");
   const sender = mobile ? "mobile" : "desktop";
   const rows = [...entries].sort((a,b) => created(a) - created(b));
+  const hiddenCount = Math.max(0, rows.length - limit);
+  const visibleRows = hiddenCount > 0 ? rows.slice(hiddenCount) : rows;
   const stick = useRef(true);
 
   useEffect(() => {
@@ -199,7 +213,7 @@ export function ScratchPanel({ entries, mobile, locked, save, onOpen, fetchPhoto
       {entries.length > 0 && <span className="scratch-dot" />}
     </button>
     {createPortal(<dialog className={"scratch-panel" + (mobile ? " scratch-sheet" : "") + (expanded ? " is-expanded" : "")}
-      ref={dialog} aria-label="Yaz Dostum" onClose={() => { setOpen(false); setMenu(""); setPicker(false); setExpanded(false); }}
+      ref={dialog} aria-label="Yaz Dostum" onClose={() => { setOpen(false); setMenu(""); setPicker(false); setExpanded(false); setLimit(50); }}
       onClick={e => { if (e.target === e.currentTarget) dialog.current?.close(); }}
       onDragOver={e => e.preventDefault()} onDrop={e => { e.preventDefault(); void attach(e.dataTransfer.files[0]); }}
       onPaste={e => { const file = e.clipboardData.files[0]; if (file) { e.preventDefault(); void attach(file); } }}>
@@ -219,7 +233,14 @@ export function ScratchPanel({ entries, mobile, locked, save, onOpen, fetchPhoto
         }}>
           {!rows.length && <div className="scratch-empty"><strong>Kendine bir mesaj bırak</strong>
             <span>Metin ve fotoğrafların bağlı cihazların arasında eşitlenir.</span></div>}
-          {open && rows.map(row => <div key={row.id} className={"scratch-message" + (row.sender === sender ? " mine" : "")}
+          {open && hiddenCount > 0 && <button type="button" className="scratch-more" onClick={() => {
+            const el = list.current;
+            const prevHeight = el?.scrollHeight ?? 0;
+            stick.current = false;
+            setLimit(n => n + 50);
+            requestAnimationFrame(() => { if (el) el.scrollTop += el.scrollHeight - prevHeight; });
+          }}>Daha eski mesajları göster ({hiddenCount})</button>}
+          {open && visibleRows.map(row => <div key={row.id} className={"scratch-message" + (row.sender === sender ? " mine" : "")}
             onPointerDown={e => {
               stopHold();
               holdOpened.current = false;

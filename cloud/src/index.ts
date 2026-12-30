@@ -3,7 +3,7 @@ import { collectUpcomingMediaReleases } from "./mediaReleases";
 import { PushFailure, runReminders } from "./reminders";
 import { handleAiRoutes } from "./routes/aiRoutes";
 import { handleAttachmentRoutes } from "./routes/attachmentRoutes";
-import { handleCorsPublicRoutes, handlePairExchangeRoute, handleWeatherRoute } from "./routes/publicRoutes";
+import { handleCorsPublicRoutes, handlePairExchangeRoute } from "./routes/publicRoutes";
 import { handleSyncRoutes } from "./routes/syncRoutes";
 import { ApiError, reply, secure } from "./security";
 import type { Env } from "./types";
@@ -24,9 +24,6 @@ async function handle(request: Request, env: Env): Promise<Response> {
   const origin = request.headers.get("Origin");
   if (origin && origin !== url.origin) throw new ApiError(403, "Bu kaynaktan erişime izin verilmiyor.");
   if (!path.startsWith("/api/")) return secure(await env.ASSETS.fetch(request), false);
-
-  const weatherResponse = await handleWeatherRoute(ctx);
-  if (weatherResponse) return weatherResponse;
 
   if (!env.OWNER_SECRET || env.OWNER_SECRET.length < 32) {
     throw new ApiError(503, "Telefon sunucusu henüz yapılandırılmamış.");

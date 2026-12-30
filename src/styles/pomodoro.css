@@ -13,9 +13,9 @@
 
 .pomodoro-cockpit {
   display: grid;
-  grid-template-columns: minmax(164px, 24cqi) minmax(210px, 1fr) minmax(180px, 24cqi);
+  grid-template-columns: minmax(156px, 23cqi) minmax(185px, 1fr) minmax(206px, 27cqi);
   align-items: stretch;
-  gap: clamp(0.85rem, 2.8cqi, 2.6rem);
+  gap: clamp(0.75rem, 2.5cqi, 2.6rem);
   flex: 1;
   min-width: 0;
 }
@@ -82,7 +82,7 @@
   width: 100%;
   height: 6px;
   border-radius: 999px;
-  background: var(--app-control);
+  background: var(--app-border-strong);
   overflow: hidden;
 }
 
@@ -123,8 +123,8 @@
   flex-direction: column;
   justify-content: space-between;
   align-self: stretch;
-  gap: 0.6rem;
-  padding: 0.85rem 0.95rem;
+  gap: 0.55rem;
+  padding: 0.78rem 0.8rem;
   border-radius: 0.75rem;
   background: var(--app-field);
   border: 1px solid var(--app-border-subtle);
@@ -136,24 +136,27 @@
   display: flex;
   align-items: center;
   justify-content: space-between;
-  gap: 0.85rem;
+  gap: 0.45rem;
   font-size: 0.78rem;
 }
 
 .pomodoro-stat-key {
   color: var(--app-muted);
   font-weight: 550;
+  white-space: nowrap;
 }
 
 .pomodoro-stat-val {
   color: var(--app-text);
   font-weight: 650;
   font-variant-numeric: tabular-nums;
+  white-space: nowrap;
 }
 
 .pomodoro-stats-box .pomodoro-autobreak-label {
   padding-top: 0.45rem;
   border-top: 1px solid var(--app-border);
+  white-space: nowrap;
 }
 
 .pomodoro-history-btn {

@@ -828,7 +828,7 @@ test('security hardening: owner-only /api/ai/key mutations with readable GET sta
   }
 });
 
-test('security hardening: /api/dorm-menu?force=1 and /api/weather enforce IP-hash rate limits cleanly', async () => {
+test('security hardening: /api/dorm-menu?force=1 enforces IP-hash rate limits cleanly', async () => {
   const records = [{ id: 'dm-1', tarih: '2026-11-12', kahvalti: '', aksam: 'Çorba', yayinda: true }];
   await kv.put('dorm-menu:cache', JSON.stringify({ fetchedAt: Date.now(), records }));
 
@@ -866,21 +866,6 @@ test('security hardening: /api/dorm-menu?force=1 and /api/weather enforce IP-has
   });
   assert.equal(reg31st.status, 429);
   assert.equal(reg31st.headers.get('Access-Control-Allow-Origin'), '*');
-
-  // 2. /api/weather reports an unavailable forecast honestly and enforces its IP-hash rate limit (60/60s)
-  const weatherIp = '203.0.113.12';
-  for (let i = 0; i < 60; i++) {
-    const res = await mf.dispatchFetch('https://ack.example/api/weather?city=Karabük', {
-      headers: { 'CF-Connecting-IP': weatherIp },
-    });
-    assert.equal(res.status, 502);
-    if (i === 0) assert.equal((await res.json()).error, "Hava durumu alınamadı.");
-  }
-  const weather61st = await mf.dispatchFetch('https://ack.example/api/weather?city=Karabük', {
-    headers: { 'CF-Connecting-IP': weatherIp },
-  });
-  assert.equal(weather61st.status, 429);
-  assert.equal(weather61st.headers.get('X-Content-Type-Options'), 'nosniff');
 });
 
 test('security hardening: /api/image-proxy enforces MIME allowlist, manual redirects, 5 MB cap, nosniff, and rate limit', async () => {

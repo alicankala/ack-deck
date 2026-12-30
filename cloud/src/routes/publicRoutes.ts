@@ -1,8 +1,6 @@
 import { readDormMenu } from "../dormMenuCache";
 import { getDormMenuCaloriesWithCache } from "../dormCalories";
 import { exact, object, text } from "../../../shared/phone";
-import { lookupTurkeyCity } from "../../../shared/prayerTimes";
-import { weatherDescription, weatherSymbol } from "../../../shared/weather";
 import { handleImageProxy } from "../imageProxy";
 import { fetchMovieCatalog } from "../movieSeries";
 import { clientIpHash, corsReply, rate, type RouteContext } from "../http";
@@ -253,82 +251,6 @@ export async function handleCorsPublicRoutes(ctx: RouteContext): Promise<Respons
     return handleImageProxy(ctx);
   }
   return null;
-}
-
-export async function handleWeatherRoute({ request, url, env }: RouteContext): Promise<Response | null> {
-  if (url.pathname !== "/api/weather" || request.method !== "GET") return null;
-  await rate(env, `weather:${await clientIpHash(request, env)}`, 60, 60);
-  const query = url.searchParams.get("city") || "Karabük";
-  const found = lookupTurkeyCity(query);
-  if (!found && url.searchParams.has("city") && query.trim().length > 0) {
-    return reply({ error: "Şehir bulunamadı." }, 404);
-  }
-  const cityData = found || { city: "Karabük", lat: 41.20488, lng: 32.62768 };
-  const cacheKey = `weather:cache:${cityData.city.toLocaleLowerCase("tr-TR")}`;
-  try {
-    const cached = await env.ATTACHMENTS.get(cacheKey);
-    if (cached) {
-      return reply(JSON.parse(cached));
-    }
-  } catch {}
-  try {
-    const res = await fetch(
-      `https://api.open-meteo.com/v1/forecast?latitude=${cityData.lat}&longitude=${cityData.lng}&current=temperature_2m,relative_humidity_2m,apparent_temperature,weather_code,wind_speed_10m&daily=temperature_2m_max,temperature_2m_min&hourly=temperature_2m,weather_code,precipitation_probability&forecast_hours=24&timezone=auto`,
-      { signal: AbortSignal.timeout(6_000) },
-    );
-    if (res.ok) {
-      const data = (await res.json()) as any;
-      const current = data.current;
-      if (current) {
-        const temp = Math.round(Number(current.temperature_2m) * 10) / 10;
-        const code = Number(current.weather_code);
-        const apparentTemperature =
-          current.apparent_temperature !== undefined ? Math.round(Number(current.apparent_temperature) * 10) / 10 : temp;
-        const humidity = current.relative_humidity_2m !== undefined ? Math.round(Number(current.relative_humidity_2m)) : undefined;
-        const windSpeed = current.wind_speed_10m !== undefined ? Math.round(Number(current.wind_speed_10m)) : undefined;
-        const tempMax = Array.isArray(data.daily?.temperature_2m_max)
-          ? Math.round(Number(data.daily.temperature_2m_max[0]))
-          : undefined;
-        const tempMin = Array.isArray(data.daily?.temperature_2m_min)
-          ? Math.round(Number(data.daily.temperature_2m_min[0]))
-          : undefined;
-        const precipArr = Array.isArray(data.hourly?.precipitation_probability) ? data.hourly.precipitation_probability : [];
-        const hourly = Array.isArray(data.hourly?.time)
-          ? data.hourly.time.slice(0, 12).map((t: string, idx: number) => {
-              const rawPrecip = precipArr[idx];
-              const precipProb =
-                rawPrecip !== null && rawPrecip !== undefined && Number.isFinite(Number(rawPrecip))
-                  ? Math.max(0, Math.min(100, Math.round(Number(rawPrecip))))
-                  : null;
-              return {
-                time: t.slice(11, 16),
-                temperature: Math.round(Number(data.hourly.temperature_2m[idx])),
-                code: Number(data.hourly.weather_code[idx]),
-                precipProb,
-              };
-            })
-          : [];
-        const payload = {
-          city: cityData.city,
-          temperature: temp,
-          code,
-          desc: weatherDescription(code),
-          symbol: weatherSymbol(code),
-          apparentTemperature,
-          humidity,
-          windSpeed,
-          tempMax,
-          tempMin,
-          hourly,
-        };
-        try {
-          await env.ATTACHMENTS.put(cacheKey, JSON.stringify(payload), { expirationTtl: 600 });
-        } catch {}
-        return reply(payload);
-      }
-    }
-  } catch {}
-  return reply({ error: "Hava durumu alınamadı." }, 502);
 }
 
 export async function handlePairExchangeRoute({ request, path, now, env }: RouteContext): Promise<Response | null> {

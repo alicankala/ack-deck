@@ -129,7 +129,6 @@ export function Subscriptions({ compact = false, onOpen, initialId }: { compact?
       <div className="section-heading">
         <div className="section-heading-titles">
           <h1>Abonelikler</h1>
-          <p className="section-subtext">Düzenli giderlerini, yaklaşan yenileme tarihlerini ve aylık bütçeni takip et.</p>
         </div>
         <button
           type="button"

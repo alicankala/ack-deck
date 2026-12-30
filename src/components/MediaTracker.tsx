@@ -227,7 +227,6 @@ export function MediaTracker({initialId}:{initialId?:string}) {
       <header className="feature-heading page-header">
         <div>
           <h1>Koleksiyon</h1>
-          <p>İzlediğin filmler, diziler, okuduğun kitaplar ve bitirdiğin oyunların kişisel koleksiyonu.</p>
         </div>
         <div style={{ display: "flex", gap: "0.65rem", alignItems: "center", flexWrap: "wrap" }}>
           <button

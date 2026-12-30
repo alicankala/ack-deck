@@ -1,16 +1,11 @@
-import type { WeatherData } from "../../shared/weather";
 import type { CloudRecord, Mutation } from "../../shared/phone";
 import type { AttendanceEntry } from "../../shared/studyAttendance";
 import type { StudyBlock } from "../../shared/studyPrograms";
 import { MobileMarketsStrip } from "./MobileMarketsStrip";
-import { MobileTodayHero } from "./MobileShellParts";
 import { MobileTasksCard } from "./MobileTasksCard";
 import { MobileTimelineCard } from "./MobileTimelineCard";
 
 type MobileTodayViewProps = {
-  mobileGreeting: string;
-  weather: WeatherData | null;
-  weatherError: boolean;
   today: string;
   tasks: CloudRecord[];
   unfinished: CloudRecord[];
@@ -23,7 +18,6 @@ type MobileTodayViewProps = {
   studyReminders: { id: string; leadMinutes: number | null }[];
   onUpdateStudyReminder: (id: string, leadMinutes: number | null) => void;
   busy: boolean;
-  onOpenWeatherModal: () => void;
   onOpenPlanCalendar: () => void;
   onOpenNotes: () => void;
   onOpenTaskForm: (row?: CloudRecord) => void;
@@ -34,11 +28,8 @@ type MobileTodayViewProps = {
   onDeleteTask: (row: CloudRecord) => void;
 };
 
-/** Today / Ana Ekran tab view combining Hero, Timeline, Tasks, Prayer, Dorm Menu, and Pomodoro. */
+/** Today / Ana Ekran tab view combining Markets, Timeline, and Tasks. */
 export function MobileTodayView({
-  mobileGreeting,
-  weather,
-  weatherError,
   today,
   tasks,
   unfinished,
@@ -50,7 +41,6 @@ export function MobileTodayView({
   studyReminders,
   onUpdateStudyReminder,
   busy,
-  onOpenWeatherModal,
   onOpenPlanCalendar,
   onOpenTaskForm,
   onNewTask,
@@ -61,13 +51,6 @@ export function MobileTodayView({
 }: MobileTodayViewProps) {
   return (
     <>
-      <MobileTodayHero
-        mobileGreeting={mobileGreeting}
-        weather={weather}
-        weatherError={weatherError}
-        onOpenWeatherModal={onOpenWeatherModal}
-      />
-
       <MobileMarketsStrip />
 
       <MobileTimelineCard

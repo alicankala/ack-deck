@@ -80,7 +80,7 @@ En fazla beş etkin cihaz eşleştirilebilir. Telefona ayrı, kaldırılabilir c
 
 ## Günlük kullanım ve sınırlar
 
-- **Plan (Bugün):** geciken, bugünkü ve yakın görevler, haftalık çizelge, hava durumu ve yemek menüsü; ekleme, düzenleme, tamamlama, yeniden açma ve erteleme. Notlar **Arşiv** sekmesinde mevcut masaüstü notlarıyla eşitlenir.
+- **Plan (Bugün):** geciken, bugünkü ve yakın görevler, haftalık çizelge ve yemek menüsü; ekleme, düzenleme, tamamlama, yeniden açma ve erteleme. Notlar **Arşiv** sekmesinde mevcut masaüstü notlarıyla eşitlenir.
 - **Yaz Dostum** her iki cihazda Görevler başlığındaki sohbet simgesinden açılır. Mesajlar ve isteğe bağlı fotoğraflar yerel olarak kaydedilir, bağlantı sağlandığında eşitlenir. Masaüstünde Ctrl+V ve sürükle bırak, telefonda kamera ve galeri kullanılabilir.
 - En fazla 25 MB boyutunda tek fotoğraf seçilebilir. Görüntü JPEG olarak en fazla 2048 piksele küçültülür. Fotoğraf verisi normal eşitleme listesinden ayrı tutulur. Silinen fotoğraf bulutta hemen erişime kapanır, geri alma için 30 gün saklanır. Yerel JSON yedeği yalnızca mesajı ve fotoğraf referansını içerir.
 - **Evren** sekmesi Koleksiyon ile açılır. İkinci sekmede ACK AI bulunur. Eski not ekleri saklama süresi dolana kadar okunabilir.

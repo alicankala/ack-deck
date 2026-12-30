@@ -313,55 +313,6 @@
 
 /* --- Native App Layout Styles --- */
 
-.mobile-greeting-strip {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  padding: 6px 2px 14px;
-  gap: 8px;
-}
-.mobile-greeting-title {
-  font-size: 18px;
-  font-weight: 700;
-  color: var(--app-text);
-  letter-spacing: -0.015em;
-  white-space: nowrap;
-}
-.mobile-greeting-weather {
-  display: inline-flex;
-  align-items: center;
-  gap: 5px;
-  font-size: 11.5px;
-  font-weight: 550;
-  color: var(--app-muted);
-  background: var(--app-surface-elevated);
-  padding: 3px 9px;
-  border-radius: 9999px;
-  border: 1px solid var(--app-border);
-  white-space: nowrap;
-  cursor: pointer;
-  max-width: 55%;
-  overflow: hidden;
-  text-overflow: ellipsis;
-  -webkit-tap-highlight-color: transparent;
-}
-.mobile-greeting-weather:active {
-  background: var(--app-hover);
-}
-.mobile-greeting-weather .weather-symbol {
-  display: inline-flex;
-  align-items: center;
-  justify-content: center;
-  font-size: 13px;
-  line-height: 1;
-  flex-shrink: 0;
-}
-.mobile-greeting-weather .weather-text {
-  overflow: hidden;
-  text-overflow: ellipsis;
-  white-space: nowrap;
-}
-
 .text-action {
   background: none;
   border: none;

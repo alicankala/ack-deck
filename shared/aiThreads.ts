@@ -285,3 +285,73 @@ export function mergeAiThreads(
     pushToRemote: pushToRemote.slice(0, MAX_AI_THREADS),
   };
 }
+
+export type AiThreadDateGroupKey = "today" | "yesterday" | "week" | "older";
+
+export type AiThreadDateGroup<T extends { updatedAt: number }> = {
+  key: AiThreadDateGroupKey;
+  label: string;
+  items: T[];
+};
+
+const GROUP_LABELS: Record<AiThreadDateGroupKey, string> = {
+  today: "Bugün",
+  yesterday: "Dün",
+  week: "Son 7 Gün",
+  older: "Daha Eski",
+};
+
+const GROUP_ORDER: AiThreadDateGroupKey[] = ["today", "yesterday", "week", "older"];
+
+function startOfLocalDay(ms: number): number {
+  const d = new Date(ms);
+  return new Date(d.getFullYear(), d.getMonth(), d.getDate()).getTime();
+}
+
+export function classifyThreadDateGroup(timestamp: number, now = Date.now()): AiThreadDateGroupKey {
+  const diffDays = Math.round((startOfLocalDay(now) - startOfLocalDay(timestamp)) / 86_400_000);
+  if (diffDays <= 0) return "today";
+  if (diffDays === 1) return "yesterday";
+  if (diffDays <= 7) return "week";
+  return "older";
+}
+
+export function groupThreadsByDate<T extends { updatedAt: number }>(
+  threads: T[],
+  now = Date.now(),
+): AiThreadDateGroup<T>[] {
+  const buckets: Record<AiThreadDateGroupKey, T[]> = { today: [], yesterday: [], week: [], older: [] };
+  for (const thread of threads) {
+    buckets[classifyThreadDateGroup(thread.updatedAt, now)].push(thread);
+  }
+  return GROUP_ORDER.filter((key) => buckets[key].length > 0).map((key) => ({
+    key,
+    label: GROUP_LABELS[key],
+    items: buckets[key],
+  }));
+}
+
+export function formatThreadTimeLabel(timestamp: number, group: AiThreadDateGroupKey, now = Date.now()): string {
+  const d = new Date(timestamp);
+  if (!Number.isFinite(d.getTime())) return "";
+  const time = d.toLocaleTimeString("tr-TR", { hour: "2-digit", minute: "2-digit" });
+  if (group === "today" || group === "yesterday") return time;
+  if (group === "week") {
+    const weekday = d.toLocaleDateString("tr-TR", { weekday: "short" });
+    return `${weekday} · ${time}`;
+  }
+  const sameYear = d.getFullYear() === new Date(now).getFullYear();
+  return d.toLocaleDateString("tr-TR", sameYear ? { day: "numeric", month: "short" } : { day: "numeric", month: "short", year: "numeric" });
+}
+
+export function formatThreadFullDate(timestamp: number): string {
+  const d = new Date(timestamp);
+  if (!Number.isFinite(d.getTime())) return "";
+  return d.toLocaleDateString("tr-TR", {
+    day: "numeric",
+    month: "long",
+    year: "numeric",
+    hour: "2-digit",
+    minute: "2-digit",
+  });
+}

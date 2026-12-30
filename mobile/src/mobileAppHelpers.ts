@@ -14,8 +14,6 @@ import {
   type AttendanceEntry,
 } from "../../shared/studyAttendance";
 import { readLegacyLocalMedia } from "../../shared/media";
-import { loadPrayerConfig, lookupTurkeyCity } from "../../shared/prayerTimes";
-import { fetchMobileWeather, loadWeatherCache, type WeatherData } from "../../shared/weather";
 import type { CloudRecord, Mutation, PhoneTask } from "../../shared/phone";
 import { enqueue, saveState, type MobileState } from "./store";
 import { canClearPendingAttendance } from "./attendanceSync";
@@ -134,67 +132,6 @@ export function buildTaskMutationData(params: {
   };
 }
 
-
-export function useMobileWeather() {
-  const [weather, setWeather] = useState<WeatherData | null>(() => loadWeatherCache());
-  const [weatherError, setWeatherError] = useState(false);
-  const [weatherModalOpen, setWeatherModalOpen] = useState(false);
-
-  useEffect(() => {
-    let active = true;
-    async function updateWeather() {
-      try {
-        let city = "Karabük";
-        const rawCity = localStorage.getItem("ack-deck.weather-city.v1");
-        if (rawCity) {
-          try {
-            const parsed = JSON.parse(rawCity);
-            if (typeof parsed === "string" && parsed.trim()) city = parsed.trim();
-          } catch {}
-        } else {
-          const prayer = loadPrayerConfig();
-          if (prayer.city) city = prayer.city;
-        }
-        const cityData = lookupTurkeyCity(city);
-        const targetCity = cityData ? cityData.city : "Karabük";
-        const targetLat = cityData ? cityData.lat : 41.20488;
-        const targetLng = cityData ? cityData.lng : 32.62768;
-        const w = await fetchMobileWeather(targetCity, targetLat, targetLng);
-        if (active) {
-          if (w) {
-            setWeather(w);
-            setWeatherError(false);
-          } else {
-            setWeatherError(true);
-          }
-        }
-      } catch {
-        if (active) {
-          setWeatherError(true);
-        }
-      }
-    }
-
-    void updateWeather();
-    const onForceRefresh = (event: Event) => {
-      const task = updateWeather();
-      (event as CustomEvent<{ register?: (p: Promise<unknown>) => void }>).detail?.register?.(task);
-    };
-    const interval = setInterval(() => {
-      if (!document.hidden) void updateWeather();
-    }, 30 * 60 * 1000);
-    window.addEventListener("ack-weather-city-changed", updateWeather);
-    window.addEventListener("ack-mobile-force-refresh", onForceRefresh);
-    return () => {
-      active = false;
-      clearInterval(interval);
-      window.removeEventListener("ack-weather-city-changed", updateWeather);
-      window.removeEventListener("ack-mobile-force-refresh", onForceRefresh);
-    };
-  }, []);
-
-  return { weather, weatherError, weatherModalOpen, setWeatherModalOpen };
-}
 
 export function useMobileStudyAttendance(params: {
   ready: boolean;
@@ -362,16 +299,6 @@ export function deriveMobileAppData(records: CloudRecord[]) {
   const allWeekStudyBlocks = studyBlocks(studyPrograms, new Date());
   const todayStudyBlocks = allWeekStudyBlocks.filter(b => b.date === today);
 
-  const currentHour = new Date().getHours();
-  const mobileGreeting =
-    currentHour >= 5 && currentHour < 12
-      ? "Günaydın, Alican"
-      : currentHour >= 12 && currentHour < 18
-      ? "İyi günler, Alican"
-      : currentHour >= 18 && currentHour < 24
-      ? "İyi akşamlar, Alican"
-      : "İyi geceler, Alican";
-
   const notesCount = records.filter(r => r.kind === "notes" && !r.deleted).length;
 
   return {
@@ -381,7 +308,6 @@ export function deriveMobileAppData(records: CloudRecord[]) {
     todayTasks,
     allWeekStudyBlocks,
     todayStudyBlocks,
-    mobileGreeting,
     notesCount,
   };
 }

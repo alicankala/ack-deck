@@ -1,6 +1,6 @@
 import { useEffect, useRef, useState } from "react";
 import { applyDevPreviewParams, isDevPreviewEnabled } from "./devPreview";
-import { useMobileHashRouting, useMobileStudyAttendance, useMobileWeather } from "./mobileAppHelpers";
+import { useMobileHashRouting, useMobileStudyAttendance } from "./mobileAppHelpers";
 import { useMobileEditor } from "./useMobileEditor";
 import { useMobileSync } from "./useMobileSync";
 
@@ -24,7 +24,6 @@ export function useMobileAppController({ isLocked, setIsLocked }: UseMobileAppCo
   const sending = useRef(false);
 
   const sync = useMobileSync({ isLocked, setIsLocked });
-  const weatherState = useMobileWeather();
 
   const editorState = useMobileEditor({
     state: sync.state,
@@ -128,10 +127,6 @@ export function useMobileAppController({ isLocked, setIsLocked }: UseMobileAppCo
     setError: sync.setError,
     notice: sync.notice,
     setNotice: sync.setNotice,
-    weather: weatherState.weather,
-    weatherError: weatherState.weatherError,
-    weatherModalOpen: weatherState.weatherModalOpen,
-    setWeatherModalOpen: weatherState.setWeatherModalOpen,
     form: editorState.form,
     setForm: editorState.setForm,
     editing: editorState.editing,

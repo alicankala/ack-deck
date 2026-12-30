@@ -127,7 +127,6 @@ function App() {
   }, [route.target.page, route.target.id, history.select]);
 
   const [aiBusy, setAiBusy] = useState(false);
-  const [aiHistoryOpen, setAiHistoryOpen] = useState(true);
   const [aiPrompt, setAiPrompt] = useState<AiPromptHandoff>();
   const consumeAiPrompt = useCallback((id: string) => setAiPrompt(current => current?.id === id ? undefined : current), []);
   const askAi = (text: string) => { setAiPrompt({ id: crypto.randomUUID(), text }); navigate({ page: "ai" }); };
@@ -188,32 +187,21 @@ function App() {
       <div className="ai-workspace-page ai-minimal-workspace">
         <header className="ai-minimal-topbar">
           <div className="ai-minimal-topbar-left">
-            <button
-              type="button"
-              className="ai-topbar-icon-btn"
-              onClick={() => setAiHistoryOpen((v) => !v)}
-              aria-label={aiHistoryOpen ? "Sohbet geçmişini gizle" : "Sohbet geçmişini göster"}
-              aria-expanded={aiHistoryOpen}
-              title={aiHistoryOpen ? "Geçmişi gizle" : "Geçmişi göster"}
-            >
-              ☰
-            </button>
+            <h1 className="ai-topbar-title">ACK AI</h1>
           </div>
           <div className="ai-minimal-topbar-right">
             <AiQuotaMeter />
           </div>
         </header>
-        <div className={`ai-history-layout ai-minimal-layout ${aiHistoryOpen ? "" : "is-history-collapsed"}`}>
-          {aiHistoryOpen && (
-            <ConversationHistory
-              history={{
-                ...history,
-                newChat: () => { setAiPrompt(undefined); history.newChat(); },
-                select: (id) => { setAiPrompt(undefined); history.select(id); },
-              }}
-              disabled={aiBusy}
-            />
-          )}
+        <div className="ai-history-layout ai-minimal-layout">
+          <ConversationHistory
+            history={{
+              ...history,
+              newChat: () => { setAiPrompt(undefined); history.newChat(); },
+              select: (id) => { setAiPrompt(undefined); history.select(id); },
+            }}
+            disabled={aiBusy}
+          />
           {history.ready ? (
             <AckAi
               hidePageHeading

@@ -96,6 +96,19 @@ body:has(.scratch-panel[open]) { overflow: hidden; }
 }
 .scratch-empty { margin: auto; text-align: center; color: var(--app-muted); max-width: 17rem; line-height: 1.55; }
 .scratch-empty strong { display: block; color: var(--app-text); margin-bottom: .35rem; }
+.scratch-more {
+  align-self: center;
+  flex: none;
+  padding: .38rem .85rem;
+  border-radius: 999px;
+  border: 1px solid var(--app-border);
+  background: var(--app-surface-elevated);
+  color: var(--app-secondary);
+  font-size: .78rem;
+  font-weight: 600;
+  cursor: pointer;
+}
+.scratch-more:hover { color: var(--app-text); border-color: var(--app-border-strong); }
 .scratch-message { flex: none; align-self: flex-start; max-width: 86%; -webkit-touch-callout: none; user-select: none; }
 .scratch-message.mine { align-self: flex-end; }
 .scratch-meta {

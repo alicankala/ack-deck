@@ -521,6 +521,10 @@ export async function runReminders(env: Env, send = sendNotification, now = Date
     // Keep deleted photos briefly so an offline undo can restore the same message.
     await env.DB.prepare("DELETE FROM scratch_photos WHERE id IN (SELECT id FROM scratches WHERE deleted=1 AND updated_at<?)")
       .bind(now - 30 * 86400000).run().catch(() => {});
+    // Cap cloud photos to the newest 150 so single-DB D1 Free storage (500 MB) never fills up.
+    await env.DB.prepare(
+      "DELETE FROM scratch_photos WHERE id NOT IN (SELECT p.id FROM scratch_photos p LEFT JOIN scratches s ON s.id=p.id ORDER BY COALESCE(s.updated_at, 0) DESC LIMIT 150)"
+    ).run().catch(() => {});
     await env.DB.batch([
       env.DB.prepare("DELETE FROM rate_limits WHERE reset_at<?").bind(now-3600000),
       env.DB.prepare("DELETE FROM pairing_codes WHERE expires_at<?").bind(now-86400000),

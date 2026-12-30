@@ -23,7 +23,6 @@ import {
   MobileToasts,
 } from "./MobileShellParts";
 import { MobileTodayView } from "./MobileTodayView";
-import { MobileWeatherModal } from "./MobileWeatherModal";
 import { NoteAttachments } from "./NoteAttachments";
 import { NoteEditor } from "./NoteEditor";
 import { deriveMobileAppData } from "./mobileAppHelpers";
@@ -42,7 +41,7 @@ export default function MobileApp({
   const [confirmDeleteNote, setConfirmDeleteNote] = useState(false);
   const {
     state, ready, page, changePage, toggleSettings, closeSettings, busy, error, setError, notice, setNotice,
-    weather, weatherError, weatherModalOpen, setWeatherModalOpen, form, setForm, editing,
+    form, setForm, editing,
     title, setTitle, content, setContent, date, setDate, time, setTime,
     reminder, setReminder, recurrence, setRecurrence, subscriptionDraft, setSubscriptionDraft,
     reminderLead, setReminderLead, reminderDaily, setReminderDaily, reminderTime, setReminderTime, undo, setUndo, routineTab, setRoutineTab, notesTab, setNotesTab, sendTab, setSendTab,
@@ -260,7 +259,6 @@ export default function MobileApp({
     todayTasks,
     allWeekStudyBlocks,
     todayStudyBlocks,
-    mobileGreeting,
     notesCount,
   } = deriveMobileAppData(state.records);
 
@@ -281,9 +279,6 @@ export default function MobileApp({
 
         {(page === "today" || page === "tasks") && (
           <MobileTodayView
-            mobileGreeting={mobileGreeting}
-            weather={weather}
-            weatherError={weatherError}
             today={today}
             tasks={tasks}
             unfinished={unfinished}
@@ -296,7 +291,6 @@ export default function MobileApp({
             studyReminders={studyReminders}
             onUpdateStudyReminder={updateStudyReminder}
             busy={busy}
-            onOpenWeatherModal={() => setWeatherModalOpen(true)}
             onOpenPlanCalendar={() => changePage("plan")}
             onOpenNotes={() => changePage("notes")}
             onOpenTaskForm={row => openForm("task", row)}
@@ -474,10 +468,6 @@ export default function MobileApp({
             setForm(null);
           }}
         />
-      )}
-
-      {weatherModalOpen && weather && (
-        <MobileWeatherModal weather={weather} onClose={() => setWeatherModalOpen(false)} />
       )}
 
       <MobileNav page={page} onChange={changePage} />

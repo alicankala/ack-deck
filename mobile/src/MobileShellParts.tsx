@@ -1,6 +1,4 @@
 import { useState, type FormEvent } from "react";
-import type { WeatherData } from "../../shared/weather";
-import { WeatherIcon } from "../../shared/WeatherIcon";
 import type { CloudRecord, Mutation } from "../../shared/phone";
 import { upsertRecord, type MobileState } from "./store";
 import { enablePush } from "./push";
@@ -242,41 +240,6 @@ export function CollapseChevron({ direction, size = 15 }: { direction: "up" | "d
     >
       {direction === "up" ? <path d="m18 15-6-6-6 6" /> : <path d="m6 9 6 6 6-6" />}
     </svg>
-  );
-}
-
-export function MobileTodayHero(props: {
-  mobileGreeting: string;
-  weather: WeatherData | null;
-  weatherError: boolean;
-  onOpenWeatherModal: () => void;
-}) {
-  const { mobileGreeting, weather, weatherError, onOpenWeatherModal } = props;
-
-  return (
-    <div className="mobile-greeting-strip">
-      <span className="mobile-greeting-title">{mobileGreeting}</span>
-      {weather ? (
-        <button
-          type="button"
-          className="mobile-greeting-weather"
-          onClick={onOpenWeatherModal}
-          title={`${weather.city} Hava Durumu: ${Math.round(weather.temperature)}°C, ${weather.desc} — Detaylar için tıkla`}
-        >
-          <span className="weather-symbol" aria-hidden="true">
-            <WeatherIcon code={weather.code} size={16} />
-          </span>
-          <span className="weather-text">
-            {weather.city} {Math.round(weather.temperature)}°C · {weather.desc}
-          </span>
-        </button>
-      ) : (
-        <div className="mobile-greeting-weather" role={weatherError ? "status" : undefined} title={weatherError ? "Hava durumu alınamadı" : "Hava durumu yükleniyor"}>
-          <span className="weather-symbol" aria-hidden="true">{weatherError ? "—" : "…"}</span>
-          <span className="weather-text">{weatherError ? "Hava durumu alınamadı" : "Yükleniyor…"}</span>
-        </div>
-      )}
-    </div>
   );
 }
 

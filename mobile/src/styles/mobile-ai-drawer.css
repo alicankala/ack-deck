@@ -246,3 +246,22 @@
   border-color: transparent;
   color: var(--app-on-accent);
 }
+
+.mobile-ai-history-group {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+}
+
+.mobile-ai-history-group + .mobile-ai-history-group {
+  margin-top: 8px;
+}
+
+.mobile-ai-history-group-label {
+  padding: 2px 6px;
+  font-size: 11px;
+  font-weight: 700;
+  letter-spacing: 0.04em;
+  text-transform: uppercase;
+  color: var(--app-muted);
+}

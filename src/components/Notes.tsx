@@ -266,7 +266,6 @@ export function Notes({ initialId, createNew = false }: { initialId?: string; cr
       <header className="feature-heading page-header notes-page-header">
         <div>
           <h1>Notlar</h1>
-          <p>Notların bu bilgisayarda saklanır ve eşleştirildiğinde telefonla eşitlenir.</p>
         </div>
         <div className="notes-header-actions">
           <span className="notes-header-pill">{notes.length} Not</span>
