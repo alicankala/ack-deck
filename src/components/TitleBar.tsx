@@ -4,6 +4,7 @@ import { getCurrentWindow } from "@tauri-apps/api/window";
 import { runDesktopSoftRefresh } from "../desktopRefresh";
 
 import { Icon, type IconName } from "./Icon";
+import { MechControlWidget } from "./MechControlWidget";
 import type { Page } from "../navigation";
 
 const navigationItems: { id: Page; label: string; icon: IconName }[] = [
@@ -145,6 +146,7 @@ export function TitleBar({ page, onNavigate, onNotice, leftSlot, children }: {
       <div className="window-market-slot">
         <div className="window-drag-region" data-tauri-drag-region="deep" />
         {children}
+        <MechControlWidget onNotice={onNotice} />
       </div>
       <div
         className="window-controls-cluster"

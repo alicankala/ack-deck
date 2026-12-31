@@ -5,6 +5,7 @@ mod footer_info;
 mod gemini;
 mod gemini_models;
 mod http_client;
+mod mech_control;
 mod phone;
 mod phone_media;
 mod prayer_geo;
@@ -61,6 +62,9 @@ pub fn run() {
             desktop::window_toggle_maximize,
             desktop::window_close,
             desktop::fetch_dorm_menu,
+            mech_control::get_mech_status,
+            mech_control::set_charge_limit,
+            mech_control::set_perf_profile,
             reminders::sync_task_reminders,
             backup::save_media_export,
             backup::save_auto_backup,

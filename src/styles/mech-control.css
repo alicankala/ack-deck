@@ -1,0 +1,343 @@
+.mech-control-wrap {
+  position: relative;
+  display: flex;
+  align-items: center;
+  flex-shrink: 0;
+  margin-right: 0.35rem;
+  -webkit-app-region: no-drag;
+  app-region: no-drag;
+}
+
+.mech-control-badge {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.35rem;
+  height: 2.05rem;
+  padding: 0 0.62rem;
+  border-radius: 0.6rem;
+  border: 1px solid var(--app-border);
+  background: var(--app-bg);
+  color: var(--app-secondary);
+  font: inherit;
+  font-size: 0.8rem;
+  font-weight: 600;
+  line-height: 1;
+  cursor: pointer;
+  transition: background 0.12s ease, border-color 0.12s ease, color 0.12s ease;
+}
+
+.mech-control-badge:hover,
+.mech-control-badge.is-open {
+  background: var(--app-hover-subtle);
+  border-color: var(--app-border-strong);
+  color: var(--app-text);
+}
+
+.mech-control-badge.is-full {
+  background: var(--app-warning-soft);
+  border-color: var(--app-warning-border);
+  color: var(--app-warning);
+}
+
+.mech-control-badge.is-full:hover,
+.mech-control-badge.is-full.is-open {
+  background: var(--app-warning-soft);
+  border-color: var(--app-warning);
+  color: var(--app-warning);
+}
+
+.mech-badge-icon {
+  font-size: 0.85rem;
+  line-height: 1;
+}
+
+.mech-badge-limit {
+  font-variant-numeric: tabular-nums;
+}
+
+.mech-control-popover {
+  position: absolute;
+  top: calc(100% + 0.5rem);
+  right: 0;
+  width: 18rem;
+  padding: 0.85rem;
+  border-radius: 0.9rem;
+  border: 1px solid var(--app-border-strong);
+  background: var(--app-surface);
+  box-shadow: var(--app-popover-shadow);
+  color: var(--app-text);
+  z-index: 70;
+  -webkit-app-region: no-drag;
+  app-region: no-drag;
+}
+
+.mech-control-popover.is-guide {
+  width: 20rem;
+}
+
+.mech-popover-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding-bottom: 0.55rem;
+  margin-bottom: 0.7rem;
+  border-bottom: 1px solid var(--app-border);
+}
+
+.mech-popover-head-right {
+  display: flex;
+  align-items: center;
+  gap: 0.4rem;
+}
+
+.mech-guide-btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 1.45rem;
+  height: 1.45rem;
+  border-radius: 0.45rem;
+  border: 1px solid var(--app-border);
+  background: var(--app-control);
+  color: var(--app-secondary);
+  font: inherit;
+  font-size: 0.75rem;
+  font-weight: 600;
+  line-height: 1;
+  cursor: pointer;
+  transition: background 0.12s ease, border-color 0.12s ease, color 0.12s ease;
+}
+
+.mech-guide-btn:hover {
+  background: var(--app-surface-hover);
+  border-color: var(--app-border-strong);
+  color: var(--app-text);
+}
+
+.mech-guide-btn.is-active {
+  background: var(--app-accent-soft);
+  border-color: var(--app-accent-border);
+  color: var(--app-accent-text);
+}
+
+.mech-guide-list {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 0.5rem;
+  font-size: 0.75rem;
+  line-height: 1.4;
+  color: var(--app-secondary);
+}
+
+.mech-guide-list li {
+  display: flex;
+  align-items: flex-start;
+  gap: 0.5rem;
+}
+
+.mech-guide-list strong {
+  color: var(--app-text);
+  font-weight: 600;
+}
+
+.mech-guide-list code {
+  font-size: 0.72rem;
+  padding: 0.05rem 0.28rem;
+  border-radius: 0.3rem;
+  background: var(--app-control);
+  border: 1px solid var(--app-border);
+  color: var(--app-text);
+}
+
+.mech-guide-step {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 1.15rem;
+  height: 1.15rem;
+  border-radius: 999px;
+  flex-shrink: 0;
+  margin-top: 0.1rem;
+  background: var(--app-accent-soft);
+  color: var(--app-accent-text);
+  font-size: 0.68rem;
+  font-weight: 700;
+}
+
+.mech-popover-title {
+  font-size: 0.82rem;
+  font-weight: 600;
+  color: var(--app-text);
+}
+
+.mech-popover-sub {
+  font-size: 0.74rem;
+  color: var(--app-muted);
+}
+
+.mech-section + .mech-section {
+  margin-top: 0.8rem;
+}
+
+.mech-section-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  margin-bottom: 0.45rem;
+}
+
+.mech-section-label {
+  font-size: 0.76rem;
+  font-weight: 600;
+  color: var(--app-secondary);
+}
+
+.mech-section-hint {
+  font-size: 0.73rem;
+  color: var(--app-muted);
+}
+
+.mech-section-hint.is-full {
+  color: var(--app-warning);
+}
+
+.mech-charge-grid {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 0.45rem;
+}
+
+.mech-option-btn {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 0.14rem;
+  padding: 0.55rem 0.65rem;
+  border-radius: 0.65rem;
+  border: 1px solid var(--app-border);
+  background: var(--app-control);
+  color: var(--app-secondary);
+  text-align: left;
+  font: inherit;
+  cursor: pointer;
+  transition: background 0.12s ease, border-color 0.12s ease, color 0.12s ease, opacity 0.12s ease;
+}
+
+.mech-option-btn:hover:not(:disabled),
+.mech-profile-btn:hover:not(:disabled) {
+  background: var(--app-surface-hover);
+  border-color: var(--app-border-strong);
+  color: var(--app-text);
+}
+
+.mech-option-btn.is-active,
+.mech-profile-btn.is-active {
+  background: var(--app-accent-soft);
+  border-color: var(--app-accent-border);
+  color: var(--app-accent-text);
+}
+
+.mech-option-btn.is-active-warn {
+  background: var(--app-warning-soft);
+  border-color: var(--app-warning-border);
+  color: var(--app-warning);
+}
+
+.mech-option-btn:disabled,
+.mech-profile-btn:disabled {
+  opacity: 0.55;
+  cursor: wait;
+}
+
+.mech-option-title {
+  font-size: 0.78rem;
+  font-weight: 600;
+  line-height: 1.25;
+}
+
+.mech-option-desc {
+  font-size: 0.71rem;
+  opacity: 0.78;
+  line-height: 1.2;
+}
+
+.mech-profile-grid {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 0.45rem;
+}
+
+.mech-profile-btn {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 0.25rem;
+  padding: 0.55rem 0.35rem;
+  border-radius: 0.65rem;
+  border: 1px solid var(--app-border);
+  background: var(--app-control);
+  color: var(--app-secondary);
+  font: inherit;
+  cursor: pointer;
+  transition: background 0.12s ease, border-color 0.12s ease, color 0.12s ease, opacity 0.12s ease;
+}
+
+.mech-profile-icon {
+  font-size: 0.95rem;
+  line-height: 1;
+}
+
+.mech-profile-name {
+  font-size: 0.76rem;
+  font-weight: 600;
+  line-height: 1.15;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  max-width: 100%;
+}
+
+.mech-busy-bar {
+  margin-top: 0.7rem;
+  padding-top: 0.55rem;
+  border-top: 1px solid var(--app-border);
+  display: flex;
+  align-items: center;
+  gap: 0.45rem;
+  font-size: 0.75rem;
+  color: var(--app-accent-text);
+}
+
+.mech-error-bar {
+  margin-top: 0.7rem;
+  padding: 0.5rem 0.6rem;
+  border-radius: 0.55rem;
+  border: 1px solid var(--app-danger-border);
+  background: var(--app-danger-soft);
+  color: var(--app-danger);
+  font-size: 0.73rem;
+  line-height: 1.35;
+}
+
+.mech-spinner {
+  flex-shrink: 0;
+  animation: mech-control-spin 0.75s linear infinite;
+}
+
+@keyframes mech-control-spin {
+  to {
+    transform: rotate(360deg);
+  }
+}
+
+@container titlebar (width < 51rem) {
+  .mech-control-badge {
+    height: 1.85rem;
+    padding: 0 0.45rem;
+    font-size: 0.74rem;
+  }
+}

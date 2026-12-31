@@ -5,7 +5,7 @@ Tablodaki klasörler sütun başlığındaki dizine göredir. Dosya uzantıları
 
 | Özellik | Ortak kurallar (shared/) | Masaüstü (src/) | Mobil (mobile/src/) | Bulut (cloud/src/) |
 | --- | --- | --- | --- | --- |
-| Uygulama ve gezinme | ActionMenu | App, navigation, events, useDesktop, components/TitleBar, components/FooterTicker, desktopRefresh | MobileApp, MobileNav, useMobileAppController, MobileSyncContext | index |
+| Uygulama ve gezinme | ActionMenu | App, navigation, events, useDesktop, components/TitleBar, components/MechControlWidget, components/FooterTicker, desktopRefresh | MobileApp, MobileNav, useMobileAppController, MobileSyncContext | index |
 | Görev ve tekrar | phone, recurrence, taskReminders, taskFilters, TaskGroupedLists | taskStore, taskActions, components/DashboardTasksCard, components/TaskEditorDialog | useMobileEditor, MobileTasksCard, MobileFormModal | sync, reminders |
 | Aylık plan ve sınav | PlanCalendar, ExamDialog, weeklyPlan | components/WeeklyPlan | ProductViews, MobilePlanView | sync |
 | Ders ve katılım | studyPrograms, StudyProgramPanel, studyAttendance | studyProgramStore, studyReminderStore | attendanceSync, studyReminderSync | routes/syncRoutes, reminders |

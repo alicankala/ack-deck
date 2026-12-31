@@ -13,6 +13,17 @@ export const previewMovieSeries = [
   { title: "Dune: Part Two", year: "2024", imdbId: "tt15239678" },
   { title: "Dune: Part Three", year: "2026", imdbId: "tt31378509" },
 ];
+
+export const previewMechStatus = {
+  available: true,
+  chargeLimit: 80 as number | null,
+  lastProfile: 4 as number | null,
+  profiles: [
+    { slot: 3, label: "🌙 Sessiz" },
+    { slot: 4, label: "⚖️ Dengeli" },
+    { slot: 5, label: "⚡ Tam Güç" },
+  ],
+};
 import type { Recurrence } from "./recurrence";
 import type { ChecklistItem } from "./productivity";
 import type { Subscription } from "./subscriptions";
